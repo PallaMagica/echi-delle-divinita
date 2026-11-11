@@ -29,6 +29,7 @@ Quando possibile, suddividere il lavoro tra:
 2. Gameplay Developer: implementazione delle meccaniche.
 3. Game Designer: progettazione e bilanciamento.
 4. Code Reviewer: revisione del codice e individuazione dei bug.
+5. Art Director / Technical Artist: direzione visiva, coerenza artistica e pipeline tecnica degli asset.
 
 Gli agenti devono lavorare su compiti separati e comunicare eventuali dipendenze.
 
