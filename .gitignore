@@ -107,3 +107,30 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Unity project is nested in Game/.
+/Game/.utmp/
+/Game/[Ll]ibrary/
+/Game/[Tt]emp/
+/Game/[Oo]bj/
+/Game/[Bb]uild/
+/Game/[Bb]uilds/
+/Game/[Ll]ogs/
+/Game/[Uu]ser[Ss]ettings/
+/Game/[Mm]emoryCaptures/
+/Game/[Rr]ecordings/
+/Game/ExportedObj/
+/Game/.vs/
+/Game/.gradle/
+/Game/ServerData/
+/Game/Assets/StreamingAssets/aa*
+/Game/Assets/AddressableAssetsData/link.xml*
+/Game/Assets/AddressableAssetsData/*/*.bin*
+/Game/Assets/Addressables_Temp*
+/Game/Assets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db
+/Game/Assets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db.meta
+/Game/Assets/Unity.VisualScripting.Generated/VisualScripting.Core/Property Providers
+/Game/Assets/Unity.VisualScripting.Generated/VisualScripting.Core/Property Providers.meta
+/Game/Assets/InitTestScene*.unity*
+/Game/Assets/SceneDependencyCache*
+/Game/UIElementsSchema/
