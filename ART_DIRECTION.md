@@ -2,176 +2,103 @@
 
 ## Scopo e identità
 
-Questo documento definisce la base visiva per prototipi e asset futuri. Il riferimento di genere è *WorldBox – God Simulator*: mondo a celle visto dall’alto, scala contenuta e molti elementi leggibili insieme. L’ispirazione riguarda soltanto queste qualità generali. Sagome, palette, icone, interfaccia, biomi e asset di Echi delle Divinità devono avere un’identità originale e non riutilizzare design o asset di altri giochi.
+Questo documento fissa la direzione visiva per prototipi e asset futuri. Il riferimento a *WorldBox – God Simulator* riguarda soltanto l'idea generale di un mondo a celle osservato dall'alto, leggibile e popolato. Non riprodurre asset, palette, interfacce, silhouette, biomi o segni grafici riconoscibili di quel gioco.
 
-L’identità proposta è quella di un mondo mitico, colorato e vivo, osservato da una divinità. La natura comunica abbondanza e varietà; gli insediamenti sono caldi e riconoscibili; i poteri divini usano forme concentriche, anelli incompleti e brevi onde visive che richiamano il tema degli “echi”.
+Echi delle Divinità avrà un'identità originale da mondo mitico mediterraneo: terreni caldi e vivaci, villaggi compatti, natura differenziata per silhouette e accenti divini ispirati a cerchi incompleti e onde d'eco. La priorità è vedere subito cosa succede su una mappa affollata.
 
 ## Principi visivi
 
-1. **Leggibilità prima del dettaglio.** Ogni elemento deve essere riconoscibile dalla sagoma e dal valore tonale prima che dai dettagli interni.
-2. **Scala piccola e coerente.** Terreno, personaggi, edifici e risorse condividono una griglia di riferimento di 16 pixel.
-3. **Mondo ricco, terreno quieto.** Fiori, rocce e ciuffi d’erba aggiungono varietà, ma hanno meno contrasto degli abitanti, degli edifici interattivi e delle minacce.
-4. **Top-down quasi verticale.** Mostrare soprattutto la pianta di oggetti e personaggi, con un leggero volume sui tetti e sulle chiome. Evitare prospettiva obliqua marcata.
-5. **Luce coerente.** Luce dall’alto a sinistra, ombre brevi e colorate. Evitare il nero puro e ombre molto estese.
-6. **Informazioni non affidate solo al colore.** Ruoli, pericoli e stati devono distinguersi anche per sagoma, posizione, animazione o icona.
+1. **Pixel minimi e leggibili.** Le forme essenziali sono costruite con pochi pixel netti. Vietati antialiasing, sfumature e rumore casuale.
+2. **Abitanti minuscoli.** La figura visibile è alta 6–10 pixel. Non disegnare occhi, bocche o altri dettagli facciali.
+3. **La semplicità non cambia con lo zoom.** Avvicinare la camera ingrandisce gli stessi pixel; non aggiunge linee, accessori o dettaglio ad alta risoluzione.
+4. **Una cella, una lettura.** Terreno e piccole risorse rispettano una griglia di 16×16 pixel. Oggetti più grandi mantengono allineamento e pivot coerenti con la griglia.
+5. **Densità senza rumore.** Mantenere le superfici base tranquille. Decorazioni sparse e contrasto selettivo fanno emergere personaggi, edifici, risorse e minacce.
+6. **Sagoma prima del colore.** Ruoli, specie e funzioni devono restare distinguibili con una silhouette semplice; il colore da solo non comunica informazioni indispensabili.
+7. **Top-down quasi verticale.** Mostrare soprattutto la pianta di personaggi e oggetti, con un minimo di lati visibili per separare le forme. La luce convenzionale arriva dall'alto a sinistra.
 
-## Griglia, sprite e scala
+## Griglia e proporzioni
 
-Le dimensioni sotto sono valori iniziali per il prototipo, non limiti assoluti. Le impronte logiche degli oggetti e le loro dimensioni visive possono differire: un albero può avere il tronco su una cella e la chioma estesa sulle celle vicine.
-
-| Elemento | Dimensione iniziale | Regole |
+| Elemento | Specifica di partenza | Regola |
 |---|---:|---|
-| Cella e tile terreno | 16×16 px | Un tile base occupa 1×1 unità Unity con 16 Pixels Per Unit (PPU). |
-| Dettaglio secondario | 8×8 px | Usarlo per piccoli fiori, ciottoli e accenti; non per informazioni indispensabili. |
-| Abitante | 12×16 o 16×16 px | Sagoma compatta; pivot ai piedi; pochi colori e nessun dettaglio facciale minuto. |
-| Risorsa piccola | 8×8 o 16×16 px | Deve distinguersi dal terreno anche quando è vicino a decorazioni. |
-| Albero | 24×24 o 32×32 px | Chioma oltre la cella, tronco e pivot alla base; specie differenziate dalla forma. |
-| Edificio piccolo | 16×16 o 24×24 px | Impronta logica 1×1 o 1×2 celle; tetto e ingresso leggibili dall’alto. |
-| Edificio standard | 32×32 px | Impronta tipica 2×2 celle; pivot alla base per l’ordinamento. |
-| Edificio grande | 48×48 px o multipli di 16 | Impronta e area occupata dichiarate separatamente dallo sprite. |
+| Cella logica e tile base | 16×16 px | 1×1 unità Unity a 16 Pixels Per Unit (PPU). |
+| Abitante | sagoma 4–7 px larga × 6–10 px alta | Canvas allineato 16×16; pivot ai piedi; nessun dettaglio facciale. |
+| Risorsa piccola | 8×8 o 16×16 px | Una sola forma riconoscibile, 2–4 colori. |
+| Roccia | 8×8 o 16×12 px | Sagoma distinta; ingombro logico massimo 1 cella. |
+| Albero | 16×24 o 24×32 px | Impronta logica 1 cella; tronco/pivot alla base; chioma contenuta. |
+| Casa iniziale | 24×24 px | Impronta 2×2 celle, sagoma del tetto semplice. |
+| Deposito iniziale | 24×16 px | Impronta 2×1 celle, pila leggibile dall'alto. |
 
-Preferire dimensioni multiple di 8 o 16. Gli sprite che superano la propria cella devono avere margini e pivot coerenti, così da non coprire informazioni importanti nelle celle vicine.
+Dimensioni maggiori sono ammesse quando richieste dall'ingombro, ma non devono introdurre una seconda scala di pixel. Gli sprite fuori misura della cella restano multipli della griglia; l'ingombro visivo va distinto dall'ingombro logico.
 
 ## Palette iniziale
 
-Usare in genere 3–5 colori principali per elemento, oltre a trasparenza. Le tinte di contorno e ombra sono colorate; oro e luce divina sono accenti rari.
+Questa palette comune è deliberatamente contenuta. Un singolo asset usa **2–4 colori opachi**; un edificio può arrivare a 5 se necessario. Contorni e ombre usano colori cromatici, non nero puro. Oro e avorio sono accenti rari.
 
-| Gruppo | Colore | HEX | Uso |
+| Gruppo | Nome | HEX | Uso |
 |---|---|---|---|
-| Inchiostro | Ombra profonda | `#282536` | Contorni selettivi e ombre più scure. |
-| Inchiostro | Ombra fredda | `#414052` | Contorni morbidi, cavità e ombre secondarie. |
-| Pietra | Pietra scura | `#665656` | Rocce, muri e dettagli architettonici. |
-| Pietra | Pietra chiara | `#A08A72` | Blocchi illuminati e sentieri. |
-| Luce calda | Avorio solare | `#E2BE88` | Pareti, sabbia chiara e punti di luce ambientale. |
-| Prato | Verde ombra | `#3C654C` | Erba scura, bordi e base delle chiome. |
+| Contorno | Ombra profonda | `#282536` | Sagome e ombre principali; applicare in modo selettivo. |
+| Contorno | Ombra fredda | `#414052` | Ombra secondaria e cavità. |
+| Pietra | Pietra scura | `#665656` | Rocce e muri. |
+| Pietra | Pietra chiara | `#A08A72` | Piani illuminati e sentieri. |
+| Luce | Avorio caldo | `#E2BE88` | Pareti e punti luce ambientali. |
+| Prato | Verde ombra | `#3C654C` | Bordi di chiome e ombre dell'erba. |
 | Prato | Verde base | `#63905A` | Terreno erboso principale. |
-| Prato | Verde luce | `#A7B96A` | Ciuffi, erba illuminata e variazioni del prato. |
-| Terra | Terra rossa | `#A45D45` | Suolo arido, tegole e terreno smosso. |
-| Terra | Argilla | `#D38358` | Mattoni, tetti e accenti caldi. |
-| Materiali | Legno | `#704B39` | Travi, tronchi, porte e utensili. |
-| Acqua | Blu profondo | `#28586D` | Acque profonde e ombre fredde. |
-| Acqua | Turchese base | `#438B91` | Acqua leggibile a distanza. |
-| Acqua | Schiuma chiara | `#8BC5AA` | Rive, onde e riflessi. |
-| Divino | Oro | `#F2C65D` | Selezioni, obiettivi e poteri; usare con parsimonia. |
-| Divino | Luce divina | `#FFE7A0` | Nuclei luminosi e segnali di massima importanza. |
-| Accento | Fiore corallo | `#C75F68` | Fiori, tessuti e piccoli segnali caldi. |
-| Accento | Viola rituale | `#826AA1` | Templi, reliquie e magia non urgente. |
+| Prato | Verde luce | `#A7B96A` | Ciuffi e accenti d'erba. |
+| Terra | Terra rossa | `#A45D45` | Suolo battuto e terreno arido. |
+| Terra | Argilla | `#D38358` | Tetti, mattoni e variazioni del suolo. |
+| Legno | Legno caldo | `#704B39` | Tronchi, travi e oggetti. |
+| Acqua | Blu profondo | `#28586D` | Acqua scura. |
+| Acqua | Turchese | `#438B91` | Acqua base. |
+| Acqua | Schiuma chiara | `#8BC5AA` | Rive e riflessi. |
+| Divino | Oro | `#F2C65D` | Interazioni e segnali divini prioritari. |
+| Divino | Luce divina | `#FFE7A0` | Nucleo di un effetto divino, in pixel limitati. |
+| Accento | Corallo | `#C75F68` | Fiore o dettaglio di ruolo. |
+| Accento | Viola rituale | `#826AA1` | Reliquie e rituali non urgenti. |
 
-La palette è un punto di partenza. Nuovi colori vanno aggiunti a un gruppo e a un uso preciso, evitando variazioni casuali tra sprite simili.
+Non introdurre varianti cromatiche casuali per asset dello stesso gruppo. Un nuovo colore richiede un uso definito e deve restare poco frequente.
 
-## Personaggi
+## Personaggi, edifici e natura
 
-- Disegnare gli abitanti come sagome compatte: testa/copricapo, torso e piedi devono restare separabili a colpo d’occhio.
-- Distinguere ruoli con uno o due segnali grandi — per esempio utensile, copricapo o colore dominante — senza cambiare la struttura base del personaggio.
-- Lasciare i dettagli minuti alla vista ravvicinata. Alla vista villaggio, conservare soprattutto postura, colore e indicatore dell’attività.
-- Usare pivot ai piedi e animazioni contenute: idle iniziale di 2–4 frame, camminata di 4 frame per direzione. Aggiungere animazioni di lavoro quando chiariscono davvero il compito.
+- **Abitanti:** silhouette compatta, figura alta 6–10 pixel e larga 4–7. Usare 2–4 colori e nessun tratto del volto. Distinguere un ruolo con un solo accento cromatico o un segno/utensile di 1–2 pixel; se non è leggibile alla vista villaggio, comunicarlo con un indicatore UI separato invece di ingrandire o arricchire la figura.
+- **Edifici:** un tetto o una massa principale, un solo accento strutturale e una base d'ombra. La funzione deve leggersi dall'impronta e dalla sagoma, senza finestre o decorazioni fini.
+- **Alberi:** differenziare le specie con il profilo della chioma — per esempio larga, stretta o a strati — non con texture fitte. Lasciare un'indicazione del tronco alla base.
+- **Rocce e risorse:** silhouette asimmetriche, blocchi di colore piatti e pochi pixel di luce. Distinguere risorse interattive dalle decorazioni con sagoma e indicatore, non con dettagli minuscoli.
+- **Terreni:** colore base uniforme con variazioni sparse. Evitare di riempire ogni cella di puntini, fiori o ciottoli.
+- **Poteri divini:** usare anelli incompleti, cerchi e onde brevi come firma visiva originale. Gli effetti possono animarsi, ma devono restare netti e leggibili senza aggiungere micro-dettagli allo zoom ravvicinato.
 
-## Edifici, alberi e risorse
+## Biomi per il prototipo
 
-- **Edifici:** tetto come forma principale, ingresso o lato funzionale visibile dall’alto; famiglie di materiali coerenti in legno, pietra e argilla. Funzioni diverse devono avere silhouette distinguibili anche senza colore.
-- **Alberi:** variare la sagoma della chioma per specie e bioma; mantenere visibili tronco, ombra e punto di raccolta. Evitare chiome tutte circolari con sole variazioni cromatiche.
-- **Risorse:** usare forme semplici e icone ambientali chiare (legna, pietra, cibo). Le risorse raccoglibili devono contrastare più delle decorazioni.
-- **Decorazioni:** fiori, cespugli e ciottoli arricchiscono il terreno ma non devono sembrare risorse, ostacoli o minacce.
+Il primo set si concentra su **prateria e bosco**: verde base e ombra per l'erba, terra rossa per suolo battuto, chiome in 2–3 tonalità del gruppo prato, legno caldo per tronchi e strutture. Costa e roccioso possono essere aggiunti dopo aver verificato che la mappa base rimanga leggibile. Un bioma usa poche varianti e transizioni ampie, senza bordi decorativi rumorosi.
 
-## Terreni e biomi
+## Zoom e densità
 
-Ogni bioma ha un colore base, una variante d’ombra, una variante di luce e pochi dettagli riconoscibili. Le transizioni tra terreni devono evitare bordi geometrici ripetuti troppo evidenti.
+Lo zoom cambia la dimensione apparente dei pixel, mai la quantità di dettaglio dell'asset. Evitare livelli intermedi che sfocano la griglia. I seguenti valori sono target da verificare alla risoluzione di riferimento 640×360, non configurazioni già applicate:
 
-| Bioma iniziale | Base e variazioni | Elementi distintivi |
-|---|---|---|
-| Prateria | Verdi del gruppo Prato | Fiori corallo, erba alta, rocce sparse. |
-| Bosco | Verdi più scuri, legno caldo | Chiome di specie diverse, tronchi e sottobosco. |
-| Costa | Turchesi e schiuma chiara con terra/sabbia | Riva irregolare, ciottoli e vegetazione costiera. |
-| Roccioso | Pietre scure e chiare, terra rossa | Massi e sentieri; vegetazione meno contrastata. |
-| Palude (fase successiva) | Acqua profonda, verdi freddi e viola rituale | Pozze, canneti e macchie di terreno umido. |
-
-Il set iniziale può limitarsi a prateria, bosco, costa e roccioso; gli altri biomi sono estensioni della palette, non requisiti per la prima scena di prova.
-
-## Zoom e leggibilità
-
-La vista del villaggio è il riferimento principale per il gameplay. Il giocatore deve leggere le attività della comunità e individuare pericoli senza selezionare ogni abitante.
-
-Come primo target da prototipare, usare una reference resolution di **640×360** e PPU **16**, che corrispondono a circa 40×22 celle alla vista base. Provare tre livelli di densità, misurati in dimensione apparente della cella nel frame di riferimento:
-
-| Vista | Cella apparente | Celle visibili indicative | Priorità informativa |
+| Vista | Celle visibili indicative | Pixel apparenti per cella | Informazione attesa |
 |---|---:|---:|---|
-| Ravvicinata | 32×32 px | 20×11 | Ruolo, posa, utensile e azione del singolo abitante. |
-| Villaggio | 16×16 px | 40×22 | Edifici, flussi di lavoro, risorse e stato degli abitanti. |
-| Mappa | 8×8 px | 80×45 | Biomi, distribuzione, minacce e indicatori aggregati. |
+| Villaggio | circa 40×22 | 16×16 | Insediamento, flussi, risorse e gruppi di abitanti. |
+| Ravvicinata | circa 20×11 | 32×32 | Posizione e attività; asset identici ingranditi 2×, senza dettagli aggiunti. |
+| Mappa | circa 80×45 | 8×8 | Biomi, confini, minacce e indicatori aggregati. |
 
-Questi sono target di inquadratura, da verificare con la Pixel Perfect Camera e con le risoluzioni effettive: lo zoom deve essere testato per evitare pixel instabili o dettagli che spariscono. A zoom mappa non richiedere il riconoscimento di volti o utensili; mantenere invece visibili sagome, segnali di minaccia e indicatori aggregati selezionabili.
+Verificare densità con 12, 48 e 96 abitanti simultanei. Anche nella zona più affollata, gli abitanti devono rimanere distinguibili come punti colorati e sagome in movimento; per informazioni individuali usare selezione e UI. Alberi, decorazioni e ombre non devono coprire tutti gli abitanti di una zona.
 
-Verificare la leggibilità con scene sparse e affollate, con 12, 24, 48 e 96 abitanti come carichi di prova (non obiettivi di popolazione). Controllare sovrapposizioni tra alberi, edifici e personaggi, selezione, movimento e una risoluzione inferiore. Elementi interattivi e minacce devono avere contrasto superiore a terreno e decorazioni, e non dipendere soltanto dalla tonalità.
+## Regole per asset generati con AI
 
-## Specifiche tecniche Unity
+Ogni richiesta di generazione deve indicare: soggetto originale, canvas e griglia esatti, altezza massima dell'abitante se pertinente, palette HEX consentita, vista quasi verticale, numero massimo di colori, luce, trasparenza e pivot. Non chiedere imitazioni di un gioco o di un asset esistente.
 
-**Configurazione verificata:** il progetto usa Unity 6000.3.28f1 e URP 2D. Il manifest contiene Tilemap e gli strumenti 2D; al momento della stesura non dichiara `com.unity.2d.pixel-perfect`.
-
-**Configurazione proposta per il prototipo:**
-
-- Uniformare gli sprite a **16 PPU** e impostare l’Asset PPU della Pixel Perfect Camera allo stesso valore.
-- Provare reference resolution **640×360**, adatta alla griglia proposta. Valutare eventuali risoluzioni alternative se cambiano densità, aspect ratio target o dimensioni minime dell’interfaccia.
-- Valutare l’aggiunta del package ufficiale **2D Pixel Perfect** compatibile con l’Editor 6000.3 prima di costruire la camera definitiva; non è attualmente nel manifest.
-- Per texture pixel art impostare **Filter Mode: Point**, **Compression: None**, **Generate Mip Maps: Off** e una modalità Wrap coerente con l’asset (Clamp per sprite singoli; Repeat solo per texture progettate per tiling).
-- Usare Tilemap per il terreno a celle. Tenere pivot e sorting dei personaggi, alberi ed edifici ancorati alla base; separare layer del terreno, entità, effetti divini e UI.
-- Provare livelli di zoom stabili e controllati; scegliere crop/letterbox in base ai formati schermo supportati. Validare movimento e transizioni per rilevare shimmer, sfocatura o sfarfallio prima di fissare i parametri.
-
-Le impostazioni sono raccomandazioni, non sono state applicate al progetto. La [documentazione Unity 2D Pixel Perfect](https://docs.unity3d.com/ja/6000.0/Manual/com.unity.2d.pixel-perfect.html) descrive la Pixel Perfect Camera, il valore Asset PPU e la reference resolution; la versione corretta del package va comunque verificata per l’Editor effettivamente usato. Per il filtro Point e le impostazioni di import vedere la [documentazione Unity per l’import delle texture Sprite](https://docs.unity3d.com/ja/current/Manual/texture-type-sprite.html).
-
-## Struttura proposta degli asset
-
-```text
-Game/Assets/Art/
-  Palettes/
-  Terrain/
-    Tilesets/
-    Biomes/
-      Meadow/
-      Forest/
-      Coast/
-      Rocky/
-    Transitions/
-    Decorations/
-  Characters/
-    Villagers/
-      Sprites/
-      Animations/
-      Portraits/
-    Creatures/
-  Buildings/
-    Houses/
-    Production/
-    Storage/
-    Defense/
-    Shrines/
-  Resources/
-  Effects/
-    Divine/
-    Weather/
-    Combat/
-  UI/
-    Icons/
-    Frames/
-    Fonts/
-  Atlases/
-```
-
-Conservare sorgenti di lavoro, brief e output AI grezzi fuori da `Assets/`, per esempio in `Game/ArtSource/`; solo asset approvati e pronti per il gioco entrano in `Assets/Art/`. Lasciare che Unity generi e mantenga i file `.meta` accanto agli asset.
-
-## Coerenza degli asset generati con AI
-
-Ogni generazione parte da un brief comune che dichiara: soggetto originale, vista quasi verticale, dimensioni esatte in pixel, griglia, PPU, palette HEX consentita, luce dall’alto a sinistra, quantità di colori, contorno, pivot, trasparenza e uso nel gioco. Non chiedere asset che imitino uno specifico gioco; usare la direzione artistica di questo documento come riferimento generale.
-
-Trattare l’output AI come bozza: rifinire manualmente la griglia, ridurre i colori alla palette, rimuovere antialiasing e pixel semitrasparenti indesiderati, correggere contorni e pivot, e controllare i bordi dei tile ripetibili. Conservare prompt e sorgenti di lavoro in `Game/ArtSource/` per la tracciabilità; dare ai file finali nomi coerenti come `villager_gatherer_idle_v001.png`. Verificare ogni sprite nella scena di prova ai tre zoom e insieme agli asset già approvati prima di considerarlo definitivo.
+L'output AI è una bozza da ripulire manualmente: ridurre alla palette, eliminare antialiasing e semitrasparenze, riallineare alla griglia, rimuovere dettagli non leggibili e confrontare la sagoma con gli asset approvati. Verificare gli stessi pixel a zoom mappa, villaggio e ravvicinato; non produrre varianti più dettagliate per la vista ravvicinata. Conservare brief e sorgenti fuori dalle cartelle di runtime; importare in Unity solo file approvati.
 
 ## Prima scena di prova
 
-Creare in seguito una scena separata, per esempio `Game/Assets/Scenes/ArtSandbox.unity`, senza modificare `SampleScene`. Popolarla con:
+Usare una scena sandbox separata, senza alterare le scene di gioco esistenti. Preparare una mappa Tilemap di 40×22 celle con prateria, terreno battuto e una piccola zona boschiva; inserire alberi con silhouette diverse, rocce, casa, deposito e gruppi di abitanti di 6–10 pixel.
 
-1. Una Tilemap di terreno 40×22 celle con prateria, costa, bosco, roccia e almeno due transizioni.
-2. Un piccolo gruppo di abitanti, alcuni edifici 1×1 e 2×2, alberi di due silhouette, risorse e decorazioni.
-3. Una camera ortografica con Pixel Perfect Camera, se il package viene aggiunto, e controlli che passino tra i target ravvicinato, villaggio e mappa.
-4. Una zona affollata con personaggi sovrapposti a chiome/edifici e alcuni indicatori di stato o minaccia.
-5. Una verifica a 640×360 di riferimento e a una risoluzione inferiore, controllando silhouette, contrasto, pixel shimmer, transizioni terreno e leggibilità di elementi interattivi.
+Verificare le tre viste della tabella, in particolare che la vista ravvicinata ingrandisca gli stessi sprite senza introdurre nuove linee o facce. Provare zone scarne e dense con 12, 48 e 96 abitanti; controllare contrasto, sovrapposizione con gli alberi, riconoscibilità degli edifici e lettura della mappa a 8 pixel per cella.
 
-La scena serve a scegliere le dimensioni e lo zoom effettivi prima di produrre grandi quantità di asset; non è stata creata né modificata come parte di questo documento.
+## Impostazioni di import Unity
+
+- Griglia: 16×16 pixel per cella; 1 cella = 1 unità Unity; 16 PPU.
+- Texture pixel art: **Filter Mode Point**, compressione **None**, mipmap disattivate, alpha trasparente senza bordi semitrasparenti.
+- Tile: pivot centrale e canvas esattamente 16×16. Entità e oggetti più alti: pivot bottom-center alla base.
+- Usare la Pixel Perfect Camera soltanto se il package è disponibile e approvato per la versione del progetto; in assenza, provare la camera esistente e documentare i compromessi di zoom senza aggiungere dipendenze implicite.
+
+Le impostazioni qui sopra sono criteri della pipeline, non modifiche già apportate al progetto. Le dimensioni e le densità andranno convalidate nella sandbox prima di ampliare il set artistico.
