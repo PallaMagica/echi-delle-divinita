@@ -2,72 +2,286 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum WorkerState { Idle, FindResource, MoveToResource, Gathering, MoveToStorage, Depositing, MoveToConstruction, Building }
+    public enum WorkerState
+    {
+        Idle,
+        FindResource,
+        MoveToResource,
+        Gathering,
+        MoveToStorage,
+        Depositing,
+        MoveToConstruction,
+        Building
+    }
+
     public sealed class WorkerController : MonoBehaviour
+    {
+        private const int CarryCapacity = 2;
+        private const float Speed = 2.2f;
+        private const float GatherSeconds = .8f;
+        private const float TravelTimeout = 8f;
+        private const float GatherTimeout = 3f;
+        private const float DecisionInterval = .35f;
+
+        private VillageJobCoordinator coordinator;
+        private Storage storage;
+        private ConstructionSite construction;
+        private WorkerMovement movement;
+        private TreeResource target;
+        private Vector2 targetPosition;
+        private int carried;
+        private float workTimer;
+        private float stateTimer;
+        private float nextDecisionTime;
+
+        public WorkerState State { get; private set; }
+        public int Carried { get { return carried; } }
+        public int WorkerId { get { return GetInstanceID(); } }
+        public string TargetName { get { return target != null ? target.name : State == WorkerState.MoveToConstruction || State == WorkerState.Building ? "Cantiere" : "nessuno"; } }
+
+        public void Initialize(VillageJobCoordinator jobCoordinator, Storage sharedStorage, ConstructionSite site)
         {
-            private const int CarryCapacity = 2;
-            private const float Speed = 2.2f;
-            private const float GatherSeconds = .8f;
-            private TreeResource[] trees;
-            private Storage storage;
-            private ConstructionSite construction;
-            private ResourceLedger ledger;
-            private WorkerMovement movement;
-            private TreeResource target;
-            private int carried;
-            private float workTimer;
-            public WorkerState State { get; private set; }
-            public int Carried { get { return carried; } }
-            public string TargetName { get { return target == null ? "nessuno" : target.name; } }
-            public void Initialize(TreeResource[] sources, Storage depot, ConstructionSite site, ResourceLedger resources)
-            { trees = sources; storage = depot; construction = site; ledger = resources; movement = gameObject.AddComponent<WorkerMovement>(); State = WorkerState.FindResource; }
-            private void Update()
+            coordinator = jobCoordinator;
+            storage = sharedStorage;
+            construction = site;
+            movement = gameObject.AddComponent<WorkerMovement>();
+            State = WorkerState.FindResource;
+            nextDecisionTime = Time.time;
+        }
+
+        private void Update()
+        {
+            switch (State)
             {
-                switch (State)
-                {
-                    case WorkerState.Idle: State = WorkerState.FindResource; break;
-                    case WorkerState.FindResource:
-                        if (carried >= CarryCapacity) { State = WorkerState.MoveToStorage; break; }
-                        if (construction != null && !construction.IsComplete && ledger.StoredWood >= ConstructionSite.WoodCost) { State = WorkerState.MoveToConstruction; break; }
-                        target = FindAvailableTree();
-                        if (target == null) { State = WorkerState.Idle; break; }
-                        State = WorkerState.MoveToResource; break;
-                    case WorkerState.MoveToResource:
-                        if (target == null || target.Remaining <= 0) { State = WorkerState.FindResource; break; }
-                        if (movement.MoveTo(target.transform.position, Speed)) { workTimer = 0; State = WorkerState.Gathering; } break;
-                    case WorkerState.Gathering:
-                        if (target == null || target.Remaining <= 0) { State = WorkerState.FindResource; break; }
-                        workTimer += Time.deltaTime;
-                        if (workTimer >= GatherSeconds && carried < CarryCapacity && target.TryHarvest())
-                        { carried++; workTimer = 0; if (carried >= CarryCapacity) State = WorkerState.MoveToStorage; else State = WorkerState.FindResource; }
-                        break;
-                    case WorkerState.MoveToStorage:
-                        if (storage == null) { State = WorkerState.Idle; break; }
-                        if (movement.MoveTo(storage.transform.position, Speed)) State = WorkerState.Depositing; break;
-                    case WorkerState.Depositing:
-                        storage.Deposit(ref carried); State = WorkerState.FindResource; break;
-                    case WorkerState.MoveToConstruction:
-                        if (construction == null || construction.IsComplete) { State = WorkerState.FindResource; break; }
-                        if (movement.MoveTo(construction.transform.position, Speed))
-                        { if (construction.TryStart()) { workTimer = 0; State = WorkerState.Building; } else State = WorkerState.FindResource; }
-                        break;
-                    case WorkerState.Building:
-                        if (construction.IsComplete) { State = WorkerState.FindResource; break; }
-                        construction.AdvanceBuild(Time.deltaTime);
-                        if (construction.IsComplete) State = WorkerState.FindResource;
-                        break;
-                }
-            }
-            private TreeResource FindAvailableTree()
-            {
-                TreeResource best = null; float distance = float.MaxValue;
-                if (trees == null) return null;
-                foreach (var tree in trees) if (tree != null && tree.Remaining > 0)
-                { float d = Vector2.Distance(transform.position, tree.transform.position); if (d < distance) { best = tree; distance = d; } }
-                return best;
+                case WorkerState.Idle:
+                    State = WorkerState.FindResource;
+                    break;
+                case WorkerState.FindResource:
+                    FindNextJob();
+                    break;
+                case WorkerState.MoveToResource:
+                    MoveToReservedTree();
+                    break;
+                case WorkerState.Gathering:
+                    GatherReservedLog();
+                    break;
+                case WorkerState.MoveToStorage:
+                    MoveToStorage();
+                    break;
+                case WorkerState.Depositing:
+                    DepositCargo();
+                    break;
+                case WorkerState.MoveToConstruction:
+                    MoveToConstruction();
+                    break;
+                case WorkerState.Building:
+                    Build();
+                    break;
             }
         }
+
+        private void FindNextJob()
+        {
+            if (Time.time < nextDecisionTime) return;
+            if (carried >= CarryCapacity)
+            {
+                GoToStorage();
+                return;
+            }
+
+            if (carried == 0 && coordinator != null && coordinator.TryClaimBuilder(this, out targetPosition))
+            {
+                target = null;
+                stateTimer = 0;
+                State = WorkerState.MoveToConstruction;
+                return;
+            }
+
+            if (coordinator != null && coordinator.TryReserveTree(this, out target, out targetPosition))
+            {
+                stateTimer = 0;
+                State = WorkerState.MoveToResource;
+                return;
+            }
+
+            if (carried > 0 && storage != null)
+            {
+                GoToStorage();
+                return;
+            }
+
+            State = WorkerState.Idle;
+            nextDecisionTime = Time.time + DecisionInterval;
+        }
+
+        private void MoveToReservedTree()
+        {
+            if (target == null || !target.IsReservedBy(WorkerId))
+            {
+                AbandonResourceJob();
+                return;
+            }
+
+            stateTimer += Time.deltaTime;
+            if (movement.MoveTo(targetPosition, Speed))
+            {
+                workTimer = 0;
+                stateTimer = 0;
+                State = WorkerState.Gathering;
+            }
+            else if (stateTimer >= TravelTimeout)
+            {
+                AbandonResourceJob();
+            }
+        }
+
+        private void GatherReservedLog()
+        {
+            if (target == null || !target.IsReservedBy(WorkerId))
+            {
+                AbandonResourceJob();
+                return;
+            }
+
+            workTimer += Time.deltaTime;
+            stateTimer += Time.deltaTime;
+            if (stateTimer >= GatherTimeout)
+            {
+                AbandonResourceJob();
+                return;
+            }
+
+            if (workTimer >= GatherSeconds)
+            {
+                if (!target.TryHarvestReserved(WorkerId))
+                {
+                    AbandonResourceJob();
+                    return;
+                }
+
+                carried++;
+                target = null;
+                if (carried >= CarryCapacity) GoToStorage();
+                else State = WorkerState.FindResource;
+            }
+        }
+
+        private void GoToStorage()
+        {
+            if (coordinator != null) coordinator.CancelWaiting(this);
+            ReleaseTreeReservation();
+            if (storage == null)
+            {
+                State = WorkerState.Idle;
+                nextDecisionTime = Time.time + DecisionInterval;
+                return;
+            }
+
+            targetPosition = coordinator != null ? coordinator.GetStorageApproach(this) : storage.transform.position;
+            stateTimer = 0;
+            State = WorkerState.MoveToStorage;
+        }
+
+        private void MoveToStorage()
+        {
+            if (storage == null)
+            {
+                State = WorkerState.Idle;
+                nextDecisionTime = Time.time + DecisionInterval;
+                return;
+            }
+
+            stateTimer += Time.deltaTime;
+            if (movement.MoveTo(targetPosition, Speed)) State = WorkerState.Depositing;
+            else if (stateTimer >= TravelTimeout) State = WorkerState.FindResource;
+        }
+
+        private void DepositCargo()
+        {
+            if (storage != null && storage.Deposit(ref carried))
+            {
+                State = WorkerState.FindResource;
+                return;
+            }
+
+            State = WorkerState.FindResource;
+            nextDecisionTime = Time.time + DecisionInterval;
+        }
+
+        private void MoveToConstruction()
+        {
+            if (construction == null || !construction.IsClaimedBy(WorkerId))
+            {
+                ReleaseConstructionClaim();
+                State = WorkerState.FindResource;
+                return;
+            }
+
+            stateTimer += Time.deltaTime;
+            if (movement.MoveTo(targetPosition, Speed))
+            {
+                if (construction.State == ConstructionState.NotStarted && !construction.TryStart(WorkerId))
+                {
+                    ReleaseConstructionClaim();
+                    State = WorkerState.FindResource;
+                }
+                else
+                {
+                    workTimer = 0;
+                    State = construction.IsComplete ? WorkerState.FindResource : WorkerState.Building;
+                }
+            }
+            else if (stateTimer >= TravelTimeout)
+            {
+                ReleaseConstructionClaim();
+                State = WorkerState.FindResource;
+                nextDecisionTime = Time.time + DecisionInterval;
+            }
+        }
+
+        private void Build()
+        {
+            if (construction == null || construction.IsComplete)
+            {
+                State = WorkerState.FindResource;
+                return;
+            }
+
+            if (!construction.AdvanceBuild(WorkerId, Time.deltaTime))
+            {
+                State = WorkerState.FindResource;
+                return;
+            }
+
+            if (construction.IsComplete) State = WorkerState.FindResource;
+        }
+
+        private void AbandonResourceJob()
+        {
+            ReleaseTreeReservation();
+            target = null;
+            if (carried > 0 && storage != null) GoToStorage();
+            else
+            {
+                State = WorkerState.FindResource;
+                nextDecisionTime = Time.time + DecisionInterval;
+            }
+        }
+
+        private void ReleaseTreeReservation()
+        {
+            if (target != null) target.ReleaseReservation(WorkerId);
+            target = null;
+        }
+
+        private void ReleaseConstructionClaim()
+        {
+            if (construction != null) construction.ReleaseBuilder(WorkerId);
+        }
+
+        private void OnDisable()
+        {
+            if (coordinator != null) coordinator.ReleaseWorker(this);
+        }
+    }
 }
-
-
-

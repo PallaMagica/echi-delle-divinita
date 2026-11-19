@@ -9,10 +9,8 @@ namespace Echi.Gameplay
         private static readonly Color Green = Hex("3C654C");
         private static readonly Color Wood = Hex("704B39");
         private static readonly Color Clay = Hex("D38358");
-        private static readonly Color Ivory = Hex("E2BE88");
         private static readonly Color Gold = Hex("F2C65D");
         private static Sprite square;
-        private WorkerController worker;
         private PrototypeUI ui;
 
         private static Color Hex(string value) { Color c; ColorUtility.TryParseHtmlString("#" + value, out c); return c; }
@@ -55,22 +53,35 @@ namespace Echi.Gameplay
             trees[0] = CreateTree("Albero 1", new Vector2(-4, 1.8f), 0f);
             trees[1] = CreateTree("Albero 2", new Vector2(-4, -2f), 2f);
 
-            var villagerObject = new GameObject("Abitante");
-            villagerObject.transform.position = new Vector2(0, -1.6f);
-            var renderer = villagerObject.AddComponent<SpriteRenderer>(); renderer.sprite = square; renderer.color = Gold;
-            villagerObject.transform.localScale = new Vector3(.35f, .55f, 1);
-            worker = villagerObject.AddComponent<WorkerController>();
-            worker.Initialize(trees, storage, construction, ledger);
-            Label("ABITANTE", new Vector2(0, -2.1f));
+            var coordinator = gameObject.AddComponent<VillageJobCoordinator>();
+            coordinator.Initialize(trees, storage, construction);
+
+            var workers = new WorkerController[5];
+            for (var i = 0; i < workers.Length; i++)
+            {
+                var angle = i * (Mathf.PI * 2f / workers.Length);
+                var start = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * .65f + new Vector2(0, -1.6f);
+                var villagerObject = new GameObject("Abitante " + (i + 1));
+                villagerObject.transform.position = start;
+                var renderer = villagerObject.AddComponent<SpriteRenderer>();
+                renderer.sprite = square;
+                renderer.color = i % 2 == 0 ? Gold : Hex("E2BE88");
+                renderer.sortingOrder = 3;
+                villagerObject.transform.localScale = new Vector3(.35f, .55f, 1);
+                workers[i] = villagerObject.AddComponent<WorkerController>();
+                workers[i].Initialize(coordinator, storage, construction);
+                coordinator.RegisterWorker(workers[i]);
+                Label("ABITANTE " + (i + 1), start + new Vector2(0, -.42f));
+            }
 
             ui = gameObject.AddComponent<PrototypeUI>();
-            ui.Initialize(worker, ledger, construction, trees);
+            ui.Initialize(workers, ledger, construction, trees, coordinator);
         }
 
         private TreeResource CreateTree(string title, Vector2 position, float regrowDelay)
         {
             var root = new GameObject(title); root.transform.position = position;
-            var trunk = Make(title + " - Tronco", position + new Vector2(0, -.2f), new Vector2(.25f, .7f), Wood, 0);
+            Make(title + " - Tronco", position + new Vector2(0, -.2f), new Vector2(.25f, .7f), Wood, 0);
             var canopy = Make(title + " - Chioma", position + new Vector2(0, .35f), new Vector2(1.15f, 1.05f), Green, 1);
             var resource = root.AddComponent<TreeResource>(); resource.Initialize(4, 2f + regrowDelay);
             resource.SetVisual(canopy.GetComponent<SpriteRenderer>());
