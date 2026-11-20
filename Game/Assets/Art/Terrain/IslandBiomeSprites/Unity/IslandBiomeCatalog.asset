@@ -1,0 +1,619 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: IslandBiomeCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::IslandBiomeCatalog
+  biomes:
+  - terrainId: 0
+    terrainName: deep_ocean
+    groundTile: {fileID: 11400000, guid: c2ad167e150fc6844970b3c9bf568bed, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: f531f05966fd6204fbcd3e59c60781b2, type: 2}
+    - {fileID: 11400000, guid: d72f74241cd2b1e45b3beca9118178e2, type: 2}
+    - {fileID: 11400000, guid: f6dfd3df3ef5b314d8247c73f797b7cb, type: 2}
+    - {fileID: 11400000, guid: 40ca5ab26a1bf104a8a384c3e4d03c85, type: 2}
+    - {fileID: 11400000, guid: 51713cf3d762a234da38c3ec9c1def67, type: 2}
+    - {fileID: 11400000, guid: dadab58e24aba3b4993bc206ced04b76, type: 2}
+    - {fileID: 11400000, guid: 58eaee8a60c31d040ac45a602c1346ce, type: 2}
+    - {fileID: 11400000, guid: 1ef1afc13c88a3747a6fb2c62c8ee1da, type: 2}
+    - {fileID: 11400000, guid: 578f866e07cbcf940a72bc7b76813ad3, type: 2}
+    - {fileID: 11400000, guid: 1d2a7e67a0f0f534aa1fba8ab3890353, type: 2}
+    - {fileID: 11400000, guid: 8348a133d88a0d747945c8bdd5297896, type: 2}
+    - {fileID: 11400000, guid: 316aed4f1dc2b02468bfa684dad515c3, type: 2}
+    - {fileID: 11400000, guid: 43e215dff3ea64742b1f7fd7a8610d8c, type: 2}
+    - {fileID: 11400000, guid: 603bc4766022f0b4c818ff0538fc2201, type: 2}
+    - {fileID: 11400000, guid: c554a6ac51ce7084caa2f809831ac421, type: 2}
+    - {fileID: 11400000, guid: 8e34ae6954c1bf447a3921d27b4261fa, type: 2}
+    - {fileID: 11400000, guid: f1ccee8005a6772418e1950566a8d0e9, type: 2}
+    - {fileID: 11400000, guid: 521eae58915c16443b6dbe806aa73c45, type: 2}
+    - {fileID: 11400000, guid: 87aa05e6528c0e0448c89277a9c593b4, type: 2}
+    - {fileID: 11400000, guid: 6853a7e92252b984eb04634fbb788b8e, type: 2}
+    - {fileID: 11400000, guid: cfd225b18574ecb4fac42340e061a2d2, type: 2}
+    - {fileID: 11400000, guid: d35ce73fd2d93be4889bb72c58581178, type: 2}
+    - {fileID: 11400000, guid: 250beef242b963a4ea2378be023bc7df, type: 2}
+    - {fileID: 11400000, guid: 225fd2c9196b9a14f9dee78e8da5ff8a, type: 2}
+    - {fileID: 11400000, guid: f82668a7ac65f1d4189f880f724df6e6, type: 2}
+    - {fileID: 11400000, guid: 09b39cc8f73068e42a5d743354a8bbc7, type: 2}
+    - {fileID: 11400000, guid: 754150b045fc4924488ac23b078c8118, type: 2}
+    - {fileID: 11400000, guid: dd040cac91bc85043998d2d6d27d93ca, type: 2}
+    - {fileID: 11400000, guid: f0ce410f61b72b94b84dc3f7e48ab712, type: 2}
+    - {fileID: 11400000, guid: 004c19793c0a05b498382cc1c6777e4d, type: 2}
+    - {fileID: 11400000, guid: e84cbf17d5940c74a93f0555dfa5d649, type: 2}
+    - {fileID: 11400000, guid: 01236dfaaa08e1446b21e4c741fbd44b, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - terrainId: 1
+    terrainName: shallows
+    groundTile: {fileID: 11400000, guid: 16f9b2c8943f9094fb2d66d19fd77668, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: 71521d0c9326c694781fb3ac06420193, type: 2}
+    - {fileID: 11400000, guid: 69e734bfd26be604bb1906f56e7845b4, type: 2}
+    - {fileID: 11400000, guid: 524b6acc1cae1ee4cae7c6c6a9304df5, type: 2}
+    - {fileID: 11400000, guid: 98ec8ca5aec86b04dae6825983c3a8a9, type: 2}
+    - {fileID: 11400000, guid: ed15f629685067f4198ba3d00169b138, type: 2}
+    - {fileID: 11400000, guid: 4687551bda79c84479ed99a3658bb86c, type: 2}
+    - {fileID: 11400000, guid: cad3f36c57310704d8c5dd621c86b347, type: 2}
+    - {fileID: 11400000, guid: b4207256fabc07f4aa7cbaf1add702df, type: 2}
+    - {fileID: 11400000, guid: a9d4e3acca842ae409e78238de6a2636, type: 2}
+    - {fileID: 11400000, guid: 37453ddfd0782574a99e2fbeef5890aa, type: 2}
+    - {fileID: 11400000, guid: ae249d874a5bfa5438f2cd7dae5ff755, type: 2}
+    - {fileID: 11400000, guid: 6589a48973f8d1545abc66d382a09806, type: 2}
+    - {fileID: 11400000, guid: 29ba87bcc20f9c741b7fec2c6c6422b4, type: 2}
+    - {fileID: 11400000, guid: 52a926018a4bb5844916a4527b8a40bc, type: 2}
+    - {fileID: 11400000, guid: 6cce2f670cec24e4a85906700551d186, type: 2}
+    - {fileID: 11400000, guid: f2c26b3f6b2bdc946b0362ee8f1f9b80, type: 2}
+    - {fileID: 11400000, guid: 1b996eb6c55da0d4089e20a02fce1f91, type: 2}
+    - {fileID: 11400000, guid: 6236d6c543925784f8ac9bacae066688, type: 2}
+    - {fileID: 11400000, guid: bef5801b9f6078f4a94aa7ba8c25970a, type: 2}
+    - {fileID: 11400000, guid: 9313b7c7f06e5344eabbec137f71b6b6, type: 2}
+    - {fileID: 11400000, guid: c59696ed21f7f1f48a89a0d3202e6e30, type: 2}
+    - {fileID: 11400000, guid: 5c1d3c66659b3324284f10e92f9803ba, type: 2}
+    - {fileID: 11400000, guid: 9f26e57705632a84f9994e5a5cd025b6, type: 2}
+    - {fileID: 11400000, guid: f581fb038cdab074bb55fc222abb3b32, type: 2}
+    - {fileID: 11400000, guid: b03c7767d21ab204da1f4d6613663a2b, type: 2}
+    - {fileID: 11400000, guid: 705b598a35b3dd84586b9170c1aeeda2, type: 2}
+    - {fileID: 11400000, guid: 3e731e031c3346743a0979c44a529258, type: 2}
+    - {fileID: 11400000, guid: cf67d0f0537b79e4bb3d76e8f7507627, type: 2}
+    - {fileID: 11400000, guid: b1ebfbd5f4178b346848db1dff1b0f13, type: 2}
+    - {fileID: 11400000, guid: 0c08ca2d778742e49afbc536f341854e, type: 2}
+    - {fileID: 11400000, guid: 5ede700c4fab6844fbd6f78ce75dbd79, type: 2}
+    - {fileID: 11400000, guid: db623d69202e7b4479181cde23ff25c7, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: a1c1c39db1dadcc41b1219f33770f72a, type: 2}
+    - {fileID: 11400000, guid: 362ba7bbfe7189e4e8c009e1525786db, type: 2}
+    - {fileID: 11400000, guid: de870c2133398994ebdc813ed8b7efc5, type: 2}
+    - {fileID: 11400000, guid: 77726f5231d18c04e9dd5a11b161c173, type: 2}
+    - {fileID: 11400000, guid: 59c02cd993ecded4684d20d1d2afad7f, type: 2}
+    - {fileID: 11400000, guid: d9733789f46c3de4791c4997f011cbd8, type: 2}
+    - {fileID: 11400000, guid: 627ffd91bf603e447a5ddb8ed8b7f7ec, type: 2}
+    - {fileID: 11400000, guid: df781f0cd3199764c8f223ef7e94404a, type: 2}
+    - {fileID: 11400000, guid: cdd18c511d426014c8ac8b507d4bfa46, type: 2}
+    - {fileID: 11400000, guid: bae16b0cce048ca4695b9807c13e1a94, type: 2}
+    - {fileID: 11400000, guid: 452147fdaee64ff4eac1efbb028ebbf7, type: 2}
+    - {fileID: 11400000, guid: 1cec6c806f940d947b4ef4f68fe9d2a4, type: 2}
+    - {fileID: 11400000, guid: e32599a973ac0274c8a44ac7e5520efd, type: 2}
+    - {fileID: 11400000, guid: 4a0fe70c966c362418f68b75ab5e2857, type: 2}
+    - {fileID: 11400000, guid: 8a754c2d763f3b74189035160135eb97, type: 2}
+  - terrainId: 2
+    terrainName: beach
+    groundTile: {fileID: 11400000, guid: 4d8621d3b7e0da54e90d171e6072f449, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: 319749ab391b5f84a85254dbd27f5cc9, type: 2}
+    - {fileID: 11400000, guid: 4809f30ff38e81a44a7ca3d4fd8ef27f, type: 2}
+    - {fileID: 11400000, guid: 82d6bf8a68f0fb744a8056fd051a8797, type: 2}
+    - {fileID: 11400000, guid: 86fe08477836a0c4ab782b9cdda908fe, type: 2}
+    - {fileID: 11400000, guid: 27a4b0c3bee0507448577ed792793024, type: 2}
+    - {fileID: 11400000, guid: 83583a6ffeafe8f48ac42b4522a272fd, type: 2}
+    - {fileID: 11400000, guid: 98fb328af486daa40af5c569edf44f86, type: 2}
+    - {fileID: 11400000, guid: 55f159db81c0975439a0a46a9d69de26, type: 2}
+    - {fileID: 11400000, guid: de8600bf7ae97104a8005ae5aee6ac81, type: 2}
+    - {fileID: 11400000, guid: eb241fb5ba0277249b19d62074956e9a, type: 2}
+    - {fileID: 11400000, guid: e76f42d2b92af1d439a0f28506e32d7d, type: 2}
+    - {fileID: 11400000, guid: cb32bfa5795ccc9499bfe1df0847bf12, type: 2}
+    - {fileID: 11400000, guid: 8724b14e60205c240b1e78abc859887b, type: 2}
+    - {fileID: 11400000, guid: d270982e63d3fe547806d9ef35bd95b2, type: 2}
+    - {fileID: 11400000, guid: 156502a33c6a954409ac314abfaab609, type: 2}
+    - {fileID: 11400000, guid: bf1c9e6ad16a9ca4a877778cac181ecf, type: 2}
+    - {fileID: 11400000, guid: 2d8ad307aa508d442983fe669789ea75, type: 2}
+    - {fileID: 11400000, guid: e6a45620a94d86d45a4ca253888771a7, type: 2}
+    - {fileID: 11400000, guid: f9fd75ca444bd1d4fa07e10846a18f0a, type: 2}
+    - {fileID: 11400000, guid: e55e68d5d84a34349b24771e479a7cb1, type: 2}
+    - {fileID: 11400000, guid: 3c49b354faf8f5f42bb185ea510bdf91, type: 2}
+    - {fileID: 11400000, guid: d5449839e286ee147966021ca2802896, type: 2}
+    - {fileID: 11400000, guid: deed04d3cf9ce6b469cbfa96f47fb1a9, type: 2}
+    - {fileID: 11400000, guid: 236d2f9f5bac7b145b72ad892f9f0ea0, type: 2}
+    - {fileID: 11400000, guid: 29967a452f1316c42a89f45fb06dbd14, type: 2}
+    - {fileID: 11400000, guid: b0cdb14a3ee6a1d42abe9f6b8156b8c4, type: 2}
+    - {fileID: 11400000, guid: 1e444b32456daed46a0594375a7d3043, type: 2}
+    - {fileID: 11400000, guid: 687b37024a6faaa4cab53a8afe814e68, type: 2}
+    - {fileID: 11400000, guid: 4a305b83a0814a64ebecfc0b846a2380, type: 2}
+    - {fileID: 11400000, guid: 5410bd5ce3c7fee4abd06b73752d3b38, type: 2}
+    - {fileID: 11400000, guid: 0fcbd0c901fb30040b47235757cda974, type: 2}
+    - {fileID: 11400000, guid: 338b920008afbbb409e6ac46e3ee11ec, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 956273b225a91764c8e3bfdcb30b1b34, type: 2}
+    - {fileID: 11400000, guid: f6d71c6f8541a1344ad8d2db1d058c57, type: 2}
+    - {fileID: 11400000, guid: f921732ef4bfa6c4ab8828e58ad15bbb, type: 2}
+    - {fileID: 11400000, guid: 6ccc19b328815c24c9c13ab9e7051248, type: 2}
+    - {fileID: 11400000, guid: 186b50cd10047fb42a17768efda4983d, type: 2}
+    - {fileID: 11400000, guid: 80aeeb90a860cee49b7d4fae96797397, type: 2}
+    - {fileID: 11400000, guid: 00168d322bd1f424cb3574335b45f1e2, type: 2}
+    - {fileID: 11400000, guid: 707ef9530b5301b49b8c98d13e3fc799, type: 2}
+    - {fileID: 11400000, guid: cb20fd0933dba1f48b088d068e2d8ac3, type: 2}
+    - {fileID: 11400000, guid: e341cc71686ca23478cdcc037c103d19, type: 2}
+    - {fileID: 11400000, guid: c2cfaea5861ecf5479c7ed60763391c6, type: 2}
+    - {fileID: 11400000, guid: 1f6a6c160175a95439cc90b0f14b97cb, type: 2}
+    - {fileID: 11400000, guid: a553fa0acd5522844acdbddbdbd047ed, type: 2}
+    - {fileID: 11400000, guid: bfdacdc9e6c7e4d428534fdd18ca3386, type: 2}
+    - {fileID: 11400000, guid: b04be0c6243168c46a93247bb1724376, type: 2}
+  - terrainId: 3
+    terrainName: swamp
+    groundTile: {fileID: 11400000, guid: 8451f395bf6413247a85ea9464533061, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: e783dbbe84dae704d986d24ae4a24692, type: 2}
+    - {fileID: 11400000, guid: d030179941e223747af992cf4f29e327, type: 2}
+    - {fileID: 11400000, guid: 137e21e169caa214fb208879dce5981a, type: 2}
+    - {fileID: 11400000, guid: 6bbccae6496811442bdccdae8cc5b179, type: 2}
+    - {fileID: 11400000, guid: e04e3affa99ed534697e91acedaf4c36, type: 2}
+    - {fileID: 11400000, guid: ab272a1bce1fad54bb13a9dba5274300, type: 2}
+    - {fileID: 11400000, guid: 1680f2167179bf34f9d2d3f69239ede2, type: 2}
+    - {fileID: 11400000, guid: c74de817c0bca144d979a8cf37674102, type: 2}
+    - {fileID: 11400000, guid: f2dd5e2fd344acd49a8d97754629c667, type: 2}
+    - {fileID: 11400000, guid: c69921ec0d83b69409a2019bdffb43b2, type: 2}
+    - {fileID: 11400000, guid: e1af16e616dd7b542936f762b0ea86a4, type: 2}
+    - {fileID: 11400000, guid: 4cee28a1cfd70e34f8f8768067f5a217, type: 2}
+    - {fileID: 11400000, guid: e83f1820e38666f4db04b5429132167e, type: 2}
+    - {fileID: 11400000, guid: 8436e3031c715154cb55967bdbbf55ae, type: 2}
+    - {fileID: 11400000, guid: 1c89f5d0a86fd0d43bbf85e221000367, type: 2}
+    - {fileID: 11400000, guid: 7e46eddb509bc964086feb67339dd42b, type: 2}
+    - {fileID: 11400000, guid: 39738eab556060248b0096ee87923007, type: 2}
+    - {fileID: 11400000, guid: af576a324d7d83b46b6ed3b60a76e5f6, type: 2}
+    - {fileID: 11400000, guid: 2ae08b5aab990b343b40aec1dcee8d5d, type: 2}
+    - {fileID: 11400000, guid: 693e8d52e417c7a42985120bcc1f9a39, type: 2}
+    - {fileID: 11400000, guid: 8f140c582a98cbc4caefce68c348e3b2, type: 2}
+    - {fileID: 11400000, guid: 2c1de79bc1556bc478643410e2ad9a39, type: 2}
+    - {fileID: 11400000, guid: 2f369cb0b1d13354abbe3808060b7754, type: 2}
+    - {fileID: 11400000, guid: 30f3a1ea060478e448da14fef5cd83e8, type: 2}
+    - {fileID: 11400000, guid: 23973fa42a86553418b09e1e12d8259e, type: 2}
+    - {fileID: 11400000, guid: b5671b9589832114199cdf8125af1654, type: 2}
+    - {fileID: 11400000, guid: 3a4e40c91497a0a4f9ba313b9ede9595, type: 2}
+    - {fileID: 11400000, guid: 4357dcb8b7c4b0d4f987067937c1beec, type: 2}
+    - {fileID: 11400000, guid: a2f57782e2ee7ba43b218f333cea5ec3, type: 2}
+    - {fileID: 11400000, guid: dcc4df05790fa3649b8f11ce47df40fc, type: 2}
+    - {fileID: 11400000, guid: d22668673fdc367459d08425789d2aaf, type: 2}
+    - {fileID: 11400000, guid: 69c9c8bc811fa4c468650f1f0aab64b9, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 39949ec62d6164044a5ddfa322f0d5ff, type: 2}
+    - {fileID: 11400000, guid: 2046a65acd95eff42829100454d9b3ce, type: 2}
+    - {fileID: 11400000, guid: 62df4005fda9d014289c16068c989c10, type: 2}
+    - {fileID: 11400000, guid: aca20d8fd4064a0428cec4fc345a70bf, type: 2}
+    - {fileID: 11400000, guid: 6e2559de4168fa440b7e7a8548a30052, type: 2}
+    - {fileID: 11400000, guid: 09f50f8438b3f8b4195b5cdfd21eef70, type: 2}
+    - {fileID: 11400000, guid: 13eda11ad4608c54d90116abb55ea04d, type: 2}
+    - {fileID: 11400000, guid: e4fa2702fb06f2a4d99914240bcef74d, type: 2}
+    - {fileID: 11400000, guid: e03de0da51e0ba54db480ef5a9faa0b7, type: 2}
+    - {fileID: 11400000, guid: 196bd14fe1fbbed48b4c175896301ada, type: 2}
+    - {fileID: 11400000, guid: e5e9327c5ed27ea499ec2b9b76114196, type: 2}
+    - {fileID: 11400000, guid: 80b338557184b244ca8c827d52cbaf4b, type: 2}
+    - {fileID: 11400000, guid: 9dfb19a8583b95a4f84d377cfa6a1bb8, type: 2}
+    - {fileID: 11400000, guid: 462d49ade3445874da2f73b500fc93a9, type: 2}
+    - {fileID: 11400000, guid: d542fb545e0a3974aade3e833510e294, type: 2}
+  - terrainId: 4
+    terrainName: savanna
+    groundTile: {fileID: 11400000, guid: 4c1b712282f48294ba5af08d877da0f4, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: e1e2bf48af392c84782d5d1e6814f1e2, type: 2}
+    - {fileID: 11400000, guid: 856aa79f83cbab14eb3fa509170f964f, type: 2}
+    - {fileID: 11400000, guid: c1a4ca0e62ad80547abff307ba4867b5, type: 2}
+    - {fileID: 11400000, guid: 1c874701aec2ba7449b28453eb5eccd2, type: 2}
+    - {fileID: 11400000, guid: ad701f72b41487e4e9f114a8a9c2bb57, type: 2}
+    - {fileID: 11400000, guid: 3c3139cccf23c7f40a53b0b958992a4b, type: 2}
+    - {fileID: 11400000, guid: 8852598c8a7681c49a7874ed39e35217, type: 2}
+    - {fileID: 11400000, guid: d3e7c288d27c266499cc9b7a19001a48, type: 2}
+    - {fileID: 11400000, guid: 567aa2995871bf7458335c58776502ec, type: 2}
+    - {fileID: 11400000, guid: 7c7e9d8ce5fae9e44af27aa7bcd242e8, type: 2}
+    - {fileID: 11400000, guid: 2407939d3f5ed684e8c711f438825a0a, type: 2}
+    - {fileID: 11400000, guid: fc162dedb9c1ef749a21f560168c8efd, type: 2}
+    - {fileID: 11400000, guid: f6aa16ac16a208446a99d3f4cc40fa00, type: 2}
+    - {fileID: 11400000, guid: ea00b5eba1829bc4aab2a36c5c382a0f, type: 2}
+    - {fileID: 11400000, guid: 0b3fbfc271988cd439d415cea9927c84, type: 2}
+    - {fileID: 11400000, guid: 152031cbf4575c3449d6066c659a6234, type: 2}
+    - {fileID: 11400000, guid: 06be1b88a5f0ae74c8ea76011af802d2, type: 2}
+    - {fileID: 11400000, guid: 22c4f283b877c3e469d60e513470afae, type: 2}
+    - {fileID: 11400000, guid: 60055166ead0f9b49aaa08601d77655d, type: 2}
+    - {fileID: 11400000, guid: 53028e28393228846a46bb3b64730dec, type: 2}
+    - {fileID: 11400000, guid: 4d31e8388f257dd4fbf0e9b07d790044, type: 2}
+    - {fileID: 11400000, guid: c9be937a4f1d68242b3767c50eddeda5, type: 2}
+    - {fileID: 11400000, guid: a1858eafe901c404e8458b66eb51e967, type: 2}
+    - {fileID: 11400000, guid: ad59b86d29b49f244bea2b509ea5d330, type: 2}
+    - {fileID: 11400000, guid: b54d08f4c6254ae49a3e57e36073a4e1, type: 2}
+    - {fileID: 11400000, guid: 52cbd404f29f3364e9a45f5bee4cfc40, type: 2}
+    - {fileID: 11400000, guid: 8868de25c989ffd4da4f3c96c217c72a, type: 2}
+    - {fileID: 11400000, guid: 5fb85989201a0154f92e85dfcbf65698, type: 2}
+    - {fileID: 11400000, guid: d00965cf5f78e69418d31b945f5ef4fb, type: 2}
+    - {fileID: 11400000, guid: 025764e5aad99b146828bfa976c6a550, type: 2}
+    - {fileID: 11400000, guid: 315cd1b680e4e5e469cfec35a1187ba9, type: 2}
+    - {fileID: 11400000, guid: d178a6c00db89ab43b0c80f60a181628, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: ae0f504a03ab80e4e9211ad5f98ae1f0, type: 2}
+    - {fileID: 11400000, guid: d89cb1029a0ddfd40a8ecd5716150267, type: 2}
+    - {fileID: 11400000, guid: 60e225c762722644eb6baa1cd3e075c4, type: 2}
+    - {fileID: 11400000, guid: d4e5eb1dc0440bf419ddb57031e111f9, type: 2}
+    - {fileID: 11400000, guid: 7daaf6c9debf1d447855485a861b5951, type: 2}
+    - {fileID: 11400000, guid: df59b52f815e81f45aa69a9dfe668901, type: 2}
+    - {fileID: 11400000, guid: f32662a8e126ed84e9c78fe03cab354a, type: 2}
+    - {fileID: 11400000, guid: 68a6965c8fa55e7418eda56413bfc5d2, type: 2}
+    - {fileID: 11400000, guid: bb5b2e902536fce4aa21440e5e59128a, type: 2}
+    - {fileID: 11400000, guid: 62638d18294f36b489051d384428ef41, type: 2}
+    - {fileID: 11400000, guid: 7285f379f2bef4e4588265cd9d746b59, type: 2}
+    - {fileID: 11400000, guid: b94972989fcb2154cac9e9014538f05c, type: 2}
+    - {fileID: 11400000, guid: 2ca67050e0fe96b48b1ddba0454f7359, type: 2}
+    - {fileID: 11400000, guid: 1c493151b3e928b45b46507fd81f5148, type: 2}
+    - {fileID: 11400000, guid: c47cd76f355a1ba42ba018a73d529e59, type: 2}
+  - terrainId: 5
+    terrainName: grassland
+    groundTile: {fileID: 11400000, guid: 6d05f3c80c793cb44bf59ee4d5e5a3d7, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: 636b550b30965b845ad23e8459691318, type: 2}
+    - {fileID: 11400000, guid: a54b6496bf982424e9257a710421df1d, type: 2}
+    - {fileID: 11400000, guid: 90fe2af1b627e4f49aec75d376e8b2fb, type: 2}
+    - {fileID: 11400000, guid: 2d12bfd5fc5674b43baefed549e39094, type: 2}
+    - {fileID: 11400000, guid: 7c4444b865771ac4b9cc40ece1b29ff1, type: 2}
+    - {fileID: 11400000, guid: 64ea59ab28a248f41986f8e51ccd4c1b, type: 2}
+    - {fileID: 11400000, guid: 95fbc804a1282484bb54b72cd934a4a0, type: 2}
+    - {fileID: 11400000, guid: 191a98ba832710d4e937c66d7b2d7809, type: 2}
+    - {fileID: 11400000, guid: bd25536de62239c44b08d3b29ac930e2, type: 2}
+    - {fileID: 11400000, guid: 48a78a8ea1247ec4cb287016ad511fdc, type: 2}
+    - {fileID: 11400000, guid: a19aea177684ee24aa6a03b872368dca, type: 2}
+    - {fileID: 11400000, guid: 3f3da7219d91cf842a778d9cf6072388, type: 2}
+    - {fileID: 11400000, guid: 61748c6e9fb4d9747b2b556512ae1cf8, type: 2}
+    - {fileID: 11400000, guid: eafb0c6e8912d5b4184398a27d25d701, type: 2}
+    - {fileID: 11400000, guid: 749210e2af8b6764d95e693987bfec7f, type: 2}
+    - {fileID: 11400000, guid: 874c3d33719e5b94c871581a2b089a87, type: 2}
+    - {fileID: 11400000, guid: d38d8246d4cd7eb4683c5eb536beb2e1, type: 2}
+    - {fileID: 11400000, guid: 5242167ad97687444bbf30688d71afc6, type: 2}
+    - {fileID: 11400000, guid: 1d63229924111a14b8b5fe415f560a48, type: 2}
+    - {fileID: 11400000, guid: aec98d31fcdacb943b80e86d91f39bca, type: 2}
+    - {fileID: 11400000, guid: f26a5295dab1dd546ae6122601983953, type: 2}
+    - {fileID: 11400000, guid: 469c2e996ee72d24fbac4263fc672d6b, type: 2}
+    - {fileID: 11400000, guid: 933a77458942dcc44bdf303ae07d8e62, type: 2}
+    - {fileID: 11400000, guid: 38c94add06876ed4f879620ff8125650, type: 2}
+    - {fileID: 11400000, guid: 817fd08a5793107498682aec283273c4, type: 2}
+    - {fileID: 11400000, guid: ed76766205a9dfe45a78cc916863f56a, type: 2}
+    - {fileID: 11400000, guid: ea260732ace65d34ca8780483554526e, type: 2}
+    - {fileID: 11400000, guid: 6b2ccadafedc6ef49b22e24c8206b566, type: 2}
+    - {fileID: 11400000, guid: c71ce4659aa05cc4e890b815704117e5, type: 2}
+    - {fileID: 11400000, guid: 42e66b2a02bc9fd49b21c6038255fd35, type: 2}
+    - {fileID: 11400000, guid: 4cc49e55488277b4bb33be285d45e9f1, type: 2}
+    - {fileID: 11400000, guid: 4dc43937028c0ee4da774a8be8e7916b, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 37af4b859a26e3c4b89f74f2fd2445e4, type: 2}
+    - {fileID: 11400000, guid: 76e2e0baeba494c418c817533d1cae38, type: 2}
+    - {fileID: 11400000, guid: dccccd381589d784e86ac16ad1510063, type: 2}
+    - {fileID: 11400000, guid: 466c9479fda72d64293e52fefd9563e2, type: 2}
+    - {fileID: 11400000, guid: 07a6ad508790c2746a59aec930030ff4, type: 2}
+    - {fileID: 11400000, guid: 744d7f7bb21b05348bef9bc06baa7474, type: 2}
+    - {fileID: 11400000, guid: c75c61b23df1ea3489f7de8de10d4ae7, type: 2}
+    - {fileID: 11400000, guid: ac3fb797b5daf6a468b6c44b3ee90c2c, type: 2}
+    - {fileID: 11400000, guid: b92e27a12047cf8478c1ddcb6256515a, type: 2}
+    - {fileID: 11400000, guid: 7acd4e54ed878304fba0a8a949df9657, type: 2}
+    - {fileID: 11400000, guid: 180ab289e8acead459c90f85d48c0efd, type: 2}
+    - {fileID: 11400000, guid: a0fa63875d5c25e4984c9591fcf6e9f5, type: 2}
+    - {fileID: 11400000, guid: b87bb748c11287843804cdce6dbf460d, type: 2}
+    - {fileID: 11400000, guid: 0c2ce9931b035164ebe32c3344fea8da, type: 2}
+    - {fileID: 11400000, guid: 57cecc312c0a98746b184bb4ca6b38bf, type: 2}
+  - terrainId: 6
+    terrainName: forest
+    groundTile: {fileID: 11400000, guid: 269fc0bc4d6e966408d86c2d758dc89d, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: 5f6298229f0faa949b0545741bcc04ea, type: 2}
+    - {fileID: 11400000, guid: 5c3d019897ac36e4dafffa869c2962d8, type: 2}
+    - {fileID: 11400000, guid: 3293a857674eefd47a661231aecde9b4, type: 2}
+    - {fileID: 11400000, guid: 9b879e53af2fc1d40a7f59f69e21775e, type: 2}
+    - {fileID: 11400000, guid: 6b81bec0c11bfdf40bab5da9b338c831, type: 2}
+    - {fileID: 11400000, guid: cb0337e6ebd23864aaa0b7c68ae6c51c, type: 2}
+    - {fileID: 11400000, guid: 022ad649f54b5fb41b4bb041531b6bd7, type: 2}
+    - {fileID: 11400000, guid: 86651607a95df3541af0b64aa697e1ad, type: 2}
+    - {fileID: 11400000, guid: a6697f257b2d7d24eb946d32d634c2d6, type: 2}
+    - {fileID: 11400000, guid: 04198c84baeff594cad9a1dcfd97913c, type: 2}
+    - {fileID: 11400000, guid: f8e3d034f50f7794cb51b585a7d2741f, type: 2}
+    - {fileID: 11400000, guid: a2dd8cc717b563a4393acd1f3f67bcb4, type: 2}
+    - {fileID: 11400000, guid: f37ce70840fcebe48be5cce842bf37cc, type: 2}
+    - {fileID: 11400000, guid: 0d30f2ab331188c4e8820c22f9e93477, type: 2}
+    - {fileID: 11400000, guid: 2ed68697ab49fc546a65bbbdf99e541d, type: 2}
+    - {fileID: 11400000, guid: c81c61884d4a9ba40b70777df633cffd, type: 2}
+    - {fileID: 11400000, guid: b665165c8c61e554a944a81ab30ed52b, type: 2}
+    - {fileID: 11400000, guid: ca65d783c0b9c7247b40d4a30eb303ba, type: 2}
+    - {fileID: 11400000, guid: 846d9e4da68cd90449e3e4036394e8f1, type: 2}
+    - {fileID: 11400000, guid: ff17ffc0ecaf05147900e400ca816620, type: 2}
+    - {fileID: 11400000, guid: 7da4c68e1b51d2b449cdcf35714be944, type: 2}
+    - {fileID: 11400000, guid: 3e4958289b9f29646acb1b066e7cd72d, type: 2}
+    - {fileID: 11400000, guid: 29541b05a765b7f4e86f5edadb13da9d, type: 2}
+    - {fileID: 11400000, guid: d687b1ae61fa71a4298ec42267327ed9, type: 2}
+    - {fileID: 11400000, guid: 8609c7d9d05ec36429c170361bc07725, type: 2}
+    - {fileID: 11400000, guid: c7720810562dddf4b814e399f061a654, type: 2}
+    - {fileID: 11400000, guid: c96f5c13421028647ac4191d3fbd9e06, type: 2}
+    - {fileID: 11400000, guid: 900f5f56a18b60d48b41c1e052125536, type: 2}
+    - {fileID: 11400000, guid: 8f3155d6cfec0fc4e93e675c23e49ea4, type: 2}
+    - {fileID: 11400000, guid: 1e51c9527cd0f324fb7115c33447f5ea, type: 2}
+    - {fileID: 11400000, guid: 79e8b21dd3114b346aa4a0156a51a884, type: 2}
+    - {fileID: 11400000, guid: d41b6468631e24f4e9b4ed30591409c6, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 60b8d073ecf2ade49a93d4621ecfd217, type: 2}
+    - {fileID: 11400000, guid: be069af42eda64d4ba9ade0598ff99bd, type: 2}
+    - {fileID: 11400000, guid: 0c72a89ccaa56f64596c7526fa7e8842, type: 2}
+    - {fileID: 11400000, guid: ef0dacce1e601da44b0311a479097501, type: 2}
+    - {fileID: 11400000, guid: b624241ab37bd6f4ba96bf2ea508045c, type: 2}
+    - {fileID: 11400000, guid: 9e1e9f2b254157342b1792db2478bfff, type: 2}
+    - {fileID: 11400000, guid: 21d89102b61641e4196c664257e08a23, type: 2}
+    - {fileID: 11400000, guid: b864777f8194f644b929a1101c94011f, type: 2}
+    - {fileID: 11400000, guid: dc634671ce283e34eb895f9cdb0afe53, type: 2}
+    - {fileID: 11400000, guid: 5a980e5a77d94db4487995d90817a946, type: 2}
+    - {fileID: 11400000, guid: d1be2722112a7114692cd95eed0bafd6, type: 2}
+    - {fileID: 11400000, guid: da5a35ae026dfff48b78452cbc9c618e, type: 2}
+    - {fileID: 11400000, guid: b1ab74efcc7d99443af6fd023a51bd36, type: 2}
+    - {fileID: 11400000, guid: 9af9f0612df8d0c4aa1bcd5f52615ecd, type: 2}
+    - {fileID: 11400000, guid: 1106690ec503cef41be7579bfca53f4d, type: 2}
+  - terrainId: 7
+    terrainName: highlands
+    groundTile: {fileID: 11400000, guid: 807c1f4d83dfc9b4d8ea21fe8ee637d1, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: 621bd621d68943c47bad6997c7ff14d5, type: 2}
+    - {fileID: 11400000, guid: 4bcb6a1b3d09ee04fb355a5ede72c006, type: 2}
+    - {fileID: 11400000, guid: c917270c9a8e3d94eaca0d9b990cfdbb, type: 2}
+    - {fileID: 11400000, guid: b885cc1b3837dfa4bb1d3309a2df73bd, type: 2}
+    - {fileID: 11400000, guid: 750e9d3aba2c97940a2f75ba758d6253, type: 2}
+    - {fileID: 11400000, guid: 61b0d45887afec34bb5d57aba45f4bc6, type: 2}
+    - {fileID: 11400000, guid: e677212bc134d2d41888c503479b4f7b, type: 2}
+    - {fileID: 11400000, guid: 1c9a8b8f7066bc542a4ab7a8a30e4db1, type: 2}
+    - {fileID: 11400000, guid: 9d96ec8a52c77e946a9109ecb34b3de4, type: 2}
+    - {fileID: 11400000, guid: 8ea98cacc935da54aa628f989ca4263d, type: 2}
+    - {fileID: 11400000, guid: 0cf20b2de2a1c1946848e2b6001679c1, type: 2}
+    - {fileID: 11400000, guid: b29e8dcafda25d8429f34988f5fb0aa9, type: 2}
+    - {fileID: 11400000, guid: 8e68133fa3a25fb489690627c4dd0c69, type: 2}
+    - {fileID: 11400000, guid: f82ddbfb126fd504183f4aa0d4b2c6fa, type: 2}
+    - {fileID: 11400000, guid: bbd08b7b5231ec1458edf5cb41a48b79, type: 2}
+    - {fileID: 11400000, guid: 450ab3b338aca7447afa773a3a4a7185, type: 2}
+    - {fileID: 11400000, guid: ae82361fa3ccdfc499099783881de418, type: 2}
+    - {fileID: 11400000, guid: c3628c88a3a056b4aaebf57af501b00e, type: 2}
+    - {fileID: 11400000, guid: 77eb26875cde4ad4c94eb4a4a3e4ba9c, type: 2}
+    - {fileID: 11400000, guid: 525995f1536753f48951ff09ece48ec5, type: 2}
+    - {fileID: 11400000, guid: 89b6367a6a4452b42bc76df32e1a356a, type: 2}
+    - {fileID: 11400000, guid: 45fbc47114678004d80906ab155f5b5f, type: 2}
+    - {fileID: 11400000, guid: c0e8b9e1d22111042b5985ebb65e9aad, type: 2}
+    - {fileID: 11400000, guid: 86cc2af18c2dbd649a9c501bad6911d6, type: 2}
+    - {fileID: 11400000, guid: 739bd06adad6961498bcf78092ba9a04, type: 2}
+    - {fileID: 11400000, guid: 80c128233fa6579469f34241a5472748, type: 2}
+    - {fileID: 11400000, guid: cb51f6ca80c44e84bb98f011661d2d95, type: 2}
+    - {fileID: 11400000, guid: c6ae89f0fdaeb184686dabe445eec2ab, type: 2}
+    - {fileID: 11400000, guid: b619a94b0d35dbe429294ea2346beadf, type: 2}
+    - {fileID: 11400000, guid: f49687a7436c4bd4393bd9b1f0cde643, type: 2}
+    - {fileID: 11400000, guid: 40ffee17f4dd6a74ca4c73fc36c7bec6, type: 2}
+    - {fileID: 11400000, guid: 49885aae6d562f1429b8e174be005643, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: d43001f01d83fb140a55a7324e4cb39e, type: 2}
+    - {fileID: 11400000, guid: d6c74062bbdd71a4eafa54c239bfc5fc, type: 2}
+    - {fileID: 11400000, guid: 605863726e0592d4298a554e2ef952e1, type: 2}
+    - {fileID: 11400000, guid: 47c4d72320f67a147871d82b2637880c, type: 2}
+    - {fileID: 11400000, guid: c65ddf60e13385c4eb502170f69ded94, type: 2}
+    - {fileID: 11400000, guid: 31400dce101733d4eb1f08443d9b56bd, type: 2}
+    - {fileID: 11400000, guid: f8d18065739de9e4ca93544475573029, type: 2}
+    - {fileID: 11400000, guid: ba2a62d8b0c0fde4c9c0fceffe739640, type: 2}
+    - {fileID: 11400000, guid: ae074a0d01ea3a84c83440dd8bde4d05, type: 2}
+    - {fileID: 11400000, guid: 66d032b88af84374690944ac97c35883, type: 2}
+    - {fileID: 11400000, guid: ebdf3b1601ff3c649b202afeafc66486, type: 2}
+    - {fileID: 11400000, guid: 127e867a691e3b344be863634ce607a6, type: 2}
+    - {fileID: 11400000, guid: abb7400f6e5bd8542a6e3958fb49ee35, type: 2}
+    - {fileID: 11400000, guid: 56792234d91710144bb85d2d4da2b167, type: 2}
+    - {fileID: 11400000, guid: 543dac97773b04b4e99297d28cd405c9, type: 2}
+  - terrainId: 8
+    terrainName: snowy_peaks
+    groundTile: {fileID: 11400000, guid: 59910775b37acef4ea727238890edb1f, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: 813bc5a0405c58d4182fe29211c9d4bd, type: 2}
+    - {fileID: 11400000, guid: 6c3db7b4cb814e145945551194908575, type: 2}
+    - {fileID: 11400000, guid: b4b15da597faa21499d0aac4a4f4985e, type: 2}
+    - {fileID: 11400000, guid: a49a00bd88a4da943ad5eaff8b8fa931, type: 2}
+    - {fileID: 11400000, guid: 839e2b52081818c43805c2be647537e9, type: 2}
+    - {fileID: 11400000, guid: 8eaa2b7a1371217459b531d3e50b4484, type: 2}
+    - {fileID: 11400000, guid: ce8ff26806058e1489d8ed05cc324a75, type: 2}
+    - {fileID: 11400000, guid: b2a3ec8e3fd1a4e4da3f5f6ee05d71e7, type: 2}
+    - {fileID: 11400000, guid: f4ba5d78dd185504f81d7593993b94fa, type: 2}
+    - {fileID: 11400000, guid: 930f03a4bc1ce7e4c9d192ff5cac60a7, type: 2}
+    - {fileID: 11400000, guid: 3dfb80b4f35dd1f4c965fe80f316ccb9, type: 2}
+    - {fileID: 11400000, guid: fa597e8d180587443aefed3d282822d1, type: 2}
+    - {fileID: 11400000, guid: 0b50a27d08b2eee4d9e72164711d1fad, type: 2}
+    - {fileID: 11400000, guid: a137b1cd40292f648a77592706da5ef8, type: 2}
+    - {fileID: 11400000, guid: b76307000c417594b995c86dd1fbb784, type: 2}
+    - {fileID: 11400000, guid: 48255bea41cbac84083dde575221de40, type: 2}
+    - {fileID: 11400000, guid: dfae0debbce6b074880aede7c7bda062, type: 2}
+    - {fileID: 11400000, guid: e48a211ebb48ae44991009816e7b938f, type: 2}
+    - {fileID: 11400000, guid: 1380616ad51428c41b1833eca2603722, type: 2}
+    - {fileID: 11400000, guid: b356a2ffe1268aa41a05971e44406bb9, type: 2}
+    - {fileID: 11400000, guid: 2e2d92c7d58168a418db07d2256fc5d9, type: 2}
+    - {fileID: 11400000, guid: dabebc149d750e446aa036348195b5d1, type: 2}
+    - {fileID: 11400000, guid: 93c098ec9eb72524db3c821e5f069d70, type: 2}
+    - {fileID: 11400000, guid: d86faedefda03934dbe5a4698a9860ae, type: 2}
+    - {fileID: 11400000, guid: ee841975dcea67a499ac0fb4bfe6e84c, type: 2}
+    - {fileID: 11400000, guid: 28c5e6a2980a6c546a07c7c30d06fc3e, type: 2}
+    - {fileID: 11400000, guid: 539a0023974c7694683170940a204b9a, type: 2}
+    - {fileID: 11400000, guid: 3d18f6b30a122484595adb38b81c173a, type: 2}
+    - {fileID: 11400000, guid: 08894303b8dc7a6409833aab03c7348b, type: 2}
+    - {fileID: 11400000, guid: e737faf5949b6514895604abb24fd1db, type: 2}
+    - {fileID: 11400000, guid: 4cfb9a3d4177b7e459af29daf8d08ebd, type: 2}
+    - {fileID: 11400000, guid: 2e5556b89cfcd164d8a5cea962a49e4e, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 4e615c36fa08be14488a975b67c77540, type: 2}
+    - {fileID: 11400000, guid: 117ae47697cd6da42b594938fdb27782, type: 2}
+    - {fileID: 11400000, guid: 8684ff3a142c41d449581257e764f9d6, type: 2}
+    - {fileID: 11400000, guid: 0f462afbdaceed64f87c2b8d265b6355, type: 2}
+    - {fileID: 11400000, guid: 3940e6fbaca824a4c8c834cd7778e1e3, type: 2}
+    - {fileID: 11400000, guid: 9411ca04cc127b44cac4baacb31ade9e, type: 2}
+    - {fileID: 11400000, guid: 63e00dd074b296c4885d2b4bb1df65ec, type: 2}
+    - {fileID: 11400000, guid: a601bdf43e272214692270179be226cd, type: 2}
+    - {fileID: 11400000, guid: 84939b539659c9f4f93839f72a08676e, type: 2}
+    - {fileID: 11400000, guid: 0ebe51960a40be44388f0f0c5fca9730, type: 2}
+    - {fileID: 11400000, guid: 0206f2b6cd27c084b84af0ba324c4188, type: 2}
+    - {fileID: 11400000, guid: dbf4f2ed925cffd418bff7da076b524f, type: 2}
+    - {fileID: 11400000, guid: 5073e44c0b478e24b9fcc856e1d6b88f, type: 2}
+    - {fileID: 11400000, guid: 8985f6cdc3bc84a47b7a09d937571f82, type: 2}
+    - {fileID: 11400000, guid: 74707422bb90a7641b99b9799871e9a4, type: 2}
+  - terrainId: 9
+    terrainName: ashlands
+    groundTile: {fileID: 11400000, guid: e70b0233476514148aeadab9dce72458, type: 2}
+    groundVariants:
+    - {fileID: 11400000, guid: c27cdc5625b4d064da15a35114382a90, type: 2}
+    - {fileID: 11400000, guid: e0e94d81e7eba874395ad5b018923cb3, type: 2}
+    - {fileID: 11400000, guid: 55e1a0757759ac040881e546ceea6eee, type: 2}
+    - {fileID: 11400000, guid: aea89d85e1e3cea46b48ce23b9f9f352, type: 2}
+    - {fileID: 11400000, guid: 1b72ecd33da33b147a0a48fb3afe383c, type: 2}
+    - {fileID: 11400000, guid: 17ed390f5a760a34da196347cf1372f9, type: 2}
+    - {fileID: 11400000, guid: d0ed3fc71e124794bb5e9a07425ad58e, type: 2}
+    - {fileID: 11400000, guid: 5b840e272562f6d42b4d36c3d815ac18, type: 2}
+    - {fileID: 11400000, guid: 5423c4b7f16f2794ea5924984defffa3, type: 2}
+    - {fileID: 11400000, guid: 7b8ac12d8b76b8a4da2762268f64e3c3, type: 2}
+    - {fileID: 11400000, guid: 23c21e97af8551a44893d5d1629f5e18, type: 2}
+    - {fileID: 11400000, guid: bfafe6b49ff512d4dbb2064c6c620ffc, type: 2}
+    - {fileID: 11400000, guid: 2ce83e8e3970ebf4e9de4ef355b85156, type: 2}
+    - {fileID: 11400000, guid: ff9a48bd6d02ea44a8f00b21a4bc1a2d, type: 2}
+    - {fileID: 11400000, guid: d42fe5a5270c15d49bd13480c6f1ce0c, type: 2}
+    - {fileID: 11400000, guid: f6b457e60d508b34f8ec3caa0b71c7de, type: 2}
+    - {fileID: 11400000, guid: 1098d5ea67c1c814382842098966b236, type: 2}
+    - {fileID: 11400000, guid: 7ccc63423d836ff4f83043a8d652c239, type: 2}
+    - {fileID: 11400000, guid: fe23460a86d5a2546b87e4e5a6af1efc, type: 2}
+    - {fileID: 11400000, guid: ac21e3dca2150ed4a9d10949f2d37458, type: 2}
+    - {fileID: 11400000, guid: f36e7180705be4d4abd46b1d618a5c14, type: 2}
+    - {fileID: 11400000, guid: b070507e091d38b4a88209fd32dff34a, type: 2}
+    - {fileID: 11400000, guid: 6a0e4e8b8fd41104f8204f11977dd34a, type: 2}
+    - {fileID: 11400000, guid: 7184f5a3f909faa438cd87d72936c34c, type: 2}
+    - {fileID: 11400000, guid: dcb45a43d177def4b8d066b87b83da47, type: 2}
+    - {fileID: 11400000, guid: d8fdc5ea2004c5b479d147b9e8bcdc2c, type: 2}
+    - {fileID: 11400000, guid: 685fb5e83a511d14b84e21952cfc0af6, type: 2}
+    - {fileID: 11400000, guid: 8fd89b78c225fd44383a0429686f163d, type: 2}
+    - {fileID: 11400000, guid: c3871d04ca1b343448aa0ad629f25da8, type: 2}
+    - {fileID: 11400000, guid: 1176542a6369f4e4daa26513b0ccc945, type: 2}
+    - {fileID: 11400000, guid: 52365bd5077af2f42900ddc5a6f73e48, type: 2}
+    - {fileID: 11400000, guid: 57a2a1e32592b7e4e81de9a31090f438, type: 2}
+    transitionMasks:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 9d5f404b54f2a01459f1c1c0282753d1, type: 2}
+    - {fileID: 11400000, guid: 2943e5899a988f04e889273c6b367b76, type: 2}
+    - {fileID: 11400000, guid: 35833a3f2435b4c4885908b8c2cd3ea2, type: 2}
+    - {fileID: 11400000, guid: d43734a2664a770459f40471f3f4c24e, type: 2}
+    - {fileID: 11400000, guid: 759a84bcead43ac43ab7a52217a9d333, type: 2}
+    - {fileID: 11400000, guid: 3b86cd4b90652b245a37be349e6f178c, type: 2}
+    - {fileID: 11400000, guid: 3877cec8abab5454393837a2418e7a57, type: 2}
+    - {fileID: 11400000, guid: 99aa6d35a8ae15a46bb7b6aec6f2bac4, type: 2}
+    - {fileID: 11400000, guid: a2679c38ceb8bdb4dad1afb6866bd22e, type: 2}
+    - {fileID: 11400000, guid: e5b7f93e923207246a9872a16b5be492, type: 2}
+    - {fileID: 11400000, guid: e429d356ef3511548818f3fd34324279, type: 2}
+    - {fileID: 11400000, guid: 1cfcb937761314d49b015257d23c3ac2, type: 2}
+    - {fileID: 11400000, guid: f13180509e915ae4796c99820f9413ba, type: 2}
+    - {fileID: 11400000, guid: 173e09e002a55f84cac713741b642db4, type: 2}
+    - {fileID: 11400000, guid: e5fa84db219ec14429f61a506f79b311, type: 2}
+  decorations:
+  - terrainId: 0
+    density: 0.012
+    tiles:
+    - {fileID: 11400000, guid: 4a695956eaab1524788b97469d31df7a, type: 2}
+  - terrainId: 1
+    density: 0.035
+    tiles:
+    - {fileID: 11400000, guid: 49ba714e0df5b4043a2142fd912af7e6, type: 2}
+    - {fileID: 11400000, guid: bf8193e11a8094844a2ff4464344ae31, type: 2}
+    - {fileID: 11400000, guid: 4a695956eaab1524788b97469d31df7a, type: 2}
+  - terrainId: 2
+    density: 0.03
+    tiles:
+    - {fileID: 11400000, guid: a27503bc325e3fb4d8af2ff39d4d69c3, type: 2}
+    - {fileID: 11400000, guid: c60380a84eb1512458442e957c0ca9e0, type: 2}
+    - {fileID: 11400000, guid: 7c1f0cdc9a043bc48a76cb4eb82e3cd8, type: 2}
+    - {fileID: 11400000, guid: 4a695956eaab1524788b97469d31df7a, type: 2}
+  - terrainId: 3
+    density: 0.07
+    tiles:
+    - {fileID: 11400000, guid: fa19673c87bc0af4a94a4620491574c7, type: 2}
+    - {fileID: 11400000, guid: 7298261c8fdea2e4dae8fd70bd2d47bd, type: 2}
+    - {fileID: 11400000, guid: bf8193e11a8094844a2ff4464344ae31, type: 2}
+    - {fileID: 11400000, guid: 49ba714e0df5b4043a2142fd912af7e6, type: 2}
+    - {fileID: 11400000, guid: b11ff5dfb2ec4b847b681660fd3dcbc7, type: 2}
+  - terrainId: 4
+    density: 0.05
+    tiles:
+    - {fileID: 11400000, guid: c12c17875906f2142ab22057f25aef86, type: 2}
+    - {fileID: 11400000, guid: f9629dab9ea0abd4bb320abf66a48c0a, type: 2}
+    - {fileID: 11400000, guid: efc462ac3d172354a9fa5d952a2cb32e, type: 2}
+    - {fileID: 11400000, guid: 7c1f0cdc9a043bc48a76cb4eb82e3cd8, type: 2}
+  - terrainId: 5
+    density: 0.08
+    tiles:
+    - {fileID: 11400000, guid: de0e7e0537fb7264fb1243ddb1ea5ddd, type: 2}
+    - {fileID: 11400000, guid: ae0c9b78649b2264f8ecd0e82600e93c, type: 2}
+    - {fileID: 11400000, guid: dd39d49194fb62d44b55f78e75bf92e0, type: 2}
+    - {fileID: 11400000, guid: 0f63948ae898c7c45b4f331f14b03c73, type: 2}
+    - {fileID: 11400000, guid: c60380a84eb1512458442e957c0ca9e0, type: 2}
+  - terrainId: 6
+    density: 0.125
+    tiles:
+    - {fileID: 11400000, guid: 781530eb557e58b4d954767a0900618a, type: 2}
+    - {fileID: 11400000, guid: 9efcc2aea8c4e794e88379e06f62862d, type: 2}
+    - {fileID: 11400000, guid: 092198f800cacc148aafedb9757cda9c, type: 2}
+    - {fileID: 11400000, guid: 3af63757352c6d542ac1fe035368274a, type: 2}
+    - {fileID: 11400000, guid: 619b5c757b5d0e844bd7ae283dc266bb, type: 2}
+    - {fileID: 11400000, guid: b11ff5dfb2ec4b847b681660fd3dcbc7, type: 2}
+    - {fileID: 11400000, guid: 0f63948ae898c7c45b4f331f14b03c73, type: 2}
+    - {fileID: 11400000, guid: 15807d0bc4c53e249b46c6876878ea43, type: 2}
+  - terrainId: 7
+    density: 0.055
+    tiles:
+    - {fileID: 11400000, guid: 3af63757352c6d542ac1fe035368274a, type: 2}
+    - {fileID: 11400000, guid: 6a1ccbd244f6ead45988cccd4c86f5a2, type: 2}
+    - {fileID: 11400000, guid: efc462ac3d172354a9fa5d952a2cb32e, type: 2}
+    - {fileID: 11400000, guid: 27f352cbaa0dbcd44831d2d7b4f2d414, type: 2}
+    - {fileID: 11400000, guid: 15807d0bc4c53e249b46c6876878ea43, type: 2}
+  - terrainId: 8
+    density: 0.065
+    tiles:
+    - {fileID: 11400000, guid: 66643007441b3534493843ff1f97ba55, type: 2}
+    - {fileID: 11400000, guid: 7aaff2ab55c1226438e708d74cebd80b, type: 2}
+    - {fileID: 11400000, guid: 6a1ccbd244f6ead45988cccd4c86f5a2, type: 2}
+  - terrainId: 9
+    density: 0.05
+    tiles:
+    - {fileID: 11400000, guid: 4f04b47aa10c86b488e7a88bde1b9f6a, type: 2}
+    - {fileID: 11400000, guid: 0c1799461ec7b004585dfa635285cd2b, type: 2}
+    - {fileID: 11400000, guid: b068aa522659dd744b08ef775d440e88, type: 2}
+    - {fileID: 11400000, guid: aa09055ca50239242b3039854b480c20, type: 2}
+    - {fileID: 11400000, guid: c2bd5b0f12d171a4b8a1d0a27bc386cf, type: 2}

@@ -18,10 +18,41 @@ internal sealed class ArtPngImportSettings : AssetPostprocessor
         }
 
         var importer = (TextureImporter)assetImporter;
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spritePixelsPerUnit = 16;
         importer.filterMode = FilterMode.Point;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.mipmapEnabled = false;
+        importer.npotScale = TextureImporterNPOTScale.None;
+
+        // The package also includes a full atlas and an enlarged reference preview.
+        // Individual 16x16 source sprites are supplied separately, so these two
+        // reference images should remain textures rather than become giant sprites.
+        if (assetPath.EndsWith("/biome_tileset.png", StringComparison.OrdinalIgnoreCase) ||
+            assetPath.EndsWith("/biome_tileset_preview_5x.png", StringComparison.OrdinalIgnoreCase))
+        {
+            importer.textureType = TextureImporterType.Default;
+            importer.maxTextureSize = 4096;
+            importer.alphaIsTransparency = false;
+            return;
+        }
+
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.spritePixelsPerUnit = 16;
+        importer.alphaIsTransparency = true;
+
+        // Terrain, transition and path cells are centered in their logical cell.
+        // World objects use a bottom-center pivot; small ground decals remain centered.
+        var normalizedPath = assetPath.Replace('\\', '/');
+        var isGroundDecal = normalizedPath.EndsWith("/flowers.png", StringComparison.OrdinalIgnoreCase) ||
+                            normalizedPath.EndsWith("/lily_pads.png", StringComparison.OrdinalIgnoreCase) ||
+                            normalizedPath.EndsWith("/mushrooms.png", StringComparison.OrdinalIgnoreCase);
+        if (normalizedPath.Contains("/sprites/") && !isGroundDecal)
+        {
+            importer.spritePivot = new Vector2(0.5f, 0f);
+        }
+        else
+        {
+            importer.spritePivot = new Vector2(0.5f, 0.5f);
+        }
     }
 }
