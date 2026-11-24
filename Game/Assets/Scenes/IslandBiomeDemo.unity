@@ -6655,6 +6655,7 @@ MonoBehaviour:
   - {fileID: 1692741054}
   - {fileID: 587289833}
   - {fileID: 1452940211}
+  decorationTilemap: {fileID: 290462463}
   viewer: {fileID: 1367394700}
   chunkSize: 32
   viewDistanceInChunks: 2
@@ -6663,6 +6664,14 @@ MonoBehaviour:
   seed: 12345
   continentPeriod: 480
   domainWarpStrength: 96
+  mountainRidgePeriod: 240
+  mountainRidgeWarpStrength: 150
+  highlandThreshold: 0.84
+  snowyPeakThreshold: 0.94
+  generateFiniteMap: 0
+  finiteMapWidth: 256
+  finiteMapHeight: 256
+  validateEveryBaseTileWrite: 1
 --- !u!1 &861650703
 GameObject:
   m_ObjectHideFlags: 0

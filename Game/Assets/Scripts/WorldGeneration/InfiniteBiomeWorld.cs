@@ -3,11 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-/// <summary>
-/// Streams a deterministic, unbounded biome map into persistent Tilemaps.
-/// Assign the catalog, the base Tilemap and one transition Tilemap for every biome ID.
-/// The component owns the tiles written to those maps while it is enabled.
-/// </summary>
+/// <summary>Streams deterministic biome chunks into persistent Tilemaps.</summary>
 [DisallowMultipleComponent]
 public sealed class InfiniteBiomeWorld : MonoBehaviour
 {
@@ -28,178 +24,83 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [SerializeField] private int seed = 12345;
     [SerializeField, Min(32)] private int continentPeriod = 480;
     [SerializeField, Min(1)] private int domainWarpStrength = 96;
+    [SerializeField, Min(32)] private int mountainRidgePeriod = 240;
+    [SerializeField, Min(1)] private int mountainRidgeWarpStrength = 150;
+    [SerializeField, Range(0f, 1f)] private float highlandThreshold = .56f;
+    [SerializeField, Range(0f, 1f)] private float snowyPeakThreshold = .76f;
+
+    [Header("Temporary finite gameplay map")]
+    [SerializeField] private bool generateFiniteMap = true;
+    [SerializeField, Min(64)] private int finiteMapWidth = 256;
+    [SerializeField, Min(64)] private int finiteMapHeight = 256;
+
+    [Header("Development validation")]
+    [SerializeField] private bool validateEveryBaseTileWrite = true;
 
     private readonly HashSet<Vector2Int> loadedChunks = new HashSet<Vector2Int>();
-    private readonly HashSet<Vector2Int> queuedChunks = new HashSet<Vector2Int>();
-    private readonly Queue<Vector2Int> generationQueue = new Queue<Vector2Int>();
+    private readonly HashSet<Vector2Int> pendingChunks = new HashSet<Vector2Int>();
+    private readonly Queue<Vector2Int> chunkQueue = new Queue<Vector2Int>();
     private readonly List<Vector2Int> chunksToUnload = new List<Vector2Int>();
 
     private IslandBiomeTileSet[] biomes;
-    private TileBase[][] groundVariantTiles;
-    private TileBase[][] decorationTiles;
-    private float[] decorationDensities;
-    private TileBase[] tileBuffer;
+    private TileBase[][] groundVariants;
+    private HashSet<Sprite>[] allowedGroundSprites;
+    private BiomeSampler sampler;
     private int[] cornerBiomeIds;
+    private TileBase[] baseTiles;
+    private TileBase[] layerTiles;
     private Vector2Int viewerChunk;
     private bool hasViewerChunk;
-    private bool isInitialized;
-    private bool cameraControllerReady;
+    private bool initialized;
+    private bool hasValidatedInitialChunk;
 
     private void Awake()
     {
-        TryInitialize();
+        Initialize();
+    }
+
+    private void Start()
+    {
+        if (!initialized && !Initialize())
+            return;
+        if (generateFiniteMap)
+        {
+            if (!ResolveViewer())
+                return;
+            StartCoroutine(GenerateFiniteGameplayMap());
+            return;
+        }
+        if (!ResolveViewer())
+            return;
+
+        UpdateViewerChunk();
+        GenerateChunk(viewerChunk);
+        loadedChunks.Add(viewerChunk);
+        QueueMissingChunks();
+        Debug.Log($"InfiniteBiomeWorld generated verified initial chunk {viewerChunk}.", this);
     }
 
     private void Update()
     {
-        if (!isInitialized && !TryInitialize())
+        if (generateFiniteMap)
+            return;
+        if (!initialized && !Initialize() || !ResolveViewer())
             return;
 
-        if (viewer == null)
+        var nextChunk = GetChunkAt(viewer.position);
+        if (!hasViewerChunk || nextChunk != viewerChunk)
         {
-            var mainCamera = Camera.main;
-            if (mainCamera == null)
-                return;
-
-            viewer = mainCamera.transform;
-        }
-        EnsureWorldCameraController();
-
-        var viewerCell = baseTilemap.WorldToCell(viewer.position);
-        var nextViewerChunk = new Vector2Int(
-            FloorDivide(viewerCell.x, chunkSize),
-            FloorDivide(viewerCell.y, chunkSize));
-        if (!hasViewerChunk || nextViewerChunk != viewerChunk)
-        {
-            viewerChunk = nextViewerChunk;
+            viewerChunk = nextChunk;
             hasViewerChunk = true;
-            UpdateStreamingWindow();
+            UnloadDistantChunks();
+            QueueMissingChunks();
         }
 
-        GenerateQueuedChunks();
-    }
-
-    private bool TryInitialize()
-    {
-        if (isInitialized)
-            return true;
-        if (catalog == null || baseTilemap == null)
-            return false;
-
-        var biomeCount = catalog.BiomeCount;
-        if (biomeCount < 2 || transitionTilemaps == null || transitionTilemaps.Length < biomeCount)
-        {
-            Debug.LogError("InfiniteBiomeWorld requires a base map and a transition Tilemap slot for every biome.", this);
-            enabled = false;
-            return false;
-        }
-
-        biomes = new IslandBiomeTileSet[biomeCount];
-        groundVariantTiles = new TileBase[biomeCount][];
-        for (var id = 0; id < biomeCount; id++)
-        {
-            biomes[id] = catalog.GetBiome(id);
-            if (biomes[id] == null || biomes[id].groundTile == null ||
-                (id > 0 && transitionTilemaps[id] == null))
-            {
-                Debug.LogError($"InfiniteBiomeWorld is missing catalog or Tilemap data for biome {id}.", this);
-                enabled = false;
-                return false;
-            }
-
-            if (id > 0)
-            {
-                for (var mask = 1; mask < 16; mask++)
-                {
-                    if (biomes[id].transitionMasks == null || biomes[id].transitionMasks.Length <= mask ||
-                        biomes[id].transitionMasks[mask] == null)
-                    {
-                        Debug.LogError($"InfiniteBiomeWorld is missing transition mask {mask} for biome {id}.", this);
-                        enabled = false;
-                        return false;
-                    }
-                }
-            }
-
-            groundVariantTiles[id] = CreateGroundVariantTiles(biomes[id]);
-        }
-
-        tileBuffer = new TileBase[chunkSize * chunkSize];
-        cornerBiomeIds = new int[(chunkSize + 1) * (chunkSize + 1)];
-        FindDecorationTilemap();
-        CreateDecorationPalettes();
-        ClearPrebuiltDemoTiles();
-        isInitialized = true;
-        return true;
-    }
-
-    private void EnsureWorldCameraController()
-    {
-        if (cameraControllerReady || viewer == null || viewer.GetComponent<Camera>() == null)
-            return;
-
-        if (viewer.GetComponent<WorldCameraController>() == null)
-            viewer.gameObject.AddComponent<WorldCameraController>();
-
-        cameraControllerReady = true;
-    }
-
-    // IslandBiomeDemo contains authored preview tiles. Clear them once so they
-    // cannot remain outside the active streaming window at runtime.
-    private void ClearPrebuiltDemoTiles()
-    {
-        baseTilemap.ClearAllTiles();
-        for (var biomeId = 1; biomeId < biomes.Length; biomeId++)
-            transitionTilemaps[biomeId].ClearAllTiles();
-        if (decorationTilemap != null)
-            decorationTilemap.ClearAllTiles();
-    }
-
-    private void UpdateStreamingWindow()
-    {
-        chunksToUnload.Clear();
-        var unloadDistance = viewDistanceInChunks + unloadPaddingInChunks;
-        foreach (var chunk in loadedChunks)
-        {
-            if (!IsWithinDistance(chunk, unloadDistance))
-                chunksToUnload.Add(chunk);
-        }
-
-        foreach (var chunk in chunksToUnload)
-        {
-            ClearChunk(chunk);
-            loadedChunks.Remove(chunk);
-        }
-
-        // A fast-moving camera can otherwise leave stale chunks in the FIFO queue.
-        generationQueue.Clear();
-        queuedChunks.Clear();
-
-        // Queue concentric rings so the visible center is generated before its edges.
-        for (var radius = 0; radius <= viewDistanceInChunks; radius++)
-        {
-            for (var y = -radius; y <= radius; y++)
-            {
-                for (var x = -radius; x <= radius; x++)
-                {
-                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != radius)
-                        continue;
-
-                    var chunk = new Vector2Int(viewerChunk.x + x, viewerChunk.y + y);
-                    if (!loadedChunks.Contains(chunk) && queuedChunks.Add(chunk))
-                        generationQueue.Enqueue(chunk);
-                }
-            }
-        }
-    }
-
-    private void GenerateQueuedChunks()
-    {
         var generated = 0;
-        while (generated < chunksGeneratedPerFrame && generationQueue.Count > 0)
+        while (generated < chunksGeneratedPerFrame && chunkQueue.Count > 0)
         {
-            var chunk = generationQueue.Dequeue();
-            queuedChunks.Remove(chunk);
+            var chunk = chunkQueue.Dequeue();
+            pendingChunks.Remove(chunk);
             if (loadedChunks.Contains(chunk) || !IsWithinDistance(chunk, viewDistanceInChunks))
                 continue;
 
@@ -207,6 +108,94 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             loadedChunks.Add(chunk);
             generated++;
         }
+    }
+
+    private bool Initialize()
+    {
+        if (initialized)
+            return true;
+        if (catalog == null || baseTilemap == null || catalog.BiomeCount < 2 ||
+            transitionTilemaps == null || transitionTilemaps.Length < catalog.BiomeCount)
+        {
+            Debug.LogError("InfiniteBiomeWorld requires a catalog, base Tilemap and one transition Tilemap slot per biome.", this);
+            enabled = false;
+            return false;
+        }
+
+        biomes = new IslandBiomeTileSet[catalog.BiomeCount];
+        groundVariants = new TileBase[catalog.BiomeCount][];
+        allowedGroundSprites = new HashSet<Sprite>[catalog.BiomeCount];
+        for (var biomeId = 0; biomeId < catalog.BiomeCount; biomeId++)
+        {
+            var biome = catalog.GetBiome(biomeId);
+            if (biome == null || biome.groundVariants == null || biome.groundVariants.Length < 15 ||
+                (biomeId > 0 && transitionTilemaps[biomeId] == null))
+            {
+                Debug.LogError($"Biome {biomeId} does not satisfy the ground-variant contract.", this);
+                enabled = false;
+                return false;
+            }
+
+            var sprites = new HashSet<Sprite>();
+            foreach (var variant in biome.groundVariants)
+            {
+                if (!(variant is Tile tile) || tile.sprite == null)
+                {
+                    Debug.LogError($"Biome {biome.terrainName} has a ground variant without a Tile sprite.", this);
+                    enabled = false;
+                    return false;
+                }
+                sprites.Add(tile.sprite);
+            }
+            if (sprites.Count < 15)
+            {
+                Debug.LogError($"Biome {biome.terrainName} exposes only {sprites.Count} distinct ground sprites.", this);
+                enabled = false;
+                return false;
+            }
+
+            biomes[biomeId] = biome;
+            groundVariants[biomeId] = biome.groundVariants;
+            allowedGroundSprites[biomeId] = sprites;
+        }
+
+        sampler = new BiomeSampler(seed, continentPeriod, domainWarpStrength, mountainRidgePeriod,
+            mountainRidgeWarpStrength, highlandThreshold, snowyPeakThreshold);
+        cornerBiomeIds = new int[(chunkSize + 1) * (chunkSize + 1)];
+        baseTiles = new TileBase[chunkSize * chunkSize];
+        layerTiles = new TileBase[chunkSize * chunkSize];
+        FindDecorationTilemap();
+        ClearRuntimeMaps();
+        initialized = true;
+        return true;
+    }
+
+    private bool ResolveViewer()
+    {
+        if (viewer == null && Camera.main != null)
+            viewer = Camera.main.transform;
+        if (viewer == null)
+        {
+            Debug.LogError("InfiniteBiomeWorld requires a Viewer or Main Camera.", this);
+            enabled = false;
+            return false;
+        }
+
+        if (viewer.GetComponent<Camera>() != null && viewer.GetComponent<WorldCameraController>() == null)
+            viewer.gameObject.AddComponent<WorldCameraController>();
+        return true;
+    }
+
+    private void UpdateViewerChunk()
+    {
+        viewerChunk = GetChunkAt(viewer.position);
+        hasViewerChunk = true;
+    }
+
+    private Vector2Int GetChunkAt(Vector3 worldPosition)
+    {
+        var cell = baseTilemap.WorldToCell(worldPosition);
+        return new Vector2Int(FloorDivide(cell.x, chunkSize), FloorDivide(cell.y, chunkSize));
     }
 
     private void GenerateChunk(Vector2Int chunk)
@@ -225,12 +214,11 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         {
             for (var x = 0; x < chunkSize; x++)
             {
-                var index = y * chunkSize + x;
                 var biomeId = GetLowestCornerBiome(x, y);
-                tileBuffer[index] = GetGroundVariant(biomeId, originX + x, originY + y);
+                baseTiles[y * chunkSize + x] = GetGroundVariant(biomeId, originX + x, originY + y);
             }
         }
-        baseTilemap.SetTilesBlock(bounds, tileBuffer);
+        baseTilemap.SetTilesBlock(bounds, baseTiles);
 
         for (var biomeId = 1; biomeId < biomes.Length; biomeId++)
         {
@@ -239,96 +227,204 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                 for (var x = 0; x < chunkSize; x++)
                 {
                     var mask = GetTransitionMask(x, y, biomeId);
-                    tileBuffer[y * chunkSize + x] = mask == 0 ? null : biomes[biomeId].transitionMasks[mask];
+                    layerTiles[y * chunkSize + x] = mask == 0 ? null : biomes[biomeId].transitionMasks[mask];
                 }
             }
-            transitionTilemaps[biomeId].SetTilesBlock(bounds, tileBuffer);
+            transitionTilemaps[biomeId].SetTilesBlock(bounds, layerTiles);
         }
 
-        if (decorationTilemap != null)
+        if (validateEveryBaseTileWrite && !hasValidatedInitialChunk)
         {
-            for (var y = 0; y < chunkSize; y++)
+            VerifyBaseTileWrites(originX, originY);
+            VerifyHomogeneousCellsAreNotCovered(originX, originY);
+            hasValidatedInitialChunk = true;
+        }
+
+        GenerateDecorations(bounds, originX, originY);
+    }
+
+
+    private void VerifyBaseTileWrites(int originX, int originY)
+    {
+        for (var y = 0; y < chunkSize; y++)
+        {
+            for (var x = 0; x < chunkSize; x++)
             {
-                for (var x = 0; x < chunkSize; x++)
-                {
-                    var biomeId = GetLowestCornerBiome(x, y);
-                    tileBuffer[y * chunkSize + x] = GetDecoration(biomeId, originX + x, originY + y);
-                }
+                var index = y * chunkSize + x;
+                var cell = new Vector3Int(originX + x, originY + y, 0);
+                var expected = baseTiles[index];
+                var actual = baseTilemap.GetTile(cell);
+                var actualSprite = baseTilemap.GetSprite(cell);
+                var biomeId = GetLowestCornerBiome(x, y);
+                if (actual != expected || actualSprite == null || !allowedGroundSprites[biomeId].Contains(actualSprite))
+                    throw new InvalidOperationException($"Ground variant verification failed at {cell}: expected {expected.name}, got {actual?.name}.");
             }
-            decorationTilemap.SetTilesBlock(bounds, tileBuffer);
         }
     }
 
-    private void ClearChunk(Vector2Int chunk)
+    private void VerifyHomogeneousCellsAreNotCovered(int originX, int originY)
     {
-        Array.Clear(tileBuffer, 0, tileBuffer.Length);
-        var bounds = new BoundsInt(chunk.x * chunkSize, chunk.y * chunkSize, 0, chunkSize, chunkSize, 1);
-        baseTilemap.SetTilesBlock(bounds, tileBuffer);
-        for (var biomeId = 1; biomeId < biomes.Length; biomeId++)
-            transitionTilemaps[biomeId].SetTilesBlock(bounds, tileBuffer);
-        if (decorationTilemap != null)
-            decorationTilemap.SetTilesBlock(bounds, tileBuffer);
+        var cornerWidth = chunkSize + 1;
+        for (var y = 0; y < chunkSize; y++)
+        {
+            for (var x = 0; x < chunkSize; x++)
+            {
+                var biome = cornerBiomeIds[y * cornerWidth + x];
+                if (cornerBiomeIds[(y + 1) * cornerWidth + x] != biome ||
+                    cornerBiomeIds[(y + 1) * cornerWidth + x + 1] != biome ||
+                    cornerBiomeIds[y * cornerWidth + x + 1] != biome)
+                    continue;
+
+                var cell = new Vector3Int(originX + x, originY + y, 0);
+                for (var overlayId = 1; overlayId < biomes.Length; overlayId++)
+                {
+                    if (transitionTilemaps[overlayId].GetTile(cell) != null)
+                        throw new InvalidOperationException(
+                            $"Transition overlay {overlayId} covers homogeneous biome {biome} at {cell}.");
+                }
+            }
+        }
+    }
+
+    private void GenerateDecorations(BoundsInt bounds, int originX, int originY)
+    {
+        if (decorationTilemap == null)
+            return;
+
+        for (var y = 0; y < chunkSize; y++)
+        {
+            for (var x = 0; x < chunkSize; x++)
+            {
+                var biomeId = GetLowestCornerBiome(x, y);
+                var set = catalog.GetDecorations(biomeId);
+                var worldX = originX + x;
+                var worldY = originY + y;
+                var habitat = Mathf.PerlinNoise((worldX + seed) * .035f, (worldY - seed) * .035f);
+                var clusteredDensity = set == null ? 0f : set.density * Mathf.Lerp(.15f, 1.65f, habitat);
+                if (set == null || set.tiles == null || set.tiles.Length == 0 ||
+                    HashToUnit(worldX, worldY, seed + biomeId * 1013) >= clusteredDensity)
+                {
+                    layerTiles[y * chunkSize + x] = null;
+                    continue;
+                }
+                layerTiles[y * chunkSize + x] = set.tiles[Hash(worldX, worldY, seed + biomeId * 1231) % (uint)set.tiles.Length];
+            }
+        }
+        decorationTilemap.SetTilesBlock(bounds, layerTiles);
+    }
+
+    private System.Collections.IEnumerator GenerateFiniteGameplayMap()
+    {
+        ClearRuntimeMaps();
+        var minChunkX = FloorDivide(-finiteMapWidth / 2, chunkSize);
+        var minChunkY = FloorDivide(-finiteMapHeight / 2, chunkSize);
+        var maxChunkX = FloorDivide(finiteMapWidth / 2 - 1, chunkSize);
+        var maxChunkY = FloorDivide(finiteMapHeight / 2 - 1, chunkSize);
+        var centerChunk = Vector2Int.zero;
+        GenerateChunk(centerChunk);
+        Debug.Log("Generated central finite-map chunk.", this);
+        var generatedThisFrame = 0;
+        for (var chunkY = minChunkY; chunkY <= maxChunkY; chunkY++)
+        {
+            for (var chunkX = minChunkX; chunkX <= maxChunkX; chunkX++)
+            {
+                if (chunkX == centerChunk.x && chunkY == centerChunk.y)
+                    continue;
+                GenerateChunk(new Vector2Int(chunkX, chunkY));
+                generatedThisFrame++;
+                if (generatedThisFrame >= chunksGeneratedPerFrame)
+                {
+                    generatedThisFrame = 0;
+                    yield return null;
+                }
+            }
+        }
+        Debug.Log($"Generated finite gameplay map {finiteMapWidth}x{finiteMapHeight} containing all biome regions.", this);
+    }
+
+    private int SampleBiome(int worldX, int worldY)
+    {
+        return sampler.Sample(worldX, worldY);
+    }
+
+    private void QueueMissingChunks()
+    {
+        chunkQueue.Clear();
+        pendingChunks.Clear();
+        for (var radius = 0; radius <= viewDistanceInChunks; radius++)
+        {
+            for (var y = -radius; y <= radius; y++)
+            {
+                for (var x = -radius; x <= radius; x++)
+                {
+                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != radius)
+                        continue;
+                    var chunk = new Vector2Int(viewerChunk.x + x, viewerChunk.y + y);
+                    if (!loadedChunks.Contains(chunk) && pendingChunks.Add(chunk))
+                        chunkQueue.Enqueue(chunk);
+                }
+            }
+        }
+    }
+
+    private void UnloadDistantChunks()
+    {
+        chunksToUnload.Clear();
+        var distance = viewDistanceInChunks + unloadPaddingInChunks;
+        foreach (var chunk in loadedChunks)
+        {
+            if (!IsWithinDistance(chunk, distance))
+                chunksToUnload.Add(chunk);
+        }
+        foreach (var chunk in chunksToUnload)
+        {
+            Array.Clear(layerTiles, 0, layerTiles.Length);
+            var bounds = new BoundsInt(chunk.x * chunkSize, chunk.y * chunkSize, 0, chunkSize, chunkSize, 1);
+            baseTilemap.SetTilesBlock(bounds, layerTiles);
+            for (var biomeId = 1; biomeId < biomes.Length; biomeId++)
+                transitionTilemaps[biomeId].SetTilesBlock(bounds, layerTiles);
+            if (decorationTilemap != null)
+                decorationTilemap.SetTilesBlock(bounds, layerTiles);
+            loadedChunks.Remove(chunk);
+        }
     }
 
     private int GetLowestCornerBiome(int x, int y)
     {
-        var cornerWidth = chunkSize + 1;
-        var northWest = cornerBiomeIds[(y + 1) * cornerWidth + x];
-        var northEast = cornerBiomeIds[(y + 1) * cornerWidth + x + 1];
-        var southWest = cornerBiomeIds[y * cornerWidth + x];
-        var southEast = cornerBiomeIds[y * cornerWidth + x + 1];
-        return Mathf.Min(Mathf.Min(northWest, northEast), Mathf.Min(southWest, southEast));
+        var width = chunkSize + 1;
+        return Mathf.Min(Mathf.Min(cornerBiomeIds[(y + 1) * width + x], cornerBiomeIds[(y + 1) * width + x + 1]),
+            Mathf.Min(cornerBiomeIds[y * width + x], cornerBiomeIds[y * width + x + 1]));
     }
 
     private int GetTransitionMask(int x, int y, int biomeId)
     {
-        var cornerWidth = chunkSize + 1;
+        var width = chunkSize + 1;
         var mask = 0;
-        if (cornerBiomeIds[(y + 1) * cornerWidth + x] >= biomeId) mask |= 1;
-        if (cornerBiomeIds[(y + 1) * cornerWidth + x + 1] >= biomeId) mask |= 2;
-        if (cornerBiomeIds[y * cornerWidth + x] >= biomeId) mask |= 4;
-        if (cornerBiomeIds[y * cornerWidth + x + 1] >= biomeId) mask |= 8;
-        return mask;
+        if (cornerBiomeIds[(y + 1) * width + x] >= biomeId) mask |= 1;
+        if (cornerBiomeIds[(y + 1) * width + x + 1] >= biomeId) mask |= 2;
+        if (cornerBiomeIds[y * width + x] >= biomeId) mask |= 4;
+        if (cornerBiomeIds[y * width + x + 1] >= biomeId) mask |= 8;
+
+        // A full mask is an opaque terrain tile, not a boundary. Rendering it on
+        // a transition Tilemap hides the varied tile selected for the base layer.
+        return mask == 15 ? 0 : mask;
     }
 
     private TileBase GetGroundVariant(int biomeId, int worldX, int worldY)
     {
-        var variants = groundVariantTiles[biomeId];
-        if (variants.Length == 1)
-            return variants[0];
+        var variants = groundVariants[biomeId];
+        if (variants == null || variants.Length == 0)
+            return biomes[biomeId].groundTile;
 
-        // The hash has a uniform distribution across every authored variant (the
-        // repeated entries in the source RuleTile preserve intentional weighting).
-        // Seamless tiles may therefore vary at cell level without forming bands.
-        var index = Mathf.Min(
-            (int)(HashToUnit(worldX, worldY, seed + biomeId * 2017 + 491) * variants.Length),
-            variants.Length - 1);
-        return variants[index];
-    }
-
-    private TileBase GetDecoration(int biomeId, int worldX, int worldY)
-    {
-        if (decorationTiles == null || biomeId >= decorationTiles.Length || decorationTiles[biomeId] == null ||
-            decorationTiles[biomeId].Length == 0)
-            return null;
-
-        // Broad habitat noise creates clearings and clusters, instead of a uniform grid.
-        var habitat = FractalNoise(worldX, worldY, 52, 3, seed + biomeId * 4093 + 733);
-        var chance = HashToUnit(worldX, worldY, seed + biomeId * 811 + 929);
-        if (chance > decorationDensities[biomeId] * Mathf.Lerp(.2f, 1.65f, habitat))
-            return null;
-
-        var variants = decorationTiles[biomeId];
-        var index = Mathf.Min((int)(HashToUnit(worldX, worldY, seed + biomeId * 571 + 187) * variants.Length),
-            variants.Length - 1);
+        var selection = HashToUnit(worldX, worldY, seed + biomeId * 2017 + 491);
+        var index = Mathf.Min((int)(selection * variants.Length), variants.Length - 1);
         return variants[index];
     }
 
     private void FindDecorationTilemap()
     {
-        if (decorationTilemap != null || baseTilemap == null || baseTilemap.transform.parent == null)
+        if (decorationTilemap != null || baseTilemap.transform.parent == null)
             return;
-
         foreach (var tilemap in baseTilemap.transform.parent.GetComponentsInChildren<Tilemap>(true))
         {
             if (tilemap.name == "Plants Rocks Buildings")
@@ -339,82 +435,17 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         }
     }
 
-    private void CreateDecorationPalettes()
+    private void ClearRuntimeMaps()
     {
-        decorationTiles = new TileBase[biomes.Length][];
-        decorationDensities = new float[biomes.Length];
-        for (var biomeId = 0; biomeId < biomes.Length; biomeId++)
-        {
-            var definition = catalog.GetDecorations(biomeId);
-            decorationTiles[biomeId] = definition?.tiles ?? Array.Empty<TileBase>();
-            decorationDensities[biomeId] = definition == null ? 0f : definition.density;
-        }
-    }
-
-    private static TileBase[] CreateGroundVariantTiles(IslandBiomeTileSet biome)
-    {
-        if (biome.groundVariants != null && biome.groundVariants.Length >= 15)
-            return biome.groundVariants;
-
-        var ruleTile = biome.groundTile as RuleTile;
-        if (ruleTile == null || ruleTile.m_TilingRules == null || ruleTile.m_TilingRules.Count == 0)
-            return new[] { biome.groundTile };
-
-        var sourceSprites = ruleTile.m_TilingRules[0].m_Sprites;
-        if (sourceSprites == null || sourceSprites.Length == 0)
-            return new[] { biome.groundTile };
-
-        var variants = new TileBase[sourceSprites.Length];
-        var createdTiles = new Dictionary<Sprite, Tile>();
-        for (var index = 0; index < sourceSprites.Length; index++)
-        {
-            var sprite = sourceSprites[index];
-            if (!createdTiles.TryGetValue(sprite, out var tile))
-            {
-                tile = ScriptableObject.CreateInstance<Tile>();
-                tile.name = $"{biome.terrainName}_RuntimeVariant";
-                tile.sprite = sprite;
-                tile.colliderType = Tile.ColliderType.None;
-                tile.flags = TileFlags.LockTransform;
-                tile.hideFlags = HideFlags.DontSave;
-                createdTiles.Add(sprite, tile);
-            }
-
-            variants[index] = tile;
-        }
-
-        return variants;
-    }
-
-    private int SampleBiome(int worldX, int worldY)
-    {
-        // Domain warping bends all climate fields with the same low-frequency flow,
-        // preventing visible bands or regular Voronoi-like regions.
-        var warpX = FractalNoise(worldX, worldY, continentPeriod * 2, 3, seed + 101) * 2f - 1f;
-        var warpY = FractalNoise(worldX, worldY, continentPeriod * 2, 3, seed + 211) * 2f - 1f;
-        var warpedX = worldX + Mathf.RoundToInt(warpX * domainWarpStrength);
-        var warpedY = worldY + Mathf.RoundToInt(warpY * domainWarpStrength);
-
-        var elevation = FractalNoise(warpedX, warpedY, continentPeriod, 4, seed + 17);
-        if (elevation < .30f) return 0; // deep ocean
-        if (elevation < .38f) return 1; // shallows
-        if (elevation < .43f) return 2; // beach
-
-        var humidity = FractalNoise(warpedX, warpedY, 300, 3, seed + 37);
-        var heat = FractalNoise(warpedX, warpedY, 360, 3, seed + 59);
-        var volcanic = FractalNoise(warpedX, warpedY, 180, 3, seed + 83);
-        if (volcanic > .78f && elevation > .55f) return 9; // ashlands: rare, compact regions
-        if (elevation > .82f) return 8; // snowy peaks
-        if (elevation > .70f) return 7; // highlands
-        if (humidity > .69f && elevation < .60f) return 3; // swamp
-        if (heat > .63f && humidity < .52f) return 4; // savanna
-        return humidity > .58f ? 6 : 5; // forest or grassland
+        baseTilemap.ClearAllTiles();
+        for (var biomeId = 1; biomeId < transitionTilemaps.Length; biomeId++)
+            if (transitionTilemaps[biomeId] != null) transitionTilemaps[biomeId].ClearAllTiles();
+        if (decorationTilemap != null) decorationTilemap.ClearAllTiles();
     }
 
     private bool IsWithinDistance(Vector2Int chunk, int distance)
     {
-        return Math.Abs((long)chunk.x - viewerChunk.x) <= distance &&
-               Math.Abs((long)chunk.y - viewerChunk.y) <= distance;
+        return Math.Abs((long)chunk.x - viewerChunk.x) <= distance && Math.Abs((long)chunk.y - viewerChunk.y) <= distance;
     }
 
     private static int FloorDivide(int value, int divisor)
@@ -423,55 +454,89 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         return value % divisor < 0 ? quotient - 1 : quotient;
     }
 
-    // Integer lattice coordinates keep the noise stable even far from the origin.
-    private static float FractalNoise(int x, int y, int basePeriod, int octaves, int noiseSeed)
-    {
-        var total = 0f;
-        var amplitude = 1f;
-        var amplitudeSum = 0f;
-        for (var octave = 0; octave < octaves; octave++)
-        {
-            var period = Mathf.Max(1, basePeriod >> octave);
-            total += ValueNoise(x, y, period, noiseSeed + octave * 7919) * amplitude;
-            amplitudeSum += amplitude;
-            amplitude *= .5f;
-        }
-        return total / amplitudeSum;
-    }
-
-    private static float ValueNoise(int x, int y, int period, int noiseSeed)
-    {
-        var cellX = FloorDivide(x, period);
-        var cellY = FloorDivide(y, period);
-        var localX = (float)(x - (long)cellX * period) / period;
-        var localY = (float)(y - (long)cellY * period) / period;
-        localX = SmoothStep(localX);
-        localY = SmoothStep(localY);
-
-        var south = Mathf.Lerp(HashToUnit(cellX, cellY, noiseSeed), HashToUnit(cellX + 1, cellY, noiseSeed), localX);
-        var north = Mathf.Lerp(HashToUnit(cellX, cellY + 1, noiseSeed), HashToUnit(cellX + 1, cellY + 1, noiseSeed), localX);
-        return Mathf.Lerp(south, north, localY);
-    }
-
-    private static float SmoothStep(float value)
-    {
-        return value * value * (3f - 2f * value);
-    }
-
-    private static float HashToUnit(int x, int y, int noiseSeed)
+    private static uint Hash(int x, int y, int salt)
     {
         unchecked
         {
-            var value = (uint)noiseSeed;
-            value ^= (uint)x * 0x9E3779B9u;
-            value = (value << 13) | (value >> 19);
-            value ^= (uint)y * 0x85EBCA6Bu;
+            var value = (uint)salt ^ (uint)x * 0x9E3779B9u ^ (uint)y * 0x85EBCA6Bu;
             value ^= value >> 16;
             value *= 0x7FEB352Du;
             value ^= value >> 15;
             value *= 0x846CA68Bu;
-            value ^= value >> 16;
-            return (value & 0x00FFFFFFu) / 16777215f;
+            return value ^ value >> 16;
         }
     }
+
+    private static float HashToUnit(int x, int y, int salt) => (Hash(x, y, salt) & 0x00FFFFFFu) / 16777215f;
+}
+
+/// <summary>Pure deterministic terrain classifier, independent from Tilemaps and scene objects.</summary>
+public sealed class BiomeSampler
+{
+    private readonly int seed;
+    private readonly int continentPeriod;
+    private readonly int domainWarpStrength;
+    private readonly int mountainRidgePeriod;
+    private readonly int mountainRidgeWarpStrength;
+    private readonly float highlandThreshold;
+    private readonly float snowyPeakThreshold;
+
+    public BiomeSampler(int worldSeed, int continentalNoisePeriod, int warpStrength,
+        int ridgePeriod, int ridgeWarpStrength, float highlandLimit, float snowyLimit)
+    {
+        seed = worldSeed;
+        continentPeriod = Mathf.Max(32, continentalNoisePeriod);
+        domainWarpStrength = Mathf.Max(1, warpStrength);
+        mountainRidgePeriod = Mathf.Max(32, ridgePeriod);
+        mountainRidgeWarpStrength = Mathf.Max(1, ridgeWarpStrength);
+        highlandThreshold = Mathf.Clamp01(highlandLimit);
+        snowyPeakThreshold = Mathf.Clamp(snowyLimit, highlandThreshold, 1f);
+    }
+
+    public int Sample(int worldX, int worldY)
+    {
+        var warpX = Fractal(worldX, worldY, continentPeriod * 2, 3, seed + 101) * 2f - 1f;
+        var warpY = Fractal(worldX, worldY, continentPeriod * 2, 3, seed + 211) * 2f - 1f;
+        var x = worldX + Mathf.RoundToInt(warpX * domainWarpStrength);
+        var y = worldY + Mathf.RoundToInt(warpY * domainWarpStrength);
+
+        var continentalness = Fractal(x, y, continentPeriod, 4, seed + 17);
+        if (continentalness < .30f) return 0;
+        if (continentalness < .38f) return 1;
+        if (continentalness < .43f) return 2;
+
+        var ridgeWarpX = x + Mathf.RoundToInt((Fractal(x, y, 720, 2, seed + 131) * 2f - 1f) * mountainRidgeWarpStrength);
+        var ridgeWarpY = y + Mathf.RoundToInt((Fractal(x, y, 720, 2, seed + 251) * 2f - 1f) * mountainRidgeWarpStrength);
+        var ridge = 1f - Mathf.Abs(2f * Fractal(ridgeWarpX, ridgeWarpY, mountainRidgePeriod, 3, seed + 379) - 1f);
+        var mountainRegion = SmoothStep(Mathf.InverseLerp(.57f, .70f, Fractal(x, y, 960, 2, seed + 421)));
+        var mountain = Mathf.Pow(ridge, 5f) * mountainRegion *
+            SmoothStep(Mathf.InverseLerp(.43f, .62f, continentalness));
+        if (mountain > snowyPeakThreshold) return 8;
+        if (mountain > highlandThreshold) return 7;
+
+        var humidity = Fractal(x, y, 300, 3, seed + 37);
+        var heat = Fractal(x, y, 360, 3, seed + 59);
+        var volcanic = Fractal(x, y, 180, 3, seed + 83);
+        if (volcanic > .78f && continentalness > .55f) return 9;
+        if (humidity > .69f && continentalness < .60f) return 3;
+        if (heat > .63f && humidity < .52f) return 4;
+        return humidity > .58f ? 6 : 5;
+    }
+
+    private static float Fractal(int x, int y, int basePeriod, int octaves, int noiseSeed)
+    {
+        var total = 0f;
+        var amplitude = 1f;
+        var sum = 0f;
+        for (var octave = 0; octave < octaves; octave++)
+        {
+            total += ImprovedPerlinNoise.Fractal01(x, y, Mathf.Max(1, basePeriod >> octave), 1,
+                noiseSeed + octave * 7919) * amplitude;
+            sum += amplitude;
+            amplitude *= .5f;
+        }
+        return total / sum;
+    }
+
+    private static float SmoothStep(float value) => value * value * (3f - 2f * value);
 }
