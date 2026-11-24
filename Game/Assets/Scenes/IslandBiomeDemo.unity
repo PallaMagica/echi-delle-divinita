@@ -6661,13 +6661,13 @@ MonoBehaviour:
   viewDistanceInChunks: 2
   unloadPaddingInChunks: 1
   chunksGeneratedPerFrame: 1
-  seed: 12345
+  seed: 1234
   continentPeriod: 480
   domainWarpStrength: 96
   mountainRidgePeriod: 240
   mountainRidgeWarpStrength: 150
-  highlandThreshold: 0.84
-  snowyPeakThreshold: 0.94
+  highlandThreshold: 0.4
+  snowyPeakThreshold: 0.6
   generateFiniteMap: 0
   finiteMapWidth: 256
   finiteMapHeight: 256
@@ -10865,6 +10865,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 755675230}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2030000000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2030000001}
+  - component: {fileID: 2030000002}
+  m_Layer: 0
+  m_Name: Village Gameplay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2030000001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030000000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2030000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d51b72c54c4a8589f66135f8d828a5, type: 3}
+  m_Name: ''
+  m_EditorClassIdentifier: Assembly-CSharp::Echi.Gameplay.PrototypeBootstrap
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -10872,3 +10916,4 @@ SceneRoots:
   - {fileID: 1367394700}
   - {fileID: 1960692764}
   - {fileID: 755675230}
+  - {fileID: 2030000001}

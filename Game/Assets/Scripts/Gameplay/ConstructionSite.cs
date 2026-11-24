@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Echi.Gameplay
@@ -9,6 +10,7 @@ namespace Echi.Gameplay
             public const int WoodCost = 4;
             private const float BuildDuration = 4f;
             private ResourceLedger ledger;
+            private VillagePopulation population;
             private SpriteRenderer visual;
             private float progress;
             private int builderId;
@@ -16,9 +18,11 @@ namespace Echi.Gameplay
             public bool IsComplete { get { return State == ConstructionState.Complete; } }
             public int BuilderId { get { return builderId; } }
             public float Progress { get { return IsComplete ? 1f : progress / BuildDuration; } }
-            public void Initialize(ResourceLedger owner, SpriteRenderer renderer)
+            public event Action Completed;
+            public void Initialize(ResourceLedger owner, SpriteRenderer renderer, VillagePopulation villagePopulation = null)
             {
                 ledger = owner;
+                population = villagePopulation;
                 visual = renderer;
                 progress = 0;
                 builderId = 0;
@@ -28,6 +32,7 @@ namespace Echi.Gameplay
             public bool TryClaimBuilder(int ownerId)
             {
                 if (ownerId == 0 || IsComplete || (builderId != 0 && builderId != ownerId)) return false;
+                if (population != null && population.Current <= 0) return false;
                 if (State == ConstructionState.NotStarted && (ledger == null || ledger.StoredWood < WoodCost)) return false;
                 builderId = ownerId;
                 return true;
@@ -53,6 +58,7 @@ namespace Echi.Gameplay
                     State = ConstructionState.Complete;
                     builderId = 0;
                     if (visual != null) visual.color = new Color(.39f, .56f, .35f);
+                    if (Completed != null) Completed();
                 }
                 return true;
             }

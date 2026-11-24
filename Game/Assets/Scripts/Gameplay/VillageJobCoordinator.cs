@@ -8,20 +8,62 @@ namespace Echi.Gameplay
     {
         private readonly List<WorkerController> workers = new List<WorkerController>();
         private readonly List<WorkerController> waitingWorkers = new List<WorkerController>();
-        private TreeResource[] trees;
+        private readonly List<TreeResource> trees = new List<TreeResource>();
         private Storage storage;
         private ConstructionSite construction;
         private int nextTreeIndex;
+        public int Lumberjacks { get; private set; }
+        public int Builders { get; private set; }
+        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders); } }
+
+        public bool TrySetAssignments(int lumberjacks, int builders)
+        {
+            if (lumberjacks < 0 || builders < 0 || lumberjacks + builders > workers.Count) return false;
+            Lumberjacks = lumberjacks;
+            Builders = builders;
+            waitingWorkers.Clear();
+            return true;
+        }
+
+        public bool IsLumberjack(WorkerController worker)
+        {
+            var index = workers.IndexOf(worker);
+            return index >= 0 && index < Lumberjacks;
+        }
+
+        public bool IsBuilder(WorkerController worker)
+        {
+            var index = workers.IndexOf(worker);
+            return index >= Lumberjacks && index < Lumberjacks + Builders;
+        }
 
         public IList<WorkerController> Workers { get { return workers.AsReadOnly(); } }
-        public TreeResource[] Trees { get { return trees; } }
+        public IReadOnlyList<TreeResource> Trees { get { return trees; } }
         public Storage SharedStorage { get { return storage; } }
         public ConstructionSite Construction { get { return construction; } }
 
         public void Initialize(TreeResource[] resourceTrees, Storage sharedStorage, ConstructionSite site)
         {
-            trees = resourceTrees;
+            trees.Clear();
+            if (resourceTrees != null)
+                foreach (var tree in resourceTrees) RegisterTree(tree);
             storage = sharedStorage;
+            construction = site;
+        }
+
+        public void RegisterTree(TreeResource tree)
+        {
+            if (tree != null && !trees.Contains(tree)) trees.Add(tree);
+        }
+
+        public void UnregisterTree(TreeResource tree)
+        {
+            trees.Remove(tree);
+            if (trees.Count == 0) nextTreeIndex = 0;
+        }
+
+        public void SetConstruction(ConstructionSite site)
+        {
             construction = site;
         }
 
@@ -34,16 +76,17 @@ namespace Echi.Gameplay
         {
             selectedTree = null;
             approachPoint = Vector2.zero;
-            if (worker == null || trees == null || trees.Length == 0) return false;
+            if (worker == null || !IsLumberjack(worker) || storage == null ||
+                storage.FreeWoodSpace <= 0 || trees.Count == 0) return false;
             if (!waitingWorkers.Contains(worker)) waitingWorkers.Add(worker);
             if (waitingWorkers[0] != worker) return false;
 
             var bestReservationCount = int.MaxValue;
             var bestDistance = float.MaxValue;
-            var start = nextTreeIndex % trees.Length;
-            for (var offset = 0; offset < trees.Length; offset++)
+            var start = nextTreeIndex % trees.Count;
+            for (var offset = 0; offset < trees.Count; offset++)
             {
-                var index = (start + offset) % trees.Length;
+                var index = (start + offset) % trees.Count;
                 var tree = trees[index];
                 if (tree == null || tree.AvailableWood <= 0) continue;
 
@@ -55,7 +98,7 @@ namespace Echi.Gameplay
                 selectedTree = tree;
                 bestReservationCount = reservationCount;
                 bestDistance = distance;
-                nextTreeIndex = (index + 1) % trees.Length;
+                nextTreeIndex = (index + 1) % trees.Count;
             }
 
             if (selectedTree == null || !selectedTree.TryReserveOne(worker.WorkerId))
@@ -72,7 +115,7 @@ namespace Echi.Gameplay
         public bool TryClaimBuilder(WorkerController worker, out Vector2 approachPoint)
         {
             approachPoint = Vector2.zero;
-            if (worker == null || construction == null || worker.Carried > 0 ||
+            if (worker == null || !IsBuilder(worker) || construction == null || worker.Carried > 0 ||
                 !construction.TryClaimBuilder(worker.WorkerId)) return false;
 
             CancelWaiting(worker);
@@ -96,9 +139,8 @@ namespace Echi.Gameplay
             if (worker == null) return;
             CancelWaiting(worker);
             var ownerId = worker.WorkerId;
-            if (trees != null)
-                foreach (var tree in trees)
-                    if (tree != null) tree.ReleaseReservation(ownerId);
+            foreach (var tree in trees)
+                if (tree != null) tree.ReleaseReservation(ownerId);
             if (construction != null) construction.ReleaseBuilder(ownerId);
         }
 

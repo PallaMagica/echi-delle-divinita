@@ -19,7 +19,9 @@ namespace Echi.Gameplay
         private const int CarryCapacity = 2;
         private const float Speed = 2.2f;
         private const float GatherSeconds = .8f;
-        private const float TravelTimeout = 8f;
+        // World trees may be several chunks from the village; a short timeout
+        // would make the worker abandon every distant forest before reaching it.
+        private const float TravelTimeout = 45f;
         private const float GatherTimeout = 3f;
         private const float DecisionInterval = .35f;
 
@@ -47,6 +49,11 @@ namespace Echi.Gameplay
             movement = gameObject.AddComponent<WorkerMovement>();
             State = WorkerState.FindResource;
             nextDecisionTime = Time.time;
+        }
+
+        public void SetConstructionSite(ConstructionSite site)
+        {
+            construction = site;
         }
 
         private void Update()
@@ -85,7 +92,8 @@ namespace Echi.Gameplay
             if (Time.time < nextDecisionTime) return;
             if (carried >= CarryCapacity)
             {
-                GoToStorage();
+                if (storage != null && storage.FreeWoodSpace > 0) GoToStorage();
+                else WaitForWork();
                 return;
             }
 
@@ -104,12 +112,17 @@ namespace Echi.Gameplay
                 return;
             }
 
-            if (carried > 0 && storage != null)
+            if (carried > 0 && storage != null && storage.FreeWoodSpace > 0)
             {
                 GoToStorage();
                 return;
             }
 
+            WaitForWork();
+        }
+
+        private void WaitForWork()
+        {
             State = WorkerState.Idle;
             nextDecisionTime = Time.time + DecisionInterval;
         }
@@ -204,8 +217,7 @@ namespace Echi.Gameplay
                 return;
             }
 
-            State = WorkerState.FindResource;
-            nextDecisionTime = Time.time + DecisionInterval;
+            WaitForWork();
         }
 
         private void MoveToConstruction()

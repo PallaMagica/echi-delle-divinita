@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using Echi.Gameplay;
 
 /// <summary>Streams deterministic biome chunks into persistent Tilemaps.</summary>
 [DisallowMultipleComponent]
@@ -41,6 +42,46 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private readonly HashSet<Vector2Int> pendingChunks = new HashSet<Vector2Int>();
     private readonly Queue<Vector2Int> chunkQueue = new Queue<Vector2Int>();
     private readonly List<Vector2Int> chunksToUnload = new List<Vector2Int>();
+    private readonly Dictionary<Vector2Int, List<TreeResource>> treesByChunk = new Dictionary<Vector2Int, List<TreeResource>>();
+    private readonly List<TreeResource> harvestableTrees = new List<TreeResource>();
+    public IReadOnlyList<TreeResource> HarvestableTrees => harvestableTrees;
+    public event Action<TreeResource> TreeSpawned;
+    public event Action<TreeResource> TreeRemoved;
+
+    /// <summary>Finds a land clearing beside a harvestable forest tree for a new village.</summary>
+    public bool TryFindVillageStart(Vector2 preferredWorldPosition, out Vector2 start)
+    {
+        start = preferredWorldPosition;
+        if (!initialized && !Initialize()) return false;
+        var center = baseTilemap.WorldToCell(preferredWorldPosition);
+        for (var radius = 0; radius <= 64; radius++)
+        {
+            for (var by = -radius; by <= radius; by++)
+            for (var bx = -radius; bx <= radius; bx++)
+            {
+                if (Mathf.Max(Mathf.Abs(bx), Mathf.Abs(by)) != radius) continue;
+                var blockX = FloorDivide(center.x, 2) + bx;
+                var blockY = FloorDivide(center.y, 2) + by;
+                var choice = Hash(blockX, blockY, seed + 9187) % 4u;
+                var treeX = blockX * 2 + (int)(choice & 1u);
+                var treeY = blockY * 2 + (int)(choice >> 1);
+                if (SampleBiome(treeX, treeY) != 6) continue;
+                var habitat = Mathf.PerlinNoise((treeX + seed) * .035f, (treeY - seed) * .035f);
+                if (!IsForestTreeCell(treeX, treeY, habitat)) continue;
+                foreach (var offset in new[] { new Vector2Int(8, 0), new Vector2Int(-8, 0),
+                    new Vector2Int(0, 8), new Vector2Int(0, -8) })
+                {
+                    var villageX = treeX + offset.x;
+                    var villageY = treeY + offset.y;
+                    var biome = SampleBiome(villageX, villageY);
+                    if (biome != 5 && biome != 6) continue;
+                    start = baseTilemap.GetCellCenterWorld(new Vector3Int(villageX, villageY, 0));
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     private IslandBiomeTileSet[] biomes;
     private TileBase[][] groundVariants;
@@ -291,6 +332,10 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         if (decorationTilemap == null)
             return;
 
+        var chunk = new Vector2Int(FloorDivide(originX, chunkSize), FloorDivide(originY, chunkSize));
+        var chunkTrees = new List<TreeResource>();
+        treesByChunk[chunk] = chunkTrees;
+
         for (var y = 0; y < chunkSize; y++)
         {
             for (var x = 0; x < chunkSize; x++)
@@ -301,16 +346,61 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                 var worldY = originY + y;
                 var habitat = Mathf.PerlinNoise((worldX + seed) * .035f, (worldY - seed) * .035f);
                 var clusteredDensity = set == null ? 0f : set.density * Mathf.Lerp(.15f, 1.65f, habitat);
+                // Broad humidity patches form groves and clearings. One deterministic
+                // candidate per 2x2 cells keeps canopies apart across chunk borders.
+                if (biomeId == 6 && set != null && set.tiles != null && set.tiles.Length >= 4 &&
+                    IsForestTreeCell(worldX, worldY, habitat))
+                {
+                    var tile = set.tiles[Hash(worldX, worldY, seed + 7301) % 4u] as Tile;
+                    if (tile != null && tile.sprite != null)
+                    {
+                        SpawnForestTree(chunkTrees, worldX, worldY, tile.sprite);
+                        layerTiles[y * chunkSize + x] = null;
+                        continue;
+                    }
+                }
                 if (set == null || set.tiles == null || set.tiles.Length == 0 ||
                     HashToUnit(worldX, worldY, seed + biomeId * 1013) >= clusteredDensity)
                 {
                     layerTiles[y * chunkSize + x] = null;
                     continue;
                 }
-                layerTiles[y * chunkSize + x] = set.tiles[Hash(worldX, worldY, seed + biomeId * 1231) % (uint)set.tiles.Length];
+                // In forests the first four catalog entries are tree sprites. All
+                // visible trees must be the harvestable objects spawned above.
+                var firstDecoration = biomeId == 6 && set.tiles.Length > 4 ? 4 : 0;
+                var decorationCount = set.tiles.Length - firstDecoration;
+                layerTiles[y * chunkSize + x] = set.tiles[firstDecoration +
+                    (int)(Hash(worldX, worldY, seed + biomeId * 1231) % (uint)decorationCount)];
             }
         }
         decorationTilemap.SetTilesBlock(bounds, layerTiles);
+    }
+
+    private bool IsForestTreeCell(int x, int y, float habitat)
+    {
+        if (habitat < .43f) return false;
+        var blockX = FloorDivide(x, 2);
+        var blockY = FloorDivide(y, 2);
+        var choice = Hash(blockX, blockY, seed + 9187) % 4u;
+        if (x != blockX * 2 + (int)(choice & 1u) || y != blockY * 2 + (int)(choice >> 1)) return false;
+        return HashToUnit(blockX, blockY, seed + 5197) < Mathf.InverseLerp(.43f, .67f, habitat);
+    }
+
+    private void SpawnForestTree(List<TreeResource> chunkTrees, int x, int y, Sprite sprite)
+    {
+        var cell = new Vector3Int(x, y, 0);
+        var treeObject = new GameObject($"Forest Tree {x},{y}");
+        treeObject.transform.SetParent(transform, false);
+        treeObject.transform.position = decorationTilemap.GetCellCenterWorld(cell);
+        var renderer = treeObject.AddComponent<SpriteRenderer>();
+        renderer.sprite = sprite;
+        renderer.sortingOrder = 21;
+        var resource = treeObject.AddComponent<TreeResource>();
+        resource.Initialize(3, 25f);
+        resource.SetVisual(renderer);
+        chunkTrees.Add(resource);
+        harvestableTrees.Add(resource);
+        TreeSpawned?.Invoke(resource);
     }
 
     private System.Collections.IEnumerator GenerateFiniteGameplayMap()
@@ -378,6 +468,16 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         }
         foreach (var chunk in chunksToUnload)
         {
+            if (treesByChunk.TryGetValue(chunk, out var chunkTrees))
+            {
+                foreach (var tree in chunkTrees)
+                {
+                    TreeRemoved?.Invoke(tree);
+                    harvestableTrees.Remove(tree);
+                    if (tree != null) Destroy(tree.gameObject);
+                }
+                treesByChunk.Remove(chunk);
+            }
             Array.Clear(layerTiles, 0, layerTiles.Length);
             var bounds = new BoundsInt(chunk.x * chunkSize, chunk.y * chunkSize, 0, chunkSize, chunkSize, 1);
             baseTilemap.SetTilesBlock(bounds, layerTiles);
@@ -437,6 +537,13 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
 
     private void ClearRuntimeMaps()
     {
+        foreach (var tree in harvestableTrees)
+        {
+            TreeRemoved?.Invoke(tree);
+            if (tree != null) Destroy(tree.gameObject);
+        }
+        harvestableTrees.Clear();
+        treesByChunk.Clear();
         baseTilemap.ClearAllTiles();
         for (var biomeId = 1; biomeId < transitionTilemaps.Length; biomeId++)
             if (transitionTilemaps[biomeId] != null) transitionTilemaps[biomeId].ClearAllTiles();
@@ -501,9 +608,9 @@ public sealed class BiomeSampler
         var y = worldY + Mathf.RoundToInt(warpY * domainWarpStrength);
 
         var continentalness = Fractal(x, y, continentPeriod, 4, seed + 17);
-        if (continentalness < .30f) return 0;
-        if (continentalness < .38f) return 1;
-        if (continentalness < .43f) return 2;
+        if (continentalness < .24f) return 0;
+        if (continentalness < .31f) return 1;
+        if (continentalness < .36f) return 2;
 
         var ridgeWarpX = x + Mathf.RoundToInt((Fractal(x, y, 720, 2, seed + 131) * 2f - 1f) * mountainRidgeWarpStrength);
         var ridgeWarpY = y + Mathf.RoundToInt((Fractal(x, y, 720, 2, seed + 251) * 2f - 1f) * mountainRidgeWarpStrength);
@@ -518,9 +625,14 @@ public sealed class BiomeSampler
         var heat = Fractal(x, y, 360, 3, seed + 59);
         var volcanic = Fractal(x, y, 180, 3, seed + 83);
         if (volcanic > .78f && continentalness > .55f) return 9;
-        if (humidity > .69f && continentalness < .60f) return 3;
+
+        // The same continental/humidity fields still drive the world, but their
+        // ranges are deliberately partitioned so grassland, forest and swamp
+        // each form a substantial land biome instead of grassland filling most
+        // of the playable island.
+        if (humidity > .64f && continentalness < .68f) return 3;
         if (heat > .63f && humidity < .52f) return 4;
-        return humidity > .58f ? 6 : 5;
+        return humidity > .50f ? 6 : 5;
     }
 
     private static float Fractal(int x, int y, int basePeriod, int octaves, int noiseSeed)
