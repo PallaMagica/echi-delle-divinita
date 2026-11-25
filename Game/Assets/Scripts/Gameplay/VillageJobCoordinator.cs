@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    /// <summary>Assigns one-log gathering reservations and the single construction job.</summary>
+    /// <summary>Assigns gathering jobs and independent construction sites.</summary>
     public sealed class VillageJobCoordinator : MonoBehaviour
     {
         private readonly List<WorkerController> workers = new List<WorkerController>();
         private readonly List<WorkerController> waitingWorkers = new List<WorkerController>();
         private readonly List<TreeResource> trees = new List<TreeResource>();
+        private readonly List<ConstructionSite> constructions = new List<ConstructionSite>();
         private Storage storage;
-        private ConstructionSite construction;
         private int nextTreeIndex;
         public int Lumberjacks { get; private set; }
         public int Builders { get; private set; }
@@ -40,7 +40,17 @@ namespace Echi.Gameplay
         public IList<WorkerController> Workers { get { return workers.AsReadOnly(); } }
         public IReadOnlyList<TreeResource> Trees { get { return trees; } }
         public Storage SharedStorage { get { return storage; } }
-        public ConstructionSite Construction { get { return construction; } }
+        public ConstructionSite Construction { get { return constructions.Count == 0 ? null : constructions[constructions.Count - 1]; } }
+        public IReadOnlyList<ConstructionSite> Constructions { get { return constructions; } }
+        public bool HasPendingConstruction
+        {
+            get
+            {
+                foreach (var site in constructions)
+                    if (site != null && !site.IsComplete) return true;
+                return false;
+            }
+        }
 
         public void Initialize(TreeResource[] resourceTrees, Storage sharedStorage, ConstructionSite site)
         {
@@ -48,7 +58,8 @@ namespace Echi.Gameplay
             if (resourceTrees != null)
                 foreach (var tree in resourceTrees) RegisterTree(tree);
             storage = sharedStorage;
-            construction = site;
+            constructions.Clear();
+            RegisterConstruction(site);
         }
 
         public void RegisterTree(TreeResource tree)
@@ -64,7 +75,12 @@ namespace Echi.Gameplay
 
         public void SetConstruction(ConstructionSite site)
         {
-            construction = site;
+            RegisterConstruction(site);
+        }
+
+        public void RegisterConstruction(ConstructionSite site)
+        {
+            if (site != null && !constructions.Contains(site)) constructions.Add(site);
         }
 
         public void RegisterWorker(WorkerController worker)
@@ -112,15 +128,51 @@ namespace Echi.Gameplay
             return true;
         }
 
+        public bool TryClaimBuilder(WorkerController worker, out ConstructionSite site, out Vector2 approachPoint)
+        {
+            site = null;
+            approachPoint = Vector2.zero;
+            if (worker == null || !IsBuilder(worker) || worker.Carried > 0) return false;
+            foreach (var candidate in constructions)
+            {
+                if (candidate == null || candidate.IsComplete || !candidate.TryClaimBuilder(worker.WorkerId)) continue;
+                site = candidate;
+                CancelWaiting(worker);
+                approachPoint = GetApproachPoint(candidate.transform.position, workers.IndexOf(worker), 1.15f);
+                return true;
+            }
+            return false;
+        }
+
         public bool TryClaimBuilder(WorkerController worker, out Vector2 approachPoint)
         {
-            approachPoint = Vector2.zero;
-            if (worker == null || !IsBuilder(worker) || construction == null || worker.Carried > 0 ||
-                !construction.TryClaimBuilder(worker.WorkerId)) return false;
+            return TryClaimBuilder(worker, out _, out approachPoint);
+        }
 
-            CancelWaiting(worker);
-            approachPoint = GetApproachPoint(construction.transform.position, workers.IndexOf(worker), 1.15f);
-            return true;
+        public bool TryClaimPreparation(WorkerController worker, out ConstructionSite site, out TreeResource tree,
+            out Vector3Int decorationCell, out Vector2 approachPoint)
+        {
+            site = null;
+            tree = null;
+            decorationCell = default;
+            approachPoint = Vector2.zero;
+            if (worker == null || !IsBuilder(worker) || worker.Carried > 0) return false;
+            foreach (var candidate in constructions)
+            {
+                if (candidate == null || candidate.IsComplete || candidate.IsPrepared ||
+                    !candidate.TryClaimPreparation(worker.WorkerId, out tree, out decorationCell, out approachPoint))
+                    continue;
+                site = candidate;
+                CancelWaiting(worker);
+                return true;
+            }
+            return false;
+        }
+
+        public bool TryClaimPreparation(WorkerController worker, out TreeResource tree,
+            out Vector3Int decorationCell, out Vector2 approachPoint)
+        {
+            return TryClaimPreparation(worker, out _, out tree, out decorationCell, out approachPoint);
         }
 
         public void CancelWaiting(WorkerController worker)
@@ -141,7 +193,12 @@ namespace Echi.Gameplay
             var ownerId = worker.WorkerId;
             foreach (var tree in trees)
                 if (tree != null) tree.ReleaseReservation(ownerId);
-            if (construction != null) construction.ReleaseBuilder(ownerId);
+            foreach (var construction in constructions)
+            {
+                if (construction == null) continue;
+                construction.ReleaseBuilder(ownerId);
+                construction.ReleasePreparation(ownerId);
+            }
         }
 
         private static Vector2 GetApproachPoint(Vector2 center, int workerIndex, float radius)

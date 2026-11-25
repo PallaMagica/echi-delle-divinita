@@ -1,27 +1,56 @@
+using System;
 using UnityEngine;
 
 namespace Echi.Gameplay
 {
     /// <summary>
-    /// Tracks residents separately from workers. A completed house increases both the
-    /// village capacity and the number of residents that answer the settlement's call.
+    /// Tracks housing separately from arrivals so several houses do not spawn
+    /// a large workforce at once.
     /// </summary>
     public sealed class VillagePopulation : MonoBehaviour
     {
+        public const float ArrivalIntervalSeconds = 60f;
+        private int completedHouses;
+        private float arrivalTimer;
         public int Current { get; private set; }
         public int Capacity { get; private set; }
         public int AvailableHousing { get { return Mathf.Max(0, Capacity - Current); } }
+        public event Action ResidentArrived;
 
         public void Initialize(int initialResidents, int initialCapacity)
         {
             Capacity = Mathf.Max(0, initialCapacity);
             Current = Mathf.Clamp(initialResidents, 0, Capacity);
+            completedHouses = 0;
+            arrivalTimer = 0f;
         }
 
-        public void AddHousingAndResidents(int capacityIncrease, int arrivingResidents)
+        /// <summary>Each small house adds one bed; the first welcomes one resident immediately.</summary>
+        public void AddHouse()
         {
-            Capacity += Mathf.Max(0, capacityIncrease);
-            Current = Mathf.Min(Capacity, Current + Mathf.Max(0, arrivingResidents));
+            completedHouses++;
+            Capacity++;
+            if (completedHouses == 1) Arrive();
+        }
+
+        private void Update()
+        {
+            if (AvailableHousing == 0)
+            {
+                arrivalTimer = 0f;
+                return;
+            }
+            arrivalTimer += Time.deltaTime;
+            if (arrivalTimer < ArrivalIntervalSeconds) return;
+            arrivalTimer = 0f;
+            Arrive();
+        }
+
+        private void Arrive()
+        {
+            if (AvailableHousing == 0) return;
+            Current++;
+            ResidentArrived?.Invoke();
         }
     }
 }

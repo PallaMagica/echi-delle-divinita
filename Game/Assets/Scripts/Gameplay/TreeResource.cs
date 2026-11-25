@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,39 +7,18 @@ namespace Echi.Gameplay
     public sealed class TreeResource : MonoBehaviour
         {
             private int remaining;
-            private int capacity;
-            private float regrowSeconds;
-            private float regrowTimer;
-            private SpriteRenderer visual;
             private readonly Dictionary<int, int> reservations = new Dictionary<int, int>();
             private int totalHarvested;
-            private int totalRegenerated;
+            public event Action<TreeResource> Depleted;
             public int Remaining { get { return remaining; } }
             public int ReservedWood { get { var total = 0; foreach (var amount in reservations.Values) total += amount; return total; } }
             public int AvailableWood { get { return Mathf.Max(0, remaining - ReservedWood); } }
             public int TotalHarvested { get { return totalHarvested; } }
-            public int TotalRegenerated { get { return totalRegenerated; } }
-            public void Initialize(int stock, float regrow)
+            public void Initialize(int stock)
             {
-                capacity = Mathf.Max(0, stock);
-                remaining = capacity;
-                regrowSeconds = Mathf.Max(.1f, regrow);
+                remaining = Mathf.Max(0, stock);
                 reservations.Clear();
                 totalHarvested = 0;
-                totalRegenerated = 0;
-            }
-            public void SetVisual(SpriteRenderer renderer) { visual = renderer; }
-            private void Update()
-            {
-                if (remaining >= capacity) return;
-                regrowTimer += Time.deltaTime;
-                if (regrowTimer >= regrowSeconds)
-                {
-                    totalRegenerated += capacity - remaining;
-                    remaining = capacity;
-                    regrowTimer = 0;
-                    if (visual != null) visual.enabled = true;
-                }
             }
             public bool TryReserveOne(int ownerId)
             {
@@ -56,8 +36,14 @@ namespace Echi.Gameplay
                 reservations.Remove(ownerId);
                 remaining--;
                 totalHarvested++;
-                regrowTimer = 0;
-                if (remaining == 0 && visual != null) visual.enabled = false;
+                if (remaining == 0)
+                {
+                    Depleted?.Invoke(this);
+                    // Destroy is deferred until end of frame; hide the tree now
+                    // so a prepared site never appears over its last sprite.
+                    gameObject.SetActive(false);
+                    Destroy(gameObject);
+                }
                 return true;
             }
 

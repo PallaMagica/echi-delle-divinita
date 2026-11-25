@@ -10,6 +10,8 @@ namespace Echi.Gameplay
         Gathering,
         MoveToStorage,
         Depositing,
+        MoveToClearance,
+        Clearing,
         MoveToConstruction,
         Building
     }
@@ -30,6 +32,9 @@ namespace Echi.Gameplay
         private ConstructionSite construction;
         private WorkerMovement movement;
         private TreeResource target;
+        private TreeResource preparationTree;
+        private bool preparationWasTree;
+        private Vector3Int preparationCell;
         private Vector2 targetPosition;
         private int carried;
         private float workTimer;
@@ -39,7 +44,9 @@ namespace Echi.Gameplay
         public WorkerState State { get; private set; }
         public int Carried { get { return carried; } }
         public int WorkerId { get { return GetInstanceID(); } }
-        public string TargetName { get { return target != null ? target.name : State == WorkerState.MoveToConstruction || State == WorkerState.Building ? "Cantiere" : "nessuno"; } }
+        public string TargetName { get { return target != null ? target.name : preparationTree != null ? preparationTree.name :
+            State == WorkerState.MoveToClearance || State == WorkerState.Clearing ? "Sgombero" :
+            State == WorkerState.MoveToConstruction || State == WorkerState.Building ? "Cantiere" : "nessuno"; } }
 
         public void Initialize(VillageJobCoordinator jobCoordinator, Storage sharedStorage, ConstructionSite site)
         {
@@ -53,7 +60,10 @@ namespace Echi.Gameplay
 
         public void SetConstructionSite(ConstructionSite site)
         {
-            construction = site;
+            // Preserve the site of an in-flight job when a new house is ordered.
+            if (State != WorkerState.MoveToClearance && State != WorkerState.Clearing &&
+                State != WorkerState.MoveToConstruction && State != WorkerState.Building)
+                construction = site;
         }
 
         private void Update()
@@ -78,6 +88,12 @@ namespace Echi.Gameplay
                 case WorkerState.Depositing:
                     DepositCargo();
                     break;
+                case WorkerState.MoveToClearance:
+                    MoveToClearance();
+                    break;
+                case WorkerState.Clearing:
+                    ClearObstacle();
+                    break;
                 case WorkerState.MoveToConstruction:
                     MoveToConstruction();
                     break;
@@ -90,6 +106,11 @@ namespace Echi.Gameplay
         private void FindNextJob()
         {
             if (Time.time < nextDecisionTime) return;
+            // A full depot must not keep every reassigned builder from clearing
+            // the lot or spending the wood already stored for construction.
+            if (carried > 0 && coordinator != null && coordinator.HasPendingConstruction &&
+                coordinator.IsBuilder(this) &&
+                (storage == null || storage.FreeWoodSpace == 0)) carried = 0;
             if (carried >= CarryCapacity)
             {
                 if (storage != null && storage.FreeWoodSpace > 0) GoToStorage();
@@ -97,8 +118,22 @@ namespace Echi.Gameplay
                 return;
             }
 
-            if (carried == 0 && coordinator != null && coordinator.TryClaimBuilder(this, out targetPosition))
+            if (carried == 0 && coordinator != null &&
+                coordinator.TryClaimPreparation(this, out var preparationSite, out preparationTree,
+                    out preparationCell, out targetPosition))
             {
+                construction = preparationSite;
+                preparationWasTree = preparationTree != null;
+                target = null;
+                stateTimer = 0;
+                State = WorkerState.MoveToClearance;
+                return;
+            }
+
+            if (carried == 0 && coordinator != null &&
+                coordinator.TryClaimBuilder(this, out var buildingSite, out targetPosition))
+            {
+                construction = buildingSite;
                 target = null;
                 stateTimer = 0;
                 State = WorkerState.MoveToConstruction;
@@ -220,6 +255,81 @@ namespace Echi.Gameplay
             WaitForWork();
         }
 
+        private void MoveToClearance()
+        {
+            if (construction == null || !construction.IsPreparationClaimedBy(WorkerId) ||
+                (preparationWasTree && (preparationTree == null || !preparationTree.IsReservedBy(WorkerId))))
+            {
+                AbandonPreparationJob();
+                return;
+            }
+
+            stateTimer += Time.deltaTime;
+            if (movement.MoveTo(targetPosition, Speed))
+            {
+                workTimer = 0;
+                stateTimer = 0;
+                State = WorkerState.Clearing;
+            }
+            else if (stateTimer >= TravelTimeout) AbandonPreparationJob();
+        }
+
+        private void ClearObstacle()
+        {
+            if (construction == null || !construction.IsPreparationClaimedBy(WorkerId) ||
+                (preparationWasTree && (preparationTree == null || !preparationTree.IsReservedBy(WorkerId))))
+            {
+                AbandonPreparationJob();
+                return;
+            }
+
+            workTimer += Time.deltaTime;
+            stateTimer += Time.deltaTime;
+            if (stateTimer >= GatherTimeout)
+            {
+                AbandonPreparationJob();
+                return;
+            }
+            if (workTimer < GatherSeconds) return;
+
+            if (preparationTree != null)
+            {
+                if (!preparationTree.TryHarvestReserved(WorkerId))
+                {
+                    AbandonPreparationJob();
+                    return;
+                }
+                // Recovered wood goes to the shared ledger when there is room.
+                // An overflowing log is discarded so a full depot cannot stall the site.
+                if (storage != null && storage.FreeWoodSpace > 0)
+                {
+                    var recoveredLog = 1;
+                    storage.Deposit(ref recoveredLog);
+                }
+            }
+            else if (!construction.TryClearDecoration(WorkerId, preparationCell))
+            {
+                AbandonPreparationJob();
+                return;
+            }
+
+            construction.ReleasePreparation(WorkerId);
+            preparationTree = null;
+            preparationWasTree = false;
+            construction = null;
+            State = WorkerState.FindResource;
+        }
+
+        private void AbandonPreparationJob()
+        {
+            if (construction != null) construction.ReleasePreparation(WorkerId);
+            preparationTree = null;
+            preparationWasTree = false;
+            construction = null;
+            State = WorkerState.FindResource;
+            nextDecisionTime = Time.time + DecisionInterval;
+        }
+
         private void MoveToConstruction()
         {
             if (construction == null || !construction.IsClaimedBy(WorkerId))
@@ -265,7 +375,11 @@ namespace Echi.Gameplay
                 return;
             }
 
-            if (construction.IsComplete) State = WorkerState.FindResource;
+            if (construction.IsComplete)
+            {
+                construction = null;
+                State = WorkerState.FindResource;
+            }
         }
 
         private void AbandonResourceJob()
@@ -289,6 +403,7 @@ namespace Echi.Gameplay
         private void ReleaseConstructionClaim()
         {
             if (construction != null) construction.ReleaseBuilder(WorkerId);
+            construction = null;
         }
 
         private void OnDisable()

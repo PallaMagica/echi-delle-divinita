@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace Echi.Gameplay
 {
@@ -14,11 +16,21 @@ namespace Echi.Gameplay
             private SpriteRenderer visual;
             private float progress;
             private int builderId;
+            private readonly List<TreeResource> preparationTrees = new List<TreeResource>();
+            private readonly List<Vector3Int> preparationDecorations = new List<Vector3Int>();
+            private Tilemap preparationDecorationMap;
+            private Action<Vector3Int> removeDecoration;
+            private int preparationOwnerId;
+            private TreeResource claimedTree;
+            private Vector3Int claimedDecoration;
+            private bool claimedTile;
             public ConstructionState State { get; private set; }
             public bool IsComplete { get { return State == ConstructionState.Complete; } }
+            public bool IsPrepared { get; private set; }
             public int BuilderId { get { return builderId; } }
             public float Progress { get { return IsComplete ? 1f : progress / BuildDuration; } }
             public event Action Completed;
+            public event Action Prepared;
             public void Initialize(ResourceLedger owner, SpriteRenderer renderer, VillagePopulation villagePopulation = null)
             {
                 ledger = owner;
@@ -27,11 +39,99 @@ namespace Echi.Gameplay
                 progress = 0;
                 builderId = 0;
                 State = ConstructionState.NotStarted;
+                IsPrepared = true;
+            }
+
+            /// <summary>Registers the objects that must be removed before the site can appear or consume wood.</summary>
+            public void ConfigurePreparation(IEnumerable<TreeResource> trees, IEnumerable<Vector3Int> decorationCells,
+                Tilemap decorationMap, Action<Vector3Int> decorationRemover)
+            {
+                preparationTrees.Clear();
+                preparationDecorations.Clear();
+                if (trees != null)
+                    foreach (var tree in trees)
+                        if (tree != null && !preparationTrees.Contains(tree)) preparationTrees.Add(tree);
+                if (decorationCells != null)
+                    foreach (var cell in decorationCells)
+                        if (!preparationDecorations.Contains(cell)) preparationDecorations.Add(cell);
+                preparationDecorationMap = decorationMap;
+                removeDecoration = decorationRemover;
+                preparationOwnerId = 0;
+                claimedTree = null;
+                claimedTile = false;
+                IsPrepared = false;
+                RefreshPreparation();
+            }
+
+            public bool TryClaimPreparation(int ownerId, out TreeResource tree, out Vector3Int decorationCell,
+                out Vector2 approachPoint)
+            {
+                tree = null;
+                decorationCell = default;
+                approachPoint = Vector2.zero;
+                if (ownerId == 0 || IsComplete || State != ConstructionState.NotStarted) return false;
+                RefreshPreparation();
+                if (IsPrepared || (preparationOwnerId != 0 && preparationOwnerId != ownerId)) return false;
+
+                foreach (var candidate in preparationTrees)
+                {
+                    if (candidate == null || candidate.AvailableWood <= 0 || !candidate.TryReserveOne(ownerId)) continue;
+                    preparationOwnerId = ownerId;
+                    claimedTree = candidate;
+                    claimedTile = false;
+                    tree = candidate;
+                    approachPoint = candidate.transform.position + Vector3.down * .7f;
+                    return true;
+                }
+
+                if (preparationDecorations.Count == 0 || preparationDecorationMap == null) return false;
+                preparationOwnerId = ownerId;
+                claimedTree = null;
+                claimedTile = true;
+                claimedDecoration = preparationDecorations[0];
+                decorationCell = claimedDecoration;
+                approachPoint = preparationDecorationMap.GetCellCenterWorld(decorationCell) + Vector3.down * .45f;
+                return true;
+            }
+
+            public bool IsPreparationClaimedBy(int ownerId)
+            {
+                return ownerId != 0 && preparationOwnerId == ownerId;
+            }
+
+            public bool TryClearDecoration(int ownerId, Vector3Int cell)
+            {
+                if (!IsPreparationClaimedBy(ownerId) || !claimedTile || claimedDecoration != cell ||
+                    preparationDecorationMap == null || removeDecoration == null) return false;
+                removeDecoration(cell);
+                var cleared = preparationDecorationMap.GetTile(cell) == null;
+                ReleasePreparation(ownerId);
+                return cleared;
+            }
+
+            public void ReleasePreparation(int ownerId)
+            {
+                if (!IsPreparationClaimedBy(ownerId)) return;
+                if (claimedTree != null) claimedTree.ReleaseReservation(ownerId);
+                preparationOwnerId = 0;
+                claimedTree = null;
+                claimedTile = false;
+                RefreshPreparation();
+            }
+
+            private void RefreshPreparation()
+            {
+                preparationTrees.RemoveAll(tree => tree == null || tree.Remaining <= 0);
+                preparationDecorations.RemoveAll(cell => preparationDecorationMap != null &&
+                    preparationDecorationMap.GetTile(cell) == null);
+                if (IsPrepared || preparationTrees.Count > 0 || preparationDecorations.Count > 0) return;
+                IsPrepared = true;
+                Prepared?.Invoke();
             }
 
             public bool TryClaimBuilder(int ownerId)
             {
-                if (ownerId == 0 || IsComplete || (builderId != 0 && builderId != ownerId)) return false;
+                if (ownerId == 0 || IsComplete || !IsPrepared || (builderId != 0 && builderId != ownerId)) return false;
                 if (population != null && population.Current <= 0) return false;
                 if (State == ConstructionState.NotStarted && (ledger == null || ledger.StoredWood < WoodCost)) return false;
                 builderId = ownerId;
@@ -42,7 +142,7 @@ namespace Echi.Gameplay
 
             public bool TryStart(int ownerId)
             {
-                if (!IsClaimedBy(ownerId) || State != ConstructionState.NotStarted || ledger == null ||
+                if (!IsPrepared || !IsClaimedBy(ownerId) || State != ConstructionState.NotStarted || ledger == null ||
                     !ledger.TryConsume(WoodCost)) return false;
                 progress = 0;
                 State = ConstructionState.Building;

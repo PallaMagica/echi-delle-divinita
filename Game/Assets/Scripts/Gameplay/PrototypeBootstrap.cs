@@ -1,4 +1,7 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Tilemaps;
+using System.Collections.Generic;
 
 namespace Echi.Gameplay
 {
@@ -21,11 +24,22 @@ namespace Echi.Gameplay
         private ResourceLedger ledger;
         private VillagePopulation population;
         private VillageJobCoordinator coordinator;
+        private Storage storage;
         private WorkerController[] workers;
         private ConstructionSite construction;
+        private readonly List<ConstructionSite> houses = new List<ConstructionSite>();
+        private readonly HashSet<Vector3Int> reservedHouseCells = new HashSet<Vector3Int>();
+        private readonly HashSet<Vector3Int> reservedPathCells = new HashSet<Vector3Int>();
         private Vector2 villageCenter;
         private bool preserveExistingTerrain;
         private InfiniteBiomeWorld biomeWorld;
+        [SerializeField] private Sprite campfireSprite;
+        [SerializeField] private TileBase pathTile;
+        private Tilemap villagePathMap;
+        private SpriteRenderer campfirePreview;
+        private bool villageStarted;
+        private bool canPlaceCampfire;
+        private Vector3 campfireLocation;
 
         private static Color Hex(string value) { Color c; ColorUtility.TryParseHtmlString("#" + value, out c); return c; }
 
@@ -51,6 +65,22 @@ namespace Echi.Gameplay
             }
             preserveExistingTerrain = biomeWorld != null;
             square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
+            if (biomeWorld != null)
+            {
+                var preview = new GameObject("Campfire Placement Preview");
+                campfirePreview = preview.AddComponent<SpriteRenderer>();
+                campfirePreview.sprite = campfireSprite;
+                campfirePreview.sortingOrder = 40;
+                campfirePreview.enabled = false;
+                return;
+            }
+            StartVillage(villageCenter);
+        }
+
+        private void StartVillage(Vector2 center)
+        {
+            villageCenter = center;
+            villageStarted = true;
             if (!preserveExistingTerrain)
             {
                 Make("Terrain", villageCenter, new Vector2(18, 11), GroundColor, -5);
@@ -60,6 +90,7 @@ namespace Echi.Gameplay
             ledger = gameObject.AddComponent<ResourceLedger>();
             population = gameObject.AddComponent<VillagePopulation>();
             population.Initialize(5, 5);
+            population.ResidentArrived += OnResidentArrived;
             var storageObject = new GameObject("Storage");
             storageObject.transform.position = At(new Vector2(3.1f, -1.6f));
             storageObject.AddComponent<SpriteRenderer>().sprite = square;
@@ -67,7 +98,7 @@ namespace Echi.Gameplay
             storageRenderer.color = Wood;
             storageRenderer.sortingOrder = 30;
             storageObject.transform.localScale = new Vector3(1.3f, .8f, 1);
-            var storage = storageObject.AddComponent<Storage>();
+            storage = storageObject.AddComponent<Storage>();
             storage.Initialize(ledger);
 
             // The biome world owns its trees and their chunk lifetime. The isolated
@@ -84,54 +115,185 @@ namespace Echi.Gameplay
             }
 
             workers = new WorkerController[5];
-            for (var i = 0; i < workers.Length; i++)
-            {
-                var angle = i * (Mathf.PI * 2f / workers.Length);
-                var start = At(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * .65f + new Vector2(0, -1.6f));
-                var villagerObject = new GameObject("Abitante " + (i + 1));
-                villagerObject.transform.position = start;
-                var renderer = villagerObject.AddComponent<SpriteRenderer>();
-                renderer.sprite = square;
-                renderer.color = i % 2 == 0 ? Gold : Hex("E2BE88");
-                renderer.sortingOrder = 35;
-                villagerObject.transform.localScale = new Vector3(.35f, .55f, 1);
-                workers[i] = villagerObject.AddComponent<WorkerController>();
-                workers[i].Initialize(coordinator, storage, construction);
-                coordinator.RegisterWorker(workers[i]);
-            }
+            for (var i = 0; i < workers.Length; i++) workers[i] = CreateVillager(i);
 
             ui = gameObject.AddComponent<PrototypeUI>();
             ui.Initialize(workers, ledger, null, trees, coordinator);
             ui.SetPopulation(population);
+            ui.SetVillage(this);
         }
 
-        /// <summary>Creates the first house site after the player chooses it in the construction menu.</summary>
+        private void Update()
+        {
+            if (villageStarted || campfirePreview == null || Camera.main == null || Mouse.current == null) return;
+            var screen = Mouse.current.position.ReadValue();
+            var world = Camera.main.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
+            canPlaceCampfire = biomeWorld != null && biomeWorld.TryGetCampfireLocation(world, out campfireLocation);
+            campfirePreview.enabled = campfireSprite != null && screen.y < Screen.height - 92f;
+            campfirePreview.transform.position = canPlaceCampfire ? campfireLocation : world;
+            campfirePreview.color = canPlaceCampfire
+                ? new Color(.55f, 1f, .55f, .72f) : new Color(1f, .35f, .35f, .62f);
+        }
+
+        private void OnGUI()
+        {
+            if (villageStarted || biomeWorld == null) return;
+            GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
+                "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il falò.");
+            var click = Event.current;
+            if (click.type != EventType.MouseDown || click.button != 0 || click.mousePosition.y <= 92f ||
+                campfireSprite == null || Camera.main == null) return;
+            var screenPoint = new Vector3(click.mousePosition.x, Screen.height - click.mousePosition.y,
+                -Camera.main.transform.position.z);
+            if (!biomeWorld.TryGetCampfireLocation(Camera.main.ScreenToWorldPoint(screenPoint),
+                    out campfireLocation)) return;
+            var fire = new GameObject("Falò iniziale");
+            fire.transform.position = campfireLocation;
+            var renderer = fire.AddComponent<SpriteRenderer>();
+            renderer.sprite = campfireSprite;
+            renderer.sortingOrder = 30;
+            Destroy(campfirePreview.gameObject);
+            campfirePreview = null;
+            StartVillage(campfireLocation);
+            click.Use();
+        }
+
+        public int HouseCount { get { return houses.Count; } }
+        public int CompletedHouseCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var house in houses) if (house != null && house.IsComplete) count++;
+                return count;
+            }
+        }
+        public int ActiveHouseCount { get { return HouseCount - CompletedHouseCount; } }
+        public bool CanOrderHouse
+        {
+            get
+            {
+                if (!villageStarted || ledger == null || coordinator == null || coordinator.Builders < 1)
+                    return false;
+                var committed = 0;
+                foreach (var house in houses)
+                    if (house != null && !house.IsComplete && house.State == ConstructionState.NotStarted)
+                        committed += ConstructionSite.WoodCost;
+                return ledger.StoredWood - committed >= ConstructionSite.WoodCost;
+            }
+        }
+
+        /// <summary>Orders another automatically placed house and reserves its footprint.</summary>
         public bool TryStartHouseConstruction()
         {
-            if (construction != null || ledger == null || coordinator == null ||
-                ledger.StoredWood < ConstructionSite.WoodCost || coordinator.Builders < 1) return false;
+            if (!CanOrderHouse) return false;
 
-            var siteObject = new GameObject("House Construction Site");
-            siteObject.transform.position = At(new Vector2(4, 1.6f));
+            AutomaticVillageLayout.Plan plan = null;
+            Vector3 housePosition;
+            if (biomeWorld != null)
+            {
+                villagePathMap = FindVillagePathMap();
+                if (villagePathMap == null || pathTile == null ||
+                    !AutomaticVillageLayout.TryPlanHouse(villageCenter, storage.transform.position, biomeWorld,
+                        biomeWorld.GroundTilemap, biomeWorld.DecorationTilemap, villagePathMap,
+                        biomeWorld.HarvestableTrees, reservedHouseCells, reservedPathCells, out plan)) return false;
+                housePosition = plan.HouseWorldPosition;
+            }
+            else if (!TryFindFallbackHousePosition(out housePosition)) return false;
+
+            var siteObject = new GameObject("House Construction Site " + (houses.Count + 1));
+            siteObject.transform.position = housePosition;
             var siteVisual = siteObject.AddComponent<SpriteRenderer>();
             siteVisual.sprite = square;
             siteVisual.color = Clay;
             siteVisual.sortingOrder = 30;
+            siteVisual.enabled = plan == null;
             siteObject.transform.localScale = new Vector3(2, 1.5f, 1);
-            construction = siteObject.AddComponent<ConstructionSite>();
-            construction.Initialize(ledger, siteVisual, population);
-            construction.Completed += OnHouseCompleted;
-            coordinator.SetConstruction(construction);
-            for (var i = 0; i < workers.Length; i++)
-                if (workers[i] != null) workers[i].SetConstructionSite(construction);
-            if (ui != null) ui.SetConstructionSite(construction);
+            var site = siteObject.AddComponent<ConstructionSite>();
+            site.Initialize(ledger, siteVisual, population);
+            if (plan != null)
+            {
+                foreach (var cell in plan.FootprintCells) reservedHouseCells.Add(cell);
+                foreach (var cell in plan.PathCells) reservedPathCells.Add(cell);
+                site.Prepared += () => OnHousePrepared(plan, siteVisual);
+                site.ConfigurePreparation(plan.TreeObstacles, plan.DecorationCells,
+                    biomeWorld.DecorationTilemap, cell => { biomeWorld.TryClearDecoration(cell); });
+                if (site.IsPrepared) OnHousePrepared(plan, siteVisual);
+            }
+            site.Completed += OnHouseCompleted;
+            houses.Add(site);
+            construction = site;
+            coordinator.RegisterConstruction(site);
+            if (ui != null) ui.SetConstructionSite(site);
             return true;
+        }
+
+        private bool TryFindFallbackHousePosition(out Vector3 position)
+        {
+            // The isolated prototype has no Tilemap. Fill its clear eastern
+            // side in rows while keeping the fixed depot and forest free.
+            for (var row = 0; row < 2; row++)
+            for (var column = 0; column < 2; column++)
+            {
+                position = At(new Vector2(4f + column * 2.5f, 1.6f + row * 2f));
+                var occupied = false;
+                foreach (var house in houses)
+                    if (house != null &&
+                        Mathf.Abs(house.transform.position.x - position.x) < 2f &&
+                        Mathf.Abs(house.transform.position.y - position.y) < 1.5f)
+                        occupied = true;
+                if (!occupied) return true;
+            }
+            position = Vector3.zero;
+            return false;
+        }
+
+        private Tilemap FindVillagePathMap()
+        {
+            var ground = biomeWorld == null ? null : biomeWorld.GroundTilemap;
+            if (ground == null || ground.transform.parent == null) return null;
+            foreach (var map in ground.transform.parent.GetComponentsInChildren<Tilemap>(true))
+                if (map.name == "Path") return map;
+            return null;
+        }
+
+        private void OnHousePrepared(AutomaticVillageLayout.Plan plan, SpriteRenderer visual)
+        {
+            if (villagePathMap != null && pathTile != null)
+                foreach (var cell in plan.PathCells) villagePathMap.SetTile(cell, pathTile);
+            if (visual != null) visual.enabled = true;
         }
 
         private void OnHouseCompleted()
         {
-            // A finished house turns stored materials into room for newcomers.
-            population.AddHousingAndResidents(3, 2);
+            // Housing raises capacity; migrants arrive at the population's pace.
+            population.AddHouse();
+        }
+
+        private void OnResidentArrived()
+        {
+            var previousCount = workers.Length;
+            System.Array.Resize(ref workers, previousCount + 1);
+            for (var i = previousCount; i < workers.Length; i++) workers[i] = CreateVillager(i);
+            if (ui != null) ui.SetWorkers(workers);
+        }
+
+        private WorkerController CreateVillager(int index)
+        {
+            var angle = index * (Mathf.PI * 2f / 7f);
+            var start = At(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * .65f + new Vector2(0, -1.6f));
+            var villagerObject = new GameObject("Abitante " + (index + 1));
+            villagerObject.transform.position = start;
+            var renderer = villagerObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = square;
+            renderer.color = Gold;
+            renderer.sortingOrder = 35;
+            villagerObject.transform.localScale = Vector3.one * .8f;
+            villagerObject.AddComponent<VillagerVisual>().Initialize(index);
+            var worker = villagerObject.AddComponent<WorkerController>();
+            worker.Initialize(coordinator, storage, construction);
+            coordinator.RegisterWorker(worker);
+            return worker;
         }
 
         public ResourceLedger Resources { get { return ledger; } }
@@ -159,20 +321,19 @@ namespace Echi.Gameplay
             for (var i = 0; i < ForestOffsets.Length; i++)
             {
                 // The uneven layout makes two resource groves with natural clearings for the village.
-                trees[i] = CreateTree("Albero " + (i + 1), At(ForestOffsets[i]), i % 3 * .45f);
+                trees[i] = CreateTree("Albero " + (i + 1), At(ForestOffsets[i]));
             }
             return trees;
         }
 
-        private TreeResource CreateTree(string title, Vector2 position, float regrowDelay)
+        private TreeResource CreateTree(string title, Vector2 position)
         {
             var root = new GameObject(title); root.transform.position = position;
             var trunk = Make(title + " - Tronco", position + new Vector2(0, -.2f), new Vector2(.25f, .7f), Wood, 30);
             var canopy = Make(title + " - Chioma", position + new Vector2(0, .35f), new Vector2(1.15f, 1.05f), Green, 31);
             trunk.transform.SetParent(root.transform, true);
             canopy.transform.SetParent(root.transform, true);
-            var resource = root.AddComponent<TreeResource>(); resource.Initialize(4, 2f + regrowDelay);
-            resource.SetVisual(canopy.GetComponent<SpriteRenderer>());
+            var resource = root.AddComponent<TreeResource>(); resource.Initialize(4);
             return resource;
         }
 
@@ -183,6 +344,7 @@ namespace Echi.Gameplay
         }
         private void OnDestroy()
         {
+            if (population != null) population.ResidentArrived -= OnResidentArrived;
             if (biomeWorld != null)
             {
                 biomeWorld.TreeSpawned -= OnWorldTreeSpawned;

@@ -14,6 +14,7 @@ namespace Echi.Gameplay
         private TreeResource[] trees;
         private VillageJobCoordinator coordinator;
         private VillagePopulation population;
+        private PrototypeBootstrap village;
         private bool constructionMenuOpen;
         private bool introductionDismissed;
         private string constructionFeedback = string.Empty;
@@ -38,6 +39,13 @@ namespace Echi.Gameplay
             population = villagePopulation;
         }
 
+        public void SetVillage(PrototypeBootstrap owner) { village = owner; }
+
+        public void SetWorkers(WorkerController[] villagers)
+        {
+            workers = villagers;
+        }
+
         private void OnGUI()
         {
             if (workers == null || ledger == null) return;
@@ -49,7 +57,7 @@ namespace Echi.Gameplay
 
         private void DrawIntroduction()
         {
-            if (introductionDismissed || (construction != null && construction.IsComplete)) return;
+            if (introductionDismissed || (village != null && village.CompletedHouseCount > 0)) return;
             var width = Mathf.Min(430f, Screen.width - 24f);
             GUILayout.BeginArea(new Rect(12f, 80f, width, 112f), GUI.skin.box);
             GUILayout.BeginHorizontal();
@@ -58,9 +66,7 @@ namespace Echi.Gameplay
             if (GUILayout.Button("X", GUILayout.Width(25f))) introductionDismissed = true;
             GUILayout.EndHorizontal();
             GUILayout.Label("Assegna almeno un boscaiolo con + per raccogliere legno.");
-            GUILayout.Label(construction == null
-                ? "Poi ordina la casa con 4 legni e assegna un costruttore."
-                : "Casa ordinata: servono 4 legni e un costruttore.");
+            GUILayout.Label("Ordina le case con 4 legni ciascuna e assegna un costruttore.");
             GUILayout.Label("Muovi la camera con WASD o le frecce; zoom con la rotella.");
             GUILayout.EndArea();
         }
@@ -77,18 +83,20 @@ namespace Echi.Gameplay
 
             GUILayout.BeginArea(new Rect(bar.x + 14f, bar.y + 9f, bar.width - 28f, bar.height - 18f));
             GUILayout.BeginHorizontal();
-            GUILayout.Label("ECHI DELLE DIVINITA", GUILayout.Width(165));
-            GUILayout.Space(12);
+            var compact = Screen.width < 900;
+            GUILayout.Label(compact ? "ECHI" : "ECHI DELLE DIVINITA", GUILayout.Width(compact ? 65 : 165));
+            GUILayout.Space(compact ? 4 : 12);
 
-            var residents = population == null ? "?/?" : population.Current + "/" + population.Capacity;
-            GUILayout.Label("PERSONE  " + residents, GUILayout.Width(130));
-            GUILayout.Label("LEGNO  " + ledger.StoredWood + "/" + ledger.WoodCapacity, GUILayout.Width(115));
-            GUILayout.Label("LIBERI  " + (coordinator == null ? 0 : coordinator.Unassigned), GUILayout.Width(100));
-            GUILayout.Label("CASA  " + GetHudConstructionStatus(), GUILayout.ExpandWidth(true));
+            var residents = population == null ? "?" : population.Current.ToString();
+            var beds = population == null ? "?" : population.Capacity.ToString();
+            GUILayout.Label("ABITANTI  " + residents + "  POSTI  " + beds, GUILayout.Width(compact ? 145 : 190));
+            GUILayout.Label("LEGNO  " + ledger.StoredWood + "/" + ledger.WoodCapacity, GUILayout.Width(compact ? 90 : 115));
+            GUILayout.Label("LIBERI  " + (coordinator == null ? 0 : coordinator.Unassigned), GUILayout.Width(compact ? 65 : 100));
+            GUILayout.Label("CASE  " + GetHudConstructionStatus(), GUILayout.ExpandWidth(true));
 
             var oldColor = GUI.backgroundColor;
             GUI.backgroundColor = AccentTint;
-            if (GUILayout.Button("COSTRUZIONI", GUILayout.Width(130), GUILayout.Height(32)))
+            if (GUILayout.Button("COSTRUZIONI", GUILayout.Width(compact ? 115 : 130), GUILayout.Height(32)))
             {
                 constructionMenuOpen = !constructionMenuOpen;
                 constructionFeedback = string.Empty;
@@ -126,11 +134,9 @@ namespace Echi.Gameplay
 
         private string GetHudConstructionStatus()
         {
-            if (construction == null) return "non ordinata";
-            if (construction.IsComplete) return "completata";
-            if (construction.State == ConstructionState.Building)
-                return Mathf.RoundToInt(construction.Progress * 100) + "%";
-            return "in attesa";
+            if (village == null || village.HouseCount == 0) return "0";
+            return village.CompletedHouseCount + "/" + village.HouseCount +
+                (village.ActiveHouseCount > 0 ? " (" + village.ActiveHouseCount + " in corso)" : "");
         }
 
         private void DrawConstructionMenu()
@@ -161,10 +167,10 @@ namespace Echi.Gameplay
             GUILayout.Label("CASA DEI COLONI");
             GUILayout.Label("Una casa semplice per accogliere la comunità.");
             GUILayout.Label("Costo: " + ConstructionSite.WoodCost + " legno");
+            GUILayout.Label("Ogni casa: +1 posto. Nuovi abitanti ogni 60 secondi se c'e spazio.");
             GUILayout.Label("Stato: " + GetConstructionStatus());
 
-            GUI.enabled = construction == null && ledger.StoredWood >= ConstructionSite.WoodCost &&
-                coordinator != null && coordinator.Builders > 0;
+            GUI.enabled = village != null && village.CanOrderHouse;
             var oldColor = GUI.backgroundColor;
             GUI.backgroundColor = AccentTint;
             if (GUILayout.Button("COSTRUISCI CASA", GUILayout.Height(38))) RequestHouseConstruction();
@@ -182,16 +188,11 @@ namespace Echi.Gameplay
 
         private string GetConstructionStatus()
         {
-            if (construction == null)
-            {
-                if (ledger.StoredWood < ConstructionSite.WoodCost) return "Servono 4 legni nel deposito";
-                if (coordinator == null || coordinator.Builders == 0) return "Assegna almeno un costruttore";
-                return "Pronta: puoi ordinare la costruzione";
-            }
-            if (construction.IsComplete) return "Completata";
-            if (construction.State == ConstructionState.Building)
-                return "In costruzione (" + Mathf.RoundToInt(construction.Progress * 100) + "%)";
-            return "In attesa delle risorse e dei costruttori";
+            if (village == null) return "Villaggio non disponibile";
+            var summary = village.CompletedHouseCount + " completate, " + village.ActiveHouseCount + " in corso. ";
+            if (coordinator == null || coordinator.Builders == 0) return summary + "Assegna un costruttore";
+            if (village.CanOrderHouse) return summary + "Puoi ordinare un'altra casa";
+            return summary + "Attendi altro legno nel deposito";
         }
 
         private void RequestHouseConstruction()
@@ -199,12 +200,12 @@ namespace Echi.Gameplay
             var bootstrap = FindFirstObjectByType<PrototypeBootstrap>();
             if (bootstrap == null || !bootstrap.TryStartHouseConstruction())
             {
-                constructionFeedback = "Non puoi ancora costruire: soddisfa prima i requisiti della casa.";
+                constructionFeedback = "Casa non ordinata: controlla risorse, costruttori e spazio libero collegabile al falò.";
                 return;
             }
 
             construction = bootstrap.HouseConstruction;
-            constructionFeedback = "Ordine inviato: gli abitanti prepareranno il cantiere.";
+            constructionFeedback = "Casa " + bootstrap.HouseCount + " ordinata: gli abitanti prepareranno il cantiere.";
         }
     }
 }

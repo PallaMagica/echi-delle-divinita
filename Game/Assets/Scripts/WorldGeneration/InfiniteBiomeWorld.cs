@@ -13,6 +13,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [SerializeField] private Tilemap baseTilemap;
     [SerializeField] private Tilemap[] transitionTilemaps = Array.Empty<Tilemap>();
     [SerializeField] private Tilemap decorationTilemap;
+    private Tilemap pathTilemap;
     [SerializeField] private Transform viewer;
 
     [Header("Streaming")]
@@ -43,10 +44,94 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private readonly Queue<Vector2Int> chunkQueue = new Queue<Vector2Int>();
     private readonly List<Vector2Int> chunksToUnload = new List<Vector2Int>();
     private readonly Dictionary<Vector2Int, List<TreeResource>> treesByChunk = new Dictionary<Vector2Int, List<TreeResource>>();
+    private readonly Dictionary<TreeResource, Vector2Int> treeCells = new Dictionary<TreeResource, Vector2Int>();
+    private readonly HashSet<Vector2Int> felledTreeCells = new HashSet<Vector2Int>();
+    private readonly HashSet<Vector2Int> clearedDecorationCells = new HashSet<Vector2Int>();
     private readonly List<TreeResource> harvestableTrees = new List<TreeResource>();
+    private Vector3Int cachedCampfireCell;
+    private Vector3 cachedCampfireLocation;
+    private int cachedCampfireRevision = -1;
+    private int placementRevision;
+    private bool cachedCampfireValid;
     public IReadOnlyList<TreeResource> HarvestableTrees => harvestableTrees;
     public event Action<TreeResource> TreeSpawned;
     public event Action<TreeResource> TreeRemoved;
+
+    /// <summary>Only loaded, walkable village terrain may hold a building or a path.</summary>
+    public bool IsVillageTerrainCell(Vector3Int cell)
+    {
+        if (!initialized && !Initialize()) return false;
+        if (baseTilemap.GetTile(cell) == null) return false;
+        // The rendered tile uses four biome corners, so all four must allow
+        // village structures to avoid a beach or mountain transition.
+        for (var y = 0; y <= 1; y++)
+        for (var x = 0; x <= 1; x++)
+        {
+            var biome = SampleBiome(cell.x + x, cell.y + y);
+            if (biome < 4 || biome > 6) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Removes a worked decoration and keeps it cleared if its chunk streams again.</summary>
+    public bool TryClearDecoration(Vector3Int cell)
+    {
+        if (!initialized && !Initialize() || decorationTilemap == null) return false;
+        var decoration = decorationTilemap.GetTile(cell);
+        if (decoration == null || decoration.name.StartsWith("buildings_", StringComparison.OrdinalIgnoreCase))
+            return false;
+        clearedDecorationCells.Add(new Vector2Int(cell.x, cell.y));
+        decorationTilemap.SetTile(cell, null);
+        placementRevision++;
+        return true;
+    }
+
+    public Tilemap GroundTilemap => baseTilemap;
+    public Tilemap DecorationTilemap => decorationTilemap;
+
+    public bool TryGetCampfireLocation(Vector3 worldPosition, out Vector3 location)
+    {
+        location = worldPosition;
+        if (!initialized && !Initialize()) return false;
+        var cell = baseTilemap.WorldToCell(worldPosition);
+        if (cachedCampfireRevision == placementRevision && cachedCampfireCell == cell)
+        {
+            location = cachedCampfireLocation;
+            return cachedCampfireValid;
+        }
+        cachedCampfireCell = cell;
+        cachedCampfireRevision = placementRevision;
+        cachedCampfireValid = IsCampfireCellValid(cell, out cachedCampfireLocation);
+        location = cachedCampfireLocation;
+        return cachedCampfireValid;
+    }
+
+    private bool IsCampfireCellValid(Vector3Int cell, out Vector3 location)
+    {
+        location = baseTilemap.GetCellCenterWorld(cell);
+        if (baseTilemap.GetTile(cell) == null) return false;
+        // Leave room for the starting villagers, depot and first house.
+        for (var y = -3; y <= 3; y++)
+        for (var x = -2; x <= 5; x++)
+        {
+            if (baseTilemap.GetTile(new Vector3Int(cell.x + x, cell.y + y, 0)) == null) return false;
+            var biome = SampleBiome(cell.x + x, cell.y + y);
+            if (biome != 4 && biome != 5 && biome != 6) return false;
+        }
+        if (decorationTilemap != null &&
+            (decorationTilemap.HasTile(cell) ||
+             decorationTilemap.HasTile(cell + new Vector3Int(3, -2, 0)) ||
+             decorationTilemap.HasTile(cell + new Vector3Int(3, -1, 0)))) return false;
+        if (pathTilemap != null)
+            for (var y = -1; y <= 1; y++)
+            for (var x = -1; x <= 1; x++)
+                if (pathTilemap.HasTile(cell + new Vector3Int(x, y, 0))) return false;
+        foreach (var tree in harvestableTrees)
+            if (tree != null && (Vector2.Distance(tree.transform.position, location) < 1.5f ||
+                Vector2.Distance(tree.transform.position, location + new Vector3(3.1f, -1.6f)) < 1.5f))
+                return false;
+        return true;
+    }
 
     /// <summary>Finds a land clearing beside a harvestable forest tree for a new village.</summary>
     public bool TryFindVillageStart(Vector2 preferredWorldPosition, out Vector2 start)
@@ -206,6 +291,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         baseTiles = new TileBase[chunkSize * chunkSize];
         layerTiles = new TileBase[chunkSize * chunkSize];
         FindDecorationTilemap();
+        FindPathTilemap();
         ClearRuntimeMaps();
         initialized = true;
         return true;
@@ -260,6 +346,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             }
         }
         baseTilemap.SetTilesBlock(bounds, baseTiles);
+        placementRevision++;
 
         for (var biomeId = 1; biomeId < biomes.Length; biomeId++)
         {
@@ -344,11 +431,17 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                 var set = catalog.GetDecorations(biomeId);
                 var worldX = originX + x;
                 var worldY = originY + y;
+                if (clearedDecorationCells.Contains(new Vector2Int(worldX, worldY)))
+                {
+                    layerTiles[y * chunkSize + x] = null;
+                    continue;
+                }
                 var habitat = Mathf.PerlinNoise((worldX + seed) * .035f, (worldY - seed) * .035f);
                 var clusteredDensity = set == null ? 0f : set.density * Mathf.Lerp(.15f, 1.65f, habitat);
                 // Broad humidity patches form groves and clearings. One deterministic
                 // candidate per 2x2 cells keeps canopies apart across chunk borders.
                 if (biomeId == 6 && set != null && set.tiles != null && set.tiles.Length >= 4 &&
+                    !felledTreeCells.Contains(new Vector2Int(worldX, worldY)) &&
                     IsForestTreeCell(worldX, worldY, habitat))
                 {
                     var tile = set.tiles[Hash(worldX, worldY, seed + 7301) % 4u] as Tile;
@@ -396,11 +489,26 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         renderer.sprite = sprite;
         renderer.sortingOrder = 21;
         var resource = treeObject.AddComponent<TreeResource>();
-        resource.Initialize(3, 25f);
-        resource.SetVisual(renderer);
+        resource.Initialize(3);
+        resource.Depleted += OnTreeDepleted;
+        treeCells.Add(resource, new Vector2Int(x, y));
         chunkTrees.Add(resource);
         harvestableTrees.Add(resource);
+        placementRevision++;
         TreeSpawned?.Invoke(resource);
+    }
+
+    private void OnTreeDepleted(TreeResource tree)
+    {
+        if (!treeCells.TryGetValue(tree, out var cell)) return;
+        felledTreeCells.Add(cell);
+        treeCells.Remove(tree);
+        var chunk = new Vector2Int(FloorDivide(cell.x, chunkSize), FloorDivide(cell.y, chunkSize));
+        if (treesByChunk.TryGetValue(chunk, out var trees)) trees.Remove(tree);
+        harvestableTrees.Remove(tree);
+        placementRevision++;
+        tree.Depleted -= OnTreeDepleted;
+        TreeRemoved?.Invoke(tree);
     }
 
     private System.Collections.IEnumerator GenerateFiniteGameplayMap()
@@ -474,7 +582,12 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                 {
                     TreeRemoved?.Invoke(tree);
                     harvestableTrees.Remove(tree);
-                    if (tree != null) Destroy(tree.gameObject);
+                    if (tree != null)
+                    {
+                        tree.Depleted -= OnTreeDepleted;
+                        treeCells.Remove(tree);
+                        Destroy(tree.gameObject);
+                    }
                 }
                 treesByChunk.Remove(chunk);
             }
@@ -486,6 +599,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             if (decorationTilemap != null)
                 decorationTilemap.SetTilesBlock(bounds, layerTiles);
             loadedChunks.Remove(chunk);
+            placementRevision++;
         }
     }
 
@@ -535,15 +649,32 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         }
     }
 
+    private void FindPathTilemap()
+    {
+        if (pathTilemap != null || baseTilemap.transform.parent == null) return;
+        foreach (var tilemap in baseTilemap.transform.parent.GetComponentsInChildren<Tilemap>(true))
+            if (tilemap.name == "Path")
+            {
+                pathTilemap = tilemap;
+                return;
+            }
+    }
+
     private void ClearRuntimeMaps()
     {
         foreach (var tree in harvestableTrees)
         {
             TreeRemoved?.Invoke(tree);
-            if (tree != null) Destroy(tree.gameObject);
+            if (tree != null)
+            {
+                tree.Depleted -= OnTreeDepleted;
+                Destroy(tree.gameObject);
+            }
         }
         harvestableTrees.Clear();
+        treeCells.Clear();
         treesByChunk.Clear();
+        placementRevision++;
         baseTilemap.ClearAllTiles();
         for (var biomeId = 1; biomeId < transitionTilemaps.Length; biomeId++)
             if (transitionTilemaps[biomeId] != null) transitionTilemaps[biomeId].ClearAllTiles();
