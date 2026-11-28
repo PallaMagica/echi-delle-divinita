@@ -10154,7 +10154,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2d51b72c54c4a8589f66135f8d828a5, type: 3}
   m_Name: ''
   m_EditorClassIdentifier: Assembly-CSharp::Echi.Gameplay.PrototypeBootstrap
-  campfireSprite: {fileID: -6084711936022183385, guid: c50470d0a2b6a2247a61b25efa885fd6, type: 3}
+  campfireSprite: {fileID: 21300000, guid: c50470d0a2b6a2247a61b25efa885fd6, type: 3}
   pathTile: {fileID: 11400000, guid: baa29ae265f6e5d4e9d2c400d8395975, type: 2}
 --- !u!1 &2115957788
 GameObject:
