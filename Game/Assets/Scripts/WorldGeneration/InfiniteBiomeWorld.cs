@@ -40,6 +40,78 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [SerializeField] private bool validateEveryBaseTileWrite = true;
 
     private readonly Dictionary<Vector3Int, StoneSource> stoneSources = new Dictionary<Vector3Int, StoneSource>();
+    private readonly Dictionary<Vector3Int, TileBase> debugResourceTiles = new Dictionary<Vector3Int, TileBase>();
+
+    public enum DebugResourceKind { Tree, Mushrooms, Berries, Pebbles, Rock }
+
+    /// <summary>Places a gatherable resource on a visible, empty land cell for play-mode tests.</summary>
+    public bool TryPlaceDebugResource(Vector2 position, DebugResourceKind kind, out string reason)
+    {
+        reason = "Seleziona una cella di terra libera e generata.";
+        if ((!initialized && !Initialize()) || decorationTilemap == null || baseTilemap == null) return false;
+        var cell = baseTilemap.WorldToCell(position);
+        if (!baseTilemap.HasTile(cell) || decorationTilemap.HasTile(cell) ||
+            (pathTilemap != null && pathTilemap.HasTile(cell)) ||
+            debugResourceTiles.ContainsKey(cell) || SampleBiome(cell.x, cell.y) < 2) return false;
+        var center = (Vector2)decorationTilemap.GetCellCenterWorld(cell);
+        foreach (var tree in harvestableTrees)
+            if (tree != null && ((Vector2)tree.transform.position - center).sqrMagnitude < 1f) return false;
+
+        var tileName = kind == DebugResourceKind.Tree ? "plants_oak" :
+            kind == DebugResourceKind.Mushrooms ? "plants_mushrooms" :
+            kind == DebugResourceKind.Berries ? "plants_berry_bush" :
+            kind == DebugResourceKind.Pebbles ? "rocks_pebbles" : "rocks_rock";
+        Tile tile = null;
+        for (var biome = 0; biome < catalog.BiomeCount && tile == null; biome++)
+        {
+            var set = catalog.GetDecorations(biome);
+            if (set == null || set.tiles == null) continue;
+            foreach (var candidate in set.tiles)
+                if (candidate != null && candidate.name == tileName) { tile = candidate as Tile; break; }
+        }
+        if (tile == null || tile.sprite == null)
+        {
+            reason = "Sprite della risorsa non disponibile nel catalogo.";
+            return false;
+        }
+
+        // Prevent the original procedural decoration from returning after a chunk reload.
+        clearedDecorationCells.Add(new Vector2Int(cell.x, cell.y));
+        if (kind == DebugResourceKind.Tree)
+        {
+            var root = new GameObject($"Debug Tree {cell.x},{cell.y}");
+            root.transform.SetParent(transform, false);
+            root.transform.position = center;
+            var renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sprite = tile.sprite;
+            renderer.sortingOrder = 21;
+            var tree = root.AddComponent<TreeResource>();
+            tree.Initialize(3);
+            tree.Depleted += OnDebugTreeDepleted;
+            harvestableTrees.Add(tree);
+            TreeSpawned?.Invoke(tree);
+        }
+        else
+        {
+            debugResourceTiles.Add(cell, tile);
+            decorationTilemap.SetTile(cell, tile);
+            if (kind == DebugResourceKind.Mushrooms || kind == DebugResourceKind.Berries)
+                foodSources[cell] = new FoodSource(cell, center, kind == DebugResourceKind.Mushrooms ? 3 : 6) { Loaded = true };
+            else
+                stoneSources[cell] = new StoneSource(cell, center, kind == DebugResourceKind.Pebbles ? 2 : 4) { Loaded = true };
+        }
+        placementRevision++;
+        reason = "Risorsa piazzata.";
+        return true;
+    }
+
+    private void OnDebugTreeDepleted(TreeResource tree)
+    {
+        tree.Depleted -= OnDebugTreeDepleted;
+        harvestableTrees.Remove(tree);
+        TreeRemoved?.Invoke(tree);
+        placementRevision++;
+    }
     public StoneSource ReserveStone(Vector2 position, int owner)
     {
         StoneSource nearest = null;
@@ -100,6 +172,19 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     public event Action<TreeResource> TreeSpawned;
     public event Action<TreeResource> TreeRemoved;
 
+    /// <summary>Loaded land passable by people; buildings have stricter terrain rules.</summary>
+    public bool IsWalkableCell(Vector3Int cell)
+    {
+        if (!initialized && !Initialize() || baseTilemap.GetTile(cell) == null) return false;
+        for (var y = 0; y <= 1; y++)
+        for (var x = 0; x <= 1; x++)
+        {
+            var biome = SampleBiome(cell.x + x, cell.y + y);
+            if (biome < 2 || biome > 8) return false;
+        }
+        return true;
+    }
+
     /// <summary>Only loaded, walkable village terrain may hold a building or a path.</summary>
     public bool IsVillageTerrainCell(Vector3Int cell)
     {
@@ -134,6 +219,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             food.Release(food.Owner);
         }
         clearedDecorationCells.Add(new Vector2Int(cell.x, cell.y));
+        debugResourceTiles.Remove(cell);
         decorationTilemap.SetTile(cell, null);
         placementRevision++;
         return true;
@@ -501,7 +587,14 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                 var worldY = originY + y;
                 if (clearedDecorationCells.Contains(new Vector2Int(worldX, worldY)))
                 {
-                    layerTiles[y * chunkSize + x] = null;
+                    var clearedCell = new Vector3Int(worldX, worldY, 0);
+                    if (debugResourceTiles.TryGetValue(clearedCell, out var debugTile))
+                    {
+                        layerTiles[y * chunkSize + x] = debugTile;
+                        if (foodSources.TryGetValue(clearedCell, out var debugFood)) debugFood.Loaded = true;
+                        if (stoneSources.TryGetValue(clearedCell, out var debugStone)) debugStone.Loaded = true;
+                    }
+                    else layerTiles[y * chunkSize + x] = null;
                     continue;
                 }
                 var habitat = Mathf.PerlinNoise((worldX + seed) * .035f, (worldY - seed) * .035f);
@@ -778,6 +871,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             if (tree != null)
             {
                 tree.Depleted -= OnTreeDepleted;
+                tree.Depleted -= OnDebugTreeDepleted;
                 Destroy(tree.gameObject);
             }
         }

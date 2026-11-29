@@ -51,3 +51,20 @@ connected lots. The construction order menu has been removed.
 Campfire placement now requires at least 5 food and 4 wood in loaded sources
 within 18 world units. This protects the first gathering cycle; it does not
 guarantee long-term food supply or stone near the starting village.
+
+## Play-mode debug tools
+
+After placing the campfire, press **F3** or use the small Debug button at the
+bottom left. Select a resource (tree, mushrooms, berries, pebbles, rock), a
+resident, or a house construction site, then click a valid map cell to place it.
+The panel reports whether placement succeeded. Resources use the regular
+collection/reservation systems. Food and stone placed through the panel survive
+chunk unloading and reloading for this play session; debug trees remain active
+until harvested. A house site still needs a builder and 4 wood. The panel also
+shows village state, offers temporary depot supplies, and pauses or changes
+simulation speed. Close the panel with F3 to stop placement.
+
+To smoke test: place a fal?; open F3; add one of each resource and a villager;
+assign the corresponding jobs; confirm stock moves to the depot and depleted
+props disappear; add a house site and a builder, then supply 4 wood; pan away
+and back to confirm placed food and stone return with their remaining stock.

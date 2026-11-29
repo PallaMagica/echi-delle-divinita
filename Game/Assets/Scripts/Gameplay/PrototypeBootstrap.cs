@@ -67,6 +67,7 @@ namespace Echi.Gameplay
             }
             preserveExistingTerrain = biomeWorld != null;
             square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
+            gameObject.AddComponent<DebugToolsUI>().Initialize(this, biomeWorld);
             if (biomeWorld != null)
             {
                 var preview = new GameObject("Campfire Placement Preview");
@@ -341,6 +342,61 @@ namespace Echi.Gameplay
         public ResourceLedger Resources { get { return ledger; } }
         public VillagePopulation Population { get { return population; } }
         public ConstructionSite HouseConstruction { get { return construction; } }
+        public bool VillageStarted => villageStarted;
+
+        public bool DebugSpawnResident(Vector2 position)
+        {
+            if (!villageStarted || population == null || workers == null ||
+                (biomeWorld != null && !biomeWorld.IsWalkableCell(biomeWorld.GroundTilemap.WorldToCell(position))))
+                return false;
+            population.DebugAddResident();
+            workers[workers.Length - 1].transform.position = position;
+            return true;
+        }
+
+        public bool DebugPlaceHouseSite(Vector2 position)
+        {
+            if (!villageStarted || ledger == null || coordinator == null) return false;
+            if (Vector2.Distance(position, villageCenter) < 2f ||
+                (storage != null && Vector2.Distance(position, storage.transform.position) < 2f)) return false;
+            foreach (var house in houses)
+                if (house != null && Vector2.Distance(position, house.transform.position) < 2f) return false;
+            if (biomeWorld != null)
+            {
+                var cell = biomeWorld.GroundTilemap.WorldToCell(position);
+                for (var y = 0; y < 2; y++)
+                for (var x = 0; x < 2; x++)
+                {
+                    var footprint = cell + new Vector3Int(x, y, 0);
+                    if (!biomeWorld.IsVillageTerrainCell(footprint) ||
+                        biomeWorld.DecorationTilemap.HasTile(footprint) ||
+                        reservedHouseCells.Contains(footprint) ||
+                        reservedPathCells.Contains(footprint)) return false;
+                }
+                foreach (var tree in biomeWorld.HarvestableTrees)
+                    if (tree != null && Vector2.Distance(position, tree.transform.position) < 1.6f)
+                        return false;
+                for (var y = 0; y < 2; y++)
+                for (var x = 0; x < 2; x++)
+                    reservedHouseCells.Add(cell + new Vector3Int(x, y, 0));
+                position = biomeWorld.GroundTilemap.GetCellCenterWorld(cell);
+            }
+            var root = new GameObject("Debug House Site " + (houses.Count + 1));
+            root.transform.position = position;
+            var visual = root.AddComponent<SpriteRenderer>();
+            visual.sprite = square;
+            visual.color = Clay;
+            visual.sortingOrder = 30;
+            root.transform.localScale = new Vector3(2f, 1.5f, 1f);
+            var site = root.AddComponent<ConstructionSite>();
+            site.Initialize(ledger, visual, population);
+            site.Completed += OnHouseCompleted;
+            houses.Add(site);
+            construction = site;
+            coordinator.RegisterConstruction(site);
+            if (ui != null) ui.SetConstructionSite(site);
+            return true;
+        }
 
         private void OnWorldTreeSpawned(TreeResource tree)
         {

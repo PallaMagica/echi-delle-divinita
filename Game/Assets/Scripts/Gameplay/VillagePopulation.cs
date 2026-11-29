@@ -37,6 +37,14 @@ namespace Echi.Gameplay
             if (completedHouses == 1) Arrive();
         }
 
+        /// <summary>Play-mode debug only: adds one resident and a matching temporary bed.</summary>
+        public void DebugAddResident()
+        {
+            Capacity++;
+            Current++;
+            ResidentArrived?.Invoke();
+        }
+
         private void Update()
         {
             foodTimer += Time.deltaTime;

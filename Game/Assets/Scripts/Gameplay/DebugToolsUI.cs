@@ -1,0 +1,115 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Echi.Gameplay
+{
+    /// <summary>Play-mode controls for building reproducible gameplay situations.</summary>
+    public sealed class DebugToolsUI : MonoBehaviour
+    {
+        private enum Placement { None, Tree, Mushrooms, Berries, Pebbles, Rock, Resident, House }
+        private static readonly string[] Labels =
+        { "Nessuno", "Albero", "Funghi", "Bacche", "Ciottoli", "Roccia", "Abitante", "Casa" };
+        private PrototypeBootstrap village;
+        private InfiniteBiomeWorld world;
+        private Placement selected;
+        private bool open;
+        private string feedback = "Scegli un oggetto, poi clicca su una cella libera.";
+        private Rect panel;
+
+        public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld biomeWorld)
+        { village = owner; world = biomeWorld; }
+
+        private void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame)
+            {
+                open = !open;
+                if (!open) selected = Placement.None;
+            }
+            if (!open || selected == Placement.None || village == null || !village.VillageStarted ||
+                Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || Camera.main == null)
+                return;
+            var screen = Mouse.current.position.ReadValue();
+            var guiPoint = new Vector2(screen.x, Screen.height - screen.y);
+            if (panel.Contains(guiPoint) || guiPoint.y < 82f ||
+                (guiPoint.x > Screen.width - 305f && guiPoint.y < 310f) ||
+                (guiPoint.x < 45f && guiPoint.y > Screen.height - 45f)) return;
+            var position = (Vector2)Camera.main.ScreenToWorldPoint(
+                new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
+            if (selected == Placement.Resident)
+                feedback = village.DebugSpawnResident(position) ? "Abitante aggiunto." :
+                    "Scegli una cella di terra percorribile.";
+            else if (selected == Placement.House)
+                feedback = village.DebugPlaceHouseSite(position) ? "Cantiere piazzato; assegna un costruttore." :
+                    "Serve un lotto libero, distante da falò e deposito.";
+            else if (world == null)
+                feedback = "Il posizionamento delle risorse richiede la mappa dei biomi.";
+            else
+                world.TryPlaceDebugResource(position,
+                    (InfiniteBiomeWorld.DebugResourceKind)((int)selected - 1), out feedback);
+        }
+
+        private void OnGUI()
+        {
+            if (village == null || !village.VillageStarted) return;
+            var toggle = new Rect(12f, Screen.height - 38f, 105f, 28f);
+            if (GUI.Button(toggle, open ? "F3  Chiudi" : "F3  Debug"))
+            {
+                open = !open;
+                if (!open) selected = Placement.None;
+            }
+            if (!open) return;
+            panel = new Rect(12f, Mathf.Max(85f, Screen.height - 465f), 345f,
+                Mathf.Min(420f, Screen.height - 130f));
+            GUILayout.BeginArea(panel, GUI.skin.box);
+            GUILayout.Label("DEBUG - PROVA MECCANICHE");
+            GUILayout.Label("Piazza risorse e abitanti con un clic sulla mappa.");
+            GUILayout.BeginHorizontal();
+            for (var i = 0; i < 4; i++) DrawTool((Placement)i);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            for (var i = 4; i < Labels.Length; i++) DrawTool((Placement)i);
+            GUILayout.EndHorizontal();
+            GUILayout.Label(feedback, GUI.skin.box);
+            GUILayout.Space(5);
+            GUILayout.Label("TEMPO");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Pausa")) Time.timeScale = 0f;
+            if (GUILayout.Button("0.25x")) Time.timeScale = .25f;
+            if (GUILayout.Button("1x")) Time.timeScale = 1f;
+            if (GUILayout.Button("2x")) Time.timeScale = 2f;
+            GUILayout.EndHorizontal();
+            GUILayout.Space(5);
+            GUILayout.Label("RIFORNISCI DEPOSITO");
+            var ledger = village.Resources;
+            if (ledger != null)
+            {
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("+4 legno"))
+                    ledger.TryDeposit(Mathf.Min(4, ledger.FreeWoodSpace));
+                if (GUILayout.Button("+5 cibo")) ledger.DepositFood(5);
+                if (GUILayout.Button("+5 pietra")) ledger.DepositStone(5);
+                GUILayout.EndHorizontal();
+                GUILayout.Label($"Scorte: legno {ledger.StoredWood}/{ledger.WoodCapacity} | " +
+                    $"cibo {ledger.StoredFood}/{ResourceLedger.FoodCapacity} | " +
+                    $"pietra {ledger.StoredStone}/{ResourceLedger.StoneCapacity}");
+            }
+            var population = village.Population;
+            if (population != null)
+                GUILayout.Label($"Abitanti {population.Current} | letti {population.Capacity} | " +
+                    $"case {village.CompletedHouseCount}/{village.HouseCount}");
+            GUILayout.Label("Case: " + village.HousingStatus);
+            GUILayout.EndArea();
+        }
+
+        private void DrawTool(Placement tool)
+        {
+            var previous = GUI.backgroundColor;
+            if (selected == tool) GUI.backgroundColor = new Color(.75f, .9f, .55f);
+            if (GUILayout.Button(Labels[(int)tool], GUILayout.Height(30f))) selected = tool;
+            GUI.backgroundColor = previous;
+        }
+
+        private void OnDisable() { Time.timeScale = 1f; }
+    }
+}

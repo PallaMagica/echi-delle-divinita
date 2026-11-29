@@ -65,6 +65,11 @@ public static class ForagingValidation
             Require(population.Hungry, "food shortage");
             population.AddHouse();
             Require(population.Current == 5 && population.Capacity == 6, "hunger blocks arrivals");
+            var arrivals = 0;
+            population.ResidentArrived += () => arrivals++;
+            population.DebugAddResident();
+            Require(population.Current == 6 && population.Capacity == 7 && arrivals == 1,
+                "debug resident maintains population and housing");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
         Debug.Log("Foraging validation PASS: reservations, depletion, unload, storage, jobs and hunger.");
