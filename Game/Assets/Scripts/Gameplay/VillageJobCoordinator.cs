@@ -12,13 +12,24 @@ namespace Echi.Gameplay
         private readonly List<ConstructionSite> constructions = new List<ConstructionSite>();
         private Storage storage;
         private int nextTreeIndex;
+        public int Gatherers { get; private set; }
+        public bool IsGatherer(WorkerController worker)
+        {
+            var index = workers.IndexOf(worker);
+            return index >= Lumberjacks + Builders && index < Lumberjacks + Builders + Gatherers;
+        }
         public int Lumberjacks { get; private set; }
         public int Builders { get; private set; }
-        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders); } }
+        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders - Gatherers); } }
 
         public bool TrySetAssignments(int lumberjacks, int builders)
         {
-            if (lumberjacks < 0 || builders < 0 || lumberjacks + builders > workers.Count) return false;
+            return TrySetAssignments(lumberjacks, builders, Gatherers);
+        }
+        public bool TrySetAssignments(int lumberjacks, int builders, int gatherers)
+        {
+            if (lumberjacks < 0 || builders < 0 || gatherers < 0 || lumberjacks + builders + gatherers > workers.Count) return false;
+            Gatherers = gatherers;
             Lumberjacks = lumberjacks;
             Builders = builders;
             waitingWorkers.Clear();

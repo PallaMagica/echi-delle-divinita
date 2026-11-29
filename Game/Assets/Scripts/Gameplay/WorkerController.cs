@@ -54,6 +54,8 @@ namespace Echi.Gameplay
             storage = sharedStorage;
             construction = site;
             movement = gameObject.AddComponent<WorkerMovement>();
+            foodGathering = gameObject.AddComponent<FoodGathering>();
+            foodGathering.Initialize(sharedStorage, movement);
             State = WorkerState.FindResource;
             nextDecisionTime = Time.time;
         }
@@ -66,8 +68,11 @@ namespace Echi.Gameplay
                 construction = site;
         }
 
+        private FoodGathering foodGathering;
         private void Update()
         {
+            if (foodGathering != null && foodGathering.Tick(coordinator.IsGatherer(this) && carried == 0 &&
+                (State == WorkerState.FindResource || State == WorkerState.Idle))) return;
             switch (State)
             {
                 case WorkerState.Idle:

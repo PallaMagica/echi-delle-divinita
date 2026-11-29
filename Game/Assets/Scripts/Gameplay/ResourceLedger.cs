@@ -4,6 +4,21 @@ namespace Echi.Gameplay
 {
     public sealed class ResourceLedger : MonoBehaviour
         {
+            public const int FoodCapacity = 40;
+            public int StoredFood { get; private set; } = 15;
+            public int FreeFoodSpace => FoodCapacity - StoredFood;
+            public int DepositFood(int amount)
+            {
+                var deposited = Mathf.Clamp(amount, 0, FreeFoodSpace);
+                StoredFood += deposited;
+                return deposited;
+            }
+            public bool ConsumeFood(int amount)
+            {
+                if (amount <= 0 || StoredFood < amount) return false;
+                StoredFood -= amount;
+                return true;
+            }
             public const int InitialWoodCapacity = 8;
             public int StoredWood { get; private set; }
             public int WoodCapacity { get; private set; } = InitialWoodCapacity;

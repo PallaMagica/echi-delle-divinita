@@ -39,6 +39,28 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [Header("Development validation")]
     [SerializeField] private bool validateEveryBaseTileWrite = true;
 
+    private readonly Dictionary<Vector3Int, FoodSource> foodSources = new Dictionary<Vector3Int, FoodSource>();
+    public FoodSource ReserveFood(Vector2 position, int owner)
+    {
+        FoodSource nearest = null;
+        var distance = float.MaxValue;
+        foreach (var source in foodSources.Values)
+        {
+            if (!source.Loaded || source.Remaining <= 0 || source.Owner != 0) continue;
+            var candidate = (source.Position - position).sqrMagnitude;
+            if (candidate >= distance) continue;
+            distance = candidate;
+            nearest = source;
+        }
+        return nearest != null && nearest.Reserve(owner) ? nearest : null;
+    }
+    public bool HarvestFood(FoodSource source, int owner)
+    {
+        if (source == null || !source.Harvest(owner)) return false;
+        if (source.Remaining == 0) TryClearDecoration(source.Cell);
+        return true;
+    }
+
     private readonly HashSet<Vector2Int> loadedChunks = new HashSet<Vector2Int>();
     private readonly HashSet<Vector2Int> pendingChunks = new HashSet<Vector2Int>();
     private readonly Queue<Vector2Int> chunkQueue = new Queue<Vector2Int>();
@@ -80,6 +102,11 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         var decoration = decorationTilemap.GetTile(cell);
         if (decoration == null || decoration.name.StartsWith("buildings_", StringComparison.OrdinalIgnoreCase))
             return false;
+        if (foodSources.TryGetValue(cell, out var food))
+        {
+            food.Loaded = false;
+            food.Release(food.Owner);
+        }
         clearedDecorationCells.Add(new Vector2Int(cell.x, cell.y));
         decorationTilemap.SetTile(cell, null);
         placementRevision++;
@@ -464,6 +491,20 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                 var decorationCount = set.tiles.Length - firstDecoration;
                 layerTiles[y * chunkSize + x] = set.tiles[firstDecoration +
                     (int)(Hash(worldX, worldY, seed + biomeId * 1231) % (uint)decorationCount)];
+                var foodTile = layerTiles[y * chunkSize + x];
+                // Use existing biome props, never a second random resource distribution.
+                if (foodTile != null && (foodTile.name == "plants_mushrooms" || foodTile.name == "plants_berry_bush"))
+                {
+                    var cell = new Vector3Int(worldX, worldY, 0);
+                    if (!foodSources.TryGetValue(cell, out var source))
+                    {
+                        source = new FoodSource(cell, decorationTilemap.GetCellCenterWorld(cell),
+                            foodTile.name == "plants_mushrooms" ? 3 : 6);
+                        foodSources.Add(cell, source);
+                    }
+                    source.Loaded = true;
+                    if (source.Remaining == 0) layerTiles[y * chunkSize + x] = null;
+                }
             }
         }
         decorationTilemap.SetTilesBlock(bounds, layerTiles);
@@ -576,6 +617,9 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         }
         foreach (var chunk in chunksToUnload)
         {
+            foreach (var source in foodSources.Values)
+                if (FloorDivide(source.Cell.x, chunkSize) == chunk.x && FloorDivide(source.Cell.y, chunkSize) == chunk.y)
+                { source.Loaded = false; source.Release(source.Owner); }
             if (treesByChunk.TryGetValue(chunk, out var chunkTrees))
             {
                 foreach (var tree in chunkTrees)
@@ -662,6 +706,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
 
     private void ClearRuntimeMaps()
     {
+        foreach (var source in foodSources.Values) { source.Loaded = false; source.Release(source.Owner); }
         foreach (var tree in harvestableTrees)
         {
             TreeRemoved?.Invoke(tree);

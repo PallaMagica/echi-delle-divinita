@@ -10,3 +10,22 @@ on clear green ground. Five villagers should appear.
 Keep `IslandBiomeCatalog.cs` and its Unity-generated `.meta` file together.
 The art importer treats the campfire PNG as a single sprite. If its import
 mode changes, reassign the imported sprite in the scene before sharing it.
+
+## Primitive food gathering
+
+In IslandBiomeDemo, place the campfire and assign **Raccoglitori** with the work
+panel. Workers gather the existing mushroom and berry-bush props and carry food
+to the shared depot. Mushrooms provide 3 food and berry bushes 6; sources are
+exclusive to one gatherer at a time and disappear when depleted. Partial stocks
+survive chunk unloading/reloading within the current world session. Clearing a
+prop for construction removes its food source too. There is no regrowth yet.
+
+The village starts with 15 food, stores up to 40, and consumes one food per
+resident every 30 seconds. Insufficient food pauses population arrivals; it does
+not kill residents. These are initial prototype balance values. Food gathering
+currently targets the biome world, not the isolated forest fallback scene.
+Resource distribution still follows the existing biome decoration catalog;
+a guaranteed food supply near every chosen campfire is not implemented yet.
+
+Run **Echi ? Check Foraging Rules** in Unity to check resource ownership,
+depletion, retained stock, depot capacity, workforce assignments and hunger.

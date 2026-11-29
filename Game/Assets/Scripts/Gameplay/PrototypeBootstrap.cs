@@ -90,6 +90,7 @@ namespace Echi.Gameplay
             ledger = gameObject.AddComponent<ResourceLedger>();
             population = gameObject.AddComponent<VillagePopulation>();
             population.Initialize(5, 5);
+            population.SetFoodSupply(ledger);
             population.ResidentArrived += OnResidentArrived;
             var storageObject = new GameObject("Storage");
             storageObject.transform.position = At(new Vector2(3.1f, -1.6f));

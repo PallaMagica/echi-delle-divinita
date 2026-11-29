@@ -65,7 +65,7 @@ namespace Echi.Gameplay
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("X", GUILayout.Width(25f))) introductionDismissed = true;
             GUILayout.EndHorizontal();
-            GUILayout.Label("Assegna almeno un boscaiolo con + per raccogliere legno.");
+            GUILayout.Label("Assegna raccoglitori per funghi e bacche, boscaioli per il legno.");
             GUILayout.Label("Ordina le case con 4 legni ciascuna e assegna un costruttore.");
             GUILayout.Label("Muovi la camera con WASD o le frecce; zoom con la rotella.");
             GUILayout.EndArea();
@@ -110,11 +110,19 @@ namespace Echi.Gameplay
         {
             if (coordinator == null) return;
             var x = Mathf.Max(12f, Screen.width - 292f);
-            GUILayout.BeginArea(new Rect(x, 80f, 280f, 145f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(x, 80f, 280f, 180f), GUI.skin.box);
             GUILayout.Label("ASSEGNA LAVORI");
             DrawAssignmentRow("Boscaioli", coordinator.Lumberjacks, true);
             DrawAssignmentRow("Costruttori", coordinator.Builders, false);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Raccoglitori", GUILayout.Width(125f));
+            if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers - 1);
+            GUILayout.Label(coordinator.Gatherers.ToString(), GUILayout.Width(25f));
+            if (GUILayout.Button("+", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers + 1);
+            GUILayout.EndHorizontal();
             GUILayout.Label("Non assegnati: " + coordinator.Unassigned);
+            GUILayout.Label("Cibo: " + ledger.StoredFood + "/" + ResourceLedger.FoodCapacity +
+                (population != null && population.Hungry ? " - fame: crescita sospesa" : ""));
             GUILayout.EndArea();
         }
 

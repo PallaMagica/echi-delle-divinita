@@ -12,6 +12,10 @@ namespace Echi.Gameplay
         public const float ArrivalIntervalSeconds = 60f;
         private int completedHouses;
         private float arrivalTimer;
+        private float foodTimer;
+        private ResourceLedger food;
+        public bool Hungry => food != null && food.StoredFood < Current;
+        public void SetFoodSupply(ResourceLedger supply) { food = supply; }
         public int Current { get; private set; }
         public int Capacity { get; private set; }
         public int AvailableHousing { get { return Mathf.Max(0, Capacity - Current); } }
@@ -35,6 +39,13 @@ namespace Echi.Gameplay
 
         private void Update()
         {
+            foodTimer += Time.deltaTime;
+            if (foodTimer >= 30f)
+            {
+                foodTimer -= 30f;
+                if (food != null) food.ConsumeFood(Mathf.Min(Current, food.StoredFood));
+            }
+            if (Hungry) { arrivalTimer = 0; return; }
             if (AvailableHousing == 0)
             {
                 arrivalTimer = 0f;
@@ -48,7 +59,7 @@ namespace Echi.Gameplay
 
         private void Arrive()
         {
-            if (AvailableHousing == 0) return;
+            if (AvailableHousing == 0 || Hungry) return;
             Current++;
             ResidentArrived?.Invoke();
         }
