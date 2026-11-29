@@ -128,7 +128,7 @@ namespace Echi.Gameplay
             {
                 var index = (start + offset) % trees.Count;
                 var tree = trees[index];
-                if (tree == null || tree.AvailableWood <= 0) continue;
+                if (tree == null || tree.AvailableWood <= 0 || !worker.CanReachTree(tree)) continue;
 
                 var reservationCount = tree.ReservedWood;
                 var distance = Vector2.Distance(worker.transform.position, tree.transform.position);
@@ -144,6 +144,7 @@ namespace Echi.Gameplay
             if (selectedTree == null || !selectedTree.TryReserveOne(worker.WorkerId))
             {
                 selectedTree = null;
+                waitingWorkers.Remove(worker);
                 return false;
             }
 

@@ -32,6 +32,9 @@ namespace Echi.Gameplay
         private ConstructionSite construction;
         private WorkerMovement movement;
         private TreeResource target;
+        private TreeResource unreachableTree;
+        private float unreachableTreeUntil;
+        public bool CanReachTree(TreeResource tree) => tree != unreachableTree || Time.time >= unreachableTreeUntil;
         private TreeResource preparationTree;
         private bool preparationWasTree;
         private Vector3Int preparationCell;
@@ -187,7 +190,7 @@ namespace Echi.Gameplay
                 stateTimer = 0;
                 State = WorkerState.Gathering;
             }
-            else if (stateTimer >= TravelTimeout)
+            else if (movement.Unreachable || stateTimer >= TravelTimeout)
             {
                 AbandonResourceJob();
             }
@@ -251,7 +254,7 @@ namespace Echi.Gameplay
 
             stateTimer += Time.deltaTime;
             if (movement.MoveTo(targetPosition, Speed)) State = WorkerState.Depositing;
-            else if (stateTimer >= TravelTimeout) State = WorkerState.FindResource;
+            else if (movement.Unreachable || stateTimer >= TravelTimeout) State = WorkerState.FindResource;
         }
 
         private void DepositCargo()
@@ -281,7 +284,7 @@ namespace Echi.Gameplay
                 stateTimer = 0;
                 State = WorkerState.Clearing;
             }
-            else if (stateTimer >= TravelTimeout) AbandonPreparationJob();
+            else if (movement.Unreachable || stateTimer >= TravelTimeout) AbandonPreparationJob();
         }
 
         private void ClearObstacle()
@@ -363,7 +366,7 @@ namespace Echi.Gameplay
                     State = construction.IsComplete ? WorkerState.FindResource : WorkerState.Building;
                 }
             }
-            else if (stateTimer >= TravelTimeout)
+            else if (movement.Unreachable || stateTimer >= TravelTimeout)
             {
                 ReleaseConstructionClaim();
                 State = WorkerState.FindResource;
@@ -394,6 +397,11 @@ namespace Echi.Gameplay
 
         private void AbandonResourceJob()
         {
+            if (movement != null && movement.Unreachable && target != null)
+            {
+                unreachableTree = target;
+                unreachableTreeUntil = Time.time + 10f;
+            }
             ReleaseTreeReservation();
             target = null;
             if (carried > 0 && storage != null) GoToStorage();

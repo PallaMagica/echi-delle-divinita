@@ -33,7 +33,17 @@ namespace Echi.Gameplay
                 timer = 0;
                 return true;
             }
-            if (!movement.MoveTo(source.Position, 2.2f)) return true;
+            if (!movement.MoveTo(source.Position, 2.2f))
+            {
+                if (movement.Unreachable)
+                {
+                    source.Release(GetInstanceID());
+                    source = null;
+                    timer = 0;
+                    searchAt = Time.time + 5f;
+                }
+                return true;
+            }
             timer += Time.deltaTime;
             if (timer < .8f) return true;
             if (world.HarvestStone(source, GetInstanceID())) cargo++;

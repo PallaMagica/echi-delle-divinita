@@ -1,13 +1,186 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace Echi.Gameplay
 {
+    /// <summary>Moves workers on loaded land, replanning when a destination or obstacle changes.</summary>
     public sealed class WorkerMovement : MonoBehaviour
+    {
+        private const int MaxPathLength = 96;
+        private const int MaxVisitedCells = 6000;
+        private static readonly Vector3Int[] Neighbors =
         {
-            public bool MoveTo(Vector2 destination, float speed)
+            Vector3Int.up, Vector3Int.right, Vector3Int.down, Vector3Int.left
+        };
+        private readonly List<Vector3Int> route = new List<Vector3Int>();
+        private InfiniteBiomeWorld world;
+        private Tilemap ground;
+        private Vector2 destination;
+        private Vector3Int targetCell;
+        private int routeIndex;
+        private float recheckAt;
+        private readonly HashSet<Vector3Int> blockedStructures = new HashSet<Vector3Int>();
+        private bool hasRoute;
+        public bool Unreachable { get; private set; }
+
+        public bool MoveTo(Vector2 target, float speed)
+        {
+            if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
+            if (world == null)
             {
-                transform.position = Vector2.MoveTowards(transform.position, destination, speed * Time.deltaTime);
-                return Vector2.Distance(transform.position, destination) <= .04f;
+                Unreachable = false;
+                transform.position = Vector2.MoveTowards(transform.position, target, speed * Time.deltaTime);
+                return Vector2.Distance(transform.position, target) <= .04f;
             }
+            ground = world.GroundTilemap;
+            if (ground == null) { Unreachable = true; return false; }
+            var cell = ground.WorldToCell(target);
+            if (!hasRoute || cell != targetCell || (target - destination).sqrMagnitude > .01f ||
+                (routeIndex < route.Count && !IsPassable(route[routeIndex], cell)) || Time.time >= recheckAt)
+            {
+                destination = target;
+                targetCell = cell;
+                hasRoute = true;
+                recheckAt = Time.time + 2f;
+                RefreshStructures();
+                Unreachable = !TryFindRoute(ground.WorldToCell(transform.position), cell);
+            }
+            if (Unreachable) return false;
+            if (routeIndex < route.Count)
+            {
+                var waypoint = (Vector2)ground.GetCellCenterWorld(route[routeIndex]);
+                transform.position = Vector2.MoveTowards(transform.position, waypoint, speed * Time.deltaTime);
+                if (Vector2.Distance(transform.position, waypoint) <= .04f) routeIndex++;
+                return false;
+            }
+            transform.position = Vector2.MoveTowards(transform.position, target, speed * Time.deltaTime);
+            return Vector2.Distance(transform.position, target) <= .04f;
         }
+
+        public void ClearRoute()
+        {
+            hasRoute = false;
+            Unreachable = false;
+            route.Clear();
+            routeIndex = 0;
+        }
+
+        private bool TryFindRoute(Vector3Int start, Vector3Int goal)
+        {
+            routeIndex = 0;
+            if (!world.IsWalkableCell(start)) { route.Clear(); return false; }
+            return TryFindPath(start, goal, cell => cell == start || IsPassable(cell, goal), route);
+        }
+
+        // Kept independent of Tilemaps so blocked water and detours can be tested.
+        public static bool TryFindPath(Vector3Int start, Vector3Int goal,
+            System.Func<Vector3Int, bool> passable, List<Vector3Int> result)
+        {
+            result.Clear();
+            if (passable == null || !passable(start) || !passable(goal) ||
+                Distance(start, goal) > MaxPathLength) return false;
+            if (start == goal) return true;
+
+            var open = new List<Node> { new Node(start, 0, Distance(start, goal)) };
+            var cost = new Dictionary<Vector3Int, int> { [start] = 0 };
+            var previous = new Dictionary<Vector3Int, Vector3Int>();
+            var closed = new HashSet<Vector3Int>();
+            while (open.Count > 0 && closed.Count < MaxVisitedCells)
+            {
+                var current = Pop(open);
+                if (!closed.Add(current.Cell)) continue;
+                if (current.Cell == goal)
+                {
+                    var step = goal;
+                    while (step != start)
+                    {
+                        result.Add(step);
+                        step = previous[step];
+                    }
+                    result.Reverse();
+                    return true;
+                }
+                foreach (var offset in Neighbors)
+                {
+                    var next = current.Cell + offset;
+                    var nextCost = current.Cost + 1;
+                    if (nextCost > MaxPathLength || closed.Contains(next) || !passable(next) ||
+                        (cost.TryGetValue(next, out var old) && old <= nextCost)) continue;
+                    cost[next] = nextCost;
+                    previous[next] = current.Cell;
+                    Push(open, new Node(next, nextCost, nextCost + Distance(next, goal)));
+                }
+            }
+            return false;
+        }
+
+        private bool IsPassable(Vector3Int cell, Vector3Int goal)
+        {
+            if (!world.IsWalkableCell(cell)) return false;
+            // The destination prop or the work site itself is approachable.
+            if (cell == goal) return true;
+            var decoration = world.DecorationTilemap == null ? null : world.DecorationTilemap.GetTile(cell);
+            if (decoration != null && decoration.name.StartsWith("buildings_", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (blockedStructures.Contains(cell)) return false;
+            return decoration == null;
+        }
+
+        private void RefreshStructures()
+        {
+            blockedStructures.Clear();
+            foreach (var house in FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
+            {
+                if (house == null || !house.IsPrepared) continue;
+                var center = ground.WorldToCell(house.transform.position);
+                for (var y = -1; y <= 1; y++)
+                for (var x = -1; x <= 1; x++)
+                    blockedStructures.Add(center + new Vector3Int(x, y, 0));
+            }
+            foreach (var tree in world.HarvestableTrees)
+                if (tree != null) blockedStructures.Add(ground.WorldToCell(tree.transform.position));
+        }
+
+        private static int Distance(Vector3Int a, Vector3Int b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
+        private struct Node
+        {
+            public Vector3Int Cell;
+            public int Cost;
+            public int Priority;
+            public Node(Vector3Int cell, int cost, int priority)
+            { Cell = cell; Cost = cost; Priority = priority; }
+        }
+        private static void Push(List<Node> heap, Node item)
+        {
+            heap.Add(item);
+            var i = heap.Count - 1;
+            while (i > 0)
+            {
+                var parent = (i - 1) / 2;
+                if (heap[parent].Priority <= item.Priority) break;
+                heap[i] = heap[parent];
+                i = parent;
+            }
+            heap[i] = item;
+        }
+        private static Node Pop(List<Node> heap)
+        {
+            var result = heap[0];
+            var last = heap[heap.Count - 1];
+            heap.RemoveAt(heap.Count - 1);
+            if (heap.Count == 0) return result;
+            var i = 0;
+            while (i * 2 + 1 < heap.Count)
+            {
+                var child = i * 2 + 1;
+                if (child + 1 < heap.Count && heap[child + 1].Priority < heap[child].Priority) child++;
+                if (last.Priority <= heap[child].Priority) break;
+                heap[i] = heap[child];
+                i = child;
+            }
+            heap[i] = last;
+            return result;
+        }
+    }
 }
