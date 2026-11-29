@@ -152,7 +152,7 @@ namespace Echi.Gameplay
         {
             if (villageStarted || biomeWorld == null) return;
             GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
-                "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il falò.");
+                "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il falÃ².");
             var click = Event.current;
             if (new Rect(12f, Screen.height - 38f, 105f, 28f).Contains(click.mousePosition) ||
                 (GetComponent<DebugToolsUI>() is DebugToolsUI tools && tools.IsOpen)) return;
@@ -162,7 +162,7 @@ namespace Echi.Gameplay
                 -Camera.main.transform.position.z);
             if (!biomeWorld.TryGetCampfireLocation(Camera.main.ScreenToWorldPoint(screenPoint),
                     out campfireLocation)) return;
-            var fire = new GameObject("Falò iniziale");
+            var fire = new GameObject("FalÃ² iniziale");
             fire.transform.position = campfireLocation;
             var renderer = fire.AddComponent<SpriteRenderer>();
             renderer.sprite = campfireSprite;
@@ -341,6 +341,7 @@ namespace Echi.Gameplay
             return worker;
         }
 
+        public VillageJobCoordinator Jobs => coordinator;
         public ResourceLedger Resources { get { return ledger; } }
         public VillagePopulation Population { get { return population; } }
         public ConstructionSite HouseConstruction { get { return construction; } }

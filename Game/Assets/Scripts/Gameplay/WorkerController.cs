@@ -44,6 +44,19 @@ namespace Echi.Gameplay
         private float stateTimer;
         private float nextDecisionTime;
 
+        public string DebugStatus
+        {
+            get
+            {
+                if (State != WorkerState.FindResource && State != WorkerState.Idle)
+                    return State + " - " + TargetName;
+                if (coordinator != null && coordinator.IsGatherer(this) && foodGathering != null)
+                    return foodGathering.DebugStatus;
+                if (coordinator != null && coordinator.IsStoneGatherer(this) && stoneGathering != null)
+                    return stoneGathering.DebugStatus;
+                return State.ToString();
+            }
+        }
         public WorkerState State { get; private set; }
         public int Carried { get { return carried; } }
         public int WorkerId { get { return GetInstanceID(); } }

@@ -16,6 +16,7 @@ namespace Echi.Gameplay
         public bool IsOpen => open;
         private string feedback = "Scegli un oggetto, poi clicca su una cella libera.";
         private Rect panel;
+        private Vector2 scrollPosition;
 
         public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld biomeWorld)
         { village = owner; world = biomeWorld; }
@@ -46,7 +47,7 @@ namespace Echi.Gameplay
                     "Scegli una cella di terra percorribile.";
             else if (selected == Placement.House)
                 feedback = village.DebugPlaceHouseSite(position) ? "Cantiere piazzato; assegna un costruttore." :
-                    "Serve un lotto libero, distante da falò e deposito.";
+                    "Serve un lotto libero, distante da falÃ² e deposito.";
             else if (world == null)
                 feedback = "Il posizionamento delle risorse richiede la mappa dei biomi.";
             else
@@ -67,12 +68,14 @@ namespace Echi.Gameplay
             panel = new Rect(12f, Mathf.Max(85f, Screen.height - 465f), Mathf.Min(345f, Screen.width - 24f),
                 Mathf.Min(420f, Screen.height - 130f));
             GUILayout.BeginArea(panel, GUI.skin.box);
+            scrollPosition = GUILayout.BeginScrollView(scrollPosition);
             GUILayout.Label("DEBUG - PROVA MECCANICHE");
             if (!village.VillageStarted)
             {
                 GUILayout.Label("Scegli Villaggio e clicca su una cella di terra per avviare una prova.");
                 DrawTool(Placement.Village);
                 GUILayout.Label(feedback, GUI.skin.box);
+                GUILayout.EndScrollView();
                 GUILayout.EndArea();
                 return;
             }
@@ -112,6 +115,15 @@ namespace Echi.Gameplay
                 GUILayout.Label($"Abitanti {population.Current} | letti {population.Capacity} | " +
                     $"case {village.CompletedHouseCount}/{village.HouseCount}");
             GUILayout.Label("Case: " + village.HousingStatus);
+            if (village.Jobs != null)
+            {
+                GUILayout.Space(6);
+                GUILayout.Label("LAVORATORI");
+                foreach (var worker in village.Jobs.Workers)
+                    if (worker != null)
+                        GUILayout.Label(worker.name + ": " + worker.DebugStatus);
+            }
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 

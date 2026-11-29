@@ -8,6 +8,8 @@ namespace Echi.Gameplay
         private Storage storage;
         private WorkerMovement movement;
         private StoneSource source;
+        public string DebugStatus => cargo > 0 ? "porta pietra al deposito" :
+            source != null ? "raccoglie a " + source.Cell.x + "," + source.Cell.y : "cerca pietra";
         private int cargo;
         private float timer;
         private float searchAt;
