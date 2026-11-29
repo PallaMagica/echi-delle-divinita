@@ -12,6 +12,13 @@ namespace Echi.Gameplay
         private readonly List<ConstructionSite> constructions = new List<ConstructionSite>();
         private Storage storage;
         private int nextTreeIndex;
+        public int StoneGatherers { get; private set; }
+        public bool IsStoneGatherer(WorkerController worker)
+        {
+            var index = workers.IndexOf(worker);
+            return index >= Lumberjacks + Builders + Gatherers &&
+                index < Lumberjacks + Builders + Gatherers + StoneGatherers;
+        }
         public int Gatherers { get; private set; }
         public bool IsGatherer(WorkerController worker)
         {
@@ -20,15 +27,21 @@ namespace Echi.Gameplay
         }
         public int Lumberjacks { get; private set; }
         public int Builders { get; private set; }
-        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders - Gatherers); } }
+        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders - Gatherers - StoneGatherers); } }
 
         public bool TrySetAssignments(int lumberjacks, int builders)
         {
-            return TrySetAssignments(lumberjacks, builders, Gatherers);
+            return TrySetAssignments(lumberjacks, builders, Gatherers, StoneGatherers);
         }
         public bool TrySetAssignments(int lumberjacks, int builders, int gatherers)
         {
-            if (lumberjacks < 0 || builders < 0 || gatherers < 0 || lumberjacks + builders + gatherers > workers.Count) return false;
+            return TrySetAssignments(lumberjacks, builders, gatherers, StoneGatherers);
+        }
+        public bool TrySetAssignments(int lumberjacks, int builders, int gatherers, int stoneGatherers)
+        {
+            if (lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
+                lumberjacks + builders + gatherers + stoneGatherers > workers.Count) return false;
+            StoneGatherers = stoneGatherers;
             Gatherers = gatherers;
             Lumberjacks = lumberjacks;
             Builders = builders;

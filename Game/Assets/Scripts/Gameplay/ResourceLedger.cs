@@ -4,6 +4,15 @@ namespace Echi.Gameplay
 {
     public sealed class ResourceLedger : MonoBehaviour
         {
+            public const int StoneCapacity = 30;
+            public int StoredStone { get; private set; }
+            public int FreeStoneSpace => StoneCapacity - StoredStone;
+            public int DepositStone(int amount)
+            {
+                var deposited = Mathf.Clamp(amount, 0, FreeStoneSpace);
+                StoredStone += deposited;
+                return deposited;
+            }
             public const int FoodCapacity = 40;
             public int StoredFood { get; private set; } = 15;
             public int FreeFoodSpace => FoodCapacity - StoredFood;

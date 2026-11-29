@@ -5,6 +5,8 @@ namespace Echi.Gameplay
     public sealed class Storage : MonoBehaviour
         {
             private ResourceLedger ledger;
+            public int FreeStoneSpace => ledger == null ? 0 : ledger.FreeStoneSpace;
+            public int DepositStone(int amount) => ledger == null ? 0 : ledger.DepositStone(amount);
             public int FreeFoodSpace => ledger == null ? 0 : ledger.FreeFoodSpace;
             public int DepositFood(int amount) => ledger == null ? 0 : ledger.DepositFood(amount);
             public int FreeWoodSpace { get { return ledger == null ? 0 : ledger.FreeWoodSpace; } }

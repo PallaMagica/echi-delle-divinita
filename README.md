@@ -29,3 +29,12 @@ a guaranteed food supply near every chosen campfire is not implemented yet.
 
 Run **Echi ? Check Foraging Rules** in Unity to check resource ownership,
 depletion, retained stock, depot capacity, workforce assignments and hunger.
+
+## Stone gathering
+
+Assign **Pietra** workers in the same panel. They collect the existing pebble,
+rock, sandstone, mossy rock, boulder and snowy rock decorations, then bring
+stone to the shared depot. Each prop has finite stock; depletion removes it
+from the world and survives chunk streaming during the current session.
+Menhirs, crystals and other special props are excluded. Stone is stored
+separately from wood and food and has no crafting use yet.

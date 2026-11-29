@@ -39,6 +39,27 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [Header("Development validation")]
     [SerializeField] private bool validateEveryBaseTileWrite = true;
 
+    private readonly Dictionary<Vector3Int, StoneSource> stoneSources = new Dictionary<Vector3Int, StoneSource>();
+    public StoneSource ReserveStone(Vector2 position, int owner)
+    {
+        StoneSource nearest = null;
+        var distance = float.MaxValue;
+        foreach (var source in stoneSources.Values)
+        {
+            if (!source.Loaded || source.Remaining <= 0 || source.Owner != 0) continue;
+            var candidate = (source.Position - position).sqrMagnitude;
+            if (candidate >= distance) continue;
+            distance = candidate;
+            nearest = source;
+        }
+        return nearest != null && nearest.Reserve(owner) ? nearest : null;
+    }
+    public bool HarvestStone(StoneSource source, int owner)
+    {
+        if (source == null || !source.Harvest(owner)) return false;
+        if (source.Remaining == 0) TryClearDecoration(source.Cell);
+        return true;
+    }
     private readonly Dictionary<Vector3Int, FoodSource> foodSources = new Dictionary<Vector3Int, FoodSource>();
     public FoodSource ReserveFood(Vector2 position, int owner)
     {
@@ -102,6 +123,11 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         var decoration = decorationTilemap.GetTile(cell);
         if (decoration == null || decoration.name.StartsWith("buildings_", StringComparison.OrdinalIgnoreCase))
             return false;
+        if (stoneSources.TryGetValue(cell, out var stone))
+        {
+            stone.Loaded = false;
+            stone.Release(stone.Owner);
+        }
         if (foodSources.TryGetValue(cell, out var food))
         {
             food.Loaded = false;
@@ -493,6 +519,19 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                     (int)(Hash(worldX, worldY, seed + biomeId * 1231) % (uint)decorationCount)];
                 var foodTile = layerTiles[y * chunkSize + x];
                 // Use existing biome props, never a second random resource distribution.
+                if (foodTile != null && IsCommonStone(foodTile.name))
+                {
+                    var cell = new Vector3Int(worldX, worldY, 0);
+                    if (!stoneSources.TryGetValue(cell, out var stone))
+                    {
+                        var stock = foodTile.name == "rocks_boulder" ? 8 :
+                            foodTile.name == "rocks_pebbles" ? 2 : 4;
+                        stone = new StoneSource(cell, decorationTilemap.GetCellCenterWorld(cell), stock);
+                        stoneSources.Add(cell, stone);
+                    }
+                    stone.Loaded = true;
+                    if (stone.Remaining == 0) layerTiles[y * chunkSize + x] = null;
+                }
                 if (foodTile != null && (foodTile.name == "plants_mushrooms" || foodTile.name == "plants_berry_bush"))
                 {
                     var cell = new Vector3Int(worldX, worldY, 0);
@@ -508,6 +547,13 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             }
         }
         decorationTilemap.SetTilesBlock(bounds, layerTiles);
+    }
+
+    private static bool IsCommonStone(string name)
+    {
+        return name == "rocks_pebbles" || name == "rocks_rock" ||
+            name == "rocks_sandstone" || name == "rocks_mossy_rock" ||
+            name == "rocks_boulder" || name == "rocks_snowy_rock";
     }
 
     private bool IsForestTreeCell(int x, int y, float habitat)
@@ -617,6 +663,9 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         }
         foreach (var chunk in chunksToUnload)
         {
+            foreach (var source in stoneSources.Values)
+                if (FloorDivide(source.Cell.x, chunkSize) == chunk.x && FloorDivide(source.Cell.y, chunkSize) == chunk.y)
+                { source.Loaded = false; source.Release(source.Owner); }
             foreach (var source in foodSources.Values)
                 if (FloorDivide(source.Cell.x, chunkSize) == chunk.x && FloorDivide(source.Cell.y, chunkSize) == chunk.y)
                 { source.Loaded = false; source.Release(source.Owner); }
@@ -706,6 +755,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
 
     private void ClearRuntimeMaps()
     {
+        foreach (var source in stoneSources.Values) { source.Loaded = false; source.Release(source.Owner); }
         foreach (var source in foodSources.Values) { source.Loaded = false; source.Release(source.Owner); }
         foreach (var tree in harvestableTrees)
         {

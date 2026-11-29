@@ -91,6 +91,7 @@ namespace Echi.Gameplay
             var beds = population == null ? "?" : population.Capacity.ToString();
             GUILayout.Label("ABITANTI  " + residents + "  POSTI  " + beds, GUILayout.Width(compact ? 145 : 190));
             GUILayout.Label("LEGNO  " + ledger.StoredWood + "/" + ledger.WoodCapacity, GUILayout.Width(compact ? 90 : 115));
+            GUILayout.Label("PIETRA  " + ledger.StoredStone + "/" + ResourceLedger.StoneCapacity, GUILayout.Width(compact ? 90 : 115));
             GUILayout.Label("LIBERI  " + (coordinator == null ? 0 : coordinator.Unassigned), GUILayout.Width(compact ? 65 : 100));
             GUILayout.Label("CASE  " + GetHudConstructionStatus(), GUILayout.ExpandWidth(true));
 
@@ -110,7 +111,7 @@ namespace Echi.Gameplay
         {
             if (coordinator == null) return;
             var x = Mathf.Max(12f, Screen.width - 292f);
-            GUILayout.BeginArea(new Rect(x, 80f, 280f, 180f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(x, 80f, 280f, 205f), GUI.skin.box);
             GUILayout.Label("ASSEGNA LAVORI");
             DrawAssignmentRow("Boscaioli", coordinator.Lumberjacks, true);
             DrawAssignmentRow("Costruttori", coordinator.Builders, false);
@@ -119,6 +120,12 @@ namespace Echi.Gameplay
             if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers - 1);
             GUILayout.Label(coordinator.Gatherers.ToString(), GUILayout.Width(25f));
             if (GUILayout.Button("+", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers + 1);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Pietra", GUILayout.Width(125f));
+            if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers - 1);
+            GUILayout.Label(coordinator.StoneGatherers.ToString(), GUILayout.Width(25f));
+            if (GUILayout.Button("+", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers + 1);
             GUILayout.EndHorizontal();
             GUILayout.Label("Non assegnati: " + coordinator.Unassigned);
             GUILayout.Label("Cibo: " + ledger.StoredFood + "/" + ResourceLedger.FoodCapacity +

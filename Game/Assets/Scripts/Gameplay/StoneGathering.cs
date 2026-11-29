@@ -1,0 +1,48 @@
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    public sealed class StoneGathering : MonoBehaviour
+    {
+        private InfiniteBiomeWorld world;
+        private Storage storage;
+        private WorkerMovement movement;
+        private StoneSource source;
+        private int cargo;
+        private float timer;
+        private float searchAt;
+        public void Initialize(Storage depot, WorkerMovement walker)
+        { world = FindFirstObjectByType<InfiniteBiomeWorld>(); storage = depot; movement = walker; }
+        public bool Tick(bool assigned)
+        {
+            if (storage == null || world == null) return false;
+            if (!assigned && source != null) { source.Release(GetInstanceID()); source = null; timer = 0; }
+            if (cargo > 0)
+            {
+                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositStone(cargo);
+                return true;
+            }
+            if (!assigned) return false;
+            if (source != null && (!source.Loaded || source.Owner != GetInstanceID()))
+            { source.Release(GetInstanceID()); source = null; timer = 0; }
+            if (source == null)
+            {
+                if (Time.time < searchAt || storage.FreeStoneSpace == 0) return true;
+                searchAt = Time.time + .5f;
+                source = world.ReserveStone(transform.position, GetInstanceID());
+                timer = 0;
+                return true;
+            }
+            if (!movement.MoveTo(source.Position, 2.2f)) return true;
+            timer += Time.deltaTime;
+            if (timer < .8f) return true;
+            if (world.HarvestStone(source, GetInstanceID())) cargo++;
+            source.Release(GetInstanceID());
+            source = null;
+            timer = 0;
+            return true;
+        }
+        private void OnDisable()
+        { if (source != null) source.Release(GetInstanceID()); source = null; }
+    }
+}

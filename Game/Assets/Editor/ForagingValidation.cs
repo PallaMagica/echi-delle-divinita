@@ -31,6 +31,14 @@ public static class ForagingValidation
         source.Loaded = true;
         Require(source.Remaining == 1 && source.Reserve(3) && source.Harvest(3), "stock survives unload");
         Require(!source.Reserve(4) && source.Remaining == 0, "depletion");
+        var stone = new StoneSource(Vector3Int.one, Vector2.one, 2) { Loaded = true };
+        Require(stone.Reserve(10) && !stone.Reserve(11), "stone reservation");
+        Require(stone.Harvest(10) && stone.Remaining == 1, "stone stock");
+        stone.Loaded = false;
+        stone.Loaded = true;
+        Require(stone.Reserve(11) && stone.Harvest(11) && stone.Remaining == 0,
+            "stone depletion survives unload");
+        Require(!stone.Reserve(12), "depleted stone cannot be reserved");
         var root = new GameObject("Foraging validation");
         try
         {
@@ -38,12 +46,18 @@ public static class ForagingValidation
             Require(ledger.DepositFood(100) == 25 && ledger.StoredFood == 40, "food capacity");
             Require(ledger.ConsumeFood(5) && ledger.StoredFood == 35 && ledger.StoredWood == 0, "separate food ledger");
             Require(!ledger.ConsumeFood(36) && ledger.StoredFood == 35, "no negative stock");
+            Require(ledger.DepositStone(50) == ResourceLedger.StoneCapacity &&
+                ledger.StoredStone == ResourceLedger.StoneCapacity && ledger.StoredFood == 35,
+                "independent stone capacity");
             var coordinator = root.AddComponent<VillageJobCoordinator>();
             var worker = root.AddComponent<WorkerController>();
             coordinator.RegisterWorker(worker);
             Require(coordinator.TrySetAssignments(0, 0, 1) && coordinator.IsGatherer(worker), "gatherer assignment");
             Require(!coordinator.TrySetAssignments(1, 0, 1) && coordinator.Gatherers == 1, "workforce quota");
             Require(coordinator.TrySetAssignments(1, 0, 0) && !coordinator.IsGatherer(worker), "reassignment");
+            Require(coordinator.TrySetAssignments(0, 0, 0, 1) && coordinator.IsStoneGatherer(worker),
+                "stone worker assignment");
+            Require(!coordinator.TrySetAssignments(0, 0, 1, 1), "shared workforce limit");
             var population = root.AddComponent<VillagePopulation>();
             population.Initialize(5, 5);
             population.SetFoodSupply(ledger);
