@@ -121,7 +121,11 @@ namespace Echi.Gameplay
                 GUILayout.Label("LAVORATORI");
                 foreach (var worker in village.Jobs.Workers)
                     if (worker != null)
-                        GUILayout.Label(worker.name + ": " + worker.DebugStatus);
+                    {
+                        var walker = worker.GetComponent<WorkerMovement>();
+                        GUILayout.Label(worker.name + ": " + worker.DebugStatus +
+                            (walker == null ? "" : " | percorsi " + walker.RoutesPlanned));
+                    }
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();

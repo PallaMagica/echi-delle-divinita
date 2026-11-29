@@ -199,8 +199,14 @@ namespace Echi.Gameplay
                 HousingStatus = "Casa necessaria: mancano " + missing + " legni";
                 return;
             }
-            HousingStatus = TryStartHouseConstruction() ? "Casa in preparazione o costruzione" :
-                "Casa necessaria: nessun lotto collegabile al fal?";
+            if (TryStartHouseConstruction())
+                HousingStatus = "Casa in preparazione o costruzione";
+            else
+            {
+                HousingStatus = "Casa necessaria: nessun lotto collegabile al falò";
+                // A blocked layout is expensive to search and will not change every frame.
+                nextHousingDecision = Time.time + 8f;
+            }
         }
 
         public int HouseCount { get { return houses.Count; } }

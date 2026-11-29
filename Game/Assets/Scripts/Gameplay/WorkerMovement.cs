@@ -19,10 +19,10 @@ namespace Echi.Gameplay
         private Vector2 destination;
         private Vector3Int targetCell;
         private int routeIndex;
-        private float recheckAt;
         private readonly HashSet<Vector3Int> blockedStructures = new HashSet<Vector3Int>();
         private bool hasRoute;
         public bool Unreachable { get; private set; }
+        public int RoutesPlanned { get; private set; }
 
         public bool MoveTo(Vector2 target, float speed)
         {
@@ -37,13 +37,13 @@ namespace Echi.Gameplay
             if (ground == null) { Unreachable = true; return false; }
             var cell = ground.WorldToCell(target);
             if (!hasRoute || cell != targetCell || (target - destination).sqrMagnitude > .01f ||
-                (routeIndex < route.Count && !IsPassable(route[routeIndex], cell)) || Time.time >= recheckAt)
+                (routeIndex < route.Count && !IsPassable(route[routeIndex], cell)))
             {
                 destination = target;
                 targetCell = cell;
                 hasRoute = true;
-                recheckAt = Time.time + 2f;
                 RefreshStructures();
+                RoutesPlanned++;
                 Unreachable = !TryFindRoute(ground.WorldToCell(transform.position), cell);
             }
             if (Unreachable) return false;
