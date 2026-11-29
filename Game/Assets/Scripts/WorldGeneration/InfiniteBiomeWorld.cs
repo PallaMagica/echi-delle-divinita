@@ -183,7 +183,22 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             if (tree != null && (Vector2.Distance(tree.transform.position, location) < 1.5f ||
                 Vector2.Distance(tree.transform.position, location + new Vector3(3.1f, -1.6f)) < 1.5f))
                 return false;
-        return true;
+        return HasStarterResources(location);
+    }
+
+    // A campfire must be close enough to existing gatherable food and trees.
+    // These thresholds only protect the opening; long-term balance is separate.
+    private bool HasStarterResources(Vector2 center)
+    {
+        var food = 0;
+        foreach (var source in foodSources.Values)
+            if (source.Loaded && (source.Position - center).sqrMagnitude <= 18f * 18f)
+                food += source.Remaining;
+        var wood = 0;
+        foreach (var tree in harvestableTrees)
+            if (tree != null && ((Vector2)tree.transform.position - center).sqrMagnitude <= 18f * 18f)
+                wood += tree.Remaining;
+        return food >= 5 && wood >= 4;
     }
 
     /// <summary>Finds a land clearing beside a harvestable forest tree for a new village.</summary>

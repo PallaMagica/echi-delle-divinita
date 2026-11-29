@@ -38,3 +38,16 @@ stone to the shared depot. Each prop has finite stock; depletion removes it
 from the world and survives chunk streaming during the current session.
 Menhirs, crystals and other special props are excluded. Stone is stored
 separately from wood and food and has no crafting use yet.
+
+## Automatic housing
+
+After placing the campfire, assign at least one builder and lumberjack.
+When every bed is occupied, villagers automatically plan one house using the
+existing connected-lot planner. Each pending house counts toward the housing
+need, so construction does not consume wood for unnecessary houses. The HUD
+reports missing builders, missing wood, active construction, or unavailable
+connected lots. The construction order menu has been removed.
+
+Campfire placement now requires at least 5 food and 4 wood in loaded sources
+within 18 world units. This protects the first gathering cycle; it does not
+guarantee long-term food supply or stone near the starting village.

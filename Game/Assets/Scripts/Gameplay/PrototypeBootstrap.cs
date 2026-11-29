@@ -38,6 +38,8 @@ namespace Echi.Gameplay
         private Tilemap villagePathMap;
         private SpriteRenderer campfirePreview;
         private bool villageStarted;
+        private float nextHousingDecision;
+        public string HousingStatus { get; private set; } = "In attesa del villaggio";
         private bool canPlaceCampfire;
         private Vector3 campfireLocation;
 
@@ -126,7 +128,16 @@ namespace Echi.Gameplay
 
         private void Update()
         {
-            if (villageStarted || campfirePreview == null || Camera.main == null || Mouse.current == null) return;
+            if (villageStarted)
+            {
+                if (Time.time >= nextHousingDecision)
+                {
+                    nextHousingDecision = Time.time + 1f;
+                    UpdateHousingPlan();
+                }
+                return;
+            }
+            if (campfirePreview == null || Camera.main == null || Mouse.current == null) return;
             var screen = Mouse.current.position.ReadValue();
             var world = Camera.main.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
             canPlaceCampfire = biomeWorld != null && biomeWorld.TryGetCampfireLocation(world, out campfireLocation);
@@ -157,6 +168,36 @@ namespace Echi.Gameplay
             campfirePreview = null;
             StartVillage(campfireLocation);
             click.Use();
+        }
+
+        private void UpdateHousingPlan()
+        {
+            if (population == null || coordinator == null || ledger == null) return;
+            // Each ordered house adds one bed. Avoid ordering again while builders
+            // are already preparing a bed for the current population.
+            if (population.AvailableHousing + ActiveHouseCount > 0)
+            {
+                HousingStatus = ActiveHouseCount > 0 ? "Casa in preparazione o costruzione" :
+                    "Posti disponibili: " + population.AvailableHousing;
+                return;
+            }
+            if (coordinator.Builders == 0)
+            {
+                HousingStatus = "Serve un costruttore";
+                return;
+            }
+            var committed = 0;
+            foreach (var house in houses)
+                if (house != null && !house.IsComplete && house.State == ConstructionState.NotStarted)
+                    committed += ConstructionSite.WoodCost;
+            var missing = ConstructionSite.WoodCost - (ledger.StoredWood - committed);
+            if (missing > 0)
+            {
+                HousingStatus = "Casa necessaria: mancano " + missing + " legni";
+                return;
+            }
+            HousingStatus = TryStartHouseConstruction() ? "Casa in preparazione o costruzione" :
+                "Casa necessaria: nessun lotto collegabile al fal?";
         }
 
         public int HouseCount { get { return houses.Count; } }
