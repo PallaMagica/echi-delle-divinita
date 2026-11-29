@@ -68,3 +68,18 @@ To smoke test: place a fal?; open F3; add one of each resource and a villager;
 assign the corresponding jobs; confirm stock moves to the depot and depleted
 props disappear; add a house site and a builder, then supply 4 wood; pan away
 and back to confirm placed food and stone return with their remaining stock.
+
+## Debug tools
+
+In Play mode, press **F3** or click **F3 Debug** at the bottom left.
+Before normal campfire placement, choose **Villaggio** and click walkable land
+to start a test settlement without the usual starter-resource rule. After
+founding the village, the panel can place gatherable trees, mushrooms, berries,
+pebbles and rocks, add a resident, or create a house construction site at the
+clicked cell. It also shows village status, fills resource stocks for testing,
+and pauses or changes simulation speed. Debug placement exists for experiments,
+not as a player construction control.
+
+**Echi ? Check Worker Movement** verifies a land detour, blocked destination,
+and distance bound. The UI panel was verified at the current Game view size;
+its placement tools should be checked in a manual Play session after changes.

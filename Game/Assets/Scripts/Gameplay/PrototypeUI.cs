@@ -49,7 +49,8 @@ namespace Echi.Gameplay
             if (workers == null || ledger == null) return;
             DrawHud();
             DrawWorkAssignments();
-            DrawIntroduction();
+            var debug = village == null ? null : village.GetComponent<DebugToolsUI>();
+            if (debug == null || !debug.IsOpen) DrawIntroduction();
         }
 
         private void DrawIntroduction()

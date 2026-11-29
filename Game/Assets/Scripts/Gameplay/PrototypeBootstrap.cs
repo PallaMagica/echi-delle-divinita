@@ -154,6 +154,8 @@ namespace Echi.Gameplay
             GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
                 "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il falò.");
             var click = Event.current;
+            if (new Rect(12f, Screen.height - 38f, 105f, 28f).Contains(click.mousePosition) ||
+                (GetComponent<DebugToolsUI>() is DebugToolsUI tools && tools.IsOpen)) return;
             if (click.type != EventType.MouseDown || click.button != 0 || click.mousePosition.y <= 92f ||
                 campfireSprite == null || Camera.main == null) return;
             var screenPoint = new Vector3(click.mousePosition.x, Screen.height - click.mousePosition.y,
@@ -343,6 +345,23 @@ namespace Echi.Gameplay
         public VillagePopulation Population { get { return population; } }
         public ConstructionSite HouseConstruction { get { return construction; } }
         public bool VillageStarted => villageStarted;
+
+        public bool DebugStartVillage(Vector2 position)
+        {
+            if (villageStarted || biomeWorld == null || campfireSprite == null ||
+                !biomeWorld.IsWalkableCell(biomeWorld.GroundTilemap.WorldToCell(position))) return false;
+            var cell = biomeWorld.GroundTilemap.WorldToCell(position);
+            var location = biomeWorld.GroundTilemap.GetCellCenterWorld(cell);
+            if (campfirePreview != null) Destroy(campfirePreview.gameObject);
+            campfirePreview = null;
+            var fire = new GameObject("Fal? iniziale - debug");
+            fire.transform.position = location;
+            var renderer = fire.AddComponent<SpriteRenderer>();
+            renderer.sprite = campfireSprite;
+            renderer.sortingOrder = 30;
+            StartVillage(location);
+            return true;
+        }
 
         public bool DebugSpawnResident(Vector2 position)
         {

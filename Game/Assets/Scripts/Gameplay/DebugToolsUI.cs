@@ -6,13 +6,14 @@ namespace Echi.Gameplay
     /// <summary>Play-mode controls for building reproducible gameplay situations.</summary>
     public sealed class DebugToolsUI : MonoBehaviour
     {
-        private enum Placement { None, Tree, Mushrooms, Berries, Pebbles, Rock, Resident, House }
+        private enum Placement { None, Tree, Mushrooms, Berries, Pebbles, Rock, Resident, House, Village }
         private static readonly string[] Labels =
-        { "Nessuno", "Albero", "Funghi", "Bacche", "Ciottoli", "Roccia", "Abitante", "Casa" };
+        { "Nessuno", "Albero", "Funghi", "Bacche", "Ciottoli", "Roccia", "Abitante", "Casa", "Villaggio" };
         private PrototypeBootstrap village;
         private InfiniteBiomeWorld world;
         private Placement selected;
         private bool open;
+        public bool IsOpen => open;
         private string feedback = "Scegli un oggetto, poi clicca su una cella libera.";
         private Rect panel;
 
@@ -26,7 +27,8 @@ namespace Echi.Gameplay
                 open = !open;
                 if (!open) selected = Placement.None;
             }
-            if (!open || selected == Placement.None || village == null || !village.VillageStarted ||
+            if (!open || selected == Placement.None || village == null ||
+                (!village.VillageStarted && selected != Placement.Village) ||
                 Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || Camera.main == null)
                 return;
             var screen = Mouse.current.position.ReadValue();
@@ -36,7 +38,10 @@ namespace Echi.Gameplay
                 (guiPoint.x < 45f && guiPoint.y > Screen.height - 45f)) return;
             var position = (Vector2)Camera.main.ScreenToWorldPoint(
                 new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
-            if (selected == Placement.Resident)
+            if (selected == Placement.Village)
+                feedback = village.DebugStartVillage(position) ? "Villaggio di prova avviato." :
+                    "Scegli una cella di terra percorribile.";
+            else if (selected == Placement.Resident)
                 feedback = village.DebugSpawnResident(position) ? "Abitante aggiunto." :
                     "Scegli una cella di terra percorribile.";
             else if (selected == Placement.House)
@@ -51,7 +56,7 @@ namespace Echi.Gameplay
 
         private void OnGUI()
         {
-            if (village == null || !village.VillageStarted) return;
+            if (village == null) return;
             var toggle = new Rect(12f, Screen.height - 38f, 105f, 28f);
             if (GUI.Button(toggle, open ? "F3  Chiudi" : "F3  Debug"))
             {
@@ -59,16 +64,24 @@ namespace Echi.Gameplay
                 if (!open) selected = Placement.None;
             }
             if (!open) return;
-            panel = new Rect(12f, Mathf.Max(85f, Screen.height - 465f), 345f,
+            panel = new Rect(12f, Mathf.Max(85f, Screen.height - 465f), Mathf.Min(345f, Screen.width - 24f),
                 Mathf.Min(420f, Screen.height - 130f));
             GUILayout.BeginArea(panel, GUI.skin.box);
             GUILayout.Label("DEBUG - PROVA MECCANICHE");
+            if (!village.VillageStarted)
+            {
+                GUILayout.Label("Scegli Villaggio e clicca su una cella di terra per avviare una prova.");
+                DrawTool(Placement.Village);
+                GUILayout.Label(feedback, GUI.skin.box);
+                GUILayout.EndArea();
+                return;
+            }
             GUILayout.Label("Piazza risorse e abitanti con un clic sulla mappa.");
             GUILayout.BeginHorizontal();
             for (var i = 0; i < 4; i++) DrawTool((Placement)i);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            for (var i = 4; i < Labels.Length; i++) DrawTool((Placement)i);
+            for (var i = 4; i < (int)Placement.Village; i++) DrawTool((Placement)i);
             GUILayout.EndHorizontal();
             GUILayout.Label(feedback, GUI.skin.box);
             GUILayout.Space(5);
