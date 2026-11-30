@@ -1,6 +1,9 @@
 # echi-delle-divinita
 2d top-down fantasy god simulator built with unity
 
+Research progression and the agreed implementation phases are documented in
+[Research design](RESEARCH_DESIGN.md) (Italian; planned features, not yet implemented).
+
 Open `Game` in the Unity version listed in `Game/ProjectSettings/ProjectVersion.txt`.
 After changing the terrain catalog or campfire art, save the scene and run
 **Echi → Check Island Scene**. The same references are checked when building
