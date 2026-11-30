@@ -98,7 +98,8 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             if (kind == DebugResourceKind.Mushrooms || kind == DebugResourceKind.Berries)
                 foodSources[cell] = new FoodSource(cell, center, kind == DebugResourceKind.Mushrooms ? 3 : 6) { Loaded = true };
             else
-                stoneSources[cell] = new StoneSource(cell, center, kind == DebugResourceKind.Pebbles ? 2 : 4) { Loaded = true };
+                stoneSources[cell] = new StoneSource(cell, center, kind == DebugResourceKind.Pebbles ? 2 : 4,
+                    kind == DebugResourceKind.Pebbles ? StoneSourceKind.Pebbles : StoneSourceKind.Rock) { Loaded = true };
         }
         placementRevision++;
         reason = "Risorsa piazzata.";
@@ -118,7 +119,9 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         var distance = float.MaxValue;
         foreach (var source in stoneSources.Values)
         {
-            if (!source.Loaded || source.Remaining <= 0 || source.Owner != 0) continue;
+            // Until primitive tools are unlocked, only loose pebbles can be gathered by hand.
+            if (source.Kind != StoneSourceKind.Pebbles || !source.Loaded ||
+                source.Remaining <= 0 || source.Owner != 0) continue;
             var candidate = (source.Position - position).sqrMagnitude;
             if (candidate >= distance) continue;
             distance = candidate;
@@ -128,7 +131,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     }
     public bool HarvestStone(StoneSource source, int owner)
     {
-        if (source == null || !source.Harvest(owner)) return false;
+        if (source == null || source.Kind != StoneSourceKind.Pebbles || !source.Harvest(owner)) return false;
         if (source.Remaining == 0) TryClearDecoration(source.Cell);
         return true;
     }
@@ -634,7 +637,8 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                     {
                         var stock = foodTile.name == "rocks_boulder" ? 8 :
                             foodTile.name == "rocks_pebbles" ? 2 : 4;
-                        stone = new StoneSource(cell, decorationTilemap.GetCellCenterWorld(cell), stock);
+                        stone = new StoneSource(cell, decorationTilemap.GetCellCenterWorld(cell), stock,
+                            foodTile.name == "rocks_pebbles" ? StoneSourceKind.Pebbles : StoneSourceKind.Rock);
                         stoneSources.Add(cell, stone);
                     }
                     stone.Loaded = true;

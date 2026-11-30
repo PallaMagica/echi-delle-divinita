@@ -2,16 +2,19 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
+    public enum StoneSourceKind { Pebbles, Rock }
+
     // Owned by the world, including when its chunk is unloaded.
     public sealed class StoneSource
     {
         public Vector3Int Cell { get; }
         public Vector2 Position { get; }
+        public StoneSourceKind Kind { get; }
         public int Remaining { get; private set; }
         public int Owner { get; private set; }
         public bool Loaded { get; set; }
-        public StoneSource(Vector3Int cell, Vector2 position, int stock)
-        { Cell = cell; Position = position; Remaining = stock; }
+        public StoneSource(Vector3Int cell, Vector2 position, int stock, StoneSourceKind kind)
+        { Cell = cell; Position = position; Remaining = stock; Kind = kind; }
         public bool Reserve(int owner)
         {
             if (!Loaded || Remaining <= 0 || Owner != 0 || owner == 0) return false;

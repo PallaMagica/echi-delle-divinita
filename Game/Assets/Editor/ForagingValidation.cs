@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using Echi.Gameplay;
 using UnityEditor;
 using UnityEngine;
@@ -31,14 +33,16 @@ public static class ForagingValidation
         source.Loaded = true;
         Require(source.Remaining == 1 && source.Reserve(3) && source.Harvest(3), "stock survives unload");
         Require(!source.Reserve(4) && source.Remaining == 0, "depletion");
-        var stone = new StoneSource(Vector3Int.one, Vector2.one, 2) { Loaded = true };
+        var stone = new StoneSource(Vector3Int.one, Vector2.one, 2, StoneSourceKind.Pebbles) { Loaded = true };
         Require(stone.Reserve(10) && !stone.Reserve(11), "stone reservation");
         Require(stone.Harvest(10) && stone.Remaining == 1, "stone stock");
         stone.Loaded = false;
         stone.Loaded = true;
-        Require(stone.Reserve(11) && stone.Harvest(11) && stone.Remaining == 0,
+        Require(stone.Kind == StoneSourceKind.Pebbles && stone.Remaining == 1 &&
+            stone.Reserve(11) && stone.Harvest(11) && stone.Remaining == 0,
             "stone depletion survives unload");
         Require(!stone.Reserve(12), "depleted stone cannot be reserved");
+        CheckPrimitiveStoneGathering();
         var root = new GameObject("Foraging validation");
         try
         {
@@ -72,7 +76,49 @@ public static class ForagingValidation
                 "debug resident maintains population and housing");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("Foraging validation PASS: reservations, depletion, unload, storage, jobs and hunger.");
+        Debug.Log("Foraging validation PASS: reservations, primitive stone gathering, depletion, unload, storage, jobs and hunger.");
+    }
+    private static void CheckPrimitiveStoneGathering()
+    {
+        var root = new GameObject("Primitive stone validation");
+        root.SetActive(false);
+        try
+        {
+            var world = root.AddComponent<InfiniteBiomeWorld>();
+            var sources = (Dictionary<Vector3Int, StoneSource>)typeof(InfiniteBiomeWorld)
+                .GetField("stoneSources", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(world);
+            var rock = new StoneSource(Vector3Int.right, Vector2.right, 4, StoneSourceKind.Rock) { Loaded = true };
+            var pebbles = new StoneSource(new Vector3Int(3, 0, 0), new Vector2(3, 0), 2,
+                StoneSourceKind.Pebbles) { Loaded = true };
+            sources.Add(rock.Cell, rock);
+            sources.Add(pebbles.Cell, pebbles);
+
+            Require(world.ReserveStone(Vector2.zero, 21) == pebbles && rock.Owner == 0,
+                "primitive gatherer skips nearby rock for farther pebbles");
+            Require(world.HarvestStone(pebbles, 21) && pebbles.Remaining == 1,
+                "primitive gatherer can harvest pebbles");
+            pebbles.Loaded = false;
+            Require(world.ReserveStone(Vector2.zero, 22) == null && rock.Owner == 0,
+                "rock alone cannot be reserved before tools");
+            pebbles.Loaded = true;
+            Require(pebbles.Kind == StoneSourceKind.Pebbles && pebbles.Remaining == 1 &&
+                world.ReserveStone(Vector2.zero, 22) == pebbles,
+                "pebble kind and stock survive unload");
+            pebbles.Release(22);
+
+            Require(rock.Reserve(23), "prepare already reserved rock");
+            Require(!world.HarvestStone(rock, 23) && rock.Remaining == 4,
+                "world rejects reserved rock without consuming stock");
+            rock.Release(23);
+            rock.Loaded = false;
+            rock.Loaded = true;
+            Require(rock.Kind == StoneSourceKind.Rock && rock.Remaining == 4,
+                "rock kind and stock survive unload");
+            sources.Remove(pebbles.Cell);
+            Require(world.ReserveStone(Vector2.zero, 24) == null && rock.Owner == 0,
+                "world with only rock does not reserve it");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
     private static void Require(bool condition, string rule)
     { if (!condition) throw new InvalidOperationException("Foraging validation failed: " + rule); }

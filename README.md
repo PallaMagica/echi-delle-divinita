@@ -2,7 +2,7 @@
 2d top-down fantasy god simulator built with unity
 
 Research progression and the agreed implementation phases are documented in
-[Research design](RESEARCH_DESIGN.md) (Italian; planned features, not yet implemented).
+[Research design](RESEARCH_DESIGN.md) (Italian; implementation status and planned features).
 
 Open `Game` in the Unity version listed in `Game/ProjectSettings/ProjectVersion.txt`.
 After changing the terrain catalog or campfire art, save the scene and run
@@ -35,12 +35,21 @@ depletion, retained stock, depot capacity, workforce assignments and hunger.
 
 ## Stone gathering
 
-Assign **Pietra** workers in the same panel. They collect the existing pebble,
-rock, sandstone, mossy rock, boulder and snowy rock decorations, then bring
-stone to the shared depot. Each prop has finite stock; depletion removes it
-from the world and survives chunk streaming during the current session.
-Menhirs, crystals and other special props are excluded. Stone is stored
-separately from wood and food and has no crafting use yet.
+Assign **Ciottoli** workers in the same panel. They collect loose pebbles by
+hand, then bring stone to the shared depot. Rocks, sandstone, mossy rocks,
+boulders and snowy rocks remain visible but cannot yet be gathered: extraction
+will require the planned primitive-tools research. Debug-placed resources obey
+the same rule. Menhirs, crystals and other special props remain excluded.
+Each source retains its kind and finite stock across chunk streaming during
+the current session; depletion removes it from the world. Pebbles still deposit
+the shared stone resource, separately from wood and food, with no crafting use yet.
+This step does not change pebble spawn frequency or guarantee a starting supply.
+
+Run **Echi → Check Foraging Rules** to verify that a nearby locked rock does
+not hide farther pebbles and that rocks cannot be extracted even if reserved.
+For a Play-mode smoke test, use F3 to place pebbles and a rock near the depot,
+assign a Ciottoli worker, and confirm only pebbles are depleted and deposited.
+After pebbles run out, the worker should search for more without mining the rock.
 
 ## Automatic housing
 
