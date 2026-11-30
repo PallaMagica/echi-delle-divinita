@@ -1,9 +1,12 @@
+using System;
 using UnityEngine;
 
 namespace Echi.Gameplay
 {
     public sealed class ResourceLedger : MonoBehaviour
         {
+            public event Action ResourcesDelivered;
+            public int TotalPebblesDeposited { get; private set; }
             public const int StoneCapacity = 30;
             public int StoredStone { get; private set; }
             public int FreeStoneSpace => StoneCapacity - StoredStone;
@@ -11,6 +14,15 @@ namespace Echi.Gameplay
             {
                 var deposited = Mathf.Clamp(amount, 0, FreeStoneSpace);
                 StoredStone += deposited;
+                return deposited;
+            }
+            // Untyped/debug supplies above change stock without claiming a gathered origin.
+            public int DepositStone(int amount, StoneSourceKind kind)
+            {
+                var deposited = DepositStone(amount);
+                if (deposited == 0) return 0;
+                if (kind == StoneSourceKind.Pebbles) TotalPebblesDeposited += deposited;
+                ResourcesDelivered?.Invoke();
                 return deposited;
             }
             public const int FoodCapacity = 40;
@@ -39,6 +51,7 @@ namespace Echi.Gameplay
                 if (amount <= 0 || amount > FreeWoodSpace) return false;
                 StoredWood += amount;
                 TotalDeposited += amount;
+                ResourcesDelivered?.Invoke();
                 return true;
             }
             public bool TryConsume(int amount)

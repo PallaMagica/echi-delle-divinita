@@ -11,6 +11,7 @@ namespace Echi.Gameplay
         public string DebugStatus => cargo > 0 ? "porta pietra al deposito" :
             source != null ? "raccoglie ciottoli a " + source.Cell.x + "," + source.Cell.y : "cerca ciottoli";
         private int cargo;
+        private StoneSourceKind cargoKind;
         private float timer;
         private float searchAt;
         public void Initialize(Storage depot, WorkerMovement walker)
@@ -21,7 +22,7 @@ namespace Echi.Gameplay
             if (!assigned && source != null) { source.Release(GetInstanceID()); source = null; timer = 0; }
             if (cargo > 0)
             {
-                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositStone(cargo);
+                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositStone(cargo, cargoKind);
                 return true;
             }
             if (!assigned) return false;
@@ -48,7 +49,11 @@ namespace Echi.Gameplay
             }
             timer += Time.deltaTime;
             if (timer < .8f) return true;
-            if (world.HarvestStone(source, GetInstanceID())) cargo++;
+            if (world.HarvestStone(source, GetInstanceID()))
+            {
+                cargoKind = source.Kind;
+                cargo++;
+            }
             source.Release(GetInstanceID());
             source = null;
             timer = 0;

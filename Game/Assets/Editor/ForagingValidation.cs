@@ -43,6 +43,9 @@ public static class ForagingValidation
             "stone depletion survives unload");
         Require(!stone.Reserve(12), "depleted stone cannot be reserved");
         CheckPrimitiveStoneGathering();
+        CheckPrimitiveResearch();
+        CheckPartialPebbleDelivery();
+        CheckResearchCatchup();
         var root = new GameObject("Foraging validation");
         try
         {
@@ -76,7 +79,7 @@ public static class ForagingValidation
                 "debug resident maintains population and housing");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("Foraging validation PASS: reservations, primitive stone gathering, depletion, unload, storage, jobs and hunger.");
+        Debug.Log("Foraging validation PASS: reservations, primitive stone gathering, primitive research, depletion, unload, storage, jobs and hunger.");
     }
     private static void CheckPrimitiveStoneGathering()
     {
@@ -120,6 +123,135 @@ public static class ForagingValidation
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }
+    private static void CheckPrimitiveResearch()
+    {
+        var root = new GameObject("Primitive research validation");
+        try
+        {
+            var ledger = root.AddComponent<ResourceLedger>();
+            var storage = root.AddComponent<Storage>();
+            storage.Initialize(ledger);
+            var research = root.AddComponent<VillageResearch>();
+            var completions = 0;
+            research.PrimitiveToolsCompleted += () => completions++;
+            research.Initialize(ledger, 2, 3);
+            Require(research.RequiredWood == 2 && research.RequiredPebbles == 3 &&
+                !research.PrimitiveToolsUnlocked, "configured research starts locked");
+            Require(storage.DepositStone(1) == 1 && storage.DepositStone(1, StoneSourceKind.Rock) == 1 &&
+                ledger.TotalPebblesDeposited == 0, "debug and extracted stone are not pebble deliveries");
+            Require(!ledger.TryDeposit(-1) && !ledger.TryDeposit(0) &&
+                storage.DepositStone(-1, StoneSourceKind.Pebbles) == 0 &&
+                storage.DepositStone(0, StoneSourceKind.Pebbles) == 0 &&
+                ledger.TotalDeposited == 0 && ledger.TotalPebblesDeposited == 0,
+                "invalid deposits do not advance research");
+            var wood = 2;
+            Require(storage.Deposit(ref wood) && wood == 0 && ledger.TotalDeposited == 2 &&
+                !research.PrimitiveToolsUnlocked, "wood alone does not unlock primitive tools");
+            Require(storage.DepositStone(2, StoneSourceKind.Pebbles) == 2 &&
+                !research.PrimitiveToolsUnlocked, "both exact research requirements are needed");
+            Require(storage.DepositStone(1, StoneSourceKind.Pebbles) == 1 &&
+                research.PrimitiveToolsUnlocked && completions == 1 &&
+                ledger.StoredWood == 2 && ledger.StoredStone == 5,
+                "exact requirements unlock research without consuming stock");
+            Require(ledger.TryConsume(2) && ledger.TotalDeposited == 2 &&
+                research.PrimitiveToolsUnlocked, "consuming wood preserves cumulative progress and unlock");
+            Require(storage.DepositStone(1, StoneSourceKind.Pebbles) == 1 && completions == 1,
+                "later deliveries do not repeat research completion");
+            storage.DepositStone(ResourceLedger.StoneCapacity);
+            var pebblesBefore = ledger.TotalPebblesDeposited;
+            Require(storage.DepositStone(10, StoneSourceKind.Pebbles) == 0 &&
+                storage.DepositStone(10, StoneSourceKind.Pebbles) == 0 &&
+                ledger.TotalPebblesDeposited == pebblesBefore && completions == 1,
+                "repeated deliveries to full stone storage do not add progress");
+            wood = ResourceLedger.InitialWoodCapacity + 2;
+            Require(storage.Deposit(ref wood) && wood == 2 &&
+                ledger.TotalDeposited == 2 + ResourceLedger.InitialWoodCapacity,
+                "partial wood delivery counts accepted amount only");
+            Require(!storage.Deposit(ref wood) && wood == 2 &&
+                !ledger.TryDeposit(1) && ledger.TotalDeposited == 2 + ResourceLedger.InitialWoodCapacity,
+                "full wood storage preserves cargo without duplicate progress");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
+    private static void CheckPartialPebbleDelivery()
+    {
+        var root = new GameObject("Partial pebble validation");
+        try
+        {
+            var ledger = root.AddComponent<ResourceLedger>();
+            var storage = root.AddComponent<Storage>();
+            storage.Initialize(ledger);
+            var research = root.AddComponent<VillageResearch>();
+            research.Initialize(ledger, 1, 2);
+            storage.DepositStone(ResourceLedger.StoneCapacity - 1);
+            var cargo = 4;
+            cargo -= storage.DepositStone(cargo, StoneSourceKind.Pebbles);
+            Require(cargo == 3 && ledger.TotalPebblesDeposited == 1,
+                "partial pebble delivery counts accepted amount and preserves remainder");
+            cargo -= storage.DepositStone(cargo, StoneSourceKind.Pebbles);
+            Require(cargo == 3 && ledger.TotalPebblesDeposited == 1,
+                "retrying partial pebble cargo at full storage does not duplicate progress");
+            Require(ledger.TryDeposit(1) && !research.PrimitiveToolsUnlocked,
+                "unaccepted pebble cargo cannot satisfy research");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
+    private static void CheckResearchCatchup()
+    {
+        var root = new GameObject("Research catchup validation");
+        var freshRoot = new GameObject("Fresh research session validation");
+        try
+        {
+            var ledger = root.AddComponent<ResourceLedger>();
+            ledger.TryDeposit(2);
+            ledger.DepositStone(3, StoneSourceKind.Pebbles);
+            var research = root.AddComponent<VillageResearch>();
+            var completions = 0;
+            research.PrimitiveToolsCompleted += () => completions++;
+            research.Initialize(ledger, 2, 3);
+            Require(research.PrimitiveToolsUnlocked && completions == 1 &&
+                ledger.StoredWood == 2 && ledger.StoredStone == 3,
+                "research counts deliveries made before initialization without spending them");
+
+            var freshLedger = freshRoot.AddComponent<ResourceLedger>();
+            var freshResearch = freshRoot.AddComponent<VillageResearch>();
+            var freshCompletions = 0;
+            freshResearch.PrimitiveToolsCompleted += () => freshCompletions++;
+            freshResearch.Initialize(freshLedger, 0, -2);
+            Require(freshResearch.RequiredWood == 1 && freshResearch.RequiredPebbles == 1 &&
+                !freshResearch.PrimitiveToolsUnlocked && freshLedger.TotalDeposited == 0 &&
+                freshLedger.TotalPebblesDeposited == 0, "new session is independent and requirements clamp positive");
+            // Invoke lifecycle hooks explicitly because this menu validation also runs outside Play mode.
+            InvokeResearchLifecycle(freshResearch, "OnDisable");
+            freshLedger.DepositStone(1, StoneSourceKind.Pebbles);
+            Require(!freshResearch.PrimitiveToolsUnlocked, "pebbles alone cannot satisfy research");
+            freshLedger.TryDeposit(1);
+            Require(!freshResearch.PrimitiveToolsUnlocked && freshCompletions == 0,
+                "disabled research unsubscribes from deliveries");
+            InvokeResearchLifecycle(freshResearch, "OnEnable");
+            Require(freshResearch.PrimitiveToolsUnlocked && freshCompletions == 1,
+                "re-enabled research catches up missed deliveries");
+            InvokeResearchLifecycle(freshResearch, "OnDisable");
+            InvokeResearchLifecycle(freshResearch, "OnEnable");
+            freshLedger.TryDeposit(1);
+            freshLedger.DepositStone(1, StoneSourceKind.Pebbles);
+            Require(freshCompletions == 1, "lifecycle cycles and later deliveries do not repeat completion");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+            UnityEngine.Object.DestroyImmediate(freshRoot);
+        }
+    }
+
+    private static void InvokeResearchLifecycle(VillageResearch research, string method)
+    {
+        typeof(VillageResearch).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)
+            .Invoke(research, null);
+    }
+
     private static void Require(bool condition, string rule)
     { if (!condition) throw new InvalidOperationException("Foraging validation failed: " + rule); }
 }

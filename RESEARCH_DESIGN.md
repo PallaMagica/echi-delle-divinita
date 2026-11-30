@@ -1,7 +1,8 @@
 # Ricerche e progressione del villaggio
 
-Stato: design concordato, implementazione avviata con la distinzione tra ciottoli
-e rocce e la raccolta iniziale limitata ai ciottoli. Le ricerche non sono ancora implementate.
+Stato: design concordato, implementati la distinzione tra ciottoli e rocce,
+la raccolta iniziale limitata ai ciottoli e lo sblocco automatico di Utensili primitivi.
+Il collegamento tra sblocco ed estrazione e la schermata ricerche sono ancora da implementare.
 I valori di bilanciamento
 e le decisioni aperte sono indicati esplicitamente; non costituiscono requisiti definitivi.
 
@@ -102,15 +103,22 @@ del villaggio: eventuali nuovi consumi dipendono dall'uso dei nuovi contenuti.
 
 ## Stato attuale del codice
 
-Stato dopo il primo intervento sulla raccolta:
+Stato dopo i primi due interventi sulla raccolta e sulla ricerca:
 
 - `StoneSource` distingue ciottoli e rocce con un tipo immutabile.
   `InfiniteBiomeWorld` li registra come sorgenti finite, con scorte differenti,
   ma consente di riservare e raccogliere soltanto ciottoli. La regola vale anche
   per le risorse debug e sopravvive allo streaming. Lo sblocco tecnologico delle
-  rocce sarà collegato alle ricerche nel prossimo intervento.
-- `ResourceLedger` conserva la pietra corrente, con capacità 30, ma non i totali
-  consegnati distinti per provenienza. Il legno dispone già di un totale consegnato.
+  rocce sarà collegato alla ricerca nel prossimo intervento.
+- `ResourceLedger` conserva la pietra corrente, con capacità 30, e il totale dei
+  ciottoli consegnati, distinto dalla pietra generica/debug e da quella delle rocce.
+  Il totale del legno consegnato rimane cumulativo anche dopo il consumo.
+- `StoneGathering` conserva la provenienza del carico fino al deposito; solo la
+  quantità accettata aggiorna il totale dei ciottoli.
+- `VillageResearch` si inizializza alla fondazione, valuta anche le consegne
+  pregresse e completa Utensili primitivi una sola volta, senza spesa. Le soglie
+  provvisorie di 8 legni e 6 ciottoli sono configurabili su `PrototypeBootstrap`.
+  Stato e progressi sono visibili nel pannello F3, non ancora in una schermata dedicata.
 - La capienza 30 è un valore del prototipo: costo degli upgrade e riserva devono
   poter essere soddisfatti insieme, oppure il sistema rimarrebbe in attesa per sempre.
 - Le case base sono costruite automaticamente per necessità abitativa e aggiungono
@@ -125,8 +133,9 @@ Stato dopo il primo intervento sulla raccolta:
 Ambito: ciottoli, utensili, estrazione, sblocco della muratura e schermata ricerche essenziale.
 Gli upgrade effettivi, le ere e l'edificio di ricerca arrivano nelle fasi successive.
 
-- Distinzione delle sorgenti completata; mantenere poi la provenienza fino alla consegna del carico.
-- Introdurre contatori cumulativi e stato delle due ricerche base.
+- Distinzione delle sorgenti e provenienza fino alla consegna del carico completate.
+- Contatori cumulativi di legno e ciottoli e stato di Utensili primitivi completati;
+  restano da aggiungere contatore della pietra estratta e ricerca della muratura.
 - Raccolta iniziale limitata ai ciottoli completata: le rocce sono escluse dalla
   scelta delle sorgenti anche quando sono più vicine. Collegare poi lo sblocco agli utensili.
 - Assicurare una disponibilità iniziale raggiungibile di ciottoli adeguata al requisito.

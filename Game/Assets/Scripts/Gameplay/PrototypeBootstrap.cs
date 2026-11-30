@@ -35,6 +35,10 @@ namespace Echi.Gameplay
         private InfiniteBiomeWorld biomeWorld;
         [SerializeField] private Sprite campfireSprite;
         [SerializeField] private TileBase pathTile;
+        [Header("Primitive tools research (prototype balance)")]
+        [SerializeField, Min(1)] private int primitiveToolsWoodRequired = 8;
+        [SerializeField, Min(1)] private int primitiveToolsPebblesRequired = 6;
+        public VillageResearch Research { get; private set; }
         private Tilemap villagePathMap;
         private SpriteRenderer campfirePreview;
         private bool villageStarted;
@@ -91,6 +95,8 @@ namespace Echi.Gameplay
             }
 
             ledger = gameObject.AddComponent<ResourceLedger>();
+            Research = gameObject.AddComponent<VillageResearch>();
+            Research.Initialize(ledger, primitiveToolsWoodRequired, primitiveToolsPebblesRequired);
             population = gameObject.AddComponent<VillagePopulation>();
             population.Initialize(5, 5);
             population.SetFoodSupply(ledger);

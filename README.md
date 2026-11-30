@@ -51,6 +51,29 @@ For a Play-mode smoke test, use F3 to place pebbles and a rock near the depot,
 assign a Ciottoli worker, and confirm only pebbles are depleted and deposited.
 After pebbles run out, the worker should search for more without mining the rock.
 
+## Primitive tools research
+
+At village founding, **Utensili primitivi** starts automatically. Deliver a
+cumulative **8 wood and 6 pebbles** to unlock it without consuming any stock.
+These are provisional balance values: configure **Primitive Tools Wood Required**
+and **Primitive Tools Pebbles Required** on the scene's `PrototypeBootstrap`
+before entering Play mode. Totals survive resource spending within the session;
+there is no cross-session research save yet.
+
+Only accepted deliveries count. Stone cargo preserves its source kind until
+deposit, so generic stone supplies and rock-origin deliveries do not count as
+pebbles. F3 shows both delivery totals, requirements and completion state.
+The existing debug **+4 wood** command uses the normal wood delivery path and
+advances its total; **+5 stone** has no source kind and does not advance pebbles.
+For a smoke test, assign lumberjacks and pebble gatherers (or place pebbles with
+F3), reach both targets, and confirm that tools become discovered with no stock
+deduction. **Rock extraction remains blocked in this step**; wiring the unlock
+to extraction is the next implementation step. The research screen follows later.
+
+**Echi → Check Foraging Rules** also checks exact thresholds, retroactive
+deliveries, partial/full deposits, origin filtering, retained progress after
+spending, and single completion notifications.
+
 ## Automatic housing
 
 After placing the campfire, assign at least one builder and lumberjack.

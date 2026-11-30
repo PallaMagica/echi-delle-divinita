@@ -1,0 +1,44 @@
+using System;
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    /// <summary>Session research progress based on actual deliveries, never on current stock.</summary>
+    public sealed class VillageResearch : MonoBehaviour
+    {
+        private ResourceLedger ledger;
+        public int RequiredWood { get; private set; }
+        public int RequiredPebbles { get; private set; }
+        public bool PrimitiveToolsUnlocked { get; private set; }
+        public event Action PrimitiveToolsCompleted;
+
+        public void Initialize(ResourceLedger resources, int woodRequired, int pebblesRequired)
+        {
+            if (ledger != null) ledger.ResourcesDelivered -= Evaluate;
+            ledger = resources;
+            RequiredWood = Mathf.Max(1, woodRequired);
+            RequiredPebbles = Mathf.Max(1, pebblesRequired);
+            if (ledger != null && isActiveAndEnabled) ledger.ResourcesDelivered += Evaluate;
+            Evaluate();
+        }
+
+        private void OnEnable()
+        {
+            if (ledger != null) ledger.ResourcesDelivered += Evaluate;
+            Evaluate();
+        }
+
+        private void OnDisable()
+        {
+            if (ledger != null) ledger.ResourcesDelivered -= Evaluate;
+        }
+
+        private void Evaluate()
+        {
+            if (ledger == null || PrimitiveToolsUnlocked ||
+                ledger.TotalDeposited < RequiredWood || ledger.TotalPebblesDeposited < RequiredPebbles) return;
+            PrimitiveToolsUnlocked = true;
+            PrimitiveToolsCompleted?.Invoke();
+        }
+    }
+}

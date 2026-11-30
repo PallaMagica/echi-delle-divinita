@@ -109,6 +109,15 @@ namespace Echi.Gameplay
                 GUILayout.Label($"Scorte: legno {ledger.StoredWood}/{ledger.WoodCapacity} | " +
                     $"cibo {ledger.StoredFood}/{ResourceLedger.FoodCapacity} | " +
                     $"pietra {ledger.StoredStone}/{ResourceLedger.StoneCapacity}");
+                var research = village.Research;
+                if (research != null)
+                {
+                    GUILayout.Space(5);
+                    GUILayout.Label("UTENSILI PRIMITIVI: " +
+                        (research.PrimitiveToolsUnlocked ? "scoperti" : "in corso"));
+                    GUILayout.Label($"Consegne: legno {ledger.TotalDeposited}/{research.RequiredWood} | " +
+                        $"ciottoli {ledger.TotalPebblesDeposited}/{research.RequiredPebbles}");
+                }
             }
             var population = village.Population;
             if (population != null)
