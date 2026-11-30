@@ -72,13 +72,42 @@ advances its total; **+5 stone** has no source kind and does not advance pebbles
 For a smoke test, assign lumberjacks and pebble gatherers (or place pebbles with
 F3), reach both targets, and confirm that tools become discovered with no stock
 deduction. Confirm that rocks can now be mined and delivered to the same stone
-stock without increasing the pebble delivery total. The research screen and
-the extracted-stone counter for masonry follow later.
+stock without increasing the pebble delivery total.
 
 **Echi → Check Foraging Rules** also checks exact thresholds, retroactive
 deliveries, partial/full deposits, origin filtering, retained progress after
 spending, single completion notifications, and the transition from pebble-only
 gathering to rock extraction after the research completes.
+
+## Masonry and research screen
+
+After primitive tools, deliver **12 stone extracted from rocks** to complete
+**Lavorazione della pietra** automatically. Pebbles and generic/debug stone do
+not advance it. Any artificial rock-origin deposits made before primitive tools
+are excluded. Only accepted deliveries count, and the discovery does not spend
+resources. Configure the provisional **Masonry Extracted Stone Required** value
+on `PrototypeBootstrap` before Play mode (default tools plus masonry need 18 of
+the depot's 30 stone slots).
+
+Click **Ricerche** at the bottom right after founding the village. The dedicated,
+scrollable view shows requirements, progress, benefits and locked/in-progress/
+completed states for both automatic discoveries. Masonry is visible from the
+start with its tools prerequisite; a cloud-covered placeholder represents more
+distant knowledge, whose technologies and reveal rules are still to be added.
+Close with **Chiudi**, the bottom-right button, or Escape. Opening research keeps
+the simulation running but blocks camera movement/zoom and debug placement.
+
+If pebbles fill the depot before masonry completes, return to the work panel:
+**Scarta 5 pietre**, followed by **Conferma scarto**, frees space for extraction.
+This explicit action reduces stock without reducing cumulative research progress.
+There is no automatic disposal. Test with a full depot, discard, then deliver
+extracted stone and confirm the research can continue.
+
+Completing masonry exposes the stone-house unlock; actual house upgrades and
+their campaign controls are not implemented yet. Research and delivery totals
+currently last for the world session only. **Echi → Check Foraging Rules** covers
+masonry prerequisites, origin filtering, exact thresholds, single completion,
+partial/full deliveries and progress retained after freeing storage.
 
 ## Automatic housing
 

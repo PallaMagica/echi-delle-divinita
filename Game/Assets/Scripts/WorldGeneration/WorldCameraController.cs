@@ -14,6 +14,7 @@ public sealed class WorldCameraController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float maximumOrthographicSize = 20f;
 
     private Camera controlledCamera;
+    private Echi.Gameplay.PrototypeUI gameplayUi;
 
     private void Awake()
     {
@@ -26,6 +27,8 @@ public sealed class WorldCameraController : MonoBehaviour
 
     private void Update()
     {
+        if (gameplayUi == null) gameplayUi = FindFirstObjectByType<Echi.Gameplay.PrototypeUI>();
+        if (gameplayUi != null && gameplayUi.IsResearchOpen) return;
         var direction = ReadMovement();
         if (direction.sqrMagnitude > 1f)
             direction.Normalize();

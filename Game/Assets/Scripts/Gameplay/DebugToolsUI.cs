@@ -34,6 +34,8 @@ namespace Echi.Gameplay
                 return;
             var screen = Mouse.current.position.ReadValue();
             var guiPoint = new Vector2(screen.x, Screen.height - screen.y);
+            var gameplayUi = village.GetComponent<PrototypeUI>();
+            if (gameplayUi != null && gameplayUi.BlocksWorldInput(guiPoint)) return;
             if (panel.Contains(guiPoint) || guiPoint.y < 82f ||
                 (guiPoint.x > Screen.width - 305f && guiPoint.y < 310f) ||
                 (guiPoint.x < 45f && guiPoint.y > Screen.height - 45f)) return;
@@ -58,6 +60,8 @@ namespace Echi.Gameplay
         private void OnGUI()
         {
             if (village == null) return;
+            var gameplayUi = village.GetComponent<PrototypeUI>();
+            if (gameplayUi != null && gameplayUi.IsResearchOpen) return;
             var toggle = new Rect(12f, Screen.height - 38f, 105f, 28f);
             if (GUI.Button(toggle, open ? "F3  Chiudi" : "F3  Debug"))
             {
@@ -117,6 +121,9 @@ namespace Echi.Gameplay
                         (research.PrimitiveToolsUnlocked ? "scoperti" : "in corso"));
                     GUILayout.Label($"Consegne: legno {ledger.TotalDeposited}/{research.RequiredWood} | " +
                         $"ciottoli {ledger.TotalPebblesDeposited}/{research.RequiredPebbles}");
+                    GUILayout.Label("LAVORAZIONE DELLA PIETRA: " +
+                        (research.StoneHousesUnlocked ? "scoperta" : "in corso"));
+                    GUILayout.Label($"Pietra estratta: {research.MasonryStoneProgress}/{research.RequiredExtractedStone}");
                 }
             }
             var population = village.Population;

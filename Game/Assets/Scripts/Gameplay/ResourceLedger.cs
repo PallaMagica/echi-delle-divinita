@@ -7,6 +7,7 @@ namespace Echi.Gameplay
         {
             public event Action ResourcesDelivered;
             public int TotalPebblesDeposited { get; private set; }
+            public int TotalExtractedStoneDeposited { get; private set; }
             public const int StoneCapacity = 30;
             public int StoredStone { get; private set; }
             public int FreeStoneSpace => StoneCapacity - StoredStone;
@@ -16,12 +17,19 @@ namespace Echi.Gameplay
                 StoredStone += deposited;
                 return deposited;
             }
+            public bool TryConsumeStone(int amount)
+            {
+                if (amount <= 0 || StoredStone < amount) return false;
+                StoredStone -= amount;
+                return true;
+            }
             // Untyped/debug supplies above change stock without claiming a gathered origin.
             public int DepositStone(int amount, StoneSourceKind kind)
             {
                 var deposited = DepositStone(amount);
                 if (deposited == 0) return 0;
                 if (kind == StoneSourceKind.Pebbles) TotalPebblesDeposited += deposited;
+                else if (kind == StoneSourceKind.Rock) TotalExtractedStoneDeposited += deposited;
                 ResourcesDelivered?.Invoke();
                 return deposited;
             }

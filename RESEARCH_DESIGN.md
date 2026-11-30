@@ -2,7 +2,9 @@
 
 Stato: design concordato, implementati la distinzione tra ciottoli e rocce,
 la raccolta iniziale limitata ai ciottoli e lo sblocco automatico di Utensili primitivi,
-che ora abilita l'estrazione dalle rocce. La schermata ricerche è ancora da implementare.
+che abilita l'estrazione dalle rocce. Sono implementati anche il contatore della
+pietra estratta, lo sblocco automatico della muratura e la schermata ricerche essenziale.
+Gli upgrade effettivi delle case e le ere restano da implementare.
 I valori di bilanciamento
 e le decisioni aperte sono indicati esplicitamente; non costituiscono requisiti definitivi.
 
@@ -103,7 +105,7 @@ del villaggio: eventuali nuovi consumi dipendono dall'uso dei nuovi contenuti.
 
 ## Stato attuale del codice
 
-Stato dopo i primi tre interventi sulla raccolta e sulla ricerca:
+Stato dopo i primi cinque interventi sulla raccolta e sulla ricerca:
 
 - `StoneSource` distingue ciottoli e rocce con un tipo immutabile.
   `InfiniteBiomeWorld` li registra come sorgenti finite, con scorte differenti,
@@ -113,13 +115,23 @@ Stato dopo i primi tre interventi sulla raccolta e sulla ricerca:
   La regola vale anche per le risorse debug e sopravvive allo streaming.
 - `ResourceLedger` conserva la pietra corrente, con capacità 30, e il totale dei
   ciottoli consegnati, distinto dalla pietra generica/debug e da quella delle rocce.
+  Il totale della pietra estratta registra solo consegne accettate di origine Rock;
+  la muratura esclude il totale già presente al completamento degli utensili.
   Il totale del legno consegnato rimane cumulativo anche dopo il consumo.
 - `StoneGathering` conserva la provenienza del carico fino al deposito; solo la
   quantità accettata aggiorna il totale dei ciottoli.
 - `VillageResearch` si inizializza alla fondazione, valuta anche le consegne
   pregresse e completa Utensili primitivi una sola volta, senza spesa. Le soglie
   provvisorie di 8 legni e 6 ciottoli sono configurabili su `PrototypeBootstrap`.
-  Stato e progressi sono visibili nel pannello F3, non ancora in una schermata dedicata.
+  La muratura richiede poi 12 pietre estratte, soglia provvisoria configurabile sul
+  bootstrap. Entrambe le ricerche si completano una sola volta senza consumare scorte.
+- Il pulsante Ricerche apre la vista dedicata con requisiti, progressi, benefici
+  e prerequisiti. Un segnaposto sotto le nuvole rappresenta le conoscenze lontane:
+  il loro catalogo e le regole di rivelazione arriveranno con le ere.
+  Stato e progressi sono consultabili anche nel pannello F3.
+- Un deposito pieno può essere liberato dal giocatore tramite Scarta 5 pietre e
+  conferma nel pannello lavori. Lo scarto non riduce i contatori o revoca scoperte;
+  evita che i ciottoli occupino tutto lo spazio necessario alla muratura.
 - La capienza 30 è un valore del prototipo: costo degli upgrade e riserva devono
   poter essere soddisfatti insieme, oppure il sistema rimarrebbe in attesa per sempre.
 - Le case base sono costruite automaticamente per necessità abitativa e aggiungono
@@ -135,13 +147,13 @@ Ambito: ciottoli, utensili, estrazione, sblocco della muratura e schermata ricer
 Gli upgrade effettivi, le ere e l'edificio di ricerca arrivano nelle fasi successive.
 
 - Distinzione delle sorgenti e provenienza fino alla consegna del carico completate.
-- Contatori cumulativi di legno e ciottoli e stato di Utensili primitivi completati;
-  restano da aggiungere contatore della pietra estratta e ricerca della muratura.
+- Contatori cumulativi di legno, ciottoli e pietra estratta e stato delle due ricerche base completati.
 - Raccolta iniziale limitata ai ciottoli completata: le rocce sono escluse dalla
   scelta delle sorgenti anche quando sono più vicine. Lo sblocco degli utensili
   ora abilita anche le rocce, senza richiedere nuove assegnazioni dei lavoratori.
 - Assicurare una disponibilità iniziale raggiungibile di ciottoli adeguata al requisito.
-- Mostrare requisiti, progressi, benefici e ragione dei blocchi nella schermata ricerche.
+- Schermata essenziale con requisiti, progressi, benefici e ragioni dei blocchi completata;
+  il catalogo delle ricerche lontane e la rivelazione progressiva restano per la fase delle ere.
 - Rendere configurabili i valori provvisori, senza presentarli come bilanciamento definitivo.
 
 Criteri di verifica:

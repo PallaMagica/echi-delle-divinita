@@ -47,6 +47,8 @@ public static class ForagingValidation
         CheckPrimitiveResearch();
         CheckPartialPebbleDelivery();
         CheckResearchCatchup();
+        CheckMasonryResearch();
+        CheckPartialExtractedStoneDelivery();
         var root = new GameObject("Foraging validation");
         try
         {
@@ -80,7 +82,7 @@ public static class ForagingValidation
                 "debug resident maintains population and housing");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("Foraging validation PASS: reservations, primitive stone gathering, stone extraction, primitive research, depletion, unload, storage, jobs and hunger.");
+        Debug.Log("Foraging validation PASS: reservations, primitive stone gathering, stone extraction, primitive research, masonry research, depletion, unload, storage, jobs and hunger.");
     }
     private static void CheckPrimitiveStoneGathering()
     {
@@ -289,8 +291,9 @@ public static class ForagingValidation
             var freshResearch = freshRoot.AddComponent<VillageResearch>();
             var freshCompletions = 0;
             freshResearch.PrimitiveToolsCompleted += () => freshCompletions++;
-            freshResearch.Initialize(freshLedger, 0, -2);
+            freshResearch.Initialize(freshLedger, 0, -2, 0);
             Require(freshResearch.RequiredWood == 1 && freshResearch.RequiredPebbles == 1 &&
+                freshResearch.RequiredExtractedStone == 1 &&
                 !freshResearch.PrimitiveToolsUnlocked && freshLedger.TotalDeposited == 0 &&
                 freshLedger.TotalPebblesDeposited == 0, "new session is independent and requirements clamp positive");
             // Invoke lifecycle hooks explicitly because this menu validation also runs outside Play mode.
@@ -314,6 +317,101 @@ public static class ForagingValidation
             UnityEngine.Object.DestroyImmediate(root);
             UnityEngine.Object.DestroyImmediate(freshRoot);
         }
+    }
+
+    private static void CheckMasonryResearch()
+    {
+        var root = new GameObject("Masonry research validation");
+        try
+        {
+            var ledger = root.AddComponent<ResourceLedger>();
+            var storage = root.AddComponent<Storage>();
+            storage.Initialize(ledger);
+            var research = root.AddComponent<VillageResearch>();
+            var completions = 0;
+            research.StoneHousesCompleted += () => completions++;
+            research.Initialize(ledger, 1, 1, 3);
+            Require(research.RequiredExtractedStone == 3 && !research.StoneHousesUnlocked,
+                "masonry starts locked with configured extracted stone requirement");
+            Require(storage.DepositStone(2, StoneSourceKind.Rock) == 2 &&
+                ledger.TotalExtractedStoneDeposited == 2 && research.MasonryStoneProgress == 0 &&
+                !research.StoneHousesUnlocked, "rock delivered before tools cannot advance masonry");
+            storage.DepositStone(2, StoneSourceKind.Pebbles);
+            Require(!research.PrimitiveToolsUnlocked && !research.StoneHousesUnlocked,
+                "masonry cannot bypass primitive tools prerequisite");
+            Require(ledger.TryDeposit(1) && research.PrimitiveToolsUnlocked &&
+                research.MasonryStoneProgress == 0, "tools unlock excludes earlier rock from masonry progress");
+            storage.DepositStone(1);
+            storage.DepositStone(1, StoneSourceKind.Pebbles);
+            Require(research.MasonryStoneProgress == 0 && !research.StoneHousesUnlocked,
+                "debug stone and pebbles after tools do not advance masonry");
+            Require(storage.DepositStone(2, StoneSourceKind.Rock) == 2 &&
+                research.MasonryStoneProgress == 2 && !research.StoneHousesUnlocked && completions == 0,
+                "masonry requires the full extracted stone threshold");
+            InvokeResearchLifecycle(research, "OnDisable");
+            var stockBefore = ledger.StoredStone;
+            Require(storage.DepositStone(1, StoneSourceKind.Rock) == 1 &&
+                !research.StoneHousesUnlocked && completions == 0,
+                "disabled masonry waits without losing accepted deliveries");
+            InvokeResearchLifecycle(research, "OnEnable");
+            Require(research.StoneHousesUnlocked && research.MasonryStoneProgress == 3 &&
+                completions == 1 && ledger.StoredStone == stockBefore + 1 && ledger.StoredWood == 1,
+                "masonry catches up at exact threshold without consuming resources");
+            InvokeResearchLifecycle(research, "OnDisable");
+            InvokeResearchLifecycle(research, "OnEnable");
+            ledger.TryConsume(1);
+            storage.DepositStone(1, StoneSourceKind.Rock);
+            Require(research.StoneHousesUnlocked && research.MasonryStoneProgress >= 3 && completions == 1,
+                "masonry unlock and single notification survive later deliveries and lifecycle cycles");
+            var extractedBeforeSpending = ledger.TotalExtractedStoneDeposited;
+            var progressBeforeSpending = research.MasonryStoneProgress;
+            Require(ledger.TryConsumeStone(ledger.StoredStone) && ledger.StoredStone == 0 &&
+                ledger.TotalExtractedStoneDeposited == extractedBeforeSpending &&
+                research.MasonryStoneProgress == progressBeforeSpending &&
+                research.StoneHousesUnlocked && completions == 1,
+                "spending all stone preserves cumulative extraction and masonry unlock");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
+    private static void CheckPartialExtractedStoneDelivery()
+    {
+        var root = new GameObject("Partial extracted stone validation");
+        try
+        {
+            var ledger = root.AddComponent<ResourceLedger>();
+            var storage = root.AddComponent<Storage>();
+            storage.Initialize(ledger);
+            var research = root.AddComponent<VillageResearch>();
+            research.Initialize(ledger, 1, 1, 2);
+            Require(!research.StoneHousesUnlocked && ledger.TotalExtractedStoneDeposited == 0 &&
+                research.MasonryStoneProgress == 0, "new session has no masonry progress or unlock");
+            ledger.TryDeposit(1);
+            storage.DepositStone(1, StoneSourceKind.Pebbles);
+            storage.DepositStone(ResourceLedger.StoneCapacity - ledger.StoredStone - 1);
+            var cargo = 4;
+            cargo -= storage.DepositStone(cargo, StoneSourceKind.Rock);
+            Require(cargo == 3 && ledger.TotalExtractedStoneDeposited == 1 &&
+                research.MasonryStoneProgress == 1 && !research.StoneHousesUnlocked,
+                "partial extracted stone delivery counts only accepted cargo");
+            cargo -= storage.DepositStone(cargo, StoneSourceKind.Rock);
+            Require(cargo == 3 && storage.DepositStone(-1, StoneSourceKind.Rock) == 0 &&
+                storage.DepositStone(0, StoneSourceKind.Rock) == 0 &&
+                ledger.TotalExtractedStoneDeposited == 1 && research.MasonryStoneProgress == 1 &&
+                !research.StoneHousesUnlocked, "full and invalid rock deposits cannot duplicate masonry progress");
+            Require(!ledger.TryConsumeStone(-1) && !ledger.TryConsumeStone(0) &&
+                !ledger.TryConsumeStone(ResourceLedger.StoneCapacity + 1) &&
+                ledger.StoredStone == ResourceLedger.StoneCapacity && ledger.TotalExtractedStoneDeposited == 1,
+                "invalid stone spending leaves stock and cumulative deliveries unchanged");
+            Require(ledger.TryConsumeStone(5) && ledger.StoredStone == ResourceLedger.StoneCapacity - 5 &&
+                ledger.TotalExtractedStoneDeposited == 1 && research.MasonryStoneProgress == 1 &&
+                !research.StoneHousesUnlocked, "discarding full storage creates space without erasing research progress");
+            cargo -= storage.DepositStone(cargo, StoneSourceKind.Rock);
+            Require(cargo == 0 && ledger.StoredStone == ResourceLedger.StoneCapacity - 2 &&
+                ledger.TotalExtractedStoneDeposited == 4 && research.MasonryStoneProgress == 4 &&
+                research.StoneHousesUnlocked, "freeing full storage lets retained rock cargo advance and complete masonry");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     private static void InvokeResearchLifecycle(VillageResearch research, string method)
