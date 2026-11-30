@@ -113,7 +113,8 @@ namespace Echi.Gameplay
             if (GUILayout.Button("+", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers + 1);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Ciottoli", GUILayout.Width(125f));
+            GUILayout.Label(village != null && village.Research != null && village.Research.PrimitiveToolsUnlocked
+                ? "Pietra" : "Ciottoli", GUILayout.Width(125f));
             if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers - 1);
             GUILayout.Label(coordinator.StoneGatherers.ToString(), GUILayout.Width(25f));
             if (GUILayout.Button("+", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers + 1);

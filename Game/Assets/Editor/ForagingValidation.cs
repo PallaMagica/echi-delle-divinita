@@ -43,6 +43,7 @@ public static class ForagingValidation
             "stone depletion survives unload");
         Require(!stone.Reserve(12), "depleted stone cannot be reserved");
         CheckPrimitiveStoneGathering();
+        CheckStoneExtraction();
         CheckPrimitiveResearch();
         CheckPartialPebbleDelivery();
         CheckResearchCatchup();
@@ -79,7 +80,7 @@ public static class ForagingValidation
                 "debug resident maintains population and housing");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("Foraging validation PASS: reservations, primitive stone gathering, primitive research, depletion, unload, storage, jobs and hunger.");
+        Debug.Log("Foraging validation PASS: reservations, primitive stone gathering, stone extraction, primitive research, depletion, unload, storage, jobs and hunger.");
     }
     private static void CheckPrimitiveStoneGathering()
     {
@@ -123,6 +124,75 @@ public static class ForagingValidation
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }
+    private static void CheckStoneExtraction()
+    {
+        var worldRoot = new GameObject("Stone extraction world validation");
+        worldRoot.SetActive(false);
+        var researchRoot = new GameObject("Stone extraction research validation");
+        try
+        {
+            var world = worldRoot.AddComponent<InfiniteBiomeWorld>();
+            var sources = (Dictionary<Vector3Int, StoneSource>)typeof(InfiniteBiomeWorld)
+                .GetField("stoneSources", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(world);
+            var rock = new StoneSource(Vector3Int.right, Vector2.right, 4, StoneSourceKind.Rock) { Loaded = true };
+            var pebbles = new StoneSource(new Vector3Int(3, 0, 0), new Vector2(3, 0), 2,
+                StoneSourceKind.Pebbles) { Loaded = true };
+            sources.Add(rock.Cell, rock);
+            sources.Add(pebbles.Cell, pebbles);
+            Require(!world.CanExtractStone && world.ReserveStone(Vector2.zero, 31) == pebbles,
+                "missing research permits only pebbles");
+            pebbles.Release(31);
+
+            var ledger = researchRoot.AddComponent<ResourceLedger>();
+            var storage = researchRoot.AddComponent<Storage>();
+            storage.Initialize(ledger);
+            var research = researchRoot.AddComponent<VillageResearch>();
+            research.Initialize(ledger, 1, 1);
+            world.SetResearch(research);
+            Require(!world.CanExtractStone && world.ReserveStone(Vector2.zero, 32) == pebbles,
+                "incomplete tools research keeps rocks locked");
+            pebbles.Release(32);
+            Require(ledger.TryDeposit(1) && !world.CanExtractStone,
+                "wood requirement alone does not enable extraction");
+            Require(storage.DepositStone(1, StoneSourceKind.Pebbles) == 1 && world.CanExtractStone,
+                "tools deliveries enable extraction without rebinding research");
+            Require(world.ReserveStone(Vector2.zero, 33) == rock &&
+                world.HarvestStone(rock, 33) && rock.Remaining == 3,
+                "unlocked gatherer selects and extracts nearer rock");
+            Require(storage.DepositStone(1, rock.Kind) == 1 && ledger.StoredStone == 2 &&
+                ledger.TotalPebblesDeposited == 1,
+                "extracted rock deposits shared stone without counting as pebbles");
+            rock.Loaded = false;
+            Require(world.ReserveStone(Vector2.zero, 34) == pebbles,
+                "pebbles remain gatherable after tools unlock");
+            pebbles.Release(34);
+            rock.Loaded = true;
+            Require(rock.Kind == StoneSourceKind.Rock && rock.Remaining == 3 &&
+                world.ReserveStone(Vector2.zero, 35) == rock && world.HarvestStone(rock, 35) &&
+                rock.Remaining == 2, "rock stock and unlocked extraction survive unload");
+
+            Require(world.ReserveStone(Vector2.zero, 36) == rock, "prepare reserved rock before unbinding research");
+            world.SetResearch(null);
+            Require(!world.CanExtractStone && !world.HarvestStone(rock, 36) && rock.Remaining == 2,
+                "unbinding research rejects already reserved rock without consuming stock");
+            rock.Release(36);
+            var freshResearch = researchRoot.AddComponent<VillageResearch>();
+            world.SetResearch(freshResearch);
+            Require(!world.CanExtractStone && world.ReserveStone(Vector2.zero, 37) == pebbles,
+                "new locked research does not inherit previous extraction unlock");
+            pebbles.Release(37);
+            world.SetResearch(research);
+            Require(world.CanExtractStone && world.ReserveStone(Vector2.zero, 38) == rock,
+                "completed research restores extraction when rebound");
+            rock.Release(38);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(worldRoot);
+            UnityEngine.Object.DestroyImmediate(researchRoot);
+        }
+    }
+
     private static void CheckPrimitiveResearch()
     {
         var root = new GameObject("Primitive research validation");

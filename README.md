@@ -37,8 +37,9 @@ depletion, retained stock, depot capacity, workforce assignments and hunger.
 
 Assign **Ciottoli** workers in the same panel. They collect loose pebbles by
 hand, then bring stone to the shared depot. Rocks, sandstone, mossy rocks,
-boulders and snowy rocks remain visible but cannot yet be gathered: extraction
-will require the planned primitive-tools research. Debug-placed resources obey
+boulders and snowy rocks require **Utensili primitivi**. Once it is discovered,
+the same workers can extract them automatically and the job label becomes
+**Pietra**. Debug-placed resources obey
 the same rule. Menhirs, crystals and other special props remain excluded.
 Each source retains its kind and finite stock across chunk streaming during
 the current session; depletion removes it from the world. Pebbles still deposit
@@ -46,10 +47,13 @@ the shared stone resource, separately from wood and food, with no crafting use y
 This step does not change pebble spawn frequency or guarantee a starting supply.
 
 Run **Echi → Check Foraging Rules** to verify that a nearby locked rock does
-not hide farther pebbles and that rocks cannot be extracted even if reserved.
+not hide farther pebbles and that rocks cannot be extracted before tools, even if reserved.
 For a Play-mode smoke test, use F3 to place pebbles and a rock near the depot,
 assign a Ciottoli worker, and confirm only pebbles are depleted and deposited.
-After pebbles run out, the worker should search for more without mining the rock.
+Before tools, the worker searches for more pebbles without mining the rock.
+After unlocking tools, the same worker can reserve and mine the rock without
+being reassigned. Source selection still uses the nearest available eligible
+source, so pebbles remain gatherable after tools.
 
 ## Primitive tools research
 
@@ -67,12 +71,14 @@ The existing debug **+4 wood** command uses the normal wood delivery path and
 advances its total; **+5 stone** has no source kind and does not advance pebbles.
 For a smoke test, assign lumberjacks and pebble gatherers (or place pebbles with
 F3), reach both targets, and confirm that tools become discovered with no stock
-deduction. **Rock extraction remains blocked in this step**; wiring the unlock
-to extraction is the next implementation step. The research screen follows later.
+deduction. Confirm that rocks can now be mined and delivered to the same stone
+stock without increasing the pebble delivery total. The research screen and
+the extracted-stone counter for masonry follow later.
 
 **Echi → Check Foraging Rules** also checks exact thresholds, retroactive
 deliveries, partial/full deposits, origin filtering, retained progress after
-spending, and single completion notifications.
+spending, single completion notifications, and the transition from pebble-only
+gathering to rock extraction after the research completes.
 
 ## Automatic housing
 

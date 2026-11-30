@@ -9,7 +9,9 @@ namespace Echi.Gameplay
         private WorkerMovement movement;
         private StoneSource source;
         public string DebugStatus => cargo > 0 ? "porta pietra al deposito" :
-            source != null ? "raccoglie ciottoli a " + source.Cell.x + "," + source.Cell.y : "cerca ciottoli";
+            source != null ? (source.Kind == StoneSourceKind.Pebbles ? "raccoglie ciottoli a " : "estrae pietra a ") +
+                source.Cell.x + "," + source.Cell.y :
+                world != null && world.CanExtractStone ? "cerca pietra" : "cerca ciottoli";
         private int cargo;
         private StoneSourceKind cargoKind;
         private float timer;

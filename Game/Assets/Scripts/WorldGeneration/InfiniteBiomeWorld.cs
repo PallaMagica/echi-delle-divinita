@@ -40,6 +40,9 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [SerializeField] private bool validateEveryBaseTileWrite = true;
 
     private readonly Dictionary<Vector3Int, StoneSource> stoneSources = new Dictionary<Vector3Int, StoneSource>();
+    private VillageResearch research;
+    public bool CanExtractStone => research != null && research.PrimitiveToolsUnlocked;
+    public void SetResearch(VillageResearch villageResearch) { research = villageResearch; }
     private readonly Dictionary<Vector3Int, TileBase> debugResourceTiles = new Dictionary<Vector3Int, TileBase>();
 
     public enum DebugResourceKind { Tree, Mushrooms, Berries, Pebbles, Rock }
@@ -120,7 +123,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         foreach (var source in stoneSources.Values)
         {
             // Until primitive tools are unlocked, only loose pebbles can be gathered by hand.
-            if (source.Kind != StoneSourceKind.Pebbles || !source.Loaded ||
+            if ((source.Kind != StoneSourceKind.Pebbles && !CanExtractStone) || !source.Loaded ||
                 source.Remaining <= 0 || source.Owner != 0) continue;
             var candidate = (source.Position - position).sqrMagnitude;
             if (candidate >= distance) continue;
@@ -131,7 +134,8 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     }
     public bool HarvestStone(StoneSource source, int owner)
     {
-        if (source == null || source.Kind != StoneSourceKind.Pebbles || !source.Harvest(owner)) return false;
+        if (source == null || (source.Kind != StoneSourceKind.Pebbles && !CanExtractStone) ||
+            !source.Harvest(owner)) return false;
         if (source.Remaining == 0) TryClearDecoration(source.Cell);
         return true;
     }

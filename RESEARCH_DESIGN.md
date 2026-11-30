@@ -1,8 +1,8 @@
 # Ricerche e progressione del villaggio
 
 Stato: design concordato, implementati la distinzione tra ciottoli e rocce,
-la raccolta iniziale limitata ai ciottoli e lo sblocco automatico di Utensili primitivi.
-Il collegamento tra sblocco ed estrazione e la schermata ricerche sono ancora da implementare.
+la raccolta iniziale limitata ai ciottoli e lo sblocco automatico di Utensili primitivi,
+che ora abilita l'estrazione dalle rocce. La schermata ricerche è ancora da implementare.
 I valori di bilanciamento
 e le decisioni aperte sono indicati esplicitamente; non costituiscono requisiti definitivi.
 
@@ -103,13 +103,14 @@ del villaggio: eventuali nuovi consumi dipendono dall'uso dei nuovi contenuti.
 
 ## Stato attuale del codice
 
-Stato dopo i primi due interventi sulla raccolta e sulla ricerca:
+Stato dopo i primi tre interventi sulla raccolta e sulla ricerca:
 
 - `StoneSource` distingue ciottoli e rocce con un tipo immutabile.
   `InfiniteBiomeWorld` li registra come sorgenti finite, con scorte differenti,
-  ma consente di riservare e raccogliere soltanto ciottoli. La regola vale anche
-  per le risorse debug e sopravvive allo streaming. Lo sblocco tecnologico delle
-  rocce sarà collegato alla ricerca nel prossimo intervento.
+  e consente di riservare e raccogliere ciottoli fin dall'inizio e rocce soltanto
+  dopo Utensili primitivi. Il bootstrap collega esplicitamente la ricerca del
+  villaggio al mondo; senza ricerca collegata le rocce restano bloccate.
+  La regola vale anche per le risorse debug e sopravvive allo streaming.
 - `ResourceLedger` conserva la pietra corrente, con capacità 30, e il totale dei
   ciottoli consegnati, distinto dalla pietra generica/debug e da quella delle rocce.
   Il totale del legno consegnato rimane cumulativo anche dopo il consumo.
@@ -137,7 +138,8 @@ Gli upgrade effettivi, le ere e l'edificio di ricerca arrivano nelle fasi succes
 - Contatori cumulativi di legno e ciottoli e stato di Utensili primitivi completati;
   restano da aggiungere contatore della pietra estratta e ricerca della muratura.
 - Raccolta iniziale limitata ai ciottoli completata: le rocce sono escluse dalla
-  scelta delle sorgenti anche quando sono più vicine. Collegare poi lo sblocco agli utensili.
+  scelta delle sorgenti anche quando sono più vicine. Lo sblocco degli utensili
+  ora abilita anche le rocce, senza richiedere nuove assegnazioni dei lavoratori.
 - Assicurare una disponibilità iniziale raggiungibile di ciottoli adeguata al requisito.
 - Mostrare requisiti, progressi, benefici e ragione dei blocchi nella schermata ricerche.
 - Rendere configurabili i valori provvisori, senza presentarli come bilanciamento definitivo.

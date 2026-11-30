@@ -97,6 +97,7 @@ namespace Echi.Gameplay
             ledger = gameObject.AddComponent<ResourceLedger>();
             Research = gameObject.AddComponent<VillageResearch>();
             Research.Initialize(ledger, primitiveToolsWoodRequired, primitiveToolsPebblesRequired);
+            if (biomeWorld != null) biomeWorld.SetResearch(Research);
             population = gameObject.AddComponent<VillagePopulation>();
             population.Initialize(5, 5);
             population.SetFoodSupply(ledger);
