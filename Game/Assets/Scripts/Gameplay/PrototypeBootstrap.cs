@@ -44,6 +44,7 @@ namespace Echi.Gameplay
         private Tilemap villagePathMap;
         private SpriteRenderer campfirePreview;
         private bool villageStarted;
+        private VillageTutorial tutorial;
         private float nextHousingDecision;
         public string HousingStatus { get; private set; } = "In attesa del villaggio";
         private bool canPlaceCampfire;
@@ -64,6 +65,12 @@ namespace Echi.Gameplay
                 camera.backgroundColor = Hex("A08A72");
             }
             biomeWorld = FindFirstObjectByType<InfiniteBiomeWorld>();
+            if (biomeWorld != null)
+            {
+                tutorial = gameObject.AddComponent<VillageTutorial>();
+                tutorial.Initialize(this);
+                biomeWorld.ConfigureVillageStart(primitiveToolsWoodRequired, primitiveToolsPebblesRequired);
+            }
             villageCenter = Camera.main == null ? Vector2.zero : Camera.main.transform.position;
             if (biomeWorld != null && biomeWorld.TryFindVillageStart(villageCenter, out var startingClearing))
             {
@@ -164,23 +171,31 @@ namespace Echi.Gameplay
             GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
                 "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il falÃ².");
             var click = Event.current;
-            if (new Rect(12f, Screen.height - 38f, 105f, 28f).Contains(click.mousePosition) ||
+            if ((tutorial != null && tutorial.BlocksWorldInput(click.mousePosition)) ||
+                new Rect(12f, Screen.height - 38f, 105f, 28f).Contains(click.mousePosition) ||
                 (GetComponent<DebugToolsUI>() is DebugToolsUI tools && tools.IsOpen)) return;
             if (click.type != EventType.MouseDown || click.button != 0 || click.mousePosition.y <= 92f ||
                 campfireSprite == null || Camera.main == null) return;
             var screenPoint = new Vector3(click.mousePosition.x, Screen.height - click.mousePosition.y,
                 -Camera.main.transform.position.z);
-            if (!biomeWorld.TryGetCampfireLocation(Camera.main.ScreenToWorldPoint(screenPoint),
-                    out campfireLocation)) return;
-            var fire = new GameObject("FalÃ² iniziale");
-            fire.transform.position = campfireLocation;
+            if (!TryFoundVillage(Camera.main.ScreenToWorldPoint(screenPoint))) return;
+            click.Use();
+        }
+
+        public bool TryFoundVillage(Vector2 position)
+        {
+            if (villageStarted || biomeWorld == null || campfireSprite == null ||
+                !biomeWorld.TryGetCampfireLocation(position, out var location) ||
+                !biomeWorld.PrepareVillageStart(location)) return false;
+            var fire = new GameObject("Falo iniziale");
+            fire.transform.position = location;
             var renderer = fire.AddComponent<SpriteRenderer>();
             renderer.sprite = campfireSprite;
             renderer.sortingOrder = 30;
-            Destroy(campfirePreview.gameObject);
+            if (campfirePreview != null) Destroy(campfirePreview.gameObject);
             campfirePreview = null;
-            StartVillage(campfireLocation);
-            click.Use();
+            StartVillage(location);
+            return true;
         }
 
         private void UpdateHousingPlan()
@@ -274,6 +289,8 @@ namespace Echi.Gameplay
             site.Initialize(ledger, siteVisual, population);
             if (plan != null)
             {
+                biomeWorld.PreventFoodRegrowth(plan.FootprintCells);
+                biomeWorld.PreventFoodRegrowth(plan.PathCells);
                 foreach (var cell in plan.FootprintCells) reservedHouseCells.Add(cell);
                 foreach (var cell in plan.PathCells) reservedPathCells.Add(cell);
                 site.Prepared += () => OnHousePrepared(plan, siteVisual);
@@ -362,6 +379,7 @@ namespace Echi.Gameplay
         public VillagePopulation Population { get { return population; } }
         public ConstructionSite HouseConstruction { get { return construction; } }
         public bool VillageStarted => villageStarted;
+        public Vector2 VillageCenter => villageCenter;
 
         public bool DebugStartVillage(Vector2 position)
         {

@@ -35,11 +35,17 @@ namespace Echi.Gameplay
             }
             public const int FoodCapacity = 40;
             public int StoredFood { get; private set; } = 15;
+            public int TotalFoodDeposited { get; private set; }
             public int FreeFoodSpace => FoodCapacity - StoredFood;
             public int DepositFood(int amount)
             {
                 var deposited = Mathf.Clamp(amount, 0, FreeFoodSpace);
                 StoredFood += deposited;
+                if (deposited > 0)
+                {
+                    TotalFoodDeposited += deposited;
+                    ResourcesDelivered?.Invoke();
+                }
                 return deposited;
             }
             public bool ConsumeFood(int amount)

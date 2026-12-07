@@ -13,6 +13,8 @@ namespace Echi.Gameplay
         private int completedHouses;
         private float arrivalTimer;
         private float foodTimer;
+        [SerializeField, Min(1f)] private float foodConsumptionIntervalSeconds = 60f;
+        public float FoodConsumptionIntervalSeconds => foodConsumptionIntervalSeconds;
         private ResourceLedger food;
         public bool Hungry => food != null && food.StoredFood < Current;
         public void SetFoodSupply(ResourceLedger supply) { food = supply; }
@@ -48,9 +50,9 @@ namespace Echi.Gameplay
         private void Update()
         {
             foodTimer += Time.deltaTime;
-            if (foodTimer >= 30f)
+            if (foodTimer >= foodConsumptionIntervalSeconds)
             {
-                foodTimer -= 30f;
+                foodTimer -= foodConsumptionIntervalSeconds;
                 if (food != null) food.ConsumeFood(Mathf.Min(Current, food.StoredFood));
             }
             if (Hungry) { arrivalTimer = 0; return; }
