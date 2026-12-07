@@ -168,8 +168,9 @@ namespace Echi.Gameplay
         private void OnGUI()
         {
             if (villageStarted || biomeWorld == null) return;
-            GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
-                "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il falÃ².");
+            if (tutorial == null || !tutorial.IsGuidanceVisible)
+                GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
+                    "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il fal\u00f2.");
             var click = Event.current;
             if ((tutorial != null && tutorial.BlocksWorldInput(click.mousePosition)) ||
                 new Rect(12f, Screen.height - 38f, 105f, 28f).Contains(click.mousePosition) ||

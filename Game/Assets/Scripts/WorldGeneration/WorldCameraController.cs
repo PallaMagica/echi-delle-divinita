@@ -15,6 +15,7 @@ public sealed class WorldCameraController : MonoBehaviour
 
     private Camera controlledCamera;
     private Echi.Gameplay.PrototypeUI gameplayUi;
+    private Echi.Gameplay.VillageTutorial tutorial;
 
     private void Awake()
     {
@@ -39,6 +40,11 @@ public sealed class WorldCameraController : MonoBehaviour
         var scroll = Mouse.current == null ? 0f : Mouse.current.scroll.ReadValue().y / 120f;
         if (!Mathf.Approximately(scroll, 0f))
         {
+            if (tutorial == null) tutorial = FindFirstObjectByType<Echi.Gameplay.VillageTutorial>();
+            var pointer = Mouse.current.position.ReadValue();
+            var guiPoint = new Vector2(pointer.x, Screen.height - pointer.y);
+            if ((gameplayUi != null && gameplayUi.BlocksWorldInput(guiPoint)) ||
+                (tutorial != null && tutorial.BlocksWorldInput(guiPoint))) return;
             controlledCamera.orthographicSize = Mathf.Clamp(
                 controlledCamera.orthographicSize - scroll * zoomSpeed,
                 minimumOrthographicSize,
