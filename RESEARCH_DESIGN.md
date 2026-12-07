@@ -10,9 +10,18 @@ e le decisioni aperte sono indicati esplicitamente; non costituiscono requisiti 
 
 ## Obiettivo
 
+Il giocatore è il sovrano del villaggio, come descritto nella
+[visione del gioco](README.md#visione-del-gioco). Le scoperte derivano dalle
+attività della comunità e dalle priorità assegnate dal sovrano.
+
 Guidare lo sviluppo del villaggio attraverso scoperte legate alle attività degli
 abitanti. Nella prima era il villaggio impara facendo; nell'era successiva può
 investire materiali e lavoro in una ricerca specializzata scelta dal giocatore.
+
+La sequenza dalla fondazione alla prima casa di pietra costituisce il percorso
+previsto per il tutorial iniziale. La guida a obiettivi e la garanzia delle risorse
+iniziali restano da implementare. Le meccaniche di ricerca continuano a far parte
+della simulazione anche dopo il tutorial.
 
 ## Prima progressione
 
