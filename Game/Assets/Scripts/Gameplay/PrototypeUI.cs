@@ -16,6 +16,7 @@ namespace Echi.Gameplay
         private VillageJobCoordinator coordinator;
         private VillagePopulation population;
         private PrototypeBootstrap village;
+        private VillageTutorial tutorial;
         private bool introductionDismissed;
         private bool researchOpen;
         private bool confirmStoneDiscard;
@@ -26,12 +27,15 @@ namespace Echi.Gameplay
         private GUIStyle researchStatus;
         private Texture2D cloudDisc;
         public bool IsResearchOpen => researchOpen;
+        private float PanelsTop => Screen.width < 600 ? 104f : 80f;
         private Rect ResearchToggleRect => new Rect(Mathf.Max(12f, Screen.width - 142f), Screen.height - 38f, 130f, 28f);
-        private Rect WorkPanelRect => new Rect(Mathf.Max(12f, Screen.width - 292f), 80f, 280f,
-            Mathf.Min(310f, Screen.height - 140f));
+        private Rect WorkPanelRect => new Rect(Mathf.Max(12f, Screen.width - 292f), PanelsTop, 280f,
+            Mathf.Max(80f, Mathf.Min(310f, tutorial != null && tutorial.IsGuidanceVisible && Screen.width < 760
+                ? VillageTutorial.GuideRect.y - PanelsTop - 12f : Screen.height - PanelsTop - 60f)));
 
         public bool BlocksWorldInput(Vector2 guiPoint) => researchOpen || ResearchToggleRect.Contains(guiPoint) ||
-            (coordinator != null && WorkPanelRect.Contains(guiPoint));
+            (coordinator != null && WorkPanelRect.Contains(guiPoint)) ||
+            (tutorial != null && tutorial.BlocksWorldInput(guiPoint));
 
         private void Update()
         {
@@ -59,7 +63,11 @@ namespace Echi.Gameplay
             population = villagePopulation;
         }
 
-        public void SetVillage(PrototypeBootstrap owner) { village = owner; }
+        public void SetVillage(PrototypeBootstrap owner)
+        {
+            village = owner;
+            tutorial = owner == null ? null : owner.GetComponent<VillageTutorial>();
+        }
 
         public void SetWorkers(WorkerController[] villagers)
         {
@@ -82,13 +90,13 @@ namespace Echi.Gameplay
             }
             DrawWorkAssignments();
             var debug = village == null ? null : village.GetComponent<DebugToolsUI>();
-            if (debug == null || !debug.IsOpen) DrawIntroduction();
+            if (tutorial == null && (debug == null || !debug.IsOpen)) DrawIntroduction();
         }
 
         private void DrawResearch()
         {
             EnsureResearchStyles();
-            var panel = new Rect(12f, 80f, Mathf.Max(1f, Screen.width - 24f), Mathf.Max(1f, Screen.height - 130f));
+            var panel = new Rect(12f, PanelsTop, Mathf.Max(1f, Screen.width - 24f), Mathf.Max(1f, Screen.height - PanelsTop - 50f));
             var previousColor = GUI.color;
             GUI.color = OverlayTint;
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
@@ -211,7 +219,7 @@ namespace Echi.Gameplay
 
         private void DrawHud()
         {
-            var barHeight = Screen.width < 900 ? 64f : 58f;
+            var barHeight = Screen.width < 600 ? 88f : 64f;
             const float sideMargin = 12f;
             var bar = new Rect(sideMargin, sideMargin, Screen.width - sideMargin * 2f, barHeight);
             var previousColor = GUI.color;
@@ -228,13 +236,19 @@ namespace Echi.Gameplay
             var residents = population == null ? "?" : population.Current.ToString();
             var beds = population == null ? "?" : population.Capacity.ToString();
             GUILayout.Label("ABITANTI  " + residents + "  POSTI  " + beds, GUILayout.Width(compact ? 145 : 190));
-            GUILayout.Label("LEGNO  " + ledger.StoredWood + "/" + ledger.WoodCapacity, GUILayout.Width(compact ? 90 : 115));
-            GUILayout.Label("PIETRA  " + ledger.StoredStone + "/" + ResourceLedger.StoneCapacity, GUILayout.Width(compact ? 90 : 115));
-            if (compact)
+            if (Screen.width < 600)
             {
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
             }
+            GUILayout.Label("LEGNO  " + ledger.StoredWood + "/" + ledger.WoodCapacity, GUILayout.Width(compact ? 90 : 115));
+            GUILayout.Label("PIETRA  " + ledger.StoredStone + "/" + ResourceLedger.StoneCapacity, GUILayout.Width(compact ? 90 : 115));
+            var previousContentColor = GUI.contentColor;
+            if (population != null && population.Hungry) GUI.contentColor = new Color(1f, .65f, .4f);
+            GUILayout.Label("CIBO  " + ledger.StoredFood + "/" + ResourceLedger.FoodCapacity, GUILayout.Width(compact ? 90 : 115));
+            GUI.contentColor = previousContentColor;
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
             GUILayout.Label("LIBERI  " + (coordinator == null ? 0 : coordinator.Unassigned), GUILayout.Width(compact ? 65 : 100));
             GUILayout.Label("CASE  " + GetHudConstructionStatus(), GUILayout.Width(compact ? 80 : 115));
 
@@ -253,17 +267,18 @@ namespace Echi.Gameplay
             DrawAssignmentRow("Boscaioli", coordinator.Lumberjacks, true);
             DrawAssignmentRow("Costruttori", coordinator.Builders, false);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Raccoglitori", GUILayout.Width(125f));
+            DrawJobLabel("Raccoglitori");
             if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers - 1);
             GUILayout.Label(coordinator.Gatherers.ToString(), GUILayout.Width(25f));
-            if (GUILayout.Button("+", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers + 1);
+            if (DrawAddJobButton("Raccoglitori")) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers + 1);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            GUILayout.Label(village != null && village.Research != null && village.Research.PrimitiveToolsUnlocked
-                ? "Pietra" : "Ciottoli", GUILayout.Width(125f));
+            var stoneJob = village != null && village.Research != null && village.Research.PrimitiveToolsUnlocked
+                ? "Pietra" : "Ciottoli";
+            DrawJobLabel(stoneJob);
             if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers - 1);
             GUILayout.Label(coordinator.StoneGatherers.ToString(), GUILayout.Width(25f));
-            if (GUILayout.Button("+", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers + 1);
+            if (DrawAddJobButton(stoneJob)) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers + 1);
             GUILayout.EndHorizontal();
             GUILayout.Label("Non assegnati: " + coordinator.Unassigned);
             GUILayout.Label("Cibo: " + ledger.StoredFood + "/" + ResourceLedger.FoodCapacity +
@@ -307,15 +322,34 @@ namespace Echi.Gameplay
         private void DrawAssignmentRow(string title, int count, bool lumberjacks)
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label(title, GUILayout.Width(125f));
+            DrawJobLabel(title);
             if (GUILayout.Button("-", GUILayout.Width(30f)))
                 coordinator.TrySetAssignments(coordinator.Lumberjacks - (lumberjacks ? 1 : 0),
                     coordinator.Builders - (lumberjacks ? 0 : 1));
             GUILayout.Label(count.ToString(), GUILayout.Width(25f));
-            if (GUILayout.Button("+", GUILayout.Width(30f)))
+            if (DrawAddJobButton(title))
                 coordinator.TrySetAssignments(coordinator.Lumberjacks + (lumberjacks ? 1 : 0),
                     coordinator.Builders + (lumberjacks ? 0 : 1));
             GUILayout.EndHorizontal();
+        }
+
+        private void DrawJobLabel(string title)
+        {
+            var previousColor = GUI.color;
+            if (tutorial != null && tutorial.IsGuidanceVisible && tutorial.RelevantJob == title)
+                GUI.color = new Color(1f, .84f, .47f);
+            GUILayout.Label(title, GUILayout.Width(125f));
+            GUI.color = previousColor;
+        }
+
+        private bool DrawAddJobButton(string title)
+        {
+            var previousColor = GUI.backgroundColor;
+            if (tutorial != null && tutorial.IsGuidanceVisible && tutorial.RelevantJob == title)
+                GUI.backgroundColor = new Color(1f, .84f, .47f);
+            var clicked = GUILayout.Button("+", GUILayout.Width(30f));
+            GUI.backgroundColor = previousColor;
+            return clicked;
         }
 
         private string GetHudConstructionStatus()

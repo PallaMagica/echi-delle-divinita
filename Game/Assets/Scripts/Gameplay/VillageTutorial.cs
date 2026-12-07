@@ -1,0 +1,265 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    public enum TutorialStage { Campfire, Food, House, NewResident, Tools, Completed }
+
+    /// <summary>A guide over the live village: progress never resets or grants gameplay resources.</summary>
+    public sealed class VillageTutorial : MonoBehaviour
+    {
+        private PrototypeBootstrap village;
+        private bool dismissed;
+        private readonly Queue<string> celebrations = new Queue<string>();
+        private string celebration;
+        private float celebrationUntil;
+        private GUIStyle bodyStyle;
+        private GUIStyle titleStyle;
+        private GUIStyle echoStyle;
+        private Vector2 scroll;
+        private SpriteRenderer blessing;
+        private Sprite blessingSprite;
+        private Texture2D blessingTexture;
+        private float blessingStarted;
+
+        public TutorialStage Stage { get; private set; }
+        public bool IsCompleted => Stage == TutorialStage.Completed;
+        public bool WasSkipped { get; private set; }
+        public bool IsActive => village != null && !WasSkipped && !IsCompleted;
+        public bool IsGuidanceVisible
+        {
+            get
+            {
+                if (village == null || dismissed) return false;
+                var ui = village.GetComponent<PrototypeUI>();
+                var debug = village.GetComponent<DebugToolsUI>();
+                return (ui == null || !ui.IsResearchOpen) && (debug == null || !debug.IsOpen);
+            }
+        }
+
+        public static Rect GuideRect
+        {
+            get
+            {
+                var width = Mathf.Min(390f, Screen.width - 24f);
+                var height = Mathf.Min(270f, Screen.height - 110f);
+                return new Rect(12f, Screen.width < 760 ? Screen.height - height - 46f : 80f,
+                    width, height);
+            }
+        }
+
+        public bool BlocksWorldInput(Vector2 guiPoint) => IsGuidanceVisible && GuideRect.Contains(guiPoint);
+
+        public void Initialize(PrototypeBootstrap owner) { village = owner; }
+
+        public void Skip()
+        {
+            if (!IsCompleted) WasSkipped = true;
+            dismissed = true;
+        }
+
+        private void Update()
+        {
+            EvaluateProgress();
+            UpdateBlessing();
+            if (IsGuidanceVisible && Time.unscaledTime >= celebrationUntil && celebrations.Count > 0)
+            {
+                celebration = celebrations.Dequeue();
+                celebrationUntil = Time.unscaledTime + 7f;
+            }
+        }
+
+        public void EvaluateProgress()
+        {
+            if (!IsActive) return;
+            // Catch up with actions performed early, including discoveries made with the guide hidden.
+            while (Stage != TutorialStage.Completed && HasReachedNextMilestone())
+            {
+                switch (Stage)
+                {
+                    case TutorialStage.Campfire:
+                        celebrations.Enqueue("Cinque vite attorno a una scintilla. Il tuo villaggio è nato.");
+                        break;
+                    case TutorialStage.Food:
+                        ShowBlessing();
+                        celebrations.Enqueue("Un soffio dorato attraversa il fuoco. La tua presenza li accompagna: il primo cibo è arrivato.");
+                        break;
+                    case TutorialStage.House:
+                        celebrations.Enqueue("La prima casa è pronta. Questa radura comincia a sentirsi casa.");
+                        break;
+                    case TutorialStage.NewResident:
+                        celebrations.Enqueue("Qualcuno ha scelto di restare. Una nuova mano può aiutare il villaggio.");
+                        break;
+                    case TutorialStage.Tools:
+                        celebrations.Enqueue("Una prima scoperta! Con gli utensili, anche le rocce diventano una possibilità.");
+                        break;
+                }
+                Stage++;
+                scroll = Vector2.zero;
+            }
+        }
+
+        private bool HasReachedNextMilestone()
+        {
+            switch (Stage)
+            {
+                case TutorialStage.Campfire: return village.VillageStarted;
+                case TutorialStage.Food: return village.Resources != null && village.Resources.TotalFoodDeposited > 0;
+                case TutorialStage.House: return village.CompletedHouseCount > 0;
+                case TutorialStage.NewResident: return village.Population != null && village.Population.Current > 5;
+                case TutorialStage.Tools: return village.Research != null && village.Research.PrimitiveToolsUnlocked;
+                default: return false;
+            }
+        }
+
+        private void ShowBlessing()
+        {
+            if (!Application.isPlaying) return;
+            blessingTexture = new Texture2D(64, 64, TextureFormat.RGBA32, false)
+            { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear };
+            var pixels = new Color[64 * 64];
+            for (var y = 0; y < 64; y++)
+            for (var x = 0; x < 64; x++)
+            {
+                var radius = Vector2.Distance(new Vector2(x, y), new Vector2(31.5f, 31.5f));
+                pixels[y * 64 + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(1f - Mathf.Abs(radius - 25f) / 3f));
+            }
+            blessingTexture.SetPixels(pixels);
+            blessingTexture.Apply();
+            blessingSprite = Sprite.Create(blessingTexture, new Rect(0, 0, 64, 64), Vector2.one * .5f, 32f);
+            var effect = new GameObject("First food blessing");
+            effect.transform.SetParent(transform);
+            effect.transform.position = village.VillageCenter;
+            blessing = effect.AddComponent<SpriteRenderer>();
+            blessing.sprite = blessingSprite;
+            blessing.sortingOrder = 45;
+            blessingStarted = Time.unscaledTime;
+            UpdateBlessing();
+        }
+
+        private void UpdateBlessing()
+        {
+            if (blessing == null) return;
+            var progress = (Time.unscaledTime - blessingStarted) / 2.5f;
+            if (progress >= 1f)
+            {
+                Destroy(blessing.gameObject);
+                Destroy(blessingSprite);
+                Destroy(blessingTexture);
+                return;
+            }
+            blessing.transform.localScale = Vector3.one * Mathf.Lerp(.65f, 1.8f, progress);
+            blessing.color = new Color(1f, .8f, .35f, Mathf.Sin(progress * Mathf.PI) * .55f);
+        }
+
+        private void OnDestroy()
+        {
+            if (blessing != null) Destroy(blessing.gameObject);
+            if (blessingSprite != null) Destroy(blessingSprite);
+            if (blessingTexture != null) Destroy(blessingTexture);
+        }
+
+        public string RelevantJob
+        {
+            get
+            {
+                if (!IsActive || village.Jobs == null) return null;
+                if (village.Population != null && village.Population.Hungry) return "Raccoglitori";
+                switch (Stage)
+                {
+                    case TutorialStage.Food: return "Raccoglitori";
+                    case TutorialStage.House:
+                        return village.Jobs.Lumberjacks == 0 ? "Boscaioli" : "Costruttori";
+                    case TutorialStage.NewResident: return "Raccoglitori";
+                    case TutorialStage.Tools:
+                        return village.Resources.TotalDeposited < village.Research.RequiredWood && village.Jobs.Lumberjacks == 0
+                            ? "Boscaioli" : "Ciottoli";
+                    default: return null;
+                }
+            }
+        }
+
+        private string ObjectiveTitle
+        {
+            get
+            {
+                switch (Stage)
+                {
+                    case TutorialStage.Campfire: return "Accendi il primo fuoco";
+                    case TutorialStage.Food: return "Prenditi cura di loro";
+                    case TutorialStage.House: return "Dai forma al villaggio";
+                    case TutorialStage.NewResident: return "Fai spazio a una nuova vita";
+                    case TutorialStage.Tools: return "Il villaggio impara facendo";
+                    default: return "Questo è soltanto l'inizio";
+                }
+            }
+        }
+
+        private string Guidance
+        {
+            get
+            {
+                switch (Stage)
+                {
+                    case TutorialStage.Campfire:
+                        return "Cinque viandanti cercano una casa. Clicca sul terreno verde quando il falò è verde: sarà il cuore del tuo villaggio.\nWASD o frecce per esplorare, rotella per lo zoom.";
+                    case TutorialStage.Food:
+                        return "Premi + accanto a Raccoglitori: gli abitanti portano funghi e bacche al deposito. Ognuno consuma 1 cibo ogni " +
+                            village.Population.FoodConsumptionIntervalSeconds.ToString("0.#") +
+                            " secondi; le bacche ricrescono.\nObiettivo: ricevi la prima consegna di cibo.";
+                    case TutorialStage.House:
+                        return "Assegna almeno un Boscaiolo e un Costruttore. Con 4 legni, gli abitanti preparano da soli una casa e il sentiero.\nObiettivo: completa la prima casa.\n" + village.HousingStatus;
+                    case TutorialStage.NewResident:
+                        return "Una casa offre un posto in più. Con cibo disponibile, un nuovo abitante raggiungerà il villaggio. Potrai assegnargli un mestiere.\nObiettivo: accogli il sesto abitante.";
+                    case TutorialStage.Tools:
+                        var research = village.Research;
+                        return "Assegna un raccoglitore di Ciottoli e continua a raccogliere legno. Le consegne già fatte contano, anche se hai speso il legno.\nLegno: " + Mathf.Min(village.Resources.TotalDeposited, research.RequiredWood) + "/" + research.RequiredWood +
+                            "  ·  Ciottoli: " + Mathf.Min(village.Resources.TotalPebblesDeposited, research.RequiredPebbles) + "/" + research.RequiredPebbles +
+                            "\nLa scoperta è automatica. Puoi seguirla in Ricerche.";
+                    default:
+                        return "Hai dato loro un inizio. Gli stessi raccoglitori di pietra ora possono estrarre le rocce.\nProva a ricevere la prima pietra estratta, mentre il tuo villaggio continua a crescere. Quanto lontano arriverà?";
+                }
+            }
+        }
+
+        private string RecoveryHint
+        {
+            get
+            {
+                if (!IsActive || village.Jobs == null) return null;
+                if (village.Population != null && village.Population.Hungry)
+                    return "Il cibo scarseggia: mantieni attivi i Raccoglitori. La fame sospende i nuovi arrivi.";
+                if (village.Jobs.Unassigned == 0)
+                    return "Per cambiare i lavori, usa - su un mestiere e + su quello che ti serve.";
+                return null;
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!IsGuidanceVisible) return;
+            if (bodyStyle == null)
+            {
+                bodyStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 14 };
+                titleStyle = new GUIStyle(bodyStyle) { fontSize = 18, fontStyle = FontStyle.Bold };
+                echoStyle = new GUIStyle(bodyStyle) { normal = { textColor = new Color(1f, .84f, .47f) } };
+            }
+            var oldDepth = GUI.depth;
+            GUI.depth = -20;
+            GUILayout.BeginArea(GuideRect, GUI.skin.box);
+            GUILayout.Label(IsCompleted ? "LA PRIMA SCINTILLA · COMPLETATA" :
+                "LA PRIMA SCINTILLA · " + ((int)Stage + 1) + "/5", bodyStyle);
+            scroll = GUILayout.BeginScrollView(scroll);
+            GUILayout.Label(ObjectiveTitle, titleStyle);
+            GUILayout.Label(Guidance, bodyStyle);
+            if (!string.IsNullOrEmpty(celebration) && Time.unscaledTime < celebrationUntil)
+                GUILayout.Label(celebration, echoStyle);
+            var hint = RecoveryHint;
+            if (!string.IsNullOrEmpty(hint)) GUILayout.Label(hint, bodyStyle);
+            GUILayout.EndScrollView();
+            if (GUILayout.Button(IsCompleted ? "Continua il tuo villaggio" : "Salta tutorial", GUILayout.Height(26f))) Skip();
+            GUILayout.EndArea();
+            GUI.depth = oldDepth;
+        }
+    }
+}
