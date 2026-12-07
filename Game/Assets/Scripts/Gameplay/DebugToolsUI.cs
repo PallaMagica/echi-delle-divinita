@@ -17,6 +17,11 @@ namespace Echi.Gameplay
         private string feedback = "Scegli un oggetto, poi clicca su una cella libera.";
         private Rect panel;
         private Vector2 scrollPosition;
+        private Rect ToggleRect => new Rect(12f, Screen.height - 42f, 105f, 30f);
+        private Rect PanelRect => new Rect(12f, Screen.width < 760 ? 126f : 106f,
+            Mathf.Min(345f, Screen.width - 24f),
+            Mathf.Max(1f, Mathf.Min(420f, Screen.height - (Screen.width < 760 ? 126f : 106f) - 60f)));
+        public bool BlocksWorldInput(Vector2 point) => ToggleRect.Contains(point) || (open && PanelRect.Contains(point));
 
         public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld biomeWorld)
         { village = owner; world = biomeWorld; }
@@ -36,9 +41,7 @@ namespace Echi.Gameplay
             var guiPoint = new Vector2(screen.x, Screen.height - screen.y);
             var gameplayUi = village.GetComponent<PrototypeUI>();
             if (gameplayUi != null && gameplayUi.BlocksWorldInput(guiPoint)) return;
-            if (panel.Contains(guiPoint) || guiPoint.y < 82f ||
-                (guiPoint.x > Screen.width - 305f && guiPoint.y < 310f) ||
-                (guiPoint.x < 45f && guiPoint.y > Screen.height - 45f)) return;
+            if (BlocksWorldInput(guiPoint) || (!village.VillageStarted && guiPoint.y <= 92f)) return;
             var position = (Vector2)Camera.main.ScreenToWorldPoint(
                 new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
             if (selected == Placement.Village)
@@ -62,15 +65,14 @@ namespace Echi.Gameplay
             if (village == null) return;
             var gameplayUi = village.GetComponent<PrototypeUI>();
             if (gameplayUi != null && gameplayUi.IsResearchOpen) return;
-            var toggle = new Rect(12f, Screen.height - 38f, 105f, 28f);
+            var toggle = ToggleRect;
             if (GUI.Button(toggle, open ? "F3  Chiudi" : "F3  Debug"))
             {
                 open = !open;
                 if (!open) selected = Placement.None;
             }
             if (!open) return;
-            panel = new Rect(12f, Mathf.Max(85f, Screen.height - 465f), Mathf.Min(345f, Screen.width - 24f),
-                Mathf.Min(420f, Screen.height - 130f));
+            panel = PanelRect;
             GUILayout.BeginArea(panel, GUI.skin.box);
             scrollPosition = GUILayout.BeginScrollView(scrollPosition);
             GUILayout.Label("DEBUG - PROVA MECCANICHE");

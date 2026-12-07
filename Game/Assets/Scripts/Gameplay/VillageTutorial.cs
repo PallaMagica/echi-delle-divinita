@@ -13,8 +13,6 @@ namespace Echi.Gameplay
         private readonly Queue<string> celebrations = new Queue<string>();
         private string celebration;
         private float celebrationUntil;
-        private GUIStyle bodyStyle;
-        private GUIStyle titleStyle;
         private GUIStyle echoStyle;
         private Vector2 scroll;
         private SpriteRenderer blessing;
@@ -26,14 +24,16 @@ namespace Echi.Gameplay
         public bool IsCompleted => Stage == TutorialStage.Completed;
         public bool WasSkipped { get; private set; }
         public bool IsActive => village != null && !WasSkipped && !IsCompleted;
+        public bool CanShowGuide => village != null && !dismissed;
         public bool IsGuidanceVisible
         {
             get
             {
-                if (village == null || dismissed) return false;
+                if (!CanShowGuide) return false;
                 var ui = village.GetComponent<PrototypeUI>();
                 var debug = village.GetComponent<DebugToolsUI>();
-                return (ui == null || !ui.IsResearchOpen) && (debug == null || !debug.IsOpen);
+                return (ui == null || (!ui.IsResearchOpen && ui.ShowTutorialPanel)) &&
+                    (debug == null || !debug.IsOpen);
             }
         }
 
@@ -42,9 +42,9 @@ namespace Echi.Gameplay
             get
             {
                 var width = Mathf.Min(390f, Screen.width - 24f);
-                var height = Mathf.Min(270f, Screen.height - 110f);
-                return new Rect(12f, Screen.width < 760 ? Screen.height - height - 46f : 80f,
-                    width, height);
+                var top = Screen.width < 760 ? 126f : 106f;
+                var height = Mathf.Max(1f, Mathf.Min(310f, Screen.height - top - 60f));
+                return new Rect(12f, top, width, height);
             }
         }
 
@@ -238,28 +238,54 @@ namespace Echi.Gameplay
         private void OnGUI()
         {
             if (!IsGuidanceVisible) return;
-            if (bodyStyle == null)
-            {
-                bodyStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 14 };
-                titleStyle = new GUIStyle(bodyStyle) { fontSize = 18, fontStyle = FontStyle.Bold };
-                echoStyle = new GUIStyle(bodyStyle) { normal = { textColor = new Color(1f, .84f, .47f) } };
-            }
+            VillageUITheme.Ensure();
+            if (echoStyle == null)
+                echoStyle = new GUIStyle(VillageUITheme.Body) { normal = { textColor = VillageUITheme.Gold } };
             var oldDepth = GUI.depth;
             GUI.depth = -20;
-            GUILayout.BeginArea(GuideRect, GUI.skin.box);
-            GUILayout.Label(IsCompleted ? "LA PRIMA SCINTILLA · COMPLETATA" :
-                "LA PRIMA SCINTILLA · " + ((int)Stage + 1) + "/5", bodyStyle);
+            VillageUITheme.DrawPanel(GuideRect);
+            var panel = GuideRect;
+            GUILayout.BeginArea(new Rect(panel.x + 1f, panel.y + 1f,
+                Mathf.Max(0f, panel.width - 2f), Mathf.Max(0f, panel.height - 2f)), VillageUITheme.Panel);
+            GUILayout.Label("LA PRIMA SCINTILLA", VillageUITheme.Eyebrow);
+            GUILayout.Label(IsCompleted ? "Cinque passi compiuti" : "Passo " + ((int)Stage + 1) + " di 5",
+                VillageUITheme.Muted);
+            DrawSteps();
+            GUILayout.Space(6f);
             scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label(ObjectiveTitle, titleStyle);
-            GUILayout.Label(Guidance, bodyStyle);
+            GUILayout.Label(ObjectiveTitle, VillageUITheme.Title);
+            GUILayout.Space(5f);
+            GUILayout.Label(Guidance, VillageUITheme.Body);
             if (!string.IsNullOrEmpty(celebration) && Time.unscaledTime < celebrationUntil)
+            {
+                GUILayout.Space(8f);
                 GUILayout.Label(celebration, echoStyle);
+            }
             var hint = RecoveryHint;
-            if (!string.IsNullOrEmpty(hint)) GUILayout.Label(hint, bodyStyle);
+            if (!string.IsNullOrEmpty(hint))
+            {
+                GUILayout.Space(8f);
+                GUILayout.Label(hint, VillageUITheme.Muted);
+            }
             GUILayout.EndScrollView();
-            if (GUILayout.Button(IsCompleted ? "Continua il tuo villaggio" : "Salta tutorial", GUILayout.Height(26f))) Skip();
+            GUILayout.Space(6f);
+            if (GUILayout.Button(IsCompleted ? "Continua il tuo villaggio" : "Salta tutorial",
+                IsCompleted ? VillageUITheme.Button : VillageUITheme.QuietButton)) Skip();
             GUILayout.EndArea();
             GUI.depth = oldDepth;
+        }
+
+        private void DrawSteps()
+        {
+            var rect = GUILayoutUtility.GetRect(1f, 4f, GUILayout.ExpandWidth(true));
+            const float gap = 4f;
+            var width = Mathf.Max(0f, (rect.width - gap * 4f) / 5f);
+            for (var step = 0; step < 5; step++)
+            {
+                var color = step < (int)Stage ? VillageUITheme.Success :
+                    step == (int)Stage ? VillageUITheme.Gold : new Color(.22f, .29f, .24f);
+                VillageUITheme.Fill(new Rect(rect.x + step * (width + gap), rect.y, width, rect.height), color);
+            }
         }
     }
 }

@@ -5,9 +5,6 @@ namespace Echi.Gameplay
 {
     public sealed class PrototypeUI : MonoBehaviour
     {
-        private static readonly Color OverlayTint = new Color(.08f, .11f, .13f, .92f);
-        private static readonly Color PanelTint = new Color(.16f, .22f, .19f, .98f);
-        private static readonly Color AccentTint = new Color(.78f, .61f, .33f, 1f);
 
         private WorkerController[] workers;
         private ResourceLedger ledger;
@@ -22,19 +19,24 @@ namespace Echi.Gameplay
         private bool confirmStoneDiscard;
         private Vector2 workScroll;
         private Vector2 researchScroll;
-        private GUIStyle researchText;
-        private GUIStyle researchTitle;
-        private GUIStyle researchStatus;
-        private Texture2D cloudDisc;
         public bool IsResearchOpen => researchOpen;
-        private float PanelsTop => Screen.width < 600 ? 104f : 80f;
-        private Rect ResearchToggleRect => new Rect(Mathf.Max(12f, Screen.width - 142f), Screen.height - 38f, 130f, 28f);
-        private Rect WorkPanelRect => new Rect(Mathf.Max(12f, Screen.width - 292f), PanelsTop, 280f,
-            Mathf.Max(80f, Mathf.Min(310f, tutorial != null && tutorial.IsGuidanceVisible && Screen.width < 760
-                ? VillageTutorial.GuideRect.y - PanelsTop - 12f : Screen.height - PanelsTop - 60f)));
+        private bool compactWorkSelected;
+        public bool ShowTutorialPanel => Screen.width >= 760 || !compactWorkSelected;
+        private bool DebugOpen => village != null && village.GetComponent<DebugToolsUI>() is DebugToolsUI debug && debug.IsOpen;
+        private bool HasGuide => tutorial != null && tutorial.CanShowGuide;
+        private bool ShowWorkPanel => coordinator != null && !DebugOpen &&
+            (Screen.width >= 760 || !HasGuide || compactWorkSelected);
+        private float PanelsTop => Screen.width < 760 ? 126f : 106f;
+        private Rect ResearchToggleRect => new Rect(Mathf.Max(12f, Screen.width - 142f), Screen.height - 42f, 130f, 30f);
+        private Rect CompactToggleRect => new Rect((Screen.width - 110f) * .5f, Screen.height - 42f, 110f, 30f);
+        private Rect WorkPanelRect => new Rect(Mathf.Max(12f, Screen.width - 292f), PanelsTop,
+            Mathf.Min(280f, Screen.width - 24f), Mathf.Max(1f, Mathf.Min(350f, Screen.height - PanelsTop - 60f)));
 
-        public bool BlocksWorldInput(Vector2 guiPoint) => researchOpen || ResearchToggleRect.Contains(guiPoint) ||
-            (coordinator != null && WorkPanelRect.Contains(guiPoint)) ||
+        public bool BlocksWorldInput(Vector2 guiPoint) => researchOpen ||
+            new Rect(12f, 12f, Screen.width - 24f, PanelsTop - 24f).Contains(guiPoint) ||
+            ResearchToggleRect.Contains(guiPoint) ||
+            (Screen.width < 760 && HasGuide && CompactToggleRect.Contains(guiPoint)) ||
+            (ShowWorkPanel && WorkPanelRect.Contains(guiPoint)) ||
             (tutorial != null && tutorial.BlocksWorldInput(guiPoint));
 
         private void Update()
@@ -78,7 +80,7 @@ namespace Echi.Gameplay
         {
             if (workers == null || ledger == null) return;
             DrawHud();
-            if (GUI.Button(ResearchToggleRect, researchOpen ? "Chiudi ricerche" : "Ricerche"))
+            if (GUI.Button(ResearchToggleRect, researchOpen ? "Chiudi ricerche" : "Ricerche", VillageUITheme.Button))
             {
                 researchOpen = !researchOpen;
                 GUIUtility.ExitGUI();
@@ -88,53 +90,60 @@ namespace Echi.Gameplay
                 DrawResearch();
                 return;
             }
-            DrawWorkAssignments();
+            if (Screen.width < 760 && HasGuide && !DebugOpen &&
+                GUI.Button(CompactToggleRect, compactWorkSelected ? "Obiettivo" : "Lavori", VillageUITheme.Button))
+            {
+                compactWorkSelected = !compactWorkSelected;
+                GUIUtility.ExitGUI();
+            }
+            if (ShowWorkPanel) DrawWorkAssignments();
             var debug = village == null ? null : village.GetComponent<DebugToolsUI>();
             if (tutorial == null && (debug == null || !debug.IsOpen)) DrawIntroduction();
         }
 
         private void DrawResearch()
         {
-            EnsureResearchStyles();
+            VillageUITheme.Ensure();
             var panel = new Rect(12f, PanelsTop, Mathf.Max(1f, Screen.width - 24f), Mathf.Max(1f, Screen.height - PanelsTop - 50f));
-            var previousColor = GUI.color;
-            GUI.color = OverlayTint;
-            GUI.DrawTexture(panel, Texture2D.whiteTexture);
-            GUI.color = previousColor;
+            VillageUITheme.DrawPanel(panel);
             GUILayout.BeginArea(new Rect(panel.x + 14f, panel.y + 12f, panel.width - 28f, panel.height - 24f));
             GUILayout.BeginHorizontal();
-            GUILayout.Label("RICERCHE", researchTitle);
+            GUILayout.Label("Le conoscenze del villaggio", VillageUITheme.Title);
             GUILayout.FlexibleSpace();
-            var closeResearch = GUILayout.Button("Chiudi", GUILayout.Width(70f), GUILayout.Height(26f));
+            var closeResearch = GUILayout.Button("Chiudi", VillageUITheme.QuietButton, GUILayout.Width(70f));
             GUILayout.EndHorizontal();
             researchScroll = GUILayout.BeginScrollView(researchScroll, false, true);
-            GUILayout.Label("Il villaggio impara facendo. Le scoperte di raccolta si completano automaticamente e non consumano materiali.", researchText);
+            GUILayout.Label("Il villaggio impara facendo. Le scoperte sono automatiche e non consumano scorte.", VillageUITheme.Body);
             GUILayout.Space(10f);
             var research = village == null ? null : village.Research;
             if (research != null)
             {
-                DrawResearchCard("Utensili primitivi", research.PrimitiveToolsUnlocked ? "COMPLETATA" : "IN CORSO",
-                    "Raccolta automatica", "Permette agli abitanti di estrarre pietra dalle rocce.",
-                    "Legno consegnato: " + Mathf.Min(ledger.TotalDeposited, research.RequiredWood) + " / " + research.RequiredWood +
-                    "\nCiottoli consegnati: " + Mathf.Min(ledger.TotalPebblesDeposited, research.RequiredPebbles) + " / " + research.RequiredPebbles,
-                    research.PrimitiveToolsUnlocked ? "Scoperta acquisita: le rocce sono lavorabili." :
-                    "Assegna boscaioli e raccoglitori di ciottoli per soddisfare entrambi i requisiti.");
+                BeginResearchCard("Utensili primitivi", research.PrimitiveToolsUnlocked ? "COMPLETATA" : "IN CORSO",
+                    "Permette agli abitanti di estrarre pietra dalle rocce.", "Raccolta automatica");
+                VillageUITheme.ProgressBar("Legno consegnato", ledger.TotalDeposited, research.RequiredWood);
+                VillageUITheme.ProgressBar("Ciottoli consegnati", ledger.TotalPebblesDeposited, research.RequiredPebbles);
+                GUILayout.Label(research.PrimitiveToolsUnlocked ? "Scoperta acquisita: le rocce sono lavorabili." :
+                    "Assegna boscaioli e raccoglitori di ciottoli per soddisfare entrambi i requisiti.", VillageUITheme.Muted);
+                GUILayout.EndVertical();
                 GUILayout.Space(10f);
-                DrawResearchCard("Lavorazione della pietra", research.StoneHousesUnlocked ? "COMPLETATA" :
+                BeginResearchCard("Lavorazione della pietra", research.StoneHousesUnlocked ? "COMPLETATA" :
                     research.PrimitiveToolsUnlocked ? "IN CORSO" : "BLOCCATA",
-                    "Raccolta automatica · Prerequisito: Utensili primitivi",
                     "Sblocca la conoscenza delle case di pietra, con spazio per due abitanti.",
-                    "Pietra estratta e consegnata: " + Mathf.Min(research.MasonryStoneProgress, research.RequiredExtractedStone) +
-                    " / " + research.RequiredExtractedStone,
-                    research.StoneHousesUnlocked ? "Conoscenza acquisita: case di pietra sbloccate." :
+                    "Prerequisito: Utensili primitivi");
+                VillageUITheme.ProgressBar("Pietra estratta e consegnata", research.MasonryStoneProgress, research.RequiredExtractedStone);
+                GUILayout.Label(research.StoneHousesUnlocked ? "Conoscenza acquisita: case di pietra sbloccate." :
                     research.PrimitiveToolsUnlocked ? (ledger.FreeStoneSpace == 0 ?
                     "Deposito pieno: libera spazio dal pannello lavori per ricevere pietra estratta." :
                     "Estrai dalle rocce e porta la pietra al deposito. I ciottoli non contano.") :
-                    "Completa Utensili primitivi per iniziare a estrarre pietra dalle rocce.");
-                GUILayout.Space(14f);
-                DrawHiddenResearch();
+                    "Completa Utensili primitivi per iniziare a estrarre pietra dalle rocce.", VillageUITheme.Muted);
+                GUILayout.EndVertical();
+                GUILayout.Space(10f);
+                GUILayout.BeginVertical(VillageUITheme.Card);
+                VillageUITheme.Badge("CONOSCENZE ANCORA NASCOSTE", VillageUITheme.MutedText);
+                GUILayout.Label("Le scoperte pi\u00f9 lontane si riveleranno con il progresso del villaggio.", VillageUITheme.Muted);
+                GUILayout.EndVertical();
             }
-            else GUILayout.Label("Fonda il villaggio per iniziare le prime scoperte.", researchText);
+            else GUILayout.Label("Fonda il villaggio per iniziare le prime scoperte.", VillageUITheme.Body);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
             if (closeResearch)
@@ -144,153 +153,96 @@ namespace Echi.Gameplay
             }
         }
 
-        private void DrawResearchCard(string title, string status, string requirement, string benefit,
-            string progress, string guidance)
+        private void BeginResearchCard(string title, string status, string benefit, string requirement)
         {
-            GUILayout.BeginVertical(GUI.skin.box);
-            var previousColor = GUI.color;
-            GUI.color = AccentTint;
-            GUILayout.Label(status, researchStatus);
-            GUI.color = previousColor;
-            GUILayout.Label(title, researchTitle);
-            GUILayout.Label(requirement, researchText);
-            GUILayout.Space(5f);
-            GUILayout.Label(benefit, researchText);
-            GUILayout.Space(6f);
-            GUILayout.Label(progress, researchText);
-            GUILayout.Label(guidance, researchText);
-            GUILayout.EndVertical();
-        }
-
-        private void DrawHiddenResearch()
-        {
-            GUILayout.BeginVertical(GUI.skin.box);
-            var cloud = GUILayoutUtility.GetRect(1f, 56f, GUILayout.ExpandWidth(true));
-            var previousColor = GUI.color;
-            GUI.color = new Color(.55f, .62f, .62f, .7f);
-            var center = cloud.center;
-            GUI.DrawTexture(new Rect(center.x - 73f, center.y - 10f, 65f, 36f), cloudDisc);
-            GUI.DrawTexture(new Rect(center.x - 42f, center.y - 25f, 66f, 51f), cloudDisc);
-            GUI.DrawTexture(new Rect(center.x - 5f, center.y - 15f, 78f, 41f), cloudDisc);
-            GUI.color = previousColor;
-            GUILayout.Label("CONOSCENZE ANCORA NASCOSTE", researchStatus);
-            GUILayout.Label("Le scoperte piu lontane si riveleranno con il progresso del villaggio.", researchText);
-            GUILayout.EndVertical();
-        }
-
-        private void EnsureResearchStyles()
-        {
-            if (researchText != null) return;
-            researchText = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 14 };
-            researchTitle = new GUIStyle(researchText) { fontSize = 19, fontStyle = FontStyle.Bold };
-            researchStatus = new GUIStyle(researchText) { fontSize = 12, fontStyle = FontStyle.Bold };
-            cloudDisc = new Texture2D(32, 32, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-            var pixels = new Color[32 * 32];
-            for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    var distance = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(16f, 16f));
-                    pixels[y * 32 + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(16f - distance));
-                }
-            cloudDisc.SetPixels(pixels);
-            cloudDisc.Apply();
-        }
-
-        private void OnDestroy()
-        {
-            if (cloudDisc != null) Destroy(cloudDisc);
+            GUILayout.BeginVertical(VillageUITheme.Card);
+            VillageUITheme.Badge(status, status == "COMPLETATA" ? VillageUITheme.Success :
+                status == "BLOCCATA" ? VillageUITheme.MutedText : VillageUITheme.Gold);
+            GUILayout.Label(title, VillageUITheme.Title);
+            GUILayout.Label(benefit, VillageUITheme.Body);
+            GUILayout.Label(requirement, VillageUITheme.Muted);
+            GUILayout.Space(8f);
+            GUILayout.Label("CONSEGNE CUMULATIVE", VillageUITheme.Eyebrow);
         }
 
         private void DrawIntroduction()
         {
             if (introductionDismissed || (village != null && village.CompletedHouseCount > 0)) return;
             var width = Mathf.Min(430f, Screen.width - 24f);
-            GUILayout.BeginArea(new Rect(12f, 80f, width, 112f), GUI.skin.box);
+            VillageUITheme.Ensure();
+            GUILayout.BeginArea(new Rect(12f, PanelsTop, width, 145f), VillageUITheme.Panel);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("IL PRIMO VILLAGGIO");
+            GUILayout.Label("IL PRIMO VILLAGGIO", VillageUITheme.Eyebrow);
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("X", GUILayout.Width(25f))) introductionDismissed = true;
+            if (GUILayout.Button("X", VillageUITheme.QuietButton, GUILayout.Width(30f))) introductionDismissed = true;
             GUILayout.EndHorizontal();
-            GUILayout.Label("Assegna raccoglitori per funghi e bacche, boscaioli per il legno.");
-            GUILayout.Label("Assegna un costruttore: le case nascono quando mancano posti.");
-            GUILayout.Label("Muovi la camera con WASD o le frecce; zoom con la rotella.");
+            GUILayout.Label("Assegna raccoglitori per funghi e bacche, boscaioli per il legno.", VillageUITheme.Body);
+            GUILayout.Label("Assegna un costruttore: le case nascono quando mancano posti.", VillageUITheme.Body);
+            GUILayout.Label("Muovi la camera con WASD o le frecce; zoom con la rotella.", VillageUITheme.Body);
             GUILayout.EndArea();
         }
 
         private void DrawHud()
         {
-            var barHeight = Screen.width < 600 ? 88f : 64f;
-            const float sideMargin = 12f;
-            var bar = new Rect(sideMargin, sideMargin, Screen.width - sideMargin * 2f, barHeight);
-            var previousColor = GUI.color;
-            GUI.color = PanelTint;
-            GUI.Box(bar, GUIContent.none);
-            GUI.color = previousColor;
-
-            GUILayout.BeginArea(new Rect(bar.x + 14f, bar.y + 9f, bar.width - 28f, bar.height - 18f));
-            GUILayout.BeginHorizontal();
-            var compact = Screen.width < 900;
-            GUILayout.Label(compact ? "ECHI" : "ECHI DELLE DIVINITA", GUILayout.Width(compact ? 65 : 165));
-            GUILayout.Space(compact ? 4 : 12);
-
+            VillageUITheme.Ensure();
+            var compact = Screen.width < 760;
+            var bar = new Rect(12f, 12f, Screen.width - 24f, compact ? 102f : 82f);
+            VillageUITheme.DrawPanel(bar);
+            var left = bar.x + 12f;
+            var width = bar.width - 24f;
+            var cell = width / 4f;
             var residents = population == null ? "?" : population.Current.ToString();
             var beds = population == null ? "?" : population.Capacity.ToString();
-            GUILayout.Label("ABITANTI  " + residents + "  POSTI  " + beds, GUILayout.Width(compact ? 145 : 190));
-            if (Screen.width < 600)
-            {
-                GUILayout.EndHorizontal();
-                GUILayout.BeginHorizontal();
-            }
-            GUILayout.Label("LEGNO  " + ledger.StoredWood + "/" + ledger.WoodCapacity, GUILayout.Width(compact ? 90 : 115));
-            GUILayout.Label("PIETRA  " + ledger.StoredStone + "/" + ResourceLedger.StoneCapacity, GUILayout.Width(compact ? 90 : 115));
-            var previousContentColor = GUI.contentColor;
-            if (population != null && population.Hungry) GUI.contentColor = new Color(1f, .65f, .4f);
-            GUILayout.Label("CIBO  " + ledger.StoredFood + "/" + ResourceLedger.FoodCapacity, GUILayout.Width(compact ? 90 : 115));
-            GUI.contentColor = previousContentColor;
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("LIBERI  " + (coordinator == null ? 0 : coordinator.Unassigned), GUILayout.Width(compact ? 65 : 100));
-            GUILayout.Label("CASE  " + GetHudConstructionStatus(), GUILayout.Width(compact ? 80 : 115));
+            DrawHudStat(new Rect(left, bar.y + 7, cell, 43), "ABITANTI / POSTI", residents + " / " + beds, false);
+            DrawHudStat(new Rect(left + cell, bar.y + 7, cell, 43), "LEGNO", ledger.StoredWood + " / " + ledger.WoodCapacity, false);
+            DrawHudStat(new Rect(left + cell * 2, bar.y + 7, cell, 43), "PIETRA", ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, false);
+            DrawHudStat(new Rect(left + cell * 3, bar.y + 7, cell, 43), "CIBO", ledger.StoredFood + " / " + ResourceLedger.FoodCapacity, population != null && population.Hungry);
+            VillageUITheme.Fill(new Rect(left, bar.y + 51, width, 1), new Color(.3f, .36f, .27f));
+            var status = "Liberi " + (coordinator == null ? 0 : coordinator.Unassigned) + "   \u00b7   Case " + GetHudConstructionStatus();
+            if (!compact) status += "   \u00b7   " + (village == null ? "" : village.HousingStatus);
+            GUI.Label(new Rect(left, bar.y + 56, width, 21), status, VillageUITheme.Muted);
+            if (compact) GUI.Label(new Rect(left, bar.y + 77, width, 21), village == null ? "" : village.HousingStatus, VillageUITheme.Muted);
+        }
 
-            GUILayout.Label(village == null ? "" : village.HousingStatus, GUILayout.ExpandWidth(true));
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
+        private void DrawHudStat(Rect rect, string label, string value, bool warning)
+        {
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, 16), label, VillageUITheme.Eyebrow);
+            var previous = GUI.contentColor;
+            if (warning) GUI.contentColor = VillageUITheme.Warning;
+            GUI.Label(new Rect(rect.x, rect.y + 16, rect.width, 25), value, VillageUITheme.Number);
+            GUI.contentColor = previous;
         }
 
         private void DrawWorkAssignments()
         {
             if (coordinator == null) return;
             var layoutChanged = false;
-            GUILayout.BeginArea(WorkPanelRect, GUI.skin.box);
+            VillageUITheme.Ensure();
+            VillageUITheme.DrawPanel(WorkPanelRect);
+            GUILayout.BeginArea(new Rect(WorkPanelRect.x + 1, WorkPanelRect.y + 1, WorkPanelRect.width - 2, WorkPanelRect.height - 2), VillageUITheme.Panel);
             workScroll = GUILayout.BeginScrollView(workScroll);
-            GUILayout.Label("ASSEGNA LAVORI");
+            GUILayout.Label("I lavori del villaggio", VillageUITheme.Title);
+            GUILayout.Label(coordinator.Unassigned + " abitanti disponibili", VillageUITheme.Body);
+            GUILayout.Space(6f);
             DrawAssignmentRow("Boscaioli", coordinator.Lumberjacks, true);
             DrawAssignmentRow("Costruttori", coordinator.Builders, false);
-            GUILayout.BeginHorizontal();
-            DrawJobLabel("Raccoglitori");
-            if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers - 1);
-            GUILayout.Label(coordinator.Gatherers.ToString(), GUILayout.Width(25f));
-            if (DrawAddJobButton("Raccoglitori")) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers + 1);
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
+            DrawJobRow("Raccoglitori", coordinator.Gatherers, 2);
             var stoneJob = village != null && village.Research != null && village.Research.PrimitiveToolsUnlocked
                 ? "Pietra" : "Ciottoli";
-            DrawJobLabel(stoneJob);
-            if (GUILayout.Button("-", GUILayout.Width(30f))) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers - 1);
-            GUILayout.Label(coordinator.StoneGatherers.ToString(), GUILayout.Width(25f));
-            if (DrawAddJobButton(stoneJob)) coordinator.TrySetAssignments(coordinator.Lumberjacks, coordinator.Builders, coordinator.Gatherers, coordinator.StoneGatherers + 1);
-            GUILayout.EndHorizontal();
-            GUILayout.Label("Non assegnati: " + coordinator.Unassigned);
-            GUILayout.Label("Cibo: " + ledger.StoredFood + "/" + ResourceLedger.FoodCapacity +
-                (population != null && population.Hungry ? " - fame: crescita sospesa" : ""));
+            DrawJobRow(stoneJob, coordinator.StoneGatherers, 3);
+            GUILayout.Space(6f);
+            GUILayout.Label(coordinator.Unassigned == 0 ? "Tutti al lavoro. Usa - per ridistribuire gli abitanti." :
+                "Usa + per assegnare un abitante.", VillageUITheme.Muted);
+            if (population != null && population.Hungry)
+                GUILayout.Label("Cibo insufficiente: crescita sospesa.", VillageUITheme.Body);
             if (ledger.FreeStoneSpace == 0 && village != null && village.Research != null &&
                 !village.Research.StoneHousesUnlocked)
             {
                 GUILayout.Space(5f);
-                GUILayout.Label("Deposito di pietra pieno");
+                GUILayout.Label("Deposito di pietra pieno", VillageUITheme.Body);
                 if (!confirmStoneDiscard)
                 {
-                    if (GUILayout.Button("Scarta 5 pietre"))
+                    if (GUILayout.Button("Scarta 5 pietre", VillageUITheme.QuietButton))
                     {
                         confirmStoneDiscard = true;
                         layoutChanged = true;
@@ -299,13 +251,13 @@ namespace Echi.Gameplay
                 else
                 {
                     GUILayout.BeginHorizontal();
-                    if (GUILayout.Button("Conferma scarto"))
+                    if (GUILayout.Button("Conferma scarto", VillageUITheme.Button))
                     {
                         ledger.TryConsumeStone(5);
                         confirmStoneDiscard = false;
                         layoutChanged = true;
                     }
-                    if (GUILayout.Button("Annulla"))
+                    if (GUILayout.Button("Annulla", VillageUITheme.QuietButton))
                     {
                         confirmStoneDiscard = false;
                         layoutChanged = true;
@@ -321,35 +273,37 @@ namespace Echi.Gameplay
 
         private void DrawAssignmentRow(string title, int count, bool lumberjacks)
         {
+            DrawJobRow(title, count, lumberjacks ? 0 : 1);
+        }
+
+        private void DrawJobRow(string title, int count, int job)
+        {
             GUILayout.BeginHorizontal();
-            DrawJobLabel(title);
-            if (GUILayout.Button("-", GUILayout.Width(30f)))
-                coordinator.TrySetAssignments(coordinator.Lumberjacks - (lumberjacks ? 1 : 0),
-                    coordinator.Builders - (lumberjacks ? 0 : 1));
-            GUILayout.Label(count.ToString(), GUILayout.Width(25f));
-            if (DrawAddJobButton(title))
-                coordinator.TrySetAssignments(coordinator.Lumberjacks + (lumberjacks ? 1 : 0),
-                    coordinator.Builders + (lumberjacks ? 0 : 1));
+            var relevant = tutorial != null && tutorial.CanShowGuide && tutorial.RelevantJob == title;
+            var previous = GUI.contentColor;
+            if (relevant) GUI.contentColor = VillageUITheme.Gold;
+            GUILayout.Label(title, VillageUITheme.Body, GUILayout.MinWidth(72f), GUILayout.ExpandWidth(true), GUILayout.Height(30f));
+            GUI.contentColor = previous;
+            var enabled = GUI.enabled;
+            GUI.enabled = enabled && count > 0;
+            if (GUILayout.Button("-", VillageUITheme.Button, GUILayout.Width(30f))) ChangeJob(job, -1);
+            GUI.enabled = enabled;
+            GUILayout.Label(count.ToString(), VillageUITheme.Number, GUILayout.Width(25f), GUILayout.Height(30f));
+            GUI.enabled = enabled && coordinator.Unassigned > 0;
+            previous = GUI.contentColor;
+            if (relevant && GUI.enabled) GUI.contentColor = VillageUITheme.Gold;
+            if (GUILayout.Button("+", VillageUITheme.Button, GUILayout.Width(30f))) ChangeJob(job, 1);
+            GUI.contentColor = previous;
+            GUI.enabled = enabled;
             GUILayout.EndHorizontal();
+            GUILayout.Space(3f);
         }
 
-        private void DrawJobLabel(string title)
+        private void ChangeJob(int job, int delta)
         {
-            var previousColor = GUI.color;
-            if (tutorial != null && tutorial.IsGuidanceVisible && tutorial.RelevantJob == title)
-                GUI.color = new Color(1f, .84f, .47f);
-            GUILayout.Label(title, GUILayout.Width(125f));
-            GUI.color = previousColor;
-        }
-
-        private bool DrawAddJobButton(string title)
-        {
-            var previousColor = GUI.backgroundColor;
-            if (tutorial != null && tutorial.IsGuidanceVisible && tutorial.RelevantJob == title)
-                GUI.backgroundColor = new Color(1f, .84f, .47f);
-            var clicked = GUILayout.Button("+", GUILayout.Width(30f));
-            GUI.backgroundColor = previousColor;
-            return clicked;
+            coordinator.TrySetAssignments(coordinator.Lumberjacks + (job == 0 ? delta : 0),
+                coordinator.Builders + (job == 1 ? delta : 0), coordinator.Gatherers + (job == 2 ? delta : 0),
+                coordinator.StoneGatherers + (job == 3 ? delta : 0));
         }
 
         private string GetHudConstructionStatus()
