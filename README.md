@@ -14,21 +14,49 @@ Keep `IslandBiomeCatalog.cs` and its Unity-generated `.meta` file together.
 The art importer treats the campfire PNG as a single sprite. If its import
 mode changes, reassign the imported sprite in the scene before sharing it.
 
+## First village tutorial
+
+In IslandBiomeDemo, **La prima scintilla** guides the actual village through
+campfire placement, the first food delivery, the first automatic house, a sixth
+resident, and primitive tools. Assign jobs with the highlighted **+** controls;
+the guide observes real results and recognises objectives completed early.
+Wood already spent on housing still counts toward the tools discovery.
+
+The first food delivery produces a short golden ring at the campfire. On
+completion, try extracting stone from rocks with the same stone workers.
+**Salta tutorial** dismisses only the guide. Neither skipping nor finishing
+changes scenes, recreates the village, or grants resources. Research and debug
+panels temporarily hide the guide so their controls remain accessible.
+The isolated forest prototype keeps its existing introduction.
+
+Tutorial and village state currently last for the running session; closing
+the game does not save either. Run **Echi → Check Tutorial Rules** in Unity
+to verify accepted food deliveries, actions performed early, progress retained
+after spending resources, and village continuity when skipping or finishing.
+**Echi → Check Village Resources** checks berry regrowth and permanent clearing.
+**Echi → Check Tutorial Play Loop** runs the opening with real workers at an
+accelerated simulation speed, then exits Play mode. Run it from a single saved
+scene outside Play mode; it restores the previously open scene afterward.
+
 ## Primitive food gathering
 
 In IslandBiomeDemo, place the campfire and assign **Raccoglitori** with the work
 panel. Workers gather the existing mushroom and berry-bush props and carry food
 to the shared depot. Mushrooms provide 3 food and berry bushes 6; sources are
 exclusive to one gatherer at a time and disappear when depleted. Partial stocks
-survive chunk unloading/reloading within the current world session. Clearing a
-prop for construction removes its food source too. There is no regrowth yet.
+survive chunk unloading/reloading within the current world session. Berry bushes
+regrow one food every 30 simulation seconds, up to six, including while unloaded.
+Mushrooms remain finite. Clearing a source for construction permanently cancels
+its regrowth, including when the depleted bush is temporarily invisible.
 
 The village starts with 15 food, stores up to 40, and consumes one food per
-resident every 30 seconds. Insufficient food pauses population arrivals; it does
+resident every 60 seconds by default. Insufficient food pauses population arrivals; it does
 not kill residents. These are initial prototype balance values. Food gathering
 currently targets the biome world, not the isolated forest fallback scene.
-Resource distribution still follows the existing biome decoration catalog;
-a guaranteed food supply near every chosen campfire is not implemented yet.
+Natural resources follow the existing biome decoration catalog. Founding a
+village also seeds reachable starting resources using the same gathering rules:
+four berry bushes, wood for the tools requirement plus a housing margin, enough
+pebbles for tools, and a rock. These remain ordinary sources after the tutorial.
 
 Run **Echi ? Check Foraging Rules** in Unity to check resource ownership,
 depletion, retained stock, depot capacity, workforce assignments and hunger.
@@ -44,7 +72,8 @@ the same rule. Menhirs, crystals and other special props remain excluded.
 Each source retains its kind and finite stock across chunk streaming during
 the current session; depletion removes it from the world. Pebbles still deposit
 the shared stone resource, separately from wood and food, with no crafting use yet.
-This step does not change pebble spawn frequency or guarantee a starting supply.
+Natural pebble spawn frequency is unchanged; village founding supplies the
+pebbles needed for its configured primitive-tools requirement.
 
 Run **Echi → Check Foraging Rules** to verify that a nearby locked rock does
 not hide farther pebbles and that rocks cannot be extracted before tools, even if reserved.
@@ -118,9 +147,11 @@ need, so construction does not consume wood for unnecessary houses. The HUD
 reports missing builders, missing wood, active construction, or unavailable
 connected lots. The construction order menu has been removed.
 
-Campfire placement now requires at least 5 food and 4 wood in loaded sources
-within 18 world units. This protects the first gathering cycle; it does not
-guarantee long-term food supply or stone near the starting village.
+Campfire placement validates a connected first house lot, reachable depot and
+space for the starting resources before allowing founding. The preview does
+not spawn anything; the resources appear once when the village is founded.
+This protects the tutorial's opening; growing villages still need to expand
+their supply and assign enough gatherers.
 
 ## Play-mode debug tools
 
