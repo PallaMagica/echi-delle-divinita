@@ -1,0 +1,153 @@
+using System;
+using System.IO;
+using Echi.Gameplay;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>Runs the normal opening loop with real workers, resources and village placement.</summary>
+[InitializeOnLoad]
+public static class TutorialPlayValidation
+{
+    private const string Request = "Temp/validate-tutorial-play";
+    private const string Result = "Temp/tutorial-play-validation-result.txt";
+    private const string Running = "Echi.TutorialPlayValidation.Running";
+    private const string Restoring = "Echi.TutorialPlayValidation.Restoring";
+    private const string PreviousScene = "Echi.TutorialPlayValidation.PreviousScene";
+    private const string ScenePath = "Assets/Scenes/IslandBiomeDemo.unity";
+    private static double startedAt;
+    private static float startedSimulationAt;
+    private static float previousTimeScale;
+    private static PrototypeBootstrap village;
+    private static ResourceLedger ledger;
+    private static VillagePopulation population;
+    private static VillageTutorial tutorial;
+    private static InfiniteBiomeWorld world;
+    private static Vector2 center;
+    private static int candidateIndex;
+    private static int sceneHandle;
+    private static bool founded;
+
+    static TutorialPlayValidation() { EditorApplication.update += Tick; }
+
+    private static void Tick()
+    {
+        if (EditorApplication.isCompiling) return;
+        if (!SessionState.GetBool(Running, false))
+        {
+            if (File.Exists(Request)) Begin();
+            return;
+        }
+        if (SessionState.GetBool(Restoring, false))
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var previous = SessionState.GetString(PreviousScene, "");
+            SessionState.SetBool(Running, false);
+            SessionState.SetBool(Restoring, false);
+            if (!string.IsNullOrEmpty(previous) && previous != ScenePath)
+                EditorSceneManager.OpenScene(previous);
+            return;
+        }
+        if (!EditorApplication.isPlaying) return;
+        try { Advance(); }
+        catch (Exception exception) { Finish("FAIL: " + exception); }
+    }
+
+    [MenuItem("Echi/Check Tutorial Play Loop")]
+    public static void Begin()
+    {
+        if (File.Exists(Request)) File.Delete(Request);
+        if (SessionState.GetBool(Running, false)) return;
+        var active = SceneManager.GetActiveScene();
+        if (EditorApplication.isPlayingOrWillChangePlaymode || SceneManager.sceneCount != 1 ||
+            active.isDirty || string.IsNullOrEmpty(active.path))
+        {
+            File.WriteAllText(Result, "BLOCKED: exit Play mode and save the single open scene before running this check.");
+            return;
+        }
+        SessionState.SetString(PreviousScene, active.path);
+        SessionState.SetBool(Running, true);
+        SessionState.SetBool(Restoring, false);
+        startedAt = 0;
+        founded = false;
+        candidateIndex = 0;
+        village = null;
+        if (active.path != ScenePath) EditorSceneManager.OpenScene(ScenePath);
+        File.WriteAllText(Result, "RUNNING");
+        EditorApplication.EnterPlaymode();
+    }
+
+    private static void Advance()
+    {
+        if (startedAt == 0)
+        {
+            startedAt = EditorApplication.timeSinceStartup;
+            startedSimulationAt = Time.time;
+            previousTimeScale = Time.timeScale;
+            world = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>();
+            village = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
+            if (world == null || village == null || Camera.main == null)
+                throw new InvalidOperationException("The island scene has no world, village bootstrap or camera.");
+            tutorial = village.GetComponent<VillageTutorial>();
+            if (tutorial == null) throw new InvalidOperationException("The bootstrap did not install its tutorial.");
+            center = Camera.main.transform.position;
+            sceneHandle = village.gameObject.scene.handle;
+            Time.timeScale = 10f;
+        }
+        var simulatedSeconds = Time.time - startedSimulationAt;
+        if (EditorApplication.timeSinceStartup - startedAt > 150 || simulatedSeconds > 600)
+        {
+            Finish("FAIL: opening loop timed out; stage=" + tutorial.Stage +
+                ", founded=" + founded + ", simulation seconds=" + simulatedSeconds +
+                (village.Resources == null ? "" : ", food=" + village.Resources.StoredFood +
+                ", food delivered=" + village.Resources.TotalFoodDeposited +
+                ", wood delivered=" + village.Resources.TotalDeposited +
+                ", pebbles delivered=" + village.Resources.TotalPebblesDeposited +
+                ", housing=" + village.HousingStatus));
+            return;
+        }
+        if (!founded)
+        {
+            // Test ordinary placement, not DebugStartVillage or debug supplies. Spread searches over frames.
+            const int diameter = 65;
+            for (var trial = 0; trial < 16; trial++)
+            {
+                if (candidateIndex >= diameter * diameter)
+                    throw new InvalidOperationException("No valid campfire location within 32 cells of the initial camera.");
+                var index = candidateIndex++;
+                // First try the suggested center, then scan nearby land.
+                var offset = index == 0 ? Vector2.zero :
+                    new Vector2((index - 1) % diameter - 32, (index - 1) / diameter - 32);
+                if (!world.TryGetCampfireLocation(center + offset, out var location)) continue;
+                if (!village.TryFoundVillage(location))
+                    throw new InvalidOperationException("A validated ordinary campfire could not found the village.");
+                ledger = village.Resources;
+                population = village.Population;
+                if (!village.Jobs.TrySetAssignments(1, 1, 1, 1))
+                    throw new InvalidOperationException("The five starting residents could not accept four jobs.");
+                founded = true;
+                break;
+            }
+            return;
+        }
+        if (!tutorial.IsCompleted) return;
+        if (tutorial.WasSkipped || village.CompletedHouseCount < 1 || population.Current < 6 ||
+            ledger.TotalFoodDeposited == 0 || !village.Research.PrimitiveToolsUnlocked)
+            throw new InvalidOperationException("The guide completed without all real opening milestones.");
+        if (village.gameObject.scene.handle != sceneHandle || village.Resources != ledger || village.Population != population)
+            throw new InvalidOperationException("The tutorial replaced its scene or village systems.");
+        Finish("PASS: normal village placement, real food and research deliveries, first house and sixth resident; " +
+            "same scene and systems; simulation seconds=" + simulatedSeconds.ToString("F1"));
+    }
+
+    private static void Finish(string result)
+    {
+        Time.timeScale = previousTimeScale;
+        File.WriteAllText(Result, result);
+        if (result.StartsWith("PASS")) Debug.Log("Tutorial play loop: " + result);
+        else Debug.LogError("Tutorial play loop: " + result);
+        SessionState.SetBool(Restoring, true);
+        EditorApplication.ExitPlaymode();
+    }
+}
