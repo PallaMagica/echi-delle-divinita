@@ -104,65 +104,93 @@ namespace Echi.Gameplay
         private void DrawResearch()
         {
             VillageUITheme.Ensure();
-            var panel = new Rect(12f, PanelsTop, Mathf.Max(1f, Screen.width - 24f), Mathf.Max(1f, Screen.height - PanelsTop - 50f));
+            var panel = new Rect(12f, PanelsTop, Mathf.Max(1f, Screen.width - 24f),
+                Mathf.Max(1f, Screen.height - PanelsTop - 50f));
             VillageUITheme.DrawPanel(panel);
-            GUILayout.BeginArea(new Rect(panel.x + 14f, panel.y + 12f, panel.width - 28f, panel.height - 24f));
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Le conoscenze del villaggio", VillageUITheme.Title);
-            GUILayout.FlexibleSpace();
-            var closeResearch = GUILayout.Button("Chiudi", VillageUITheme.QuietButton, GUILayout.Width(70f));
-            GUILayout.EndHorizontal();
-            researchScroll = GUILayout.BeginScrollView(researchScroll, false, true);
-            GUILayout.Label("Il villaggio impara facendo. Le scoperte sono automatiche e non consumano scorte.", VillageUITheme.Body);
-            GUILayout.Space(10f);
-            var research = village == null ? null : village.Research;
-            if (research != null)
-            {
-                BeginResearchCard("Utensili primitivi", research.PrimitiveToolsUnlocked ? "COMPLETATA" : "IN CORSO",
-                    "Permette agli abitanti di estrarre pietra dalle rocce.", "Raccolta automatica");
-                VillageUITheme.ProgressBar("Legno consegnato", ledger.TotalDeposited, research.RequiredWood);
-                VillageUITheme.ProgressBar("Ciottoli consegnati", ledger.TotalPebblesDeposited, research.RequiredPebbles);
-                GUILayout.Label(research.PrimitiveToolsUnlocked ? "Scoperta acquisita: le rocce sono lavorabili." :
-                    "Assegna boscaioli e raccoglitori di ciottoli per soddisfare entrambi i requisiti.", VillageUITheme.Muted);
-                GUILayout.EndVertical();
-                GUILayout.Space(10f);
-                BeginResearchCard("Lavorazione della pietra", research.StoneHousesUnlocked ? "COMPLETATA" :
-                    research.PrimitiveToolsUnlocked ? "IN CORSO" : "BLOCCATA",
-                    "Sblocca la conoscenza delle case di pietra, con spazio per due abitanti.",
-                    "Prerequisito: Utensili primitivi");
-                VillageUITheme.ProgressBar("Pietra estratta e consegnata", research.MasonryStoneProgress, research.RequiredExtractedStone);
-                GUILayout.Label(research.StoneHousesUnlocked ? "Conoscenza acquisita: case di pietra sbloccate." :
-                    research.PrimitiveToolsUnlocked ? (ledger.FreeStoneSpace == 0 ?
-                    "Deposito pieno: libera spazio dal pannello lavori per ricevere pietra estratta." :
-                    "Estrai dalle rocce e porta la pietra al deposito. I ciottoli non contano.") :
-                    "Completa Utensili primitivi per iniziare a estrarre pietra dalle rocce.", VillageUITheme.Muted);
-                GUILayout.EndVertical();
-                GUILayout.Space(10f);
-                GUILayout.BeginVertical(VillageUITheme.Card);
-                VillageUITheme.Badge("CONOSCENZE ANCORA NASCOSTE", VillageUITheme.MutedText);
-                GUILayout.Label("Le scoperte pi\u00f9 lontane si riveleranno con il progresso del villaggio.", VillageUITheme.Muted);
-                GUILayout.EndVertical();
-            }
-            else GUILayout.Label("Fonda il villaggio per iniziare le prime scoperte.", VillageUITheme.Body);
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-            if (closeResearch)
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 10f, panel.width - 110f, 28f),
+                "Albero delle ricerche", VillageUITheme.Title);
+            if (GUI.Button(new Rect(panel.xMax - 84f, panel.y + 10f, 70f, 30f),
+                "Chiudi", VillageUITheme.QuietButton))
             {
                 researchOpen = false;
                 GUIUtility.ExitGUI();
             }
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 44f, panel.width - 28f, 38f),
+                "Il villaggio impara facendo. Consegne cumulative, senza consumare scorte. Scorri per esplorare.",
+                VillageUITheme.Muted);
+            var viewport = new Rect(panel.x + 12f, panel.y + 86f,
+                Mathf.Max(1f, panel.width - 24f), Mathf.Max(1f, panel.height - 98f));
+            var research = village == null ? null : village.Research;
+            if (research == null)
+            {
+                GUI.Label(viewport, "Fonda il villaggio per iniziare le prime scoperte.", VillageUITheme.Body);
+                return;
+            }
+
+            // Fixed node sizes preserve legibility; small windows scroll rather than compress the tree.
+            var canvas = new Rect(0f, 0f, Mathf.Max(1000f, viewport.width - 18f), 306f);
+            researchScroll = GUI.BeginScrollView(viewport, researchScroll, canvas);
+            var tools = new Rect(24f, 24f, 270f, 250f);
+            var masonry = new Rect(366f, 24f, 270f, 250f);
+            var hidden = new Rect(708f, 67f, 250f, 164f);
+            DrawResearchLink(tools, masonry, research.PrimitiveToolsUnlocked);
+            DrawResearchLink(masonry, hidden, research.StoneHousesUnlocked);
+
+            BeginResearchNode(tools, "Utensili primitivi", research.PrimitiveToolsUnlocked, true);
+            GUILayout.Label("Estrazione della pietra dalle rocce", VillageUITheme.Body);
+            GUILayout.Space(8f);
+            VillageUITheme.ProgressBar("Legno consegnato", ledger.TotalDeposited, research.RequiredWood);
+            VillageUITheme.ProgressBar("Ciottoli consegnati", ledger.TotalPebblesDeposited, research.RequiredPebbles);
+            GUILayout.Label(research.PrimitiveToolsUnlocked ? "Le rocce sono lavorabili." :
+                "Assegna boscaioli e raccoglitori di ciottoli.", VillageUITheme.Muted);
+            GUILayout.EndArea();
+
+            BeginResearchNode(masonry, "Lavorazione della pietra", research.StoneHousesUnlocked,
+                research.PrimitiveToolsUnlocked);
+            GUILayout.Label("Sblocca la conoscenza delle case di pietra", VillageUITheme.Body);
+            GUILayout.Space(8f);
+            VillageUITheme.ProgressBar("Pietra estratta consegnata", research.MasonryStoneProgress,
+                research.RequiredExtractedStone);
+            GUILayout.Label(!research.PrimitiveToolsUnlocked ? "Richiede: Utensili primitivi" :
+                research.StoneHousesUnlocked ? "Conoscenza delle case di pietra acquisita." :
+                ledger.FreeStoneSpace == 0 ? "Deposito pieno: libera spazio dal pannello lavori." :
+                "Estrai dalle rocce. I ciottoli non contano.", VillageUITheme.Muted);
+            GUILayout.EndArea();
+
+            VillageUITheme.DrawPanel(hidden);
+            GUILayout.BeginArea(new Rect(hidden.x + 14f, hidden.y + 14f, hidden.width - 28f, hidden.height - 28f));
+            VillageUITheme.Badge("DA RIVELARE", VillageUITheme.MutedText);
+            GUILayout.Label("Conoscenze nascoste", VillageUITheme.Title);
+            GUILayout.Space(8f);
+            GUILayout.Label("Nuove scoperte si riveleranno con il progresso del villaggio.", VillageUITheme.Muted);
+            GUILayout.EndArea();
+            GUI.EndScrollView();
         }
 
-        private void BeginResearchCard(string title, string status, string benefit, string requirement)
+        private void BeginResearchNode(Rect rect, string title, bool completed, bool available,
+            bool selected = false)
         {
-            GUILayout.BeginVertical(VillageUITheme.Card);
-            VillageUITheme.Badge(status, status == "COMPLETATA" ? VillageUITheme.Success :
-                status == "BLOCCATA" ? VillageUITheme.MutedText : VillageUITheme.Gold);
+            var accent = completed ? VillageUITheme.Success : available ? VillageUITheme.Gold : VillageUITheme.MutedText;
+            // Selection is presentation-only until the game supports manually choosing research.
+            VillageUITheme.Fill(rect, selected ? VillageUITheme.Gold : accent);
+            var border = selected ? 3f : 1f;
+            var inner = new Rect(rect.x + border, rect.y + border, rect.width - border * 2f, rect.height - border * 2f);
+            GUI.Box(inner, GUIContent.none, VillageUITheme.Panel);
+            VillageUITheme.Fill(new Rect(inner.x, inner.y, inner.width, 4f), accent);
+            GUILayout.BeginArea(new Rect(rect.x + 14f, rect.y + 14f, rect.width - 28f, rect.height - 28f));
+            VillageUITheme.Badge(completed ? "COMPLETATA" : available ? "IN CORSO" : "BLOCCATA", accent);
             GUILayout.Label(title, VillageUITheme.Title);
-            GUILayout.Label(benefit, VillageUITheme.Body);
-            GUILayout.Label(requirement, VillageUITheme.Muted);
             GUILayout.Space(8f);
-            GUILayout.Label("CONSEGNE CUMULATIVE", VillageUITheme.Eyebrow);
+        }
+
+        private void DrawResearchLink(Rect from, Rect to, bool unlocked)
+        {
+            var color = unlocked ? VillageUITheme.Gold : new Color(.30f, .37f, .31f);
+            var middle = (from.xMax + to.xMin) * .5f;
+            VillageUITheme.Fill(new Rect(from.xMax, from.center.y - 1f, middle - from.xMax, 2f), color);
+            VillageUITheme.Fill(new Rect(middle - 1f, Mathf.Min(from.center.y, to.center.y),
+                2f, Mathf.Max(2f, Mathf.Abs(to.center.y - from.center.y))), color);
+            VillageUITheme.Fill(new Rect(middle, to.center.y - 1f, to.xMin - middle, 2f), color);
         }
 
         private void DrawIntroduction()
