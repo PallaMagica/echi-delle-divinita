@@ -92,6 +92,25 @@ L'elenco preciso delle scoperte richieste resta da definire.
 La nuova era sblocca possibilità, senza aumentare immediatamente bisogni e costi
 del villaggio: eventuali nuovi consumi dipendono dall'uso dei nuovi contenuti.
 
+### Sblocco delle politiche di governo
+
+Direzione concordata, da implementare: una futura era introduce le politiche
+di governo come nuove possibilità di amministrazione del regno.
+
+- Prima dello sblocco, gli arrivi seguono automaticamente le condizioni di
+  cibo e alloggio; il sovrano impara a gestire lavori e priorità nel tutorial.
+- La prima politica prevista riguarda l'accoglienza: consentire gli arrivi
+  quando ci sono risorse e posti sufficienti oppure sospenderli.
+- Le politiche devono permettere di governare più villaggi senza richiedere
+  l'approvazione di ogni singola famiglia. Una regola generale del regno potrà
+  essere accompagnata da eccezioni locali, le cui modalità restano da definire.
+- Le richieste rivolte direttamente al sovrano sono riservate a situazioni
+  eccezionali che meritano una scelta, come un gruppo di profughi che supera
+  la capacità disponibile. Questo è un esempio di evento, ancora da progettare.
+
+L'era precisa dello sblocco, i requisiti, le altre politiche e le modalità delle
+eccezioni restano da definire. Le politiche non fanno parte del prototipo attuale.
+
 ## Ricerche speciali
 
 - Richiedono l'edificio dedicato, disponibile nell'era successiva.
