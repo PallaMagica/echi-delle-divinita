@@ -1,5 +1,33 @@
-# echi-delle-divinita
-2d top-down fantasy god simulator built with unity
+# Echi delle Divinità
+
+Gestionale fantasy 2D con visuale dall'alto, sviluppato in Unity. Il giocatore
+interpreta il sovrano di un villaggio e ne guida lo sviluppo verso un regno.
+
+## Visione del gioco
+
+Gli abitanti svolgono autonomamente le attività quotidiane: raccolgono risorse,
+costruiscono e popolano il villaggio. Il sovrano assegna i lavori, stabilisce
+priorità e decide come impiegare le risorse. Il fulcro del gioco sono le scelte
+di governo e le loro conseguenze sulla comunità, con richieste degli abitanti
+e interessi da conciliare, oltre alla crescita materiale dell'insediamento.
+
+Le divinità appartengono all'ambientazione mitica mediterranea e alla cultura
+degli abitanti. Il titolo resta **Echi delle Divinità**; il ruolo del giocatore
+è quello di un sovrano umano. Eventuali culti, credenze e rapporti con il divino
+sono da progettare all'interno di questa prospettiva.
+
+La progressione iniziale, dalla fondazione alla prima casa di pietra, è pensata
+come tutorial guidato per imparare lavori, costruzione e scoperte. Gli obiettivi
+e le risorse iniziali dovranno permettere di apprendere senza blocchi casuali.
+Il tutorial accompagna l'ingresso nella gestione libera del villaggio.
+
+Questa è la direzione di design. Il prototipo implementa raccolta, lavori,
+costruzione automatica delle case base e ricerche iniziali. Il tutorial guidato,
+gli upgrade delle case e i sistemi di richieste e conseguenze politiche restano
+da implementare. Leggi, consenso, commercio e rapporti fra insediamenti sono
+possibili sviluppi da definire, non funzionalità già presenti o requisiti fissati.
+
+## Prototype and development
 
 Research progression and the agreed implementation phases are documented in
 [Research design](RESEARCH_DESIGN.md) (Italian; implementation status and planned features).

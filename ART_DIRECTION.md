@@ -6,6 +6,10 @@ Questo documento fissa la direzione visiva per prototipi e asset futuri. Il rife
 
 Echi delle Divinità avrà un'identità originale da mondo mitico mediterraneo: terreni caldi e vivaci, villaggi compatti, natura differenziata per silhouette e accenti divini ispirati a cerchi incompleti e onde d'eco. La priorità è vedere subito cosa succede su una mappa affollata.
 
+Il giocatore interpreta un sovrano umano, secondo la [visione del gioco](README.md#visione-del-gioco).
+Gli accenti divini appartengono all'ambientazione e alla cultura degli abitanti;
+l'interfaccia del giocatore deve comunicare il governo del villaggio.
+
 ## Principi visivi
 
 1. **Pixel minimi e leggibili.** Le forme essenziali sono costruite con pochi pixel netti. Vietati antialiasing, sfumature e rumore casuale.
