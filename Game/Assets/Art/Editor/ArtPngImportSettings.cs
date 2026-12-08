@@ -43,6 +43,16 @@ internal sealed class ArtPngImportSettings : AssetPostprocessor
         // Terrain, transition and path cells are centered in their logical cell.
         // World objects use a bottom-center pivot; small ground decals remain centered.
         var normalizedPath = assetPath.Replace('\\', '/');
+        if (normalizedPath.Contains("/Resources/VillagerPng/"))
+        {
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            // Exported feet end one transparent pixel above the bottom of the canvas.
+            settings.spritePivot = new Vector2(.5f, 1f / 16f);
+            importer.SetTextureSettings(settings);
+            return;
+        }
         var isGroundDecal = normalizedPath.EndsWith("/flowers.png", StringComparison.OrdinalIgnoreCase) ||
                             normalizedPath.EndsWith("/lily_pads.png", StringComparison.OrdinalIgnoreCase) ||
                             normalizedPath.EndsWith("/mushrooms.png", StringComparison.OrdinalIgnoreCase);

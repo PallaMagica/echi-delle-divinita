@@ -13,6 +13,10 @@ namespace Echi.Gameplay
                 source.Cell.x + "," + source.Cell.y :
                 world != null && world.CanExtractStone ? "cerca pietra" : "cerca ciottoli";
         private int cargo;
+        public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
+            source.Owner == GetInstanceID() && timer > 0f && cargo == 0;
+        public bool IsMiningRock => IsGathering && source.Kind == StoneSourceKind.Rock;
+        public Vector2? WorkTarget => source == null ? (Vector2?)null : source.Position;
         private StoneSourceKind cargoKind;
         private float timer;
         private float searchAt;

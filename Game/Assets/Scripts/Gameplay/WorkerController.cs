@@ -58,7 +58,29 @@ namespace Echi.Gameplay
             }
         }
         public WorkerState State { get; private set; }
+        public VillagerActivity VisualWork
+        {
+            get
+            {
+                if (foodGathering != null && foodGathering.IsGathering) return VillagerActivity.GatherFood;
+                if (stoneGathering != null && stoneGathering.IsGathering)
+                    return stoneGathering.IsMiningRock ? VillagerActivity.MineStone : VillagerActivity.GatherPebbles;
+                if (State == WorkerState.Gathering || (State == WorkerState.Clearing && preparationWasTree))
+                    return VillagerActivity.ChopWood;
+                return VillagerActivity.Idle;
+            }
+        }
         public int Carried { get { return carried; } }
+        public Vector2? VisualWorkTarget
+        {
+            get
+            {
+                if (foodGathering != null && foodGathering.IsGathering) return foodGathering.WorkTarget;
+                if (stoneGathering != null && stoneGathering.IsGathering) return stoneGathering.WorkTarget;
+                var tree = State == WorkerState.Clearing ? preparationTree : target;
+                return tree == null ? (Vector2?)null : (Vector2)tree.transform.position;
+            }
+        }
         public int WorkerId { get { return GetInstanceID(); } }
         public string TargetName { get { return target != null ? target.name : preparationTree != null ? preparationTree.name :
             State == WorkerState.MoveToClearance || State == WorkerState.Clearing ? "Sgombero" :

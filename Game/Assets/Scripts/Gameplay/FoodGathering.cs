@@ -11,6 +11,9 @@ namespace Echi.Gameplay
         public string DebugStatus => cargo > 0 ? "porta cibo al deposito" :
             source != null ? "raccoglie a " + source.Cell.x + "," + source.Cell.y : "cerca cibo";
         private int cargo;
+        public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
+            source.Owner == GetInstanceID() && timer > 0f && cargo == 0;
+        public Vector2? WorkTarget => source == null ? (Vector2?)null : source.Position;
         private float timer;
         private float searchAt;
         public void Initialize(Storage depot, WorkerMovement walker)

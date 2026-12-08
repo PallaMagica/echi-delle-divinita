@@ -1,84 +1,99 @@
-using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    /// <summary>Plays the imported Aseprite frames according to actual world movement.</summary>
+    public enum VillagerActivity { Idle, Walk, ChopWood, GatherPebbles, MineStone, GatherFood }
+
+    /// <summary>Plays PNG animation frames from actual movement and active work, not the assigned job.</summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class VillagerVisual : MonoBehaviour
     {
-        private const string ResourcePath = "Villager/";
-        private static Sprite[] idleFrames;
-        private static Sprite[] leftFrames;
-        private static Sprite[] rightFrames;
-        private static bool loaded;
+        private static Dictionary<VillagerActivity, Sprite[]> clips;
         private SpriteRenderer spriteRenderer;
+        private WorkerController worker;
         private Vector3 previousPosition;
         private float animationTime;
         private bool facingRight = true;
+        public VillagerActivity Activity { get; private set; }
+        public bool HasArtwork => clips != null && clips[VillagerActivity.Idle].Length > 0;
 
-        public bool HasArtwork { get { return idleFrames != null && idleFrames.Length > 0; } }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCache() { clips = null; }
 
         private void Awake()
         {
-            if (!loaded)
+            if (clips == null)
             {
-                idleFrames = LoadFrames("villager_male_idle");
-                leftFrames = LoadFrames("villager_male_walk_left");
-                rightFrames = LoadFrames("villager_male_walk_right");
-                loaded = true;
-                if (idleFrames.Length == 0 || leftFrames.Length == 0 || rightFrames.Length == 0)
-                    Debug.LogWarning("Villager Aseprite frames missing from Characters/Resources/Villager. Check Unity import.");
+                var walk = LoadFrames("walk", 0, 4);
+                clips = new Dictionary<VillagerActivity, Sprite[]>
+                {
+                    { VillagerActivity.Idle, walk.Length > 1 ? new[] { walk[1] } : walk },
+                    { VillagerActivity.Walk, walk },
+                    { VillagerActivity.ChopWood, LoadFrames("wood", 0, 4) },
+                    { VillagerActivity.GatherPebbles, LoadFrames("stone", 0, 2) },
+                    { VillagerActivity.MineStone, LoadFrames("stone", 2, 2) },
+                    { VillagerActivity.GatherFood, LoadFrames("food", 0, 4) }
+                };
             }
             spriteRenderer = GetComponent<SpriteRenderer>();
             previousPosition = transform.position;
             if (HasArtwork)
             {
                 spriteRenderer.color = Color.white;
-                spriteRenderer.sprite = idleFrames[0];
+                spriteRenderer.sprite = clips[VillagerActivity.Idle][0];
             }
         }
 
         public void Initialize(int villagerIndex)
         {
-            // An irrational step spreads villagers evenly across the idle cycle.
-            // The clock keeps running through state changes, so they do not line up
-            // again each time they stop walking.
-            animationTime = Mathf.Repeat(villagerIndex * .61803398875f, 1f) * 1.2f;
-            if (HasArtwork)
-                spriteRenderer.sprite = idleFrames[Mathf.FloorToInt(animationTime / .4f) % idleFrames.Length];
+            animationTime = Mathf.Repeat(villagerIndex * .61803398875f, 1f) * .8f;
         }
 
         private void LateUpdate()
         {
-            if (!HasArtwork) return;
+            if (!HasArtwork || Time.deltaTime <= 0f) return;
+            if (worker == null) worker = GetComponent<WorkerController>();
             var displacement = transform.position - previousPosition;
             previousPosition = transform.position;
             var moving = displacement.sqrMagnitude > .000001f;
             if (displacement.x > .0001f) facingRight = true;
             else if (displacement.x < -.0001f) facingRight = false;
-
-            var frames = moving ? (facingRight ? rightFrames : leftFrames) : idleFrames;
-            if (frames == null || frames.Length == 0) frames = idleFrames;
-            // Native Aseprite timing: 400 ms idle, 100 ms walking.
+            var work = worker == null || !worker.isActiveAndEnabled ? VillagerActivity.Idle : worker.VisualWork;
+            var nextActivity = moving ? VillagerActivity.Walk : work;
+            if (!moving && work != VillagerActivity.Idle && worker.VisualWorkTarget.HasValue)
+            {
+                var dx = worker.VisualWorkTarget.Value.x - transform.position.x;
+                if (Mathf.Abs(dx) > .05f) facingRight = dx > 0f;
+            }
+            if (nextActivity != Activity) { Activity = nextActivity; animationTime = 0f; }
             animationTime += Time.deltaTime;
-            var secondsPerFrame = moving ? .1f : .4f;
-            var frameIndex = Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length;
-            spriteRenderer.sprite = frames[frameIndex];
+            RenderFrame();
         }
 
-        private static Sprite[] LoadFrames(string assetName)
+        private void RenderFrame()
         {
-            var frames = Resources.LoadAll<Sprite>(ResourcePath + assetName);
-            Array.Sort(frames, (a, b) => FrameNumber(a.name).CompareTo(FrameNumber(b.name)));
-            return frames;
+            var frames = clips[Activity];
+            if (frames.Length == 0) frames = clips[VillagerActivity.Idle];
+            var secondsPerFrame = Activity == VillagerActivity.Walk ? .12f : .2f;
+            spriteRenderer.flipX = !facingRight;
+            spriteRenderer.sprite = frames[Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length];
         }
 
-        private static int FrameNumber(string name)
+        private static Sprite[] LoadFrames(string clip, int start, int count)
         {
-            var separator = name.LastIndexOf('_');
-            return separator >= 0 && int.TryParse(name.Substring(separator + 1), out var number)
-                ? number : 0;
+            var frames = new List<Sprite>(count);
+            for (var i = start; i < start + count; i++)
+            {
+                var sprite = Resources.Load<Sprite>("VillagerPng/" + clip + "_" + i);
+                if (sprite == null)
+                {
+                    Debug.LogError("Missing villager PNG frame: " + clip + "_" + i);
+                    return System.Array.Empty<Sprite>();
+                }
+                frames.Add(sprite);
+            }
+            return frames.ToArray();
         }
     }
 }
