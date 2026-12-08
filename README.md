@@ -168,6 +168,20 @@ partial/full deliveries and progress retained after freeing storage.
 
 ## Automatic housing
 
+Completed base houses display the wood-and-straw sprite in
+`Game/Assets/Art/Resources/Buildings/wood_straw_house.png`. It uses a 24×24 pixel
+canvas, the world's five-color palette, 16 PPU and point filtering. The sprite
+is centered on the existing 2×2 lot and appears at native scale when construction
+finishes; the plot marker remains during construction. Normal, fallback and
+debug-placed houses use the same appearance. Cost, build time and capacity are
+unchanged.
+
+The AI master and enlarged pixel preview are kept in `ArtSources/Housing`,
+outside Unity's runtime assets. `Tools/Art/Export-WoodStrawHouse.ps1` reproduces
+the palette-limited export. Run **Echi → Check House Art** to check import settings,
+pixel colors, transparency and the construction transition; **Check Tutorial
+Play Loop** also verifies the sprite on a house completed by actual workers.
+
 After placing the campfire, assign at least one builder and lumberjack.
 When every bed is occupied, villagers automatically plan one house using the
 existing connected-lot planner. Each pending house counts toward the housing

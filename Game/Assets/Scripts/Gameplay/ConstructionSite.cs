@@ -14,6 +14,7 @@ namespace Echi.Gameplay
             private ResourceLedger ledger;
             private VillagePopulation population;
             private SpriteRenderer visual;
+            private Sprite completedSprite;
             private float progress;
             private int builderId;
             private readonly List<TreeResource> preparationTrees = new List<TreeResource>();
@@ -31,11 +32,13 @@ namespace Echi.Gameplay
             public float Progress { get { return IsComplete ? 1f : progress / BuildDuration; } }
             public event Action Completed;
             public event Action Prepared;
-            public void Initialize(ResourceLedger owner, SpriteRenderer renderer, VillagePopulation villagePopulation = null)
+            public void Initialize(ResourceLedger owner, SpriteRenderer renderer, VillagePopulation villagePopulation = null,
+                Sprite houseSprite = null)
             {
                 ledger = owner;
                 population = villagePopulation;
                 visual = renderer;
+                completedSprite = houseSprite;
                 progress = 0;
                 builderId = 0;
                 State = ConstructionState.NotStarted;
@@ -157,7 +160,17 @@ namespace Echi.Gameplay
                 {
                     State = ConstructionState.Complete;
                     builderId = 0;
-                    if (visual != null) visual.color = new Color(.39f, .56f, .35f);
+                    if (visual != null)
+                    {
+                        if (completedSprite != null)
+                        {
+                            visual.sprite = completedSprite;
+                            visual.color = Color.white;
+                            // Finished art uses its native 16 PPU scale, not the stretched plot marker.
+                            visual.transform.localScale = Vector3.one;
+                        }
+                        else visual.color = new Color(.39f, .56f, .35f);
+                    }
                     if (Completed != null) Completed();
                 }
                 return true;

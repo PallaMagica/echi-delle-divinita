@@ -34,6 +34,7 @@ namespace Echi.Gameplay
         private bool preserveExistingTerrain;
         private InfiniteBiomeWorld biomeWorld;
         [SerializeField] private Sprite campfireSprite;
+        [SerializeField] private Sprite houseSprite;
         [SerializeField] private TileBase pathTile;
         [Header("Primitive tools research (prototype balance)")]
         [SerializeField, Min(1)] private int primitiveToolsWoodRequired = 8;
@@ -80,6 +81,7 @@ namespace Echi.Gameplay
             }
             preserveExistingTerrain = biomeWorld != null;
             square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
+            if (houseSprite == null) houseSprite = UnityEngine.Resources.Load<Sprite>("Buildings/wood_straw_house");
             gameObject.AddComponent<DebugToolsUI>().Initialize(this, biomeWorld);
             if (biomeWorld != null)
             {
@@ -287,7 +289,7 @@ namespace Echi.Gameplay
             siteVisual.enabled = plan == null;
             siteObject.transform.localScale = new Vector3(2, 1.5f, 1);
             var site = siteObject.AddComponent<ConstructionSite>();
-            site.Initialize(ledger, siteVisual, population);
+            site.Initialize(ledger, siteVisual, population, houseSprite);
             if (plan != null)
             {
                 biomeWorld.PreventFoodRegrowth(plan.FootprintCells);
@@ -444,7 +446,7 @@ namespace Echi.Gameplay
             visual.sortingOrder = 30;
             root.transform.localScale = new Vector3(2f, 1.5f, 1f);
             var site = root.AddComponent<ConstructionSite>();
-            site.Initialize(ledger, visual, population);
+            site.Initialize(ledger, visual, population, houseSprite);
             site.Completed += OnHouseCompleted;
             houses.Add(site);
             construction = site;

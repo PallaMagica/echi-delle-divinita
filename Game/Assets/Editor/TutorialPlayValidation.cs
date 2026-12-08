@@ -47,6 +47,11 @@ public static class TutorialPlayValidation
             SessionState.SetBool(Restoring, false);
             if (!string.IsNullOrEmpty(previous) && previous != ScenePath)
                 EditorSceneManager.OpenScene(previous);
+            if (SessionState.GetBool("Echi.TutorialPlayValidation.Batch", false))
+            {
+                SessionState.SetBool("Echi.TutorialPlayValidation.Batch", false);
+                EditorApplication.Exit(File.ReadAllText(Result).StartsWith("PASS") ? 0 : 1);
+            }
             return;
         }
         if (!EditorApplication.isPlaying) return;
@@ -76,6 +81,13 @@ public static class TutorialPlayValidation
         if (active.path != ScenePath) EditorSceneManager.OpenScene(ScenePath);
         File.WriteAllText(Result, "RUNNING");
         EditorApplication.EnterPlaymode();
+    }
+
+    public static void CheckBatch()
+    {
+        EditorSceneManager.OpenScene(ScenePath);
+        SessionState.SetBool("Echi.TutorialPlayValidation.Batch", true);
+        Begin();
     }
 
     private static void Advance()
@@ -137,6 +149,16 @@ public static class TutorialPlayValidation
             throw new InvalidOperationException("The guide completed without all real opening milestones.");
         if (village.gameObject.scene.handle != sceneHandle || village.Resources != ledger || village.Population != population)
             throw new InvalidOperationException("The tutorial replaced its scene or village systems.");
+        var expectedHouse = Resources.Load<Sprite>("Buildings/wood_straw_house");
+        var hasFinishedArt = false;
+        foreach (var site in UnityEngine.Object.FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
+        {
+            if (!site.IsComplete) continue;
+            var renderer = site.GetComponent<SpriteRenderer>();
+            if (renderer != null && renderer.sprite == expectedHouse && expectedHouse != null &&
+                renderer.color == Color.white && site.transform.localScale == Vector3.one) hasFinishedArt = true;
+        }
+        if (!hasFinishedArt) throw new InvalidOperationException("No completed house displays the production wood-and-straw sprite.");
         Finish("PASS: normal village placement, real food and research deliveries, first house and sixth resident; " +
             "same scene and systems; simulation seconds=" + simulatedSeconds.ToString("F1"));
     }
