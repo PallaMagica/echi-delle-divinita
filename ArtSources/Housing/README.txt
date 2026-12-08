@@ -1,13 +1,15 @@
 WOOD AND STRAW STARTER HOUSE
 
 Approved direction: the user's wood-and-straw house concept, using the existing
-world's warm straw, brown timber and green contact shadow. Human village housing.
+world's warm straw and brown timber. Human village housing. The user subsequently
+requested removal of the green ground patch: only the building is now opaque.
 
-Source: wood_straw_house_ai.png, cleaned master generated with the built-in
-image_gen tool from the approved proposal. Kept outside Game/Assets so the
+Source: wood_straw_house_no_ground_ai.png, generated with the built-in image_gen
+tool by removing the green base from the approved master. The prior master
+wood_straw_house_ai.png is retained for provenance. Kept outside Game/Assets so the
 high-resolution draft does not ship in the runtime build.
 
-Cleanup prompt:
+Original cleanup prompt:
 Edit the supplied approved house sprite design into a clean game pixel-art master.
 Preserve the SAME house silhouette, roof shape, south-facing centered doorway,
 roof/wall proportions and restrained warm straw/brown timber colors. Only clean
@@ -20,9 +22,18 @@ pixels. Two pixel transparent margin. Do not redesign, add objects, change camer
 angle, add fine detail or add text. Background truly transparent. Output one
 isolated house; a technical cleanup of the supplied approved design.
 
+Latest edit prompt (built-in image_gen):
+Edit this approved wooden straw-roof house. REMOVE ONLY the entire green
+ground/grass/contact shadow area around and beneath the wooden walls. Replace
+every green pixel with true transparency. Keep the house itself exactly unchanged:
+same straw roof silhouette, same colors and shading, brown wooden walls, dark
+centered doorway, same positions, dimensions and camera angle. Do not invent a
+plinth, outline, new shadow, ground patch or grass. Roof and wooden walls must
+end directly on transparent alpha. No text. Transparent background.
+
 Production export:
 Run Tools/Art/Export-WoodStrawHouse.ps1 from PowerShell. It samples the source
-without smoothing onto a centered 24x24 grid, maps opaque pixels to the five
+without smoothing onto a centered 24x24 grid, maps opaque pixels to the four
 approved colors, and removes semi-transparent edge pixels (alpha threshold128).
 The export is reproducible and leaves the master unchanged.
 

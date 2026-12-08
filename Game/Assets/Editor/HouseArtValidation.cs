@@ -27,7 +27,7 @@ public static class HouseArtValidation
         {
             Require(texture.LoadImage(File.ReadAllBytes(AssetPath)), "sprite PNG can be decoded");
             var allowed = new HashSet<Color32>();
-            foreach (var hex in new[] { "E2BE88", "A08A72", "704B39", "282536", "3C654C" })
+            foreach (var hex in new[] { "E2BE88", "A08A72", "704B39", "282536" })
             { ColorUtility.TryParseHtmlString("#" + hex, out var color); allowed.Add(color); }
             var visible = 0;
             foreach (Color32 pixel in texture.GetPixels32())

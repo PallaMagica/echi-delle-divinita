@@ -1,12 +1,12 @@
-# Export the approved AI master onto the project's 24px grid and five-color palette.
+# Export the approved AI master onto the project's 24px grid and four-color palette.
 # No smoothing or dithering: runtime alpha is binary and every texel is intentional.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $projectRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$sourcePath = Join-Path $projectRoot 'ArtSources/Housing/wood_straw_house_ai.png'
+$sourcePath = Join-Path $projectRoot 'ArtSources/Housing/wood_straw_house_no_ground_ai.png'
 $outputPath = Join-Path $projectRoot 'Game/Assets/Art/Resources/Buildings/wood_straw_house.png'
 $previewPath = Join-Path $projectRoot 'ArtSources/Housing/wood_straw_house_preview.png'
-$palette = @('E2BE88', 'A08A72', '704B39', '282536', '3C654C') | ForEach-Object {
+$palette = @('E2BE88', 'A08A72', '704B39', '282536') | ForEach-Object {
     [System.Drawing.ColorTranslator]::FromHtml("#$_")
 }
 $source = [System.Drawing.Bitmap]::new($sourcePath)

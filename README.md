@@ -170,7 +170,8 @@ partial/full deliveries and progress retained after freeing storage.
 
 Completed base houses display the wood-and-straw sprite in
 `Game/Assets/Art/Resources/Buildings/wood_straw_house.png`. It uses a 24×24 pixel
-canvas, the world's five-color palette, 16 PPU and point filtering. The sprite
+canvas, four colors from the world's palette, 16 PPU and point filtering. The
+area around the house is transparent, without a grass patch or green base. The sprite
 is centered on the existing 2×2 lot and appears at native scale when construction
 finishes; the plot marker remains during construction. Normal, fallback and
 debug-placed houses use the same appearance. Cost, build time and capacity are
