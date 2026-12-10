@@ -26,6 +26,12 @@ public static class VillagerAnimationValidation
     [MenuItem("Echi/Check Villager Animations")]
     public static void Check()
     {
+        var freshSettings = new TextureImporterSettings { textureShape = TextureImporterShape.TextureCube };
+        ArtPngImportSettings.ConfigureVillagerSettings(freshSettings);
+        Require(freshSettings.textureType == TextureImporterType.Sprite &&
+            freshSettings.textureShape == TextureImporterShape.Texture2D &&
+            freshSettings.spriteMode == (int)SpriteImportMode.Single && freshSettings.spritePixelsPerUnit == 16 &&
+            freshSettings.spritePivot == new Vector2(.5f, 1f / 16f), "fresh settings cannot turn PNG frames into cubemaps");
         foreach (var clip in new[] { "idle", "walk", "wood", "stone", "food" })
         for (var frame = 0; frame < 4; frame++)
         {
@@ -35,6 +41,9 @@ public static class VillagerAnimationValidation
                 "PNG frame and native pixel scale: " + name);
             Require(sprite.pivot == new Vector2(8, 1), "fixed feet pivot: " + name);
             var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(sprite));
+            Require(importer.textureType == TextureImporterType.Sprite &&
+                importer.textureShape == TextureImporterShape.Texture2D &&
+                importer.spriteImportMode == SpriteImportMode.Single, "loadable 2D sprite import: " + name);
             Require(importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
                 importer.textureCompression == TextureImporterCompression.Uncompressed, "crisp import: " + name);
         }

@@ -9,6 +9,16 @@ internal sealed class ArtPngImportSettings : AssetPostprocessor
 {
     private const string ArtRoot = "Assets/Art/";
 
+    internal static void ConfigureVillagerSettings(TextureImporterSettings settings)
+    {
+        settings.textureType = TextureImporterType.Sprite;
+        settings.textureShape = TextureImporterShape.Texture2D;
+        settings.spriteMode = (int)SpriteImportMode.Single;
+        settings.spritePixelsPerUnit = 16;
+        settings.spriteAlignment = (int)SpriteAlignment.Custom;
+        settings.spritePivot = new Vector2(.5f, 1f / 16f);
+    }
+
     private void OnPreprocessTexture()
     {
         if (!assetPath.StartsWith(ArtRoot, StringComparison.OrdinalIgnoreCase) ||
@@ -47,10 +57,12 @@ internal sealed class ArtPngImportSettings : AssetPostprocessor
         {
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            // ReadTextureSettings does not populate every texture-setting field.
+            // SetTextureSettings must never apply a default Cube shape to sprite PNGs.
             // Exported feet end one transparent pixel above the bottom of the canvas.
-            settings.spritePivot = new Vector2(.5f, 1f / 16f);
+            ConfigureVillagerSettings(settings);
             importer.SetTextureSettings(settings);
+            importer.textureShape = TextureImporterShape.Texture2D;
             return;
         }
         var isGroundDecal = normalizedPath.EndsWith("/flowers.png", StringComparison.OrdinalIgnoreCase) ||
