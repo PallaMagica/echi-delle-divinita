@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 
 /// <summary>Runs the normal opening loop with real workers, resources and village placement.</summary>
 [InitializeOnLoad]
@@ -57,6 +58,37 @@ public static class TutorialPlayValidation
         if (!EditorApplication.isPlaying) return;
         try { Advance(); }
         catch (Exception exception) { Finish("FAIL: " + exception); }
+    }
+
+    private static void CheckFoundingPebbles(Vector3 location)
+    {
+        const System.Reflection.BindingFlags hidden =
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var cells = (System.Collections.Generic.List<Vector3Int>)typeof(InfiniteBiomeWorld)
+            .GetField("starterResourceCells", hidden).GetValue(world);
+        var sources = (System.Collections.Generic.Dictionary<Vector3Int, StoneSource>)typeof(InfiniteBiomeWorld)
+            .GetField("stoneSources", hidden).GetValue(world);
+        var seeded = (System.Collections.Generic.Dictionary<Vector3Int, TileBase>)typeof(InfiniteBiomeWorld)
+            .GetField("villageResourceTiles", hidden).GetValue(world);
+        var required = (int)typeof(InfiniteBiomeWorld).GetField("startingPebblesRequired", hidden).GetValue(world);
+        var origin = world.GroundTilemap.WorldToCell(location);
+        var total = 0;
+        if (seeded.Count != cells.Count)
+            throw new InvalidOperationException("Founding seeded resources other than pebbles.");
+        for (var i = 0; i < cells.Count; i++)
+        {
+            var cell = cells[i];
+            var source = sources[cell];
+            if (seeded[cell].name != "rocks_pebbles" || source.Remaining > 2 ||
+                Mathf.Max(Mathf.Abs(cell.x - origin.x), Mathf.Abs(cell.y - origin.y)) < 8)
+                throw new InvalidOperationException("Founding pebbles have incorrect stock, kind or distance.");
+            total += source.Remaining;
+            for (var j = 0; j < i; j++)
+                if ((cell - cells[j]).sqrMagnitude < 36)
+                    throw new InvalidOperationException("Founding pebble deposits are clustered.");
+        }
+        if (total != required)
+            throw new InvalidOperationException("Founding pebble stock differs from the research requirement.");
     }
 
     [MenuItem("Echi/Check Tutorial Play Loop")]
@@ -134,6 +166,7 @@ public static class TutorialPlayValidation
                 if (!world.TryGetCampfireLocation(center + offset, out var location)) continue;
                 if (!village.TryFoundVillage(location))
                     throw new InvalidOperationException("A validated ordinary campfire could not found the village.");
+                CheckFoundingPebbles(location);
                 ledger = village.Resources;
                 population = village.Population;
                 if (!village.Jobs.TrySetAssignments(1, 1, 1, 1))

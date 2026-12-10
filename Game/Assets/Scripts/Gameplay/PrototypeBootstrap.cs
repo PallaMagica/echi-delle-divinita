@@ -70,7 +70,7 @@ namespace Echi.Gameplay
             {
                 tutorial = gameObject.AddComponent<VillageTutorial>();
                 tutorial.Initialize(this);
-                biomeWorld.ConfigureVillageStart(primitiveToolsWoodRequired, primitiveToolsPebblesRequired);
+                biomeWorld.ConfigureVillageStart(primitiveToolsPebblesRequired);
             }
             villageCenter = Camera.main == null ? Vector2.zero : Camera.main.transform.position;
             if (biomeWorld != null && biomeWorld.TryFindVillageStart(villageCenter, out var startingClearing))

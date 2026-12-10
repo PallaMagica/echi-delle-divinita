@@ -82,9 +82,10 @@ resident every 60 seconds by default. Insufficient food pauses population arriva
 not kill residents. These are initial prototype balance values. Food gathering
 currently targets the biome world, not the isolated forest fallback scene.
 Natural resources follow the existing biome decoration catalog. Founding a
-village also seeds reachable starting resources using the same gathering rules:
-four berry bushes, wood for the tools requirement plus a housing margin, enough
-pebbles for tools, and a rock. These remain ordinary sources after the tutorial.
+village seeds only reachable pebbles for primitive tools: exactly the configured
+pebble requirement (6 by default), in deposits of up to two. Deposits are at least
+8 cells from the campfire along one axis and 6 cells apart, preferring distant,
+widely separated positions. Wood, food and rocks come from natural generation.
 
 Run **Echi ? Check Foraging Rules** in Unity to check resource ownership,
 depletion, retained stock, depot capacity, workforce assignments and hunger.
@@ -205,10 +206,9 @@ reports missing builders, missing wood, active construction, or unavailable
 connected lots. The construction order menu has been removed.
 
 Campfire placement validates a connected first house lot, reachable depot and
-space for the starting resources before allowing founding. The preview does
-not spawn anything; the resources appear once when the village is founded.
-This protects the tutorial's opening; growing villages still need to expand
-their supply and assign enough gatherers.
+space for the scattered research pebbles before allowing founding. The preview does
+not spawn anything; the pebbles appear once when the village is founded.
+Other tutorial resources depend on the surrounding natural supplies.
 
 ## Play-mode debug tools
 

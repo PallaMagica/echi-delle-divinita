@@ -48,15 +48,13 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private readonly Dictionary<Vector3Int, TileBase> berryTiles = new Dictionary<Vector3Int, TileBase>();
     private readonly Dictionary<Vector3Int, Tile> villageTreeTiles = new Dictionary<Vector3Int, Tile>();
     private readonly Dictionary<Vector3Int, int> villageTreeStock = new Dictionary<Vector3Int, int>();
-    private int startingWoodRequired = 8;
     private int startingPebblesRequired = 6;
     private readonly List<Vector3Int> starterResourceCells = new List<Vector3Int>();
     private bool villageStartPrepared;
     private Vector3Int preparedVillageCell;
 
-    public void ConfigureVillageStart(int woodRequired, int pebblesRequired)
+    public void ConfigureVillageStart(int pebblesRequired)
     {
-        startingWoodRequired = Mathf.Max(1, woodRequired);
         startingPebblesRequired = Mathf.Max(1, pebblesRequired);
         cachedCampfireRevision = -1;
     }
@@ -330,8 +328,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         FindPathTilemap();
         if (!AutomaticVillageLayout.TryPlanHouse(center, center + new Vector3(3.1f, -1.6f),
                 this, baseTilemap, decorationTilemap, pathTilemap, harvestableTrees, out var plan)) return false;
-        if (FindResourceTile("plants_oak") == null || FindResourceTile("plants_berry_bush") == null ||
-            FindResourceTile("rocks_pebbles") == null || FindResourceTile("rocks_rock") == null) return false;
+        if (FindResourceTile("rocks_pebbles") == null) return false;
         var excluded = new HashSet<Vector3Int>(plan.FootprintCells);
         excluded.UnionWith(plan.PathCells);
         var origin = baseTilemap.WorldToCell(center);
@@ -342,13 +339,13 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         var reachable = ReachableStarterCells(start, origin, treeCells);
         var storageCell = baseTilemap.WorldToCell(center + new Vector3(3.1f, -1.6f));
         if (!reachable.Contains(storageCell)) return false;
-        var needed = Mathf.CeilToInt((startingWoodRequired + 8) / 3f) + 4 +
-            Mathf.CeilToInt(startingPebblesRequired / 2f) + 1;
-        for (var radius = 4; radius <= 14 && starterResourceCells.Count < needed; radius++)
-        for (var y = -radius; y <= radius && starterResourceCells.Count < needed; y++)
-        for (var x = -radius; x <= radius && starterResourceCells.Count < needed; x++)
+        var needed = Mathf.CeilToInt(startingPebblesRequired / 2f);
+        var candidates = new List<Vector3Int>();
+        // Keep the founding clearing free. Spread deposits through the outer area.
+        for (var y = -16; y <= 16; y++)
+        for (var x = -16; x <= 16; x++)
         {
-            if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != radius) continue;
+            if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) < 8) continue;
             var cell = origin + new Vector3Int(x, y, 0);
             if (!reachable.Contains(cell) || excluded.Contains(cell) ||
                 (pathTilemap != null && pathTilemap.HasTile(cell)) || foodSources.ContainsKey(cell) ||
@@ -356,12 +353,23 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             var freeNeighbors = 0;
             foreach (var direction in StarterDirections)
                 if (reachable.Contains(cell + direction)) freeNeighbors++;
-            if (freeNeighbors < 4) continue;
-            var spaced = true;
-            foreach (var selected in starterResourceCells)
-                if (Mathf.Abs(selected.x - cell.x) <= 1 && Mathf.Abs(selected.y - cell.y) <= 1)
-                { spaced = false; break; }
-            if (spaced) starterResourceCells.Add(cell);
+            if (freeNeighbors == 4) candidates.Add(cell);
+        }
+        while (starterResourceCells.Count < needed)
+        {
+            var bestDistance = -1;
+            var best = Vector3Int.zero;
+            foreach (var cell in candidates)
+            {
+                var distance = (cell - origin).sqrMagnitude;
+                foreach (var selected in starterResourceCells)
+                    distance = Mathf.Min(distance, (cell - selected).sqrMagnitude);
+                if (distance < 36 || distance <= bestDistance) continue;
+                bestDistance = distance;
+                best = cell;
+            }
+            if (bestDistance < 0) return false;
+            starterResourceCells.Add(best);
         }
         if (starterResourceCells.Count != needed) return false;
         // All resource approach cells must remain connected after adding props.
@@ -396,41 +404,23 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         return result;
     }
 
-    /// <summary>Seeds normal gameplay sources once, retaining the validated first house lot.</summary>
+    /// <summary>Seeds only the research pebbles once, retaining the validated first house lot.</summary>
     public bool PrepareVillageStart(Vector3 center)
     {
         if (villageStartPrepared) return baseTilemap.WorldToCell(center) == preparedVillageCell;
         if (!TryPlanStarterResources(center)) return false;
-        var treeCount = Mathf.CeilToInt((startingWoodRequired + 8) / 3f);
-        var pebbleCount = Mathf.CeilToInt(startingPebblesRequired / 2f);
-        for (var i = 0; i < starterResourceCells.Count; i++)
+        var tile = FindResourceTile("rocks_pebbles");
+        var remaining = startingPebblesRequired;
+        foreach (var cell in starterResourceCells)
         {
-            var cell = starterResourceCells[i];
             var position = decorationTilemap.GetCellCenterWorld(cell);
             clearedDecorationCells.Add(new Vector2Int(cell.x, cell.y));
-            if (i < treeCount)
-            {
-                var treeTile = FindResourceTile("plants_oak");
-                villageTreeTiles[cell] = treeTile;
-                villageTreeStock[cell] = 3;
-                var chunk = new Vector2Int(FloorDivide(cell.x, chunkSize), FloorDivide(cell.y, chunkSize));
-                if (!treesByChunk.TryGetValue(chunk, out var trees))
-                    treesByChunk[chunk] = trees = new List<TreeResource>();
-                SpawnForestTree(trees, cell.x, cell.y, treeTile.sprite);
-                continue;
-            }
-            var berry = i < treeCount + 4;
-            var pebble = !berry && i < treeCount + 4 + pebbleCount;
-            var tile = FindResourceTile(berry ? "plants_berry_bush" : pebble ? "rocks_pebbles" : "rocks_rock");
             villageResourceTiles[cell] = tile;
             decorationTilemap.SetTile(cell, tile);
-            if (berry)
-            {
-                foodSources[cell] = new FoodSource(cell, position, 6, true) { Loaded = true };
-                berryTiles[cell] = tile;
-            }
-            else stoneSources[cell] = new StoneSource(cell, position, pebble ? 2 : 12,
-                pebble ? StoneSourceKind.Pebbles : StoneSourceKind.Rock) { Loaded = true };
+            var stock = Mathf.Min(2, remaining);
+            stoneSources[cell] = new StoneSource(cell, position, stock,
+                StoneSourceKind.Pebbles) { Loaded = true };
+            remaining -= stock;
         }
         preparedVillageCell = baseTilemap.WorldToCell(center);
         villageStartPrepared = true;
