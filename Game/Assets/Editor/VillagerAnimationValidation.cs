@@ -26,7 +26,7 @@ public static class VillagerAnimationValidation
     [MenuItem("Echi/Check Villager Animations")]
     public static void Check()
     {
-        foreach (var clip in new[] { "walk", "wood", "stone", "food" })
+        foreach (var clip in new[] { "idle", "walk", "wood", "stone", "food" })
         for (var frame = 0; frame < 4; frame++)
         {
             var name = clip + "_" + frame;
@@ -82,9 +82,20 @@ public static class VillagerAnimationValidation
                 Set(visual, "<Activity>k__BackingField", activity);
                 Set(visual, "facingRight", true); Set(visual, "animationTime", 0f); Invoke(visual, "RenderFrame");
                 var first = renderer.sprite;
-                Set(visual, "animationTime", .21f); Invoke(visual, "RenderFrame");
-                Require(renderer.sprite != null && (activity == VillagerActivity.Idle || renderer.sprite != first),
+                if (activity == VillagerActivity.Idle)
+                {
+                    Set(visual, "animationTime", .21f); Invoke(visual, "RenderFrame");
+                    Require(renderer.sprite == first, "idle holds each pose longer than a work gesture");
+                }
+                Set(visual, "animationTime", activity == VillagerActivity.Idle ? .41f : .21f);
+                Invoke(visual, "RenderFrame");
+                Require(renderer.sprite != null && renderer.sprite != first,
                     "timed animation advances frames: " + activity);
+                if (activity == VillagerActivity.Idle)
+                {
+                    Set(visual, "animationTime", 1.61f); Invoke(visual, "RenderFrame");
+                    Require(renderer.sprite == first, "idle loops after 1.6 seconds");
+                }
                 Set(visual, "facingRight", false); Invoke(visual, "RenderFrame");
                 Require(renderer.flipX && root.transform.position == originalPosition,
                     "mirroring changes artwork without moving the worker");

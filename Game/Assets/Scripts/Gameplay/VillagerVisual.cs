@@ -14,6 +14,7 @@ namespace Echi.Gameplay
         private WorkerController worker;
         private Vector3 previousPosition;
         private float animationTime;
+        private float idleOffset;
         private bool facingRight = true;
         public VillagerActivity Activity { get; private set; }
         public bool HasArtwork => clips != null && clips[VillagerActivity.Idle].Length > 0;
@@ -28,7 +29,7 @@ namespace Echi.Gameplay
                 var walk = LoadFrames("walk", 0, 4);
                 clips = new Dictionary<VillagerActivity, Sprite[]>
                 {
-                    { VillagerActivity.Idle, walk.Length > 1 ? new[] { walk[1] } : walk },
+                    { VillagerActivity.Idle, LoadFrames("idle", 0, 4) },
                     { VillagerActivity.Walk, walk },
                     { VillagerActivity.ChopWood, LoadFrames("wood", 0, 4) },
                     { VillagerActivity.GatherPebbles, LoadFrames("stone", 0, 2) },
@@ -47,7 +48,8 @@ namespace Echi.Gameplay
 
         public void Initialize(int villagerIndex)
         {
-            animationTime = Mathf.Repeat(villagerIndex * .61803398875f, 1f) * .8f;
+            idleOffset = Mathf.Repeat(villagerIndex * .61803398875f, 1f) * 1.6f;
+            animationTime = idleOffset;
         }
 
         private void LateUpdate()
@@ -66,7 +68,11 @@ namespace Echi.Gameplay
                 var dx = worker.VisualWorkTarget.Value.x - transform.position.x;
                 if (Mathf.Abs(dx) > .05f) facingRight = dx > 0f;
             }
-            if (nextActivity != Activity) { Activity = nextActivity; animationTime = 0f; }
+            if (nextActivity != Activity)
+            {
+                Activity = nextActivity;
+                animationTime = Activity == VillagerActivity.Idle ? idleOffset : 0f;
+            }
             animationTime += Time.deltaTime;
             RenderFrame();
         }
@@ -75,7 +81,8 @@ namespace Echi.Gameplay
         {
             var frames = clips[Activity];
             if (frames.Length == 0) frames = clips[VillagerActivity.Idle];
-            var secondsPerFrame = Activity == VillagerActivity.Walk ? .12f : .2f;
+            var secondsPerFrame = Activity == VillagerActivity.Idle ? .4f :
+                Activity == VillagerActivity.Walk ? .12f : .2f;
             spriteRenderer.flipX = !facingRight;
             spriteRenderer.sprite = frames[Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length];
         }

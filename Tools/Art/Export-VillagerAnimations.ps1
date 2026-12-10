@@ -1,5 +1,6 @@
 # Normalize ImageGen's 2x2 masters to individual 16px PNG frames.
 # Use one scale for the entire character, with the hips centered and feet fixed.
+param([string[]]$Clips = @('idle','walk','wood','stone','food'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -9,7 +10,7 @@ $palette = @('704B39','E2BE88','3C654C','A08A72','C75F68') | ForEach-Object {
     [Drawing.ColorTranslator]::FromHtml("#$_")
 }
 $scalePerCell = 10.0 / 370.0 # upright body in the 640px master cell
-foreach ($clip in @('walk','wood','stone','food')) {
+foreach ($clip in $Clips) {
     $master = [Drawing.Bitmap]::new((Join-Path $sourceRoot "$clip-master.png"))
     $sheet = [Drawing.Bitmap]::new(64,16)
     try {
@@ -47,6 +48,19 @@ foreach ($clip in @('walk','wood','stone','food')) {
                     $sprite.SetPixel($x,$y,$nearest)
                     $sheet.SetPixel($frame*16+$x,$y,$nearest)
                 }}
+                if ($clip -eq 'idle' -and $frame -gt 0) {
+                    # Keep the head and planted feet identical; only shoulders/arms breathe.
+                    $neutral = [Drawing.Bitmap]::new((Join-Path $outputRoot 'idle_0.png'))
+                    try {
+                        foreach ($fixedY in (@(0..8) + @(12..15))) {
+                            for ($fixedX=0; $fixedX -lt 16; $fixedX++) {
+                                $fixedPixel = $neutral.GetPixel($fixedX,$fixedY)
+                                $sprite.SetPixel($fixedX,$fixedY,$fixedPixel)
+                                $sheet.SetPixel($frame*16+$fixedX,$fixedY,$fixedPixel)
+                            }
+                        }
+                    } finally {$neutral.Dispose()}
+                }
                 $sprite.Save((Join-Path $outputRoot "${clip}_${frame}.png"),[Drawing.Imaging.ImageFormat]::Png)
             } finally {$sprite.Dispose()}
         }
@@ -60,4 +74,4 @@ foreach ($clip in @('walk','wood','stone','food')) {
         } finally {$preview.Dispose()}
     } finally {$master.Dispose(); $sheet.Dispose()}
 }
-Write-Output 'Exported 16 PNG animation frames, 16x16, binary alpha and world palette.'
+Write-Output "Exported $($Clips.Count * 4) PNG animation frames, 16x16, binary alpha and world palette."

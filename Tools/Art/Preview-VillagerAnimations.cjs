@@ -82,8 +82,9 @@ function animate(name, clip, frames, delay) {
   fs.writeFileSync(path.join(output,`${name}-animated.png`),Buffer.concat(chunks));
 }
 animate('walk','walk',[0,1,2,3],12);
+animate('idle','idle',[0,1,2,3],40);
 animate('wood','wood',[0,1,2,3],20);
 animate('pebbles','stone',[0,1],20);
 animate('mining','stone',[2,3],20);
 animate('food','food',[0,1,2,3],20);
-console.log('Exported five animated PNG previews with transparent backgrounds.');
+console.log('Exported six animated PNG previews with transparent backgrounds.');

@@ -172,7 +172,8 @@ Villagers now use PNG animation frames from
 `Game/Assets/Art/Characters/Resources/VillagerPng`: a mirrored side walk,
 wood chopping, hand collection of loose pebbles, rock extraction and food
 gathering. The animation follows actual movement or resource work, rather than
-the assigned job alone. Idle uses a neutral standing pose. All frames share the
+the assigned job alone. Idle uses a slow four-frame breathing cycle (1.6 seconds),
+with fixed feet and separate phases for each villager. All frames share the
 16px canvas, world palette and feet pivot; no terrain patch is drawn below them.
 The Aseprite sources are retained and are no longer required by `VillagerVisual`.
 ImageGen masters, exact prompts, sheets and animated PNG previews are in
