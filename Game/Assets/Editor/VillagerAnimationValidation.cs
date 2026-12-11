@@ -33,7 +33,7 @@ public static class VillagerAnimationValidation
             freshSettings.spriteMode == (int)SpriteImportMode.Single && freshSettings.spritePixelsPerUnit == 16 &&
             freshSettings.spritePivot == new Vector2(.5f, 1f / 16f), "fresh settings cannot turn PNG frames into cubemaps");
         foreach (var clip in new[] { "idle", "walk", "wood", "stone", "food" })
-        for (var frame = 0; frame < 4; frame++)
+        for (var frame = 0; frame < (clip == "idle" ? 6 : 4); frame++)
         {
             var name = clip + "_" + frame;
             var sprite = Resources.Load<Sprite>("VillagerPng/" + name);
@@ -96,19 +96,32 @@ public static class VillagerAnimationValidation
                     Set(visual, "animationTime", .21f); Invoke(visual, "RenderFrame");
                     Require(renderer.sprite == first, "idle holds each pose longer than a work gesture");
                 }
-                Set(visual, "animationTime", activity == VillagerActivity.Idle ? .41f : .21f);
+                Set(visual, "animationTime", activity == VillagerActivity.Idle ? .46f : .21f);
                 Invoke(visual, "RenderFrame");
                 Require(renderer.sprite != null && renderer.sprite != first,
                     "timed animation advances frames: " + activity);
                 if (activity == VillagerActivity.Idle)
                 {
-                    Set(visual, "animationTime", 1.61f); Invoke(visual, "RenderFrame");
-                    Require(renderer.sprite == first, "idle loops after 1.6 seconds");
+                    Set(visual, "animationTime", 2.41f); Invoke(visual, "RenderFrame");
+                    Require(renderer.sprite == first, "idle loops after 2.4 seconds");
                 }
                 Set(visual, "facingRight", false); Invoke(visual, "RenderFrame");
                 Require(renderer.flipX && root.transform.position == originalPosition,
                     "mirroring changes artwork without moving the worker");
             }
+            Set(visual, "<Activity>k__BackingField", VillagerActivity.Idle);
+            var phases = new[] { 0f, .449f, .451f, .799f, .801f, 1.099f, 1.101f, 1.449f, 1.451f, 1.699f, 1.701f, 2.399f, 2.401f };
+            var expected = new[] { 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 0 };
+            for (var i = 0; i < phases.Length; i++)
+            {
+                Set(visual, "animationTime", phases[i]); Invoke(visual, "RenderFrame");
+                Require(renderer.sprite == Resources.Load<Sprite>("VillagerPng/idle_" + expected[i]),
+                    "idle matches the approved preview timing at " + phases[i]);
+            }
+            visual.Initialize(0); Invoke(visual, "RenderFrame");
+            var firstPhase = renderer.sprite;
+            visual.Initialize(1); Invoke(visual, "RenderFrame");
+            Require(renderer.sprite != firstPhase, "villagers do not all breathe in sync");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
         Debug.Log("Villager animation validation PASS: PNG frames, feet pivots, actual work, timing and mirroring.");

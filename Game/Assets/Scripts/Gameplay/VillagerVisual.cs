@@ -10,6 +10,8 @@ namespace Echi.Gameplay
     public sealed class VillagerVisual : MonoBehaviour
     {
         private static Dictionary<VillagerActivity, Sprite[]> clips;
+        private static readonly float[] IdleFrameDurations = { .45f, .35f, .30f, .35f, .25f, .70f };
+        private const float IdleLoopSeconds = 2.4f;
         private SpriteRenderer spriteRenderer;
         private WorkerController worker;
         private Vector3 previousPosition;
@@ -29,7 +31,7 @@ namespace Echi.Gameplay
                 var walk = LoadFrames("walk", 0, 4);
                 clips = new Dictionary<VillagerActivity, Sprite[]>
                 {
-                    { VillagerActivity.Idle, LoadFrames("idle", 0, 4) },
+                    { VillagerActivity.Idle, LoadFrames("idle", 0, 6) },
                     { VillagerActivity.Walk, walk },
                     { VillagerActivity.ChopWood, LoadFrames("wood", 0, 4) },
                     { VillagerActivity.GatherPebbles, LoadFrames("stone", 0, 2) },
@@ -48,7 +50,7 @@ namespace Echi.Gameplay
 
         public void Initialize(int villagerIndex)
         {
-            idleOffset = Mathf.Repeat(villagerIndex * .61803398875f, 1f) * 1.6f;
+            idleOffset = Mathf.Repeat(villagerIndex * .61803398875f, 1f) * IdleLoopSeconds;
             animationTime = idleOffset;
         }
 
@@ -81,10 +83,22 @@ namespace Echi.Gameplay
         {
             var frames = clips[Activity];
             if (frames.Length == 0) frames = clips[VillagerActivity.Idle];
-            var secondsPerFrame = Activity == VillagerActivity.Idle ? .4f :
-                Activity == VillagerActivity.Walk ? .12f : .2f;
+            var secondsPerFrame = Activity == VillagerActivity.Walk ? .12f : .2f;
+            var index = Activity == VillagerActivity.Idle ? IdleFrameIndex(animationTime) :
+                Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length;
             spriteRenderer.flipX = !facingRight;
-            spriteRenderer.sprite = frames[Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length];
+            spriteRenderer.sprite = frames[index];
+        }
+
+        private static int IdleFrameIndex(float time)
+        {
+            var phase = Mathf.Repeat(time, IdleLoopSeconds);
+            for (var i = 0; i < IdleFrameDurations.Length; i++)
+            {
+                if (phase < IdleFrameDurations[i]) return i;
+                phase -= IdleFrameDurations[i];
+            }
+            return IdleFrameDurations.Length - 1;
         }
 
         private static Sprite[] LoadFrames(string clip, int start, int count)

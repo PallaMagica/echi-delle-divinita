@@ -1,0 +1,35 @@
+INDEPENDENT IDLE PIXEL ART REVIEW - REVISION 2
+Reviewer: idle_pixel_review
+Verdict: PASS
+
+Six actual16x16 PNG frames; silhouette4px wide and9-10px tall.
+Exact palette: #704B39, #E2BE88, #3C654C, #A08A72.
+Alpha0/255 only; no antialiasing or ground base.
+Feet and lower body are identical in all frames.
+The canonical head cluster is preserved and translated one pixel at the peak,
+without extra hair pixels or changes to its silhouette.
+Neutral-to-peak changes16 pixels:9 in head/neck and7 in torso/arms.
+The existing in-game idle changed at most4 pixels in its corresponding extremes.
+Four distinct body states in a symmetric six-frame cycle.
+Frame sequence: neutral, inhale, peak, peak-settle, peak, inhale/release.
+Durations:450,350,300,350,250,700 milliseconds. Total2400ms, infinite loop.
+APNG sequence and CRC validation: PASS. Preview is nearest-neighbor12x.
+
+The first candidate was rejected because the head/hair morphed. This revision
+uses the generated neutral head cluster coherently across poses and removes
+the defective recovery poses. The torso and arm motion remains from ImageGen.
+Source prompt: prompt.txt. Primary creation tool: built-in image_gen.
+
+Review inspected PNGs, enlarged sheet, raw pixels and APNG structure.
+It did not use UI playback or Play mode. No asset was integrated into the game,
+and no runtime file or currently installed idle was modified.
+
+INTEGRATION UPDATE - 2026-12-11
+The user subsequently approved and requested replacement of the previous idle.
+All six runtime PNGs are pixel-identical and hash-identical to this reviewed
+proposal. idle-approved-sheet.png is the canonical export source.
+The independent reviewer checked the integration and returned PASS.
+A separate headless Unity project imported all22 PNG sprites and exercised the
+production VillagerVisual renderer:13 idle timing boundaries, per-villager phase,
+left mirroring and the unchanged walk/work clips all passed. This was an isolated
+render/state test; no user window or running game scene was controlled.

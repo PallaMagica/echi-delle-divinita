@@ -11,6 +11,29 @@ $palette = @('704B39','E2BE88','3C654C','A08A72','C75F68') | ForEach-Object {
 }
 $scalePerCell = 10.0 / 370.0 # upright body in the 640px master cell
 foreach ($clip in $Clips) {
+    if ($clip -eq 'idle') {
+        # The reviewed native sheet is canonical: never resample the AI master over it.
+        $approved = [Drawing.Bitmap]::new((Join-Path $sourceRoot 'idle-approved-sheet.png'))
+        $idlePreview = [Drawing.Bitmap]::new(1152,192)
+        try {
+            if ($approved.Width -ne 96 -or $approved.Height -ne 16) { throw 'Expected six approved 16px idle frames.' }
+            for ($f=0;$f -lt 6;$f++) {
+                $idleFrame = [Drawing.Bitmap]::new(16,16)
+                try {
+                    for ($y=0;$y -lt 16;$y++) {for ($x=0;$x -lt 16;$x++) {
+                        $idleFrame.SetPixel($x,$y,$approved.GetPixel($f*16+$x,$y))
+                    }}
+                    $idleFrame.Save((Join-Path $outputRoot "idle_$f.png"),[Drawing.Imaging.ImageFormat]::Png)
+                } finally {$idleFrame.Dispose()}
+            }
+            $approved.Save((Join-Path $sourceRoot 'idle-sheet.png'),[Drawing.Imaging.ImageFormat]::Png)
+            for ($y=0;$y -lt 192;$y++) {for ($x=0;$x -lt 1152;$x++) {
+                $idlePreview.SetPixel($x,$y,$approved.GetPixel([int][Math]::Floor($x/12.0),[int][Math]::Floor($y/12.0)))
+            }}
+            $idlePreview.Save((Join-Path $sourceRoot 'idle-preview.png'),[Drawing.Imaging.ImageFormat]::Png)
+        } finally {$approved.Dispose();$idlePreview.Dispose()}
+        continue;
+    }
     $master = [Drawing.Bitmap]::new((Join-Path $sourceRoot "$clip-master.png"))
     $sheet = [Drawing.Bitmap]::new(64,16)
     try {
@@ -48,19 +71,6 @@ foreach ($clip in $Clips) {
                     $sprite.SetPixel($x,$y,$nearest)
                     $sheet.SetPixel($frame*16+$x,$y,$nearest)
                 }}
-                if ($clip -eq 'idle' -and $frame -gt 0) {
-                    # Keep the head and planted feet identical; only shoulders/arms breathe.
-                    $neutral = [Drawing.Bitmap]::new((Join-Path $outputRoot 'idle_0.png'))
-                    try {
-                        foreach ($fixedY in (@(0..8) + @(12..15))) {
-                            for ($fixedX=0; $fixedX -lt 16; $fixedX++) {
-                                $fixedPixel = $neutral.GetPixel($fixedX,$fixedY)
-                                $sprite.SetPixel($fixedX,$fixedY,$fixedPixel)
-                                $sheet.SetPixel($frame*16+$fixedX,$fixedY,$fixedPixel)
-                            }
-                        }
-                    } finally {$neutral.Dispose()}
-                }
                 $sprite.Save((Join-Path $outputRoot "${clip}_${frame}.png"),[Drawing.Imaging.ImageFormat]::Png)
             } finally {$sprite.Dispose()}
         }
@@ -74,4 +84,5 @@ foreach ($clip in $Clips) {
         } finally {$preview.Dispose()}
     } finally {$master.Dispose(); $sheet.Dispose()}
 }
-Write-Output "Exported $($Clips.Count * 4) PNG animation frames, 16x16, binary alpha and world palette."
+$frameTotal = ($Clips | ForEach-Object { if ($_ -eq 'idle') {6} else {4} } | Measure-Object -Sum).Sum
+Write-Output "Exported $frameTotal PNG animation frames, 16x16, binary alpha and world palette."

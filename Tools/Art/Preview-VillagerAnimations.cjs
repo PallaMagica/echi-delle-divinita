@@ -69,7 +69,7 @@ function animate(name, clip, frames, delay) {
     }
     const control=Buffer.alloc(26);
     control.writeUInt32BE(sequence++,0); control.writeUInt32BE(size,4); control.writeUInt32BE(size,8);
-    control.writeUInt16BE(delay,20); control.writeUInt16BE(100,22);
+    control.writeUInt16BE(Array.isArray(delay) ? delay[index] : delay,20); control.writeUInt16BE(100,22);
     chunks.push(chunk('fcTL',control));
     const compressed=zlib.deflateSync(scan);
     if(index===0) chunks.push(chunk('IDAT',compressed));
@@ -82,7 +82,7 @@ function animate(name, clip, frames, delay) {
   fs.writeFileSync(path.join(output,`${name}-animated.png`),Buffer.concat(chunks));
 }
 animate('walk','walk',[0,1,2,3],12);
-animate('idle','idle',[0,1,2,3],40);
+animate('idle','idle',[0,1,2,3,4,5],[45,35,30,35,25,70]);
 animate('wood','wood',[0,1,2,3],20);
 animate('pebbles','stone',[0,1],20);
 animate('mining','stone',[2,3],20);
