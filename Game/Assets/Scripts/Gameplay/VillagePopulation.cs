@@ -10,7 +10,6 @@ namespace Echi.Gameplay
     public sealed class VillagePopulation : MonoBehaviour
     {
         public const float ArrivalIntervalSeconds = 60f;
-        private int completedHouses;
         private float arrivalTimer;
         private float foodTimer;
         [SerializeField, Min(1f)] private float foodConsumptionIntervalSeconds = 60f;
@@ -21,22 +20,22 @@ namespace Echi.Gameplay
         public int Current { get; private set; }
         public int Capacity { get; private set; }
         public int AvailableHousing { get { return Mathf.Max(0, Capacity - Current); } }
+        public int UnhousedResidents { get { return Mathf.Max(0, Current - Capacity); } }
         public event Action ResidentArrived;
 
         public void Initialize(int initialResidents, int initialCapacity)
         {
             Capacity = Mathf.Max(0, initialCapacity);
-            Current = Mathf.Clamp(initialResidents, 0, Capacity);
-            completedHouses = 0;
+            // Founders are present before their shelters have been built.
+            Current = Mathf.Max(0, initialResidents);
             arrivalTimer = 0f;
+            foodTimer = 0f;
         }
 
-        /// <summary>Each small house adds one bed; the first welcomes one resident immediately.</summary>
+        /// <summary>Each small house shelters one resident; only spare beds permit arrivals.</summary>
         public void AddHouse()
         {
-            completedHouses++;
             Capacity++;
-            if (completedHouses == 1) Arrive();
         }
 
         /// <summary>Play-mode debug only: adds one resident and a matching temporary bed.</summary>

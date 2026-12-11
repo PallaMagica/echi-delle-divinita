@@ -7,6 +7,7 @@ namespace Echi.Gameplay
 {
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
+        public const int InitialResidents = 3;
         private static readonly Color GroundColor = Hex("63905A");
         private static readonly Color Green = Hex("3C654C");
         private static readonly Color Wood = Hex("704B39");
@@ -111,7 +112,7 @@ namespace Echi.Gameplay
                 masonryExtractedStoneRequired);
             if (biomeWorld != null) biomeWorld.SetResearch(Research);
             population = gameObject.AddComponent<VillagePopulation>();
-            population.Initialize(5, 5);
+            population.Initialize(InitialResidents, 0);
             population.SetFoodSupply(ledger);
             population.ResidentArrived += OnResidentArrived;
             var storageObject = new GameObject("Storage");
@@ -137,7 +138,7 @@ namespace Echi.Gameplay
                 foreach (var tree in biomeWorld.HarvestableTrees) coordinator.RegisterTree(tree);
             }
 
-            workers = new WorkerController[5];
+            workers = new WorkerController[InitialResidents];
             for (var i = 0; i < workers.Length; i++) workers[i] = CreateVillager(i);
 
             ui = gameObject.AddComponent<PrototypeUI>();
@@ -204,11 +205,13 @@ namespace Echi.Gameplay
         private void UpdateHousingPlan()
         {
             if (population == null || coordinator == null || ledger == null) return;
-            // Each ordered house adds one bed. Avoid ordering again while builders
-            // are already preparing a bed for the current population.
-            if (population.AvailableHousing + ActiveHouseCount > 0)
+            // Finish one house at a time, first sheltering the founders, then
+            // providing a spare bed for the next arrival.
+            if (ActiveHouseCount > 0 || population.AvailableHousing > 0)
             {
-                HousingStatus = ActiveHouseCount > 0 ? "Casa in preparazione o costruzione" :
+                HousingStatus = ActiveHouseCount > 0 ?
+                    (population.UnhousedResidents > 0 ? "Riparo in costruzione: abitanti senza casa " + population.UnhousedResidents :
+                        "Casa in preparazione o costruzione") :
                     "Posti disponibili: " + population.AvailableHousing;
                 return;
             }
