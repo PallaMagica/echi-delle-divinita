@@ -52,9 +52,15 @@ namespace Echi.Gameplay
 
         public void Initialize(PrototypeBootstrap owner) { village = owner; }
 
+        public event System.Action<TutorialStage, string> StepChanged;
+
         public void Skip()
         {
-            if (!IsCompleted) WasSkipped = true;
+            if (!IsCompleted && !WasSkipped)
+            {
+                WasSkipped = true;
+                StepChanged?.Invoke(Stage, "skipped");
+            }
             dismissed = true;
         }
 
@@ -94,7 +100,9 @@ namespace Echi.Gameplay
                         celebrations.Enqueue("Una prima scoperta! Con gli utensili, anche le rocce diventano una possibilità.");
                         break;
                 }
+                StepChanged?.Invoke(Stage, "completed");
                 Stage++;
+                if (!IsCompleted) StepChanged?.Invoke(Stage, "started");
                 scroll = Vector2.zero;
             }
         }

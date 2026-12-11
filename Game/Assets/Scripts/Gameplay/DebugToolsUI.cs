@@ -56,8 +56,8 @@ namespace Echi.Gameplay
             else if (world == null)
                 feedback = "Il posizionamento delle risorse richiede la mappa dei biomi.";
             else
-                world.TryPlaceDebugResource(position,
-                    (InfiniteBiomeWorld.DebugResourceKind)((int)selected - 1), out feedback);
+                if (world.TryPlaceDebugResource(position,
+                    (InfiniteBiomeWorld.DebugResourceKind)((int)selected - 1), out feedback)) village.Reports.MarkDebug(selected.ToString());
         }
 
         private void OnGUI()
@@ -76,6 +76,10 @@ namespace Echi.Gameplay
             GUILayout.BeginArea(panel, GUI.skin.box);
             scrollPosition = GUILayout.BeginScrollView(scrollPosition);
             GUILayout.Label("DEBUG - PROVA MECCANICHE");
+            var reports = village.Reports;
+            GUILayout.Label(reports.Status);
+            if (GUILayout.Button("Apri archivio")) reports.OpenArchive();
+            if (GUILayout.Button("Salva ora")) reports.SaveNow();
             if (!village.VillageStarted)
             {
                 GUILayout.Label("Scegli Villaggio e clicca su una cella di terra per avviare una prova.");
@@ -110,9 +114,9 @@ namespace Echi.Gameplay
             {
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("+4 legno"))
-                    ledger.TryDeposit(Mathf.Min(4, ledger.FreeWoodSpace));
-                if (GUILayout.Button("+5 cibo")) ledger.DepositFood(5);
-                if (GUILayout.Button("+5 pietra")) ledger.DepositStone(5);
+                    ledger.TryDeposit(Mathf.Min(4, ledger.FreeWoodSpace), "debug");
+                if (GUILayout.Button("+5 cibo")) ledger.DepositFood(5, "debug");
+                if (GUILayout.Button("+5 pietra")) { if (ledger.DepositStone(5) > 0) reports.MarkDebug("stone_supply"); }
                 GUILayout.EndHorizontal();
                 GUILayout.Label($"Scorte: legno {ledger.StoredWood}/{ledger.WoodCapacity} | " +
                     $"cibo {ledger.StoredFood}/{ResourceLedger.FoodCapacity} | " +

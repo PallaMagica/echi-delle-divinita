@@ -6,27 +6,31 @@ namespace Echi.Gameplay
     public sealed class ResourceLedger : MonoBehaviour
         {
             public event Action ResourcesDelivered;
+            public event Action<string, int, int, string> Flow;
             public int TotalPebblesDeposited { get; private set; }
             public int TotalExtractedStoneDeposited { get; private set; }
             public const int StoneCapacity = 30;
             public int StoredStone { get; private set; }
             public int FreeStoneSpace => StoneCapacity - StoredStone;
-            public int DepositStone(int amount)
+            public int DepositStone(int amount) => AddStone(amount, "supply");
+            private int AddStone(int amount, string cause)
             {
                 var deposited = Mathf.Clamp(amount, 0, FreeStoneSpace);
                 StoredStone += deposited;
+                if (deposited > 0) Flow?.Invoke("stone", deposited, StoredStone, cause);
                 return deposited;
             }
             public bool TryConsumeStone(int amount)
             {
                 if (amount <= 0 || StoredStone < amount) return false;
                 StoredStone -= amount;
+                Flow?.Invoke("stone", -amount, StoredStone, "discard");
                 return true;
             }
             // Untyped/debug supplies above change stock without claiming a gathered origin.
             public int DepositStone(int amount, StoneSourceKind kind)
             {
-                var deposited = DepositStone(amount);
+                var deposited = AddStone(amount, kind.ToString());
                 if (deposited == 0) return 0;
                 if (kind == StoneSourceKind.Pebbles) TotalPebblesDeposited += deposited;
                 else if (kind == StoneSourceKind.Rock) TotalExtractedStoneDeposited += deposited;
@@ -37,13 +41,14 @@ namespace Echi.Gameplay
             public int StoredFood { get; private set; } = 15;
             public int TotalFoodDeposited { get; private set; }
             public int FreeFoodSpace => FoodCapacity - StoredFood;
-            public int DepositFood(int amount)
+            public int DepositFood(int amount, string cause = "supply")
             {
                 var deposited = Mathf.Clamp(amount, 0, FreeFoodSpace);
                 StoredFood += deposited;
                 if (deposited > 0)
                 {
                     TotalFoodDeposited += deposited;
+                    Flow?.Invoke("food", deposited, StoredFood, cause);
                     ResourcesDelivered?.Invoke();
                 }
                 return deposited;
@@ -52,6 +57,7 @@ namespace Echi.Gameplay
             {
                 if (amount <= 0 || StoredFood < amount) return false;
                 StoredFood -= amount;
+                Flow?.Invoke("food", -amount, StoredFood, "rations");
                 return true;
             }
             public const int InitialWoodCapacity = 8;
@@ -60,11 +66,12 @@ namespace Echi.Gameplay
             public int FreeWoodSpace { get { return Mathf.Max(0, WoodCapacity - StoredWood); } }
             public int TotalDeposited { get; private set; }
             public int TotalConsumed { get; private set; }
-            public bool TryDeposit(int amount)
+            public bool TryDeposit(int amount, string cause = "delivery")
             {
                 if (amount <= 0 || amount > FreeWoodSpace) return false;
                 StoredWood += amount;
                 TotalDeposited += amount;
+                Flow?.Invoke("wood", amount, StoredWood, cause);
                 ResourcesDelivered?.Invoke();
                 return true;
             }
@@ -73,6 +80,7 @@ namespace Echi.Gameplay
                 if (amount <= 0 || StoredWood < amount) return false;
                 StoredWood -= amount;
                 TotalConsumed += amount;
+                Flow?.Invoke("wood", -amount, StoredWood, "construction");
                 return true;
             }
         }

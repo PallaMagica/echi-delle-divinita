@@ -1,6 +1,20 @@
 # Telemetria e rapporti di bilanciamento
 
-Design da implementare. Serve un rapporto di partita consultabile dagli strumenti
+Prima versione implementata per il prototipo. Il bootstrap avvia automaticamente
+il registratore prima della fondazione. Sono presenti archivio locale, riepilogo,
+CSV, eventi JSONL, manifest e indice, con salvataggio periodico e finalizzazione.
+Sono registrati flussi accettati di risorse, assegnazioni, tutorial, scoperte,
+cantieri, popolazione, velocit? e stati alimentari. I tempi di attivit? vengono
+aggregati per mestiere. Le attivit? di ricerca e ritorno includono ancora attese
+che richiedono una strumentazione pi? precisa.
+
+Restano da implementare esposizione delle alternative, tentativi rifiutati,
+provenienza delle sorgenti piazzate dal debug, distanza dei percorsi, analisi
+aggregata tra partite, pacchetti ZIP e configurazione del percorso. Le risorse
+aggiunte direttamente dal debug e gli interventi di posizionamento marcano la
+sessione come assistita. Le sezioni seguenti definiscono anche questi sviluppi.
+
+Serve un rapporto di partita consultabile dagli strumenti
 di sviluppo ed esportabile per valutare l'intero gameplay: economia, progressione,
 ritmo, difficoltà, comprensibilità e scelte del sovrano. Deve supportare una singola
 prova e il confronto tra più partite e versioni, senza dipendere da un problema

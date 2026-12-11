@@ -12,6 +12,9 @@ namespace Echi.Gameplay
             source != null ? (source.Kind == StoneSourceKind.Pebbles ? "raccoglie ciottoli a " : "estrae pietra a ") +
                 source.Cell.x + "," + source.Cell.y :
                 world != null && world.CanExtractStone ? "cerca pietra" : "cerca ciottoli";
+        public string TelemetryActivity => cargo > 0 ? (storage != null && storage.FreeStoneSpace == 0 ? "storage_full_with_cargo" : "return_or_deposit") :
+            source != null ? (timer > 0 ? "gathering" : "travel_to_source") :
+            storage != null && storage.FreeStoneSpace == 0 ? "storage_full" : "search_or_wait";
         private int cargo;
         public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
             source.Owner == GetInstanceID() && timer > 0f && cargo == 0;

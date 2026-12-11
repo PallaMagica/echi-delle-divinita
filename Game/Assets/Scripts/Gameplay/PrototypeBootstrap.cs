@@ -47,6 +47,7 @@ namespace Echi.Gameplay
         private SpriteRenderer campfirePreview;
         private bool villageStarted;
         private VillageTutorial tutorial;
+        public BalanceRecorder Reports { get; private set; }
         private float nextHousingDecision;
         public string HousingStatus { get; private set; } = "In attesa del villaggio";
         private bool canPlaceCampfire;
@@ -83,6 +84,8 @@ namespace Echi.Gameplay
             preserveExistingTerrain = biomeWorld != null;
             square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
             if (houseSprite == null) houseSprite = UnityEngine.Resources.Load<Sprite>("Buildings/wood_straw_house");
+            Reports = gameObject.AddComponent<BalanceRecorder>();
+            Reports.Initialize(this, biomeWorld, tutorial);
             gameObject.AddComponent<DebugToolsUI>().Initialize(this, biomeWorld);
             if (biomeWorld != null)
             {
@@ -148,6 +151,7 @@ namespace Echi.Gameplay
             ui.Initialize(workers, ledger, null, trees, coordinator);
             ui.SetPopulation(population);
             ui.SetVillage(this);
+            Reports.OnFounded();
         }
 
         private void Update()
@@ -310,6 +314,7 @@ namespace Echi.Gameplay
             }
             site.Completed += OnHouseCompleted;
             houses.Add(site);
+            Reports.TrackSite(site, houses.Count);
             construction = site;
             coordinator.RegisterConstruction(site);
             if (ui != null) ui.SetConstructionSite(site);
@@ -406,6 +411,7 @@ namespace Echi.Gameplay
             var renderer = fire.AddComponent<SpriteRenderer>();
             renderer.sprite = campfireSprite;
             renderer.sortingOrder = 30;
+            Reports.MarkDebug("foundation");
             StartVillage(location);
             return true;
         }
@@ -415,6 +421,7 @@ namespace Echi.Gameplay
             if (!villageStarted || population == null || workers == null ||
                 (biomeWorld != null && !biomeWorld.IsWalkableCell(biomeWorld.GroundTilemap.WorldToCell(position))))
                 return false;
+            Reports.MarkDebug("resident");
             population.DebugAddResident();
             workers[workers.Length - 1].transform.position = position;
             return true;
@@ -444,6 +451,7 @@ namespace Echi.Gameplay
                 reservedHouseCells.Add(cell);
                 position = biomeWorld.GroundTilemap.GetCellCenterWorld(cell);
             }
+            Reports.MarkDebug("house");
             var root = new GameObject("Debug House Site " + (houses.Count + 1));
             root.transform.position = position;
             var visual = CreateHouseVisual(root);
@@ -457,6 +465,7 @@ namespace Echi.Gameplay
                 biomeWorld != null ? biomeWorld.Seed : 0));
             site.Completed += OnHouseCompleted;
             houses.Add(site);
+            Reports.TrackSite(site, houses.Count);
             construction = site;
             coordinator.RegisterConstruction(site);
             if (ui != null) ui.SetConstructionSite(site);

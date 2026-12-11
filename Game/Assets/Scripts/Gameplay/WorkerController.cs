@@ -352,7 +352,7 @@ namespace Echi.Gameplay
                 if (storage != null && storage.FreeWoodSpace > 0)
                 {
                     var recoveredLog = 1;
-                    storage.Deposit(ref recoveredLog);
+                    storage.Deposit(ref recoveredLog, "clearance");
                 }
             }
             else if (!construction.TryClearDecoration(WorkerId, preparationCell))

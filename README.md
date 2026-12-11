@@ -37,13 +37,14 @@ possibili sviluppi da definire, non funzionalità già presenti o requisiti fiss
 Research progression and the agreed implementation phases are documented in
 [Research design](RESEARCH_DESIGN.md) (Italian; implementation status and planned features).
 
-Il [design del rapporto di bilanciamento](TELEMETRY_DESIGN.md)
-definisce telemetria generale per economia, progressione, decisioni, crisi e ritmo,
-con fonti, modalità di raccolta e confronto tra playtest. È previsto un archivio
-automatico in `BalanceReports/` nella radice del repository per le prove in Editor,
-con indice delle sessioni, riepiloghi leggibili e dati completi; nelle build userà
-la cartella dati persistenti dell'applicazione. Il rapporto è ancora
-da implementare; gli indicatori alimentari attuali ne coprono soltanto una parte.
+Il rapporto di bilanciamento viene registrato automaticamente durante il Play mode.
+I file sono in `BalanceReports/` nella radice del repository, con una cartella per
+sessione e `index.csv` come indice. Apri `summary.txt` per il riepilogo, `metrics.csv`
+per flussi e tempi di lavoro, `timeseries.csv` per lo storico ed `events.jsonl` per
+la cronologia. F3 offre **Apri archivio** e **Salva ora**. Il salvataggio avviene ogni
+10 secondi reali e alla chiusura del Play mode. Le build usano la cartella dati
+persistenti dell'applicazione. Ambito attuale e sviluppi sono descritti in
+[Telemetry design](TELEMETRY_DESIGN.md).
 
 Open `Game` in the Unity version listed in `Game/ProjectSettings/ProjectVersion.txt`.
 After changing the terrain catalog or campfire art, save the scene and run

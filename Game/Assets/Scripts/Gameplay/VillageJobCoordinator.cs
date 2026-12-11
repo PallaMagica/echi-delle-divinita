@@ -19,6 +19,7 @@ namespace Echi.Gameplay
             return index >= Lumberjacks + Builders + Gatherers &&
                 index < Lumberjacks + Builders + Gatherers + StoneGatherers;
         }
+        public event System.Action AssignmentsChanged;
         public int Gatherers { get; private set; }
         public bool IsGatherer(WorkerController worker)
         {
@@ -41,11 +42,13 @@ namespace Echi.Gameplay
         {
             if (lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
                 lumberjacks + builders + gatherers + stoneGatherers > workers.Count) return false;
+            var changed = Lumberjacks != lumberjacks || Builders != builders || Gatherers != gatherers || StoneGatherers != stoneGatherers;
             StoneGatherers = stoneGatherers;
             Gatherers = gatherers;
             Lumberjacks = lumberjacks;
             Builders = builders;
             waitingWorkers.Clear();
+            if (changed) AssignmentsChanged?.Invoke();
             return true;
         }
 

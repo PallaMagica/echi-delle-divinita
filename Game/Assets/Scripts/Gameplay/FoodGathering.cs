@@ -10,7 +10,11 @@ namespace Echi.Gameplay
         private FoodSource source;
         public string DebugStatus => cargo > 0 ? "porta cibo al deposito" :
             source != null ? "raccoglie a " + source.Cell.x + "," + source.Cell.y : "cerca cibo";
+        public string TelemetryActivity => cargo > 0 ? (storage != null && storage.FreeFoodSpace == 0 ? "storage_full_with_cargo" : "return_or_deposit") :
+            source != null ? (timer > 0 ? "gathering" : "travel_to_source") :
+            storage != null && storage.FreeFoodSpace == 0 ? "storage_full" : "search_or_wait";
         private int cargo;
+        private string cargoSource;
         public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
             source.Owner == GetInstanceID() && timer > 0f && cargo == 0;
         public Vector2? WorkTarget => source == null ? (Vector2?)null : source.Position;
@@ -24,7 +28,7 @@ namespace Echi.Gameplay
             if (!assigned && source != null) { source.Release(GetInstanceID()); source = null; timer = 0; }
             if (cargo > 0)
             {
-                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositFood(cargo);
+                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositFood(cargo, cargoSource);
                 return true;
             }
             if (!assigned) return false;
@@ -51,7 +55,8 @@ namespace Echi.Gameplay
             }
             timer += Time.deltaTime;
             if (timer < .8f) return true;
-            if (world.HarvestFood(source, GetInstanceID())) cargo++;
+            var sourceKind = source.Regrows ? "berries" : "mushrooms";
+            if (world.HarvestFood(source, GetInstanceID())) { cargo++; cargoSource = sourceKind; }
             source.Release(GetInstanceID());
             source = null;
             timer = 0;
