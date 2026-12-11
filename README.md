@@ -240,7 +240,10 @@ Use the normal HUD controls **×1**, **×2** and **×3** to change simulation sp
 Camera movement uses real time, so WASD/arrows keep the same speed at every
 simulation multiplier and while paused. A short eased acceleration (0.12 s) and
 deceleration (0.10 s) soften starting and stopping; both are configurable on
-`WorldCameraController`. Opening research resets camera inertia.
+`WorldCameraController`. Wheel zoom also eases toward its target in real time,
+with a short configurable 0.08 s smoothing time, increased wheel sensitivity
+and the existing zoom limits.
+Opening research resets camera and zoom inertia.
 Gathering, construction, food consumption and arrivals all follow simulation time;
 tutorial messages retain their real-time display duration. The active speed is
 shown beside the controls. Leaving the village UI restores normal speed.

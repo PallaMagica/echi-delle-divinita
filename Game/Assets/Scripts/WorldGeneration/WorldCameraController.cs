@@ -11,7 +11,8 @@ public sealed class WorldCameraController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float movementSpeed = 18f;
     [SerializeField, Min(0.01f)] private float accelerationTime = .12f;
     [SerializeField, Min(0.01f)] private float decelerationTime = .10f;
-    [SerializeField, Min(0.1f)] private float zoomSpeed = 16f;
+    [SerializeField, Min(0.1f)] private float zoomSpeed = 20f;
+    [SerializeField, Min(0.01f)] private float zoomSmoothTime = .08f;
     [SerializeField, Min(0.1f)] private float minimumOrthographicSize = 4f;
     [SerializeField, Min(0.1f)] private float maximumOrthographicSize = 20f;
 
@@ -21,6 +22,8 @@ public sealed class WorldCameraController : MonoBehaviour
     private Echi.Gameplay.DebugToolsUI debugUi;
     private Vector2 panVelocity;
     private Vector2 panAcceleration;
+    private float targetZoom;
+    private float zoomVelocity;
 
     private void Awake()
     {
@@ -29,6 +32,7 @@ public sealed class WorldCameraController : MonoBehaviour
             controlledCamera.orthographicSize,
             minimumOrthographicSize,
             maximumOrthographicSize);
+        ResetZoom();
     }
 
     private void Update()
@@ -37,6 +41,7 @@ public sealed class WorldCameraController : MonoBehaviour
         if (gameplayUi != null && gameplayUi.IsResearchOpen)
         {
             ResetPan();
+            ResetZoom();
             return;
         }
         var direction = ReadMovement();
@@ -54,12 +59,11 @@ public sealed class WorldCameraController : MonoBehaviour
             if (debugUi == null) debugUi = FindFirstObjectByType<Echi.Gameplay.DebugToolsUI>();
             if ((debugUi != null && debugUi.BlocksWorldInput(guiPoint)) ||
                 (gameplayUi != null && gameplayUi.BlocksWorldInput(guiPoint)) ||
-                (tutorial != null && tutorial.BlocksWorldInput(guiPoint))) return;
-            controlledCamera.orthographicSize = Mathf.Clamp(
-                controlledCamera.orthographicSize - scroll * zoomSpeed,
-                minimumOrthographicSize,
-                maximumOrthographicSize);
+                (tutorial != null && tutorial.BlocksWorldInput(guiPoint))) scroll = 0f;
+            targetZoom = Mathf.Clamp(targetZoom - scroll * zoomSpeed,
+                minimumOrthographicSize, maximumOrthographicSize);
         }
+        AdvanceZoom(Time.unscaledDeltaTime);
     }
 
     private void AdvancePan(Vector2 direction, float realDeltaTime)
@@ -75,8 +79,27 @@ public sealed class WorldCameraController : MonoBehaviour
     }
 
     private void ResetPan() { panVelocity = Vector2.zero; panAcceleration = Vector2.zero; }
-    private void OnDisable() { ResetPan(); }
-    private void OnApplicationFocus(bool hasFocus) { if (!hasFocus) ResetPan(); }
+    private void AdvanceZoom(float realDeltaTime)
+    {
+        if (realDeltaTime <= 0f) return;
+        controlledCamera.orthographicSize = Mathf.Clamp(Mathf.SmoothDamp(controlledCamera.orthographicSize,
+            targetZoom, ref zoomVelocity, zoomSmoothTime, Mathf.Infinity, realDeltaTime),
+            minimumOrthographicSize, maximumOrthographicSize);
+        if (Mathf.Abs(controlledCamera.orthographicSize - targetZoom) < .001f && Mathf.Abs(zoomVelocity) < .001f)
+        {
+            controlledCamera.orthographicSize = targetZoom;
+            zoomVelocity = 0f;
+        }
+    }
+
+    private void ResetZoom()
+    {
+        if (controlledCamera != null) targetZoom = controlledCamera.orthographicSize;
+        zoomVelocity = 0f;
+    }
+
+    private void OnDisable() { ResetPan(); ResetZoom(); }
+    private void OnApplicationFocus(bool hasFocus) { if (!hasFocus) { ResetPan(); ResetZoom(); } }
 
     private static Vector2 ReadMovement()
     {
