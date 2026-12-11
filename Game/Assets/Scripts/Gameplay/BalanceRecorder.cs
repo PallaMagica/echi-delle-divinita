@@ -37,6 +37,10 @@ namespace Echi.Gameplay
         private bool closed;
         private float lastSpeed;
         private int lastPopulation;
+        private int lastHouses;
+        private string lastStocks = "N/D";
+        private string snapshot;
+        private double elapsedReal, elapsedSim;
         private FoodSupplyState lastFoodState;
         private double demand, shortageSeconds;
         private readonly Dictionary<string, long> flows = new Dictionary<string, long>();
@@ -45,8 +49,8 @@ namespace Echi.Gameplay
         public string ArchivePath { get; private set; }
         public string Error { get; private set; }
         public string Status => Error != null ? "Rapporti: " + Error : "Rapporti salvati automaticamente";
-        private double RealSeconds => Time.realtimeSinceStartupAsDouble - startReal;
-        private double SimulationSeconds => Time.timeAsDouble - startSim;
+        private double RealSeconds => elapsedReal = Math.Max(elapsedReal, Time.realtimeSinceStartupAsDouble - startReal);
+        private double SimulationSeconds => elapsedSim = Math.Max(elapsedSim, Time.timeAsDouble - startSim);
 
         public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld world, VillageTutorial guide)
         {
@@ -100,6 +104,7 @@ namespace Echi.Gameplay
             manifest.initial_food = village.Resources.StoredFood;
             Record("village_founded", "village", "completed", lastPopulation);
             AssignmentsChanged();
+            CaptureSnapshot();
             Sample();
             nextSample = SimulationSeconds + 10;
             SaveNow();
@@ -180,20 +185,30 @@ namespace Echi.Gameplay
                     workerSeconds[key] = seconds + Time.deltaTime;
                 }
             }
+            CaptureSnapshot();
             if (SimulationSeconds >= nextSample) { Sample(); nextSample = SimulationSeconds + 10; }
             if (RealSeconds >= nextSave) { SaveNow(); nextSave = RealSeconds + 10; }
         }
         private static string Number(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
-        private void Sample()
+        private void CaptureSnapshot()
         {
-            if (series == null || village.Population == null) return;
+            if (village.Population == null) return;
             var pop = village.Population;
             var r = village.Resources;
             var j = village.Jobs;
-            Protect(() => series.WriteLine(string.Join(",", Number(SimulationSeconds), Number(RealSeconds),
-                pop.Current, pop.Capacity, r.StoredWood, r.StoredStone, r.StoredFood, j.Lumberjacks,
-                j.Builders, j.Gatherers, j.StoneGatherers, j.Unassigned, Number(pop.RequiredFoodPerMinute),
-                pop.PendingRations, village.CompletedHouseCount)));
+            lastHouses = village.CompletedHouseCount;
+            lastStocks = r.StoredWood + "/" + r.StoredStone + "/" + r.StoredFood;
+            snapshot = string.Join(",", pop.Current, pop.Capacity, r.StoredWood, r.StoredStone,
+                r.StoredFood, j.Lumberjacks, j.Builders, j.Gatherers, j.StoneGatherers,
+                j.Unassigned, Number(pop.RequiredFoodPerMinute), pop.PendingRations, lastHouses);
+            // Cache both clocks before Unity resets its play-mode state during teardown.
+            _ = SimulationSeconds;
+            _ = RealSeconds;
+        }
+        private void Sample()
+        {
+            if (series == null || snapshot == null) return;
+            Protect(() => series.WriteLine(Number(SimulationSeconds) + "," + Number(RealSeconds) + "," + snapshot));
         }
         private void WriteAtomic(string name, string contents)
         {
@@ -223,10 +238,9 @@ namespace Echi.Gameplay
                     "\nStato " + manifest.status + "\nSecondi simulati " + Number(SimulationSeconds) +
                     "\nSecondi reali " + Number(RealSeconds) + "\nAssistenza debug " + manifest.debug_assisted +
                     "\nDomanda cibo " + Number(demand) + "\nSecondi in carenza " + Number(shortageSeconds) +
-                    "\nAbitanti " + (village.Population == null ? 0 : village.Population.Current) +
-                    "\nCase completate " + village.CompletedHouseCount +
-                    "\nScorte legno/pietra/cibo " + (village.Resources == null ? "N/D" :
-                        village.Resources.StoredWood + "/" + village.Resources.StoredStone + "/" + village.Resources.StoredFood) +
+                    "\nAbitanti " + lastPopulation +
+                    "\nCase completate " + lastHouses +
+                    "\nScorte legno/pietra/cibo " + lastStocks +
                     "\nDettagli in metrics.csv, timeseries.csv ed events.jsonl.\n");
                 WriteAtomic("manifest.json", JsonUtility.ToJson(manifest, true));
                 RebuildIndex(ArchivePath);

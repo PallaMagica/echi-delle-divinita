@@ -60,8 +60,13 @@ public static class BalanceValidation
             }
             if (phase == 2 && EditorApplication.timeSinceStartup - began > 2)
             {
+                // Simulate the editor clock reset before OnDestroy during Play-mode exit.
+                var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(BalanceRecorder).GetField("startReal", hidden).SetValue(village.Reports, Time.realtimeSinceStartupAsDouble + 100d);
+                typeof(BalanceRecorder).GetField("startSim", hidden).SetValue(village.Reports, Time.timeAsDouble + 100d);
                 UnityEngine.Object.DestroyImmediate(village.gameObject);
                 var manifest = File.ReadAllText(Path.Combine(folder, "manifest.json"));
+                if (manifest.Contains("\"simulation_seconds\": 0.0") || manifest.Contains("\"real_seconds\": -")) throw new Exception("Clock regressed during teardown");
                 if (!manifest.Contains("closed")) throw new Exception("Session not finalized");
                 foreach (var file in new[] {"summary.txt", "events.jsonl", "timeseries.csv", "metrics.csv", "metric_dictionary.json"})
                     if (new FileInfo(Path.Combine(folder, file)).Length == 0) throw new Exception("Empty " + file);
