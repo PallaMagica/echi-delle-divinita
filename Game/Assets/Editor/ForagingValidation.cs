@@ -69,16 +69,16 @@ public static class ForagingValidation
                 "stone worker assignment");
             Require(!coordinator.TrySetAssignments(0, 0, 1, 1), "shared workforce limit");
             var population = root.AddComponent<VillagePopulation>();
-            population.Initialize(5, 5);
+            population.Initialize(3, 3);
             population.SetFoodSupply(ledger);
             ledger.ConsumeFood(35);
             Require(population.Hungry, "food shortage");
             population.AddHouse();
-            Require(population.Current == 5 && population.Capacity == 6, "hunger blocks arrivals");
+            Require(population.Current == 3 && population.Capacity == 4, "hunger blocks arrivals");
             var arrivals = 0;
             population.ResidentArrived += () => arrivals++;
             population.DebugAddResident();
-            Require(population.Current == 6 && population.Capacity == 7 && arrivals == 1,
+            Require(population.Current == 4 && population.Capacity == 5 && arrivals == 1,
                 "debug resident maintains population and housing");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

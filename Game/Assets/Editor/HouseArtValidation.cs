@@ -45,7 +45,7 @@ public static class HouseArtValidation
             root.transform.localScale = new Vector3(2, 1.5f, 1);
             var ledger = root.AddComponent<ResourceLedger>();
             var population = root.AddComponent<VillagePopulation>();
-            population.Initialize(5, 5);
+            population.Initialize(3, 0);
             population.SetFoodSupply(ledger);
             var site = root.AddComponent<ConstructionSite>();
             site.Initialize(ledger, renderer, population, sprite);
@@ -58,7 +58,8 @@ public static class HouseArtValidation
                 "finished house uses original colors and native scale");
             Require(root.transform.position == new Vector3(3, 5, 0) && renderer.sortingOrder == 30,
                 "the lot and sorting remain unchanged");
-            Require(population.Current == 6 && ledger.StoredWood == 0, "housing and resource rules remain intact");
+            Require(population.Current == 3 && population.Capacity == 1 && population.UnhousedResidents == 2 &&
+                ledger.StoredWood == 0, "the first completed house shelters a founder without adding residents");
         }
         finally { UnityEngine.Object.DestroyImmediate(texture); UnityEngine.Object.DestroyImmediate(root); }
         Debug.Log("House art validation PASS: pixel grid, palette, transparency, import and construction transition.");
