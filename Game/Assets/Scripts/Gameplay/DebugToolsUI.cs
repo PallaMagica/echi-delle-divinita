@@ -100,6 +100,7 @@ namespace Echi.Gameplay
             if (GUILayout.Button("0.25x")) Time.timeScale = .25f;
             if (GUILayout.Button("1x")) Time.timeScale = 1f;
             if (GUILayout.Button("2x")) Time.timeScale = 2f;
+            if (GUILayout.Button("3x")) Time.timeScale = 3f;
             GUILayout.EndHorizontal();
             GUILayout.Space(5);
             GUILayout.Label("RIFORNISCI DEPOSITO");

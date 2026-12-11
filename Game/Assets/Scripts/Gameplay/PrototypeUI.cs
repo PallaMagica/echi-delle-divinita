@@ -198,14 +198,14 @@ namespace Echi.Gameplay
             if (introductionDismissed || (village != null && village.CompletedHouseCount > 0)) return;
             var width = Mathf.Min(430f, Screen.width - 24f);
             VillageUITheme.Ensure();
-            GUILayout.BeginArea(new Rect(12f, PanelsTop, width, 145f), VillageUITheme.Panel);
+            GUILayout.BeginArea(new Rect(12f, PanelsTop, width, 175f), VillageUITheme.Panel);
             GUILayout.BeginHorizontal();
             GUILayout.Label("IL PRIMO VILLAGGIO", VillageUITheme.Eyebrow);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("X", VillageUITheme.QuietButton, GUILayout.Width(30f))) introductionDismissed = true;
             GUILayout.EndHorizontal();
             GUILayout.Label("Assegna raccoglitori per funghi e bacche, boscaioli per il legno.", VillageUITheme.Body);
-            GUILayout.Label("Assegna un costruttore: le case nascono quando mancano posti.", VillageUITheme.Body);
+            GUILayout.Label("Assegna un costruttore: le prime tre case riparano i fondatori; dalla quarta possono arrivare nuovi abitanti.", VillageUITheme.Body);
             GUILayout.Label("Muovi la camera con WASD o le frecce; zoom con la rotella.", VillageUITheme.Body);
             GUILayout.EndArea();
         }
@@ -221,15 +221,35 @@ namespace Echi.Gameplay
             var cell = width / 4f;
             var residents = population == null ? "?" : population.Current.ToString();
             var beds = population == null ? "?" : population.Capacity.ToString();
-            DrawHudStat(new Rect(left, bar.y + 7, cell, 43), "ABITANTI / POSTI", residents + " / " + beds, false);
+            DrawHudStat(new Rect(left, bar.y + 7, cell, 43), "ABITANTI / RIPARI", residents + " / " + beds, false);
             DrawHudStat(new Rect(left + cell, bar.y + 7, cell, 43), "LEGNO", ledger.StoredWood + " / " + ledger.WoodCapacity, false);
             DrawHudStat(new Rect(left + cell * 2, bar.y + 7, cell, 43), "PIETRA", ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, false);
             DrawHudStat(new Rect(left + cell * 3, bar.y + 7, cell, 43), "CIBO", ledger.StoredFood + " / " + ResourceLedger.FoodCapacity, population != null && population.Hungry);
             VillageUITheme.Fill(new Rect(left, bar.y + 51, width, 1), new Color(.3f, .36f, .27f));
             var status = "Liberi " + (coordinator == null ? 0 : coordinator.Unassigned) + "   \u00b7   Case " + GetHudConstructionStatus();
             if (!compact) status += "   \u00b7   " + (village == null ? "" : village.HousingStatus);
-            GUI.Label(new Rect(left, bar.y + 56, width, 21), status, VillageUITheme.Muted);
+            GUI.Label(new Rect(left, bar.y + 56, Mathf.Max(1f, width - 196f), 21), status, VillageUITheme.Muted);
+            DrawSimulationSpeed(new Rect(left + width - 190f, bar.y + 54f, 190f, 25f));
             if (compact) GUI.Label(new Rect(left, bar.y + 77, width, 21), village == null ? "" : village.HousingStatus, VillageUITheme.Muted);
+        }
+
+        private void DrawSimulationSpeed(Rect rect)
+        {
+            var speed = Time.timeScale;
+            var label = Mathf.Approximately(speed, 0f) ? "Pausa" : "Tempo \u00d7" + speed.ToString("0.##");
+            GUI.Label(new Rect(rect.x, rect.y + 2f, 70f, 21f), label, VillageUITheme.Muted);
+            for (var multiplier = 1; multiplier <= 3; multiplier++)
+            {
+                var button = new Rect(rect.x + 70f + (multiplier - 1) * 41f, rect.y, 38f, rect.height);
+                var active = Mathf.Approximately(speed, multiplier);
+                var previous = GUI.contentColor;
+                if (active) GUI.contentColor = VillageUITheme.Gold;
+                if (GUI.Button(button, "\u00d7" + multiplier, active ? VillageUITheme.Button : VillageUITheme.QuietButton))
+                    Time.timeScale = multiplier;
+                GUI.contentColor = previous;
+                if (active)
+                    VillageUITheme.Fill(new Rect(button.x + 7f, button.yMax - 3f, button.width - 14f, 2f), VillageUITheme.Gold);
+            }
         }
 
         private void DrawHudStat(Rect rect, string label, string value, bool warning)
@@ -341,5 +361,6 @@ namespace Echi.Gameplay
                 (village.ActiveHouseCount > 0 ? " (" + village.ActiveHouseCount + " in corso)" : "");
         }
 
+        private void OnDisable() { Time.timeScale = 1f; }
     }
 }
