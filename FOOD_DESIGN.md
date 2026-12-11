@@ -41,9 +41,11 @@ I valori 60/15/30/120 secondi sono una taratura iniziale. Consumo individuale,
 recupero e soglia di scorte basse sono configurabili su `VillagePopulation`.
 
 Il futuro [rapporto di bilanciamento](RESEARCH_DESIGN.md#statistiche-per-il-bilanciamento)
-estenderà questi indicatori con storico esportabile, minuti-lavoratore, tempi
-di viaggio e attesa e separazione delle forniture debug. È design da implementare:
-i tassi alimentari attuali includono ancora il cibo consegnato tramite debug.
+è uno strumento generale per economia, progressione, scelte, ritmo e difficoltà.
+La parte alimentare estenderà questi indicatori con storico esportabile,
+minuti-lavoratore, tempi di viaggio e attesa, crisi/recupero e separazione delle
+forniture debug. È design da implementare: i tassi alimentari attuali includono
+ancora il cibo consegnato tramite debug.
 
 ## Agricoltura e scorte nella seconda era
 

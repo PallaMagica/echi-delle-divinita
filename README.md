@@ -37,6 +37,11 @@ possibili sviluppi da definire, non funzionalità già presenti o requisiti fiss
 Research progression and the agreed implementation phases are documented in
 [Research design](RESEARCH_DESIGN.md) (Italian; implementation status and planned features).
 
+Il [design del rapporto di bilanciamento](RESEARCH_DESIGN.md#statistiche-per-il-bilanciamento)
+definisce telemetria generale per economia, progressione, decisioni, crisi e ritmo,
+con fonti, modalità di raccolta e confronto tra playtest. Il rapporto è ancora
+da implementare; gli indicatori alimentari attuali ne coprono soltanto una parte.
+
 Open `Game` in the Unity version listed in `Game/ProjectSettings/ProjectVersion.txt`.
 After changing the terrain catalog or campfire art, save the scene and run
 **Echi → Check Island Scene**. The same references are checked when building

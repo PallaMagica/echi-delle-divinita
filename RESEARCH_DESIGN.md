@@ -240,20 +240,85 @@ Stato dopo i primi cinque interventi sulla raccolta e sulla ricerca:
 ## Statistiche per il bilanciamento
 
 Design da implementare. Serve un rapporto di partita consultabile dagli strumenti
-di sviluppo ed esportabile, per capire quali parametri cambiare e confrontare
-le prove successive. Non è un sistema che modifica automaticamente il bilanciamento.
+di sviluppo ed esportabile per valutare l'intero gameplay: economia, progressione,
+ritmo, difficoltà, comprensibilità e scelte del sovrano. Deve supportare una singola
+prova e il confronto tra più partite e versioni, senza dipendere da un problema
+specifico, da una risorsa o da una soglia di popolazione. Non modifica da solo il gioco.
+
+### Ricerca e criteri adottati
+
+Fonti consultate l'11 dicembre 2026. Le pratiche seguenti motivano il metodo;
+catalogo, intervalli e formati proposti sotto sono adattamenti per questo progetto,
+non standard universali né obblighi di installare gli SDK delle fonti.
+
+- [Unity — Events](https://docs.unity.com/en-us/analytics/events/events): definire
+  le domande di design e registrare azioni con il contesto necessario a valutarle.
+  Applicazione: ogni metrica deve dichiarare domanda, unità e decisione supportata.
+- [GameAnalytics — Plan implementation](https://docs.gameanalytics.com/getting-started/plan-your-sdk-implementation/):
+  eventi di sessione, progressione, risorse, uso delle funzioni ed errori hanno
+  ruoli diversi. Applicazione: famiglie distinte, con contratto comune estensibile.
+- [GameAnalytics — Resource events](https://docs.gameanalytics.com/events-metrics-and-filtering/event-types/resource-events/):
+  distinguere acquisizioni e spese con quantità e causa. Applicazione: flussi di
+  tutte le risorse e impiego dei materiali per attività, oltre alle scorte.
+- [GameAnalytics — Progression events](https://docs.gameanalytics.com/events-metrics-and-filtering/event-types/progression-events/)
+  e [Unity — Funnels](https://docs.unity.com/en-us/analytics/funnels/funnels):
+  registrare inizio ed esito delle tappe, percentuali e tempi di avanzamento.
+  Applicazione: tutorial, scoperte ed ere, con gestione delle prove interrotte.
+- [GameAnalytics — Design events](https://docs.gameanalytics.com/events-metrics-and-filtering/event-types/design-events/):
+  usare eventi specifici del gioco e nomi stabili, tenendo valori dinamici nei
+  parametri. Applicazione: scelte, disponibilità delle opzioni e uso delle funzioni.
+- [Drachen et al. — Game Analytics: The Basics, sezioni 2.1.7 e 2.3](https://cmps-people.ok.ubc.ca/bowenhui/game/readings/ch2-game-metrics.pdf):
+  distinguere raccolta per evento, periodica e attivata per diagnosi, scegliendo
+  il dettaglio in funzione dell'utilità e del costo. Applicazione: eventi esatti,
+  riepiloghi periodici e tracce dettagliate opzionali.
+- [Unity — Create a custom event](https://docs.unity.com/en-us/analytics/events/custom-event):
+  schemi e tipi coerenti riducono gli errori di registrazione. Applicazione:
+  catalogo versionato, campi validati e controlli di qualità del rapporto.
+- [UCSC — GUR Testing Methods](https://gur.ucsc.edu/testing-methods) e
+  [Games User Research — Analysing a study](https://gamesuserresearch.com/analysing-a-games-user-research-study/):
+  osservazioni e spiegazioni dei giocatori aiutano a interpretare comportamento
+  ed esperienza rispetto all'intento del designer. Applicazione: note di playtest
+  collegate alla cronologia, senza dedurre divertimento o intenzioni dai soli numeri.
+
+### Domande generali e piano di misura
+
+Per ogni funzionalità definire prima dell'implementazione: domanda di design,
+metrica primaria, eventi e stati necessari, popolazione osservabile, denominatore,
+periodo di analisi e cambiamento che i risultati potrebbero motivare. Un parametro
+non deve essere raccolto soltanto perché disponibile.
+
+| Domanda | Misure principali | Possibili interventi da valutare |
+| --- | --- | --- |
+| Il tutorial insegna e permette di agire? | Passi iniziati/completati/saltati, tempo per passo, tentativi rifiutati per causa, tempo tra istruzione e azione valida | Testo, sequenza, controlli, risorse iniziali |
+| La progressione ha il ritmo desiderato? | Tempo di accesso e completamento dei traguardi, attese per prerequisiti, prima adozione dopo lo sblocco | Requisiti, tempi, ordine e benefici degli sblocchi |
+| L'economia sostiene scelte e crescita? | Entrate/uscite per causa, variazione delle riserve, costo in materiali e lavoro, capacità satura o inutilizzata | Rese, costi, consumi, trasporto e stoccaggio |
+| Ci sono alternative utili o una scelta ricorrente molto più efficace? | Scelte rispetto alle opportunità effettive, ordine di acquisto/ricerca, inversioni e risultati successivi a parità di contesto | Benefici, prerequisiti e compromessi tra opzioni |
+| Quanto è impegnativo recuperare da una crisi? | Frequenza, durata, gravità, tempo al recupero, interventi del giocatore e risorse impiegate | Margini di sicurezza, conseguenze e strumenti di recupero |
+| Quanto lavoro decisionale richiede il governo? | Ordini significativi per minuto reale attivo, riassegnazioni, pause, velocità scelta, tempo senza nuove decisioni o traguardi | Automazione, politiche, chiarezza e ritmo |
+| Mappa e crescita cambiano la difficoltà? | Risultati per seed, bioma, distanze, densità di risorse, popolazione ed era | Generazione, accessibilità e capacità di espansione |
+| Un problema tecnico altera la prova? | Errori, percorsi falliti, tempi di frame e costo della simulazione/registrazione | Correzione del codice prima della taratura numerica |
+
+Queste misure individuano segnali da approfondire. Molte pause non dimostrano
+frustrazione, nessun ordine non dimostra noia e una scelta frequente non dimostra
+da sola superiorità. Confermare le interpretazioni osservando le prove e chiedendo
+al giocatore cosa ha capito, perché ha scelto e dove ha percepito attesa o difficoltà.
+Per i sistemi futuri aggiungere le relative domande alla stessa struttura.
 
 Oggi il pannello lavori e F3 mostrano fabbisogno, consegne e consumo alimentare
 recenti, autonomia, razioni in attesa, assegnazioni e stato dei lavoratori.
 La finestra alimentare è di 120 secondi e include i rifornimenti debug. Mancano
 uno storico esportabile, la separazione completa delle origini e una contabilità
-del tempo di lavoro: i valori attuali non bastano a spiegare una bassa produttività.
+del tempo di lavoro. Mancano inoltre eventi strutturati su decisioni, opportunità,
+tutorial e fine della prova e strumenti per confrontare più partite.
 
 ### Dati da raccogliere
 
 | Ambito | Statistiche | Decisioni supportate |
 | --- | --- | --- |
 | Contesto della prova | Identificativo sessione, versione del gioco e dello schema dati, seed, posizione del villaggio, configurazione effettiva di costi, capacità, tempi, rese e consumi | Ripetere una prova e attribuire differenze ai parametri realmente usati |
+| Sessione e osservazione | Identificativi separati di partita e sessione, scenario/obiettivo della prova, esperienza del tester dichiarata facoltativamente, inizio/fine e motivo noto della chiusura | Distinguere prove complete, riprese, test automatici e interruzioni |
+| Tutorial e accesso ai contenuti | Passi iniziati, completati o saltati, opzioni sbloccate, prima presentazione e primo utilizzo | Comprensibilità, accessibilità e ritardo di adozione |
+| Decisioni del sovrano | Opzioni realmente disponibili, ordini accettati/rifiutati e cause, priorità, assegnazioni, politiche e cambiamenti | Alternative utili, costo delle decisioni e frequenza degli interventi |
 | Popolazione e lavoro | Abitanti, letti, arrivi, assegnati per mestiere, non assegnati, variazioni delle assegnazioni e tempo trascorso con ciascuna distribuzione | Soglia d'era, velocità degli arrivi e quota di lavoro disponibile |
 | Risorse | Scorta iniziale e corrente, capacità, quantità raccolte, consegnate, consumate, scartate, in carico e in attesa; provenienza e motivo di ogni variazione | Rese, capacità di carico, costi e dimensioni dei depositi |
 | Alimentazione | Domanda teorica, consumo pagato, consegne per fonte, saldo rispetto alla domanda, autonomia, nuove razioni mancate, debito corrente e tempo in carenza | Consumo individuale, resa alimentare e margine di sicurezza |
@@ -262,15 +327,66 @@ del tempo di lavoro: i valori attuali non bastano a spiegare una bassa produttiv
 | Case e crescita | Tempi di pianificazione, sgombero e costruzione; attese per materiali, costruttori o lotti; durata dei blocchi degli arrivi per causa | Costi delle case, ritmo di espansione e limiti alla crescita |
 | Ricerca ed ere | Istante di ogni scoperta e requisito soddisfatto, avvio/pausa/ripresa dei progetti, lavoro dei ricercatori, costo e istante del passaggio d'era | Soglie di scoperta, accessibilità della seconda era e durata delle ricerche |
 | Agricoltura, quando presente | Area coltivata, contadini assegnati, tempi di ogni fase, raccolto prodotto e consegnato, eccedenze ferme e intervallo senza consegne | Resa dei campi, manodopera, durata dei cicli e capacità del granaio |
+| Crisi ed esiti | Inizio/fine della carenza o altro blocco, gravità, recupero, costi e interventi correlati | Difficoltà, recuperabilità e accumulo degli svantaggi |
+| Ritmo e interfaccia | Durata reale attiva e simulata, pause, cambi velocità, apertura delle viste principali e primo uso dei comandi | Attesa percepita, carico di gestione e funzioni poco scoperte |
+| Qualità tecnica e osservazioni | Errori, tempi di frame aggregati, costo della raccolta dati, note del tester collegate a tempo e contesto | Separare prestazioni, problemi di interfaccia e problemi di bilanciamento |
 
 Le metriche di sistemi futuri restano **non disponibili** fino alla loro
 implementazione; non mostrare zero come se fossero stati misurati.
 
+### Come raccogliere: eventi, stati e tracce opzionali
+
+Gli eventi provengono dal sistema che conferma l'azione o cambia lo stato, non
+dal disegno dell'interfaccia. Un clic è un tentativo; una spesa riuscita è una
+transazione; il completamento di un edificio è un esito. Collegarli senza
+contare come esecuzione un comando rifiutato o ripetuto dalla GUI.
+
+Ogni evento contiene `event_id` univoco, `event_name` stabile, `schema_version`,
+`run_id`, `session_id`, sequenza crescente, tempo simulato e reale trascorso,
+versione/configurazione, villaggio, era quando presente, attore (giocatore,
+simulazione, debug, test automatico), esito e parametri tipizzati pertinenti.
+Usare identificativi di gioco e sessione locali; non servono nomi o dati di contatto.
+Seed, coordinate e identificativi delle entità sono parametri, non nuovi nomi evento.
+
+Catalogo iniziale proposto, con nomi indicativi da fissare nello schema:
+
+| Evento | Momento di emissione | Parametri specifici minimi |
+| --- | --- | --- |
+| `session_started` / `session_ended` | Inizio/fine osservata della prova | Scenario, origine normale/debug/automatica, copertura e motivo noto della fine |
+| `village_founded` | Fondazione confermata, senza contare l'anteprima | Posizione, seed, scorte e popolazione iniziali, fondazione normale/debug |
+| `tutorial_step_changed` | Passo iniziato, completato o saltato | Passo, tentativo, stato, causa |
+| `option_availability_changed` | Un'opzione diventa utilizzabile o smette di esserlo | Opzione, requisiti, disponibilità, causa; stato iniziale incluso |
+| `option_presented` | Una scelta viene presentata al giocatore | Identificativo dell'occasione, alternative visibili e utilizzabili |
+| `player_decision` | Un ordine è accettato o rifiutato dal sistema | Tipo, opzione, occasione quando presente, prima/dopo, causa del rifiuto |
+| `resource_flow` | Una transazione modifica una riserva o un carico | Risorsa, quantità, origine/destinazione, causa, saldo prima/dopo, transazione correlata |
+| `progression_changed` | Un obiettivo, progetto o era cambia stato | Tipo, identificativo, tentativo, inizio/completamento/pausa/ripresa/fallimento se previsto |
+| `construction_changed` | Un edificio cambia fase | Tipo edificio, fase, costo, identificativo del cantiere |
+| `crisis_changed` | Inizio, variazione significativa o fine della crisi | Tipo, gravità, causa, identificativo dell'episodio |
+| `population_changed` | Variazione effettiva della popolazione | Prima/dopo, causa e provenienza normale/debug |
+| `simulation_control_changed` | Cambio pausa o velocità | Valori prima/dopo, comando del giocatore o sistema |
+| `technical_issue` / `playtest_note` | Errore o annotazione esplicita | Codice/severità oppure categoria e nota del tester |
+
+L'assenza di una fine osservata indica sessione incompleta, non sconfitta,
+abbandono per noia o completamento. Il gioco attuale non ha un esito di vittoria
+o mortalità da inventare per la telemetria. Il saltare il tutorial è un esito
+distinto; il soddisfare un obiettivo prima della sua presentazione resta valido.
+
+Gli stati periodici riepilogano riserve, popolazione, assegnazioni, opportunità
+attive e somme dei tempi; le transizioni brevi vengono conservate attraverso
+eventi e integrali. Tracce per singolo lavoratore e posizioni dettagliate sono
+opzionali, attivate per intervalli diagnostici. Il rapporto generale conserva
+tempi e distanze aggregati senza registrare ogni posizione a ogni frame.
+
 ### Regole di misura
 
-- Durate e tassi usano secondi e minuti di **simulazione**, dalla fondazione.
+- Produzione, consumo e lavoro usano secondi e minuti di **simulazione**, dalla fondazione.
   In pausa non maturano lavoro, consumi o campioni temporali duplicati. La
   velocità selezionata resta registrata come contesto, separata dai tassi.
+- Sessione, interazioni e ritmo percepito conservano anche il tempo **reale**:
+  durata totale, in pausa, fuori fuoco e attiva. Per gli ordini al minuto reale
+  attivo dichiarare il denominatore (app in primo piano e fuori pausa),
+  registrando a parte le decisioni prese in pausa. Non confondere accelerazione
+  della simulazione con una sessione più lunga o un comportamento più rapido.
 - Registrare le variazioni di risorse e i traguardi quando accadono. Per lo
   storico usare riepiloghi ogni **10 secondi simulati**, valore iniziale
   configurabile, con un ultimo intervallo parziale al momento dell'esportazione.
@@ -283,6 +399,14 @@ implementazione; non mostrare zero come se fossero stati misurati.
   assegnati al mestiere nell'intervallo**. I minuti-lavoratore sono la somma
   del tempo assegnato a ciascun abitante, comprese attese e viaggi; non dividere
   per il numero di lavoratori presente al momento dell'esportazione.
+- Il tasso di adozione di una funzione usa come base le partite in cui era
+  utilizzabile e il tempo di esposizione disponibile. Per una scelta tra
+  alternative contare le occasioni effettivamente presentate e le opzioni
+  utilizzabili in ciascuna: una ricerca bloccata non è un'opzione ignorata.
+- I passaggi di progressione riportano inizi, completamenti, salti, fallimenti
+  previsti e casi ancora aperti. Il tempo al completamento tra soli successi
+  va accompagnato dai casi non conclusi e dalla loro durata di osservazione,
+  senza trasformarli in completamenti a tempo zero o fallimenti.
 - Conservare anche il tempo di lavoro attivo e il mestiere effettivo del carico.
   Una consegna dopo una riassegnazione resta attribuita al lavoro che l'ha
   generata. Carichi già presenti all'inizio o ancora in viaggio alla fine
@@ -317,43 +441,77 @@ implementazione; non mostrare zero come se fossero stati misurati.
 
 ### Rapporto ed esportazione
 
-Prevedere un pannello **Bilanciamento** negli strumenti di sviluppo, con
-riepilogo del periodo e storico di popolazione, assegnazioni, domanda/consegne,
-scorte e tempi di attività. Il rapporto evidenzia dove si concentra il tempo,
-senza dichiarare automaticamente quale parametro sia sbagliato.
+Prevedere un pannello **Bilanciamento** negli strumenti di sviluppo. L'indice
+generale comprende economia, progressione/tutorial, scelte/adozione, crisi/recupero,
+ritmo e qualità tecnica; lavoro e logistica approfondiscono l'economia.
+Ogni indicatore mostra definizione, unità, periodo, numerosità, copertura e filtri.
+Il rapporto permette di scendere dal riepilogo alla cronologia degli eventi.
+
+Mostrare serie temporali per risorse e popolazione, flussi per origine/impiego,
+distribuzioni dei tempi e passaggi del tutorial/progressione. In una raccolta
+di prove aggiungere mediana, percentili 10/90 e intervallo minimo/massimo con
+numero di partite e tester; le percentuali riportano numeratore e denominatore.
+Una sola prova consente una diagnosi locale, non una conclusione sulla popolazione
+dei giocatori. Valori obiettivo e intervalli desiderati devono essere dichiarati
+dal designer per scenario/era: finché non definiti, nessuna etichetta automatica
+"bilanciato" o "sbilanciato".
 
 L'esportazione locale, manuale e ripetibile, comprende un riepilogo leggibile
-in italiano, serie temporali CSV ed eventi/configurazione in formato strutturato.
+in italiano, serie temporali e riepiloghi CSV ed eventi JSONL con configurazione
+e dizionario delle metriche. Deve essere possibile analizzare più esportazioni
+insieme filtrando versione, scenario, seed, esperienza del tester, era,
+popolazione e presenza di assistenza debug. Futuri dati di ritorno tra sessioni
+richiedono un identificativo del tester facoltativo e stabile; non sono
+deducibili dal solo seed o da identificativi diversi a ogni avvio.
 Usare nomi univoci per non sovrascrivere prove precedenti, mostrare il percorso
 salvato e rendere leggibili gli errori di scrittura. Non richiedere un servizio
-esterno o il salvataggio persistente del mondo. La registrazione inizia alla
-fondazione anche se il pannello non viene aperto; esportare prima di chiudere
+esterno o il salvataggio persistente del mondo. La registrazione inizia quando
+la sessione giocabile è pronta, prima della fondazione, anche se il pannello non
+viene aperto. Conservare tempo dalla sessione e tempo dalla fondazione, quando
+avvenuta, per osservare anche l'avvio del tutorial; esportare prima di chiudere
 la sessione conserva la prova. Un futuro caricamento deve dichiarare la copertura
 effettiva dello storico e non fingere di aver misurato la parte precedente.
 
-Prima versione: contesto, popolazione/assegnazioni, flussi delle tre risorse,
-alimentazione, attività/attese dei lavoratori, percorsi e traguardi già esistenti.
+Prima versione: contesto e sessioni, tutorial, decisioni/adozione dei controlli
+esistenti, progressione disponibile, economia di tutte le risorse, popolazione,
+attività/attese, crisi alimentari, percorsi, ritmo e qualità della registrazione.
 Aggiungere case di pietra, ere, politiche, ricerca speciale e campi insieme ai
 rispettivi sistemi. Conservare aggregati a memoria limitata e scrivere lo storico
 progressivamente su file; una prova lunga non deve accumulare eventi per frame
-o liste senza limite. Il costo della registrazione va misurato nella prova a
-40 abitanti e alla velocità massima disponibile.
+o liste senza limite. Misurare il costo della registrazione a diversi carichi
+di popolazione e alla velocità massima disponibile. Usare scritture a blocchi,
+flush a intervalli e alla chiusura normale, recuperando il prefisso valido dei
+file interrotti. Esporre campi mancanti, eventi scartati o duplicati, errori di
+schema e buchi temporali; un errore del registratore non deve fermare il gameplay.
+La prima implementazione usa file locali e non richiede SDK o servizi di analytics esterni.
 
 ### Come usare i dati
 
-Per il caso dei 40 abitanti, osservare prima la quota assegnata al cibo, poi
-produttività e distribuzione dei tempi nello stesso intervallo. Molto viaggio
-suggerisce di verificare distanze e carichi; molte ricerche senza sorgente
-richiedono di controllare disponibilità e prenotazioni; molta attesa a deposito
-pieno può indicare manodopera sovrabbondante o scorte insufficienti per i picchi.
-Un deficit anche con risorse vicine e poco tempo perso richiede di confrontare
-resa e consumo. Sono ipotesi da verificare, non diagnosi automatiche.
+Ogni iterazione segue una domanda e un'ipotesi verificabile, stabilisce il criterio
+atteso prima della prova e registra parametro modificato e versione. Per esempio:
+ridurre un prerequisito dovrebbe anticipare l'accesso a una scoperta senza togliere
+occasioni di apprendimento; aumentare un rendimento dovrebbe liberare lavoro senza
+rendere superflue le alternative. Controllare anche effetti sugli altri sistemi.
 
-Confrontare prima prove con lo stesso seed, fondazione, configurazione e politica
-di assegnazione, cambiando un parametro per volta; verificare poi su più seed.
-Usare traguardi comparabili (10, 20 e 40 abitanti, ingresso d'era, primo raccolto)
-e annotare le scelte del giocatore. Separare le prove assistite da quelle normali.
-Non ricavare una regola generale da un'unica partita.
+Per regressioni e taratura della simulazione, confrontare scenari controllati con
+stesso seed e piano di ordini. Per le scelte e l'esperienza, aggiungere playtest
+liberi con persone, più mappe e diversi livelli di familiarità. I test automatici
+misurano la simulazione, non comprensione o divertimento. Raccogliere una breve
+valutazione finale su chiarezza, ritmo, difficoltà e motivi delle scelte, collegata
+alla sessione e senza convertire opinioni in misure oggettive.
+
+Confrontare versioni per gruppi comparabili, mostrando distribuzioni e numerosità.
+Una scelta frequente associata a buoni risultati può dipendere dall'esperienza o
+dalla mappa; non dimostra un effetto causale. Se si dispone di abbastanza tester
+indipendenti, valutare varianti assegnate casualmente, dichiarando metrica primaria,
+durata e criterio di confronto in anticipo. Con pochi playtest indicare tendenze
+e limiti, senza percentuali di certezza o soglie statistiche inventate. Partite
+ripetute dello stesso tester non sono giocatori indipendenti.
+
+Collegare ogni raccomandazione a periodo, eventi, gruppi osservati e note pertinenti;
+distinguere osservazione, ipotesi e modifica da provare. Le metriche di ritorno
+dei giocatori possono servire a futuri playtest prolungati; monetizzazione e KPI
+commerciali non sono obiettivi introdotti nel gameplay di questo prototipo.
 
 Criteri di verifica della futura implementazione:
 
@@ -367,16 +525,24 @@ Criteri di verifica della futura implementazione:
   come non disponibili; streaming senza duplicazione di risorse o eventi.
 - Traguardi e fallimenti registrati una volta, durate delle attività coerenti
   con il tempo osservato, ultimo intervallo parziale incluso nell'esportazione.
+- Tutorial saltato o concluso in anticipo, funzione bloccata o mai presentata,
+  partita interrotta: denominatori e stati corretti, senza falsi fallimenti.
+- Riapertura dell'interfaccia o esportazione ripetuta non duplicano eventi;
+  tipi non validi, buchi e file troncati sono segnalati come qualità insufficiente.
+- Prove ripetute con contesti e versioni diversi: filtri, conteggi, percentili e
+  confronto aggregato riproducibili; osservazioni dei tester separate dai risultati.
 
 ## Piano di sviluppo
 
 ### Strumenti preliminari di bilanciamento
 
-Implementare la prima versione del rapporto sopra descritto prima di tarare
-soglia demografica e agricoltura. Acquisire una prova dalla fondazione e una
-prova di crescita verso 40 abitanti; usarle per separare i limiti della raccolta
-da quelli di trasporto, assegnazione e deposito. Le fasi di gameplay seguenti
-restano da implementare; il rapporto non ne è uno sblocco per il giocatore.
+Implementare schema comune, catalogo degli eventi, raccolta locale e rapporto
+generale prima delle successive tarature. Validarli con scenari brevi su tutorial,
+economia, decisioni e crisi, poi con partite complete a più dimensioni del villaggio.
+Confrontare almeno una configurazione precedente e una modificata, controllando
+che il rapporto supporti le domande di design e segnali i dati insufficienti.
+Le fasi di gameplay seguenti restano da implementare; il rapporto non ne è uno
+sblocco per il giocatore e non ha come scopo esclusivo la seconda era.
 
 ### 1. Primo ciclo di ricerca giocabile
 
