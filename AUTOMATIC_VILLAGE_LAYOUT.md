@@ -9,10 +9,48 @@
 
 ## Algoritmo adottato
 
-`AutomaticVillageLayout` enumera lotti di 2×2 celle entro 12 celle dal falò. Scarta subito terreno non generato, biomi inadatti, edifici esistenti, deposito e nucleo del falò. Valuta quattro ingressi per lotto e sceglie i candidati con minori distanze e costi di sgombero. Su questi esegue A* ortogonale verso un punto comune a due celle dal falò: il nucleo 3×3 attorno al fuoco resta privo di sentiero, mentre le celle di sentiero esistenti costano meno e alberi e decorazioni rimovibili costano di più. Il punteggio finale comprende costo del percorso e ostacoli. Ordinamento e tie break stabili rendono la scelta ripetibile a parità di mappa.
+`AutomaticVillageLayout` cerca lotti di 2x2 celle partendo dalle vicinanze del
+falo. Solo la cella del fuoco e riservata: le case possono occupare tutti i lati,
+mentre i percorsi terminano accanto al fuoco senza disegnarvi una strada sotto.
+Il deposito mantiene un accesso collegato al fuoco, riservato insieme ai sentieri.
+Le impronte delle case non possono coprire questa rete, gli altri edifici o il deposito.
 
-Il piano contiene impronta, ingresso, celle del percorso e oggetti da sgomberare. Ogni ordine crea un proprio `ConstructionSite`: le impronte e i sentieri pianificati sono riservati subito, così le case successive non possono coprirli. Il renderer del cantiere resta nascosto durante la preparazione. I costruttori abbattono gli alberi con le riserve di `TreeResource` e rimuovono le altre decorazioni tramite `InfiniteBiomeWorld.TryClearDecoration`. La mappa conserva le celle sgomberate anche dopo lo streaming dei chunk. Solo quando tutti gli ostacoli sono spariti il cantiere compare, il sentiero viene disegnato con `Path_RuleTile` e il costruttore può consumare il legno e costruire.
+La prima ricerca usa un raggio di 12 celle. Soltanto se non trova un lotto valido
+riprova con 24 e poi 32 celle; richiede sempre terreno caricato, adatto e collegabile.
+La ricerca dei percorsi ha un margine di otto celle oltre il raggio dei lotti.
+Ogni lotto considera quattro ingressi. Una mappa dei costi condivisa parte dal
+fuoco e valuta tutti i candidati, favorendo le strade esistenti rispetto ai nuovi
+percorsi e penalizzando gli ostacoli da rimuovere. Se il lotto taglia il proprio
+percorso, una ricerca A* locale verifica un accesso alternativo; gli ingressi
+successivi non vengono scartati solo perche un altro ingresso dello stesso lotto fallisce.
 
-La ricerca del percorso costruisce una sola mappa di costi dal punto comune vicino al falò e riusa le distanze per valutare tutti i lotti. La passabilità delle celle viene memorizzata durante il singolo ordine. Una ricerca A* locale è necessaria solo quando un lotto taglia il proprio percorso precalcolato, con un limite di 12 tentativi per mantenere reattivo il clic.
+La percorribilita viene memorizzata per il singolo ordine, anche fra i raggi
+successivi. L'idoneita dei biomi resta in una cache della sessione con chiave debole
+al mondo: evita di ricalcolare il rumore per ogni casa e viene liberata insieme
+al mondo. La presenza dei tile caricati viene ricontrollata a ogni nuovo ordine.
+Il pianificatore non dipinge strade, non crea risorse e non cambia la mappa.
 
-La UI permette di ordinare più case, anche con più cantieri attivi se il deposito ha legno sufficiente per tutti gli ordini non ancora avviati. Ogni casa completata aggiunge un posto: la prima accoglie subito un abitante, poi arriva al massimo un abitante ogni 60 secondi se esiste spazio. La UI mostra separatamente abitanti e posti. La crescita è intenzionalmente lenta finché i lavori disponibili sono solo raccolta e costruzione. Nuovi tipi di edificio potranno riusare la ricerca dei lotti definendo impronta, ingresso e vincoli specifici.
+Ogni piano contiene impronta, ingresso, sentieri e ostacoli da sgomberare.
+Il cantiere rimane nascosto durante lo sgombero. Solo dopo la rimozione degli
+ostacoli compaiono cantiere e sentieri; un costruttore raggiunge una cella libera
+accanto al lotto, spende quattro legni e completa la casa. La generazione usa
+sempre gli sprite e i Rule Tile esistenti. Se la posizione iniziale di un nuovo
+abitante e stata occupata da una casa, l'arrivo avviene sulla cella libera del falo.
+
+Il villaggio parte con tre abitanti senza case. Le prime tre case danno loro
+riparo; i posti successivi consentono arrivi ogni 60 secondi di simulazione se
+il cibo e sufficiente. La pianificazione automatica mantiene un solo cantiere
+attivo e prepara un nuovo posto quando non ne rimangono liberi.
+
+## Verifiche
+
+- **Echi > Check Village Layout**: lotti su tutti i lati del fuoco, espansione
+  oltre il raggio originale, quaranta lotti senza sovrapposizioni e collegamenti
+  conservati al fuoco e al deposito. Registra i tempi dell'Editor in
+  `Temp/village-layout-timings.txt`.
+- **Echi > Check Village Expansion Play Loop**: prova la posizione (20.5, 8.5)
+  segnalata nella scena IslandBiomeDemo e completa venti case con lavoratori,
+  raccolta e sgombero reali. Dopo il tutorial ordina case oltre la domanda
+  abitativa corrente, senza forniture debug, per verificare la costruzione.
+- **Echi > Check Tutorial Play Loop**: conserva la prova normale di cinque case,
+  progressione e continuita della sessione.

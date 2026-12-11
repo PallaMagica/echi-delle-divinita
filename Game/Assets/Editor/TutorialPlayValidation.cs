@@ -12,6 +12,8 @@ using UnityEngine.Tilemaps;
 public static class TutorialPlayValidation
 {
     private const string Request = "Temp/validate-tutorial-play";
+    private const string ExpansionRequest = "Temp/validate-village-expansion";
+    private const string Expansion = "Echi.TutorialPlayValidation.Expansion";
     private const string Result = "Temp/tutorial-play-validation-result.txt";
     private const string Running = "Echi.TutorialPlayValidation.Running";
     private const string Restoring = "Echi.TutorialPlayValidation.Restoring";
@@ -37,7 +39,8 @@ public static class TutorialPlayValidation
         if (EditorApplication.isCompiling) return;
         if (!SessionState.GetBool(Running, false))
         {
-            if (File.Exists(Request)) Begin();
+            if (File.Exists(ExpansionRequest)) BeginExpansion();
+            else if (File.Exists(Request)) Begin();
             return;
         }
         if (SessionState.GetBool(Restoring, false))
@@ -92,9 +95,15 @@ public static class TutorialPlayValidation
     }
 
     [MenuItem("Echi/Check Tutorial Play Loop")]
-    public static void Begin()
+    public static void Begin() { Begin(false); }
+
+    [MenuItem("Echi/Check Village Expansion Play Loop")]
+    public static void BeginExpansion() { Begin(true); }
+
+    private static void Begin(bool expansion)
     {
         if (File.Exists(Request)) File.Delete(Request);
+        if (File.Exists(ExpansionRequest)) File.Delete(ExpansionRequest);
         if (SessionState.GetBool(Running, false)) return;
         var active = SceneManager.GetActiveScene();
         if (EditorApplication.isPlayingOrWillChangePlaymode || SceneManager.sceneCount != 1 ||
@@ -104,6 +113,7 @@ public static class TutorialPlayValidation
             return;
         }
         SessionState.SetString(PreviousScene, active.path);
+        SessionState.SetBool(Expansion, expansion);
         SessionState.SetBool(Running, true);
         SessionState.SetBool(Restoring, false);
         startedAt = 0;
@@ -135,12 +145,15 @@ public static class TutorialPlayValidation
                 throw new InvalidOperationException("The island scene has no world, village bootstrap or camera.");
             tutorial = village.GetComponent<VillageTutorial>();
             if (tutorial == null) throw new InvalidOperationException("The bootstrap did not install its tutorial.");
-            center = Camera.main.transform.position;
+            // Regress the player's reported thirteen-house village on the same terrain seed.
+            center = SessionState.GetBool(Expansion, false) ? new Vector2(20.5f, 8.5f) :
+                (Vector2)Camera.main.transform.position;
             sceneHandle = village.gameObject.scene.handle;
-            Time.timeScale = 10f;
+            Time.timeScale = SessionState.GetBool(Expansion, false) ? 15f : 10f;
         }
         var simulatedSeconds = Time.time - startedSimulationAt;
-        if (EditorApplication.timeSinceStartup - startedAt > 150 || simulatedSeconds > 600)
+        if (EditorApplication.timeSinceStartup - startedAt > 180 ||
+            simulatedSeconds > (SessionState.GetBool(Expansion, false) ? 1800 : 600))
         {
             Finish("FAIL: opening loop timed out; stage=" + tutorial.Stage +
                 ", founded=" + founded + ", simulation seconds=" + simulatedSeconds +
@@ -185,8 +198,13 @@ public static class TutorialPlayValidation
         if (population.Current >= 4 && !village.Jobs.TrySetAssignments(1, 1, 1, 1))
             throw new InvalidOperationException("The fourth resident could not join pebble gathering.");
         if (!tutorial.IsCompleted) return;
+        var targetHomes = SessionState.GetBool(Expansion, false) ? 20 : 5;
+        // Exercise real clearing and construction beyond current population demand, without debug supplies.
+        if (targetHomes > 5 && village.ActiveHouseCount == 0 && village.CompletedHouseCount < targetHomes &&
+            ledger.StoredWood >= ConstructionSite.WoodCost)
+            village.TryStartHouseConstruction();
         // Continue beyond the guide: later homes must remain accessible to builders too.
-        if (village.CompletedHouseCount < 5) return;
+        if (village.CompletedHouseCount < targetHomes) return;
         if (tutorial.WasSkipped || village.CompletedHouseCount < 4 || population.Current < 4 ||
             ledger.TotalFoodDeposited == 0 || !village.Research.PrimitiveToolsUnlocked)
             throw new InvalidOperationException("The guide completed without all real opening milestones.");
@@ -202,7 +220,7 @@ public static class TutorialPlayValidation
                 renderer.color == Color.white && site.transform.localScale == Vector3.one) hasFinishedArt = true;
         }
         if (!hasFinishedArt) throw new InvalidOperationException("No completed house displays the production wood-and-straw sprite.");
-        Finish("PASS: normal village placement, real food and research deliveries, five completed homes and fourth resident; " +
+        Finish("PASS: normal village placement, real food and research deliveries, " + targetHomes + " completed homes and fourth resident; " +
             "same scene and systems; simulation seconds=" + simulatedSeconds.ToString("F1"));
     }
 

@@ -214,6 +214,18 @@ need, so construction does not consume wood for unnecessary houses. The HUD
 reports missing builders, missing wood, active construction, or unavailable
 connected lots. The construction order menu has been removed.
 
+The campfire reserves only its own cell. Lots can surround it on every side;
+their connected paths also preserve an approach to the depot. When the nearby
+district is full, planning expands its search from 12 to 24 and then 32 cells,
+while still requiring loaded, suitable terrain and keeping existing streets free.
+Terrain suitability is cached per world session to avoid repeating biome noise
+calculations for every house. **Echi → Check Village Layout** verifies all four
+sides, extended search, connected streets and forty sequential lots, and records
+editor timings in `Temp/village-layout-timings.txt`.
+**Echi → Check Village Expansion Play Loop** uses the reported village position
+and real workers to complete twenty homes, including construction beyond current
+housing demand, without debug resource supplies.
+
 Builders choose a reachable free work cell beside the house. Movement blocks
 the actual 2×2 house footprint, leaving adjacent passages available; failed
 construction routes are cleared before a later attempt. This does not change

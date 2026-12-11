@@ -366,6 +366,9 @@ namespace Echi.Gameplay
         {
             var angle = index * (Mathf.PI * 2f / 7f);
             var start = At(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * .65f + new Vector2(0, -1.6f));
+            // Houses can now sit close to the fire. New arrivals must not spawn inside them.
+            if (biomeWorld != null && reservedHouseCells.Contains(biomeWorld.GroundTilemap.WorldToCell(start)))
+                start = villageCenter;
             var villagerObject = new GameObject("Abitante " + (index + 1));
             villagerObject.transform.position = start;
             var renderer = villagerObject.AddComponent<SpriteRenderer>();
