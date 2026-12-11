@@ -237,7 +237,146 @@ Stato dopo i primi cinque interventi sulla raccolta e sulla ricerca:
 - Lo stato delle sorgenti sopravvive allo streaming dei chunk nella sessione;
   questo non equivale a un sistema di salvataggio persistente della progressione.
 
+## Statistiche per il bilanciamento
+
+Design da implementare. Serve un rapporto di partita consultabile dagli strumenti
+di sviluppo ed esportabile, per capire quali parametri cambiare e confrontare
+le prove successive. Non è un sistema che modifica automaticamente il bilanciamento.
+
+Oggi il pannello lavori e F3 mostrano fabbisogno, consegne e consumo alimentare
+recenti, autonomia, razioni in attesa, assegnazioni e stato dei lavoratori.
+La finestra alimentare è di 120 secondi e include i rifornimenti debug. Mancano
+uno storico esportabile, la separazione completa delle origini e una contabilità
+del tempo di lavoro: i valori attuali non bastano a spiegare una bassa produttività.
+
+### Dati da raccogliere
+
+| Ambito | Statistiche | Decisioni supportate |
+| --- | --- | --- |
+| Contesto della prova | Identificativo sessione, versione del gioco e dello schema dati, seed, posizione del villaggio, configurazione effettiva di costi, capacità, tempi, rese e consumi | Ripetere una prova e attribuire differenze ai parametri realmente usati |
+| Popolazione e lavoro | Abitanti, letti, arrivi, assegnati per mestiere, non assegnati, variazioni delle assegnazioni e tempo trascorso con ciascuna distribuzione | Soglia d'era, velocità degli arrivi e quota di lavoro disponibile |
+| Risorse | Scorta iniziale e corrente, capacità, quantità raccolte, consegnate, consumate, scartate, in carico e in attesa; provenienza e motivo di ogni variazione | Rese, capacità di carico, costi e dimensioni dei depositi |
+| Alimentazione | Domanda teorica, consumo pagato, consegne per fonte, saldo rispetto alla domanda, autonomia, nuove razioni mancate, debito corrente e tempo in carenza | Consumo individuale, resa alimentare e margine di sicurezza |
+| Attività dei lavoratori | Tempo di raccolta/lavoro, viaggio verso la risorsa, ritorno con carico, consegna, ricerca di un incarico e attesa, distinti per mestiere e causa | Durata del lavoro, velocità di movimento e disponibilità di risorse |
+| Risorse e percorsi | Tentativi di ricerca senza sorgenti idonee disponibili, viaggi completati, durata e distanza effettiva dei tragitti, fallimenti di percorso e abbandoni per timeout | Distribuzione delle risorse, raggiungibilità e trasporto |
+| Case e crescita | Tempi di pianificazione, sgombero e costruzione; attese per materiali, costruttori o lotti; durata dei blocchi degli arrivi per causa | Costi delle case, ritmo di espansione e limiti alla crescita |
+| Ricerca ed ere | Istante di ogni scoperta e requisito soddisfatto, avvio/pausa/ripresa dei progetti, lavoro dei ricercatori, costo e istante del passaggio d'era | Soglie di scoperta, accessibilità della seconda era e durata delle ricerche |
+| Agricoltura, quando presente | Area coltivata, contadini assegnati, tempi di ogni fase, raccolto prodotto e consegnato, eccedenze ferme e intervallo senza consegne | Resa dei campi, manodopera, durata dei cicli e capacità del granaio |
+
+Le metriche di sistemi futuri restano **non disponibili** fino alla loro
+implementazione; non mostrare zero come se fossero stati misurati.
+
+### Regole di misura
+
+- Durate e tassi usano secondi e minuti di **simulazione**, dalla fondazione.
+  In pausa non maturano lavoro, consumi o campioni temporali duplicati. La
+  velocità selezionata resta registrata come contesto, separata dai tassi.
+- Registrare le variazioni di risorse e i traguardi quando accadono. Per lo
+  storico usare riepiloghi ogni **10 secondi simulati**, valore iniziale
+  configurabile, con un ultimo intervallo parziale al momento dell'esportazione.
+  I riepiloghi conservano totali, integrali temporali, minimi e massimi, così
+  una carenza breve non scompare tra due campioni. Evitare log per ogni frame.
+- Mostrare periodo recente di 120 secondi, totale di sessione e intervallo
+  selezionato. Indicare durata osservata e numerosità di viaggi/cicli: una
+  finestra breve o un ciclo agricolo incompleto non è una stima stabile.
+- La produttività osservata è **quantità consegnata / minuti-lavoratore
+  assegnati al mestiere nell'intervallo**. I minuti-lavoratore sono la somma
+  del tempo assegnato a ciascun abitante, comprese attese e viaggi; non dividere
+  per il numero di lavoratori presente al momento dell'esportazione.
+- Conservare anche il tempo di lavoro attivo e il mestiere effettivo del carico.
+  Una consegna dopo una riassegnazione resta attribuita al lavoro che l'ha
+  generata. Carichi già presenti all'inizio o ancora in viaggio alla fine
+  dell'intervallo vanno segnalati; produttività senza denominatore è **N/D**.
+- La domanda alimentare integra abitanti e consumo configurato nel tempo.
+  Distinguere **consegne meno domanda teorica** da **consegne meno consumo
+  pagato**: durante la fame un consumo basso non indica equilibrio alimentare.
+  Le razioni mancate sono eventi; le razioni in attesa sono uno stato e non
+  vanno sommate di nuovo a ogni campione.
+- Separare raccolta naturale, agricoltura futura, recupero da sgombero,
+  scorte iniziali, forniture debug e scarti. Una raccolta entra nella produzione
+  quando il prelievo riesce; una consegna conta solo la quantità accettata.
+  Verificare per ogni risorsa: scorta finale = iniziale + entrate - uscite.
+- Le risorse piazzate con debug mantengono questa provenienza anche se raccolte
+  normalmente. Registrare anche abitanti e case debug e le relative modifiche
+  di capacità. Marcare i periodi assistiti e conservare la cronologia: sottrarre
+  soltanto il cibo regalato non elimina i suoi effetti su crescita e lavoro.
+- Per ogni lavoratore il tempo viene attribuito a una sola attività alla volta.
+  Separare mestiere assegnato e attività effettiva: lo stato generale del
+  controller non descrive da solo il lavoro dei raccoglitori di cibo e pietra.
+- Le attese distinguono almeno deposito pieno, nessuna sorgente idonea
+  disponibile, percorso fallito, materiali mancanti, nessun cantiere, nessuna
+  assegnazione e causa non determinata. Un tentativo di ricerca fallito non
+  dimostra che tutte le risorse della mappa siano esaurite.
+- Conteggiare separatamente tentativi di percorso falliti e tempo perso; non
+  aggiungere un fallimento a ogni frame dello stesso tentativo. Per blocchi
+  sovrapposti degli arrivi registrare tutte le condizioni ma una sola causa
+  principale con precedenza esplicita, senza duplicare la durata totale.
+- Le consegne osservate non stimano la produzione massima se il deposito è
+  pieno. Affiancare sempre la quota di tempo bloccata dalla capienza; non
+  estrapolare automaticamente quanti abitanti potrebbe sostenere il mestiere.
+
+### Rapporto ed esportazione
+
+Prevedere un pannello **Bilanciamento** negli strumenti di sviluppo, con
+riepilogo del periodo e storico di popolazione, assegnazioni, domanda/consegne,
+scorte e tempi di attività. Il rapporto evidenzia dove si concentra il tempo,
+senza dichiarare automaticamente quale parametro sia sbagliato.
+
+L'esportazione locale, manuale e ripetibile, comprende un riepilogo leggibile
+in italiano, serie temporali CSV ed eventi/configurazione in formato strutturato.
+Usare nomi univoci per non sovrascrivere prove precedenti, mostrare il percorso
+salvato e rendere leggibili gli errori di scrittura. Non richiedere un servizio
+esterno o il salvataggio persistente del mondo. La registrazione inizia alla
+fondazione anche se il pannello non viene aperto; esportare prima di chiudere
+la sessione conserva la prova. Un futuro caricamento deve dichiarare la copertura
+effettiva dello storico e non fingere di aver misurato la parte precedente.
+
+Prima versione: contesto, popolazione/assegnazioni, flussi delle tre risorse,
+alimentazione, attività/attese dei lavoratori, percorsi e traguardi già esistenti.
+Aggiungere case di pietra, ere, politiche, ricerca speciale e campi insieme ai
+rispettivi sistemi. Conservare aggregati a memoria limitata e scrivere lo storico
+progressivamente su file; una prova lunga non deve accumulare eventi per frame
+o liste senza limite. Il costo della registrazione va misurato nella prova a
+40 abitanti e alla velocità massima disponibile.
+
+### Come usare i dati
+
+Per il caso dei 40 abitanti, osservare prima la quota assegnata al cibo, poi
+produttività e distribuzione dei tempi nello stesso intervallo. Molto viaggio
+suggerisce di verificare distanze e carichi; molte ricerche senza sorgente
+richiedono di controllare disponibilità e prenotazioni; molta attesa a deposito
+pieno può indicare manodopera sovrabbondante o scorte insufficienti per i picchi.
+Un deficit anche con risorse vicine e poco tempo perso richiede di confrontare
+resa e consumo. Sono ipotesi da verificare, non diagnosi automatiche.
+
+Confrontare prima prove con lo stesso seed, fondazione, configurazione e politica
+di assegnazione, cambiando un parametro per volta; verificare poi su più seed.
+Usare traguardi comparabili (10, 20 e 40 abitanti, ingresso d'era, primo raccolto)
+e annotare le scelte del giocatore. Separare le prove assistite da quelle normali.
+Non ricavare una regola generale da un'unica partita.
+
+Criteri di verifica della futura implementazione:
+
+- Stesso scenario controllato a velocità diverse: unità temporali, contabilità
+  e normalizzazione coerenti; pausa ed esportazione non modificano la simulazione.
+- Assegnazioni cambiate durante la prova: denominatori temporali corretti,
+  consegne attribuite correttamente e nessuna divisione per zero.
+- Deposito pieno, deposito parziale, fame e recupero: nessuna produzione o
+  consegna duplicata, scorte riconciliate e deficit distinto dal consumo pagato.
+- Debug e sorgenti artificiali identificabili; sistemi non presenti indicati
+  come non disponibili; streaming senza duplicazione di risorse o eventi.
+- Traguardi e fallimenti registrati una volta, durate delle attività coerenti
+  con il tempo osservato, ultimo intervallo parziale incluso nell'esportazione.
+
 ## Piano di sviluppo
+
+### Strumenti preliminari di bilanciamento
+
+Implementare la prima versione del rapporto sopra descritto prima di tarare
+soglia demografica e agricoltura. Acquisire una prova dalla fondazione e una
+prova di crescita verso 40 abitanti; usarle per separare i limiti della raccolta
+da quelli di trasporto, assegnazione e deposito. Le fasi di gameplay seguenti
+restano da implementare; il rapporto non ne è uno sblocco per il giocatore.
 
 ### 1. Primo ciclo di ricerca giocabile
 
