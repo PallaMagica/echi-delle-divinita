@@ -456,11 +456,8 @@ internal static class IslandBiomeAssetBuilder
             }
             composer.Rebuild();
 
-            var pathMap = CreateTilemap(gridObject.transform, "Path", 12);
-            for (var x = 4; x <= 11; x++)
-                pathMap.SetTile(new Vector3Int(x, 7, 0), pathRule);
-            for (var y = 4; y <= 7; y++)
-                pathMap.SetTile(new Vector3Int(8, y, 0), pathRule);
+            // Start without sample roads; villagers paint paths when preparing house lots.
+            CreateTilemap(gridObject.transform, "Path", 12);
 
             var decorMap = CreateTilemap(gridObject.transform, "Plants Rocks Buildings", 20);
             PlaceProp(decorMap, tileRoot, "plants_oak", 8, 10);
