@@ -36,14 +36,41 @@ namespace Echi.Gameplay
             };
         }
 
-        // Keep four narrow exits available as the ring fills with single-cell homes.
-        // These are future passage reservations, not prepainted roads through the map.
-        public static bool IsExpansionCorridor(Vector3Int cell, Vector3Int campfire) =>
-            cell.x == campfire.x || cell.y == campfire.y;
+        public static bool HasHouseSpacing(Vector3Int cell, IReadOnlyCollection<Vector3Int> houses)
+        {
+            if (houses == null) return true;
+            var occupied = houses as HashSet<Vector3Int> ?? new HashSet<Vector3Int>(houses);
+            for (var y = -1; y <= 1; y++)
+            for (var x = -1; x <= 1; x++)
+                if (occupied.Contains(cell + new Vector3Int(x, y, 0))) return false;
+            return true;
+        }
+
+        /// <summary>Visual-only jitter on the existing 16 PPU grid; never move the logical lot.</summary>
+        public static Vector2 GetHouseVisualOffset(Vector3Int cell, int seed)
+        {
+            var hash = Hash(cell.x, cell.y, seed);
+            var x = (int)(hash % 5) - 2;
+            var y = (int)((hash >> 8) % 5) - 2;
+            if (x == 0 && y == 0) x = 1;
+            return new Vector2(x / 16f, y / 16f);
+        }
+
+        private static uint Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                var value = (uint)x * 0x9E3779B9u ^ (uint)y * 0x85EBCA6Bu ^ (uint)seed;
+                value ^= value >> 16; value *= 0x7FEB352Du;
+                value ^= value >> 15; value *= 0x846CA68Bu;
+                return value ^ (value >> 16);
+            }
+        }
 
         public sealed class Plan
         {
             public Vector3 HouseWorldPosition { get; internal set; }
+            public Vector2 VisualOffset { get; internal set; }
             public Vector3Int EntranceCell { get; internal set; }
             public IReadOnlyList<Vector3Int> FootprintCells { get; internal set; }
             public IReadOnlyList<Vector3Int> PathCells { get; internal set; }
@@ -65,11 +92,13 @@ namespace Echi.Gameplay
             public Vector3Int Cell;
             public float Cost;
             public float Priority;
-            public QueueEntry(Vector3Int cell, float cost, float priority)
+            public int Heading;
+            public QueueEntry(Vector3Int cell, float cost, float priority, int heading = -1)
             {
                 Cell = cell;
                 Cost = cost;
                 Priority = priority;
+                Heading = heading;
             }
         }
 
@@ -128,12 +157,13 @@ namespace Echi.Gameplay
                     return false;
             plannedPaths.UnionWith(ring);
             var treeCells = IndexTreeCanopies(baseMap, trees, campfire, routeRadius);
-            // Routes reach the fire itself from any side. Only its own cell is reserved.
-            var trailhead = campfire;
-            BuildRouteField(campfire, trailhead, storage, world, baseMap, decorMap,
+            var network = ConnectedRoads(ring, reserved, plannedPaths, pathMap, world, baseMap,
+                decorMap, terrainCache, campfire, routeRadius);
+            var stepCosts = new Dictionary<Vector3Int, float>();
+            BuildRouteField(campfire, network, storage, world, baseMap, decorMap,
                 pathMap, treeCells, reserved, plannedPaths, terrainCache, routeRadius,
-                out var fieldCosts, out var nextToTrailhead);
-            if (!TryFindStorageAccess(campfire, storage, fieldCosts, nextToTrailhead, out var serviceRoute))
+                stepCosts, out var fieldCosts, out var nextToTrailhead);
+            if (!TryFindStorageAccess(network, storage, fieldCosts, nextToTrailhead, out var serviceRoute))
                 return false;
             var protectedAccess = new HashSet<Vector3Int>(serviceRoute);
             var candidates = new List<Candidate>();
@@ -151,7 +181,7 @@ namespace Echi.Gameplay
                 foreach (var cell in footprint)
                 {
                     if (!IsTerrainCached(cell, world, baseMap, terrainCache) || IsReservedCore(cell, campfire, storage) ||
-                        IsExpansionCorridor(cell, campfire) ||
+                        !HasHouseSpacing(cell, reserved) ||
                         reserved.Contains(cell) || plannedPaths.Contains(cell) || protectedAccess.Contains(cell) ||
                         pathMap.HasTile(cell) || IsPermanentDecoration(cell, decorMap))
                     {
@@ -171,17 +201,18 @@ namespace Echi.Gameplay
                     origin + Vector3Int.down, origin + Vector3Int.left,
                     origin + Vector3Int.right, origin + Vector3Int.up
                 };
+                var interest = SettlementInterest(origin, campfire, reserved, world.Seed) +
+                    decorations * 2f + coveredTrees.Count * 5f;
                 foreach (var entrance in entrances)
                 {
                     if (!IsTerrainCached(entrance, world, baseMap, terrainCache) ||
                         IsReservedCore(entrance, campfire, storage) ||
                         reserved.Contains(entrance) ||
                         IsPermanentDecoration(entrance, decorMap)) continue;
-                    var centerDistance = Mathf.Abs(origin.x - campfire.x) + Mathf.Abs(origin.y - campfire.y);
                     candidates.Add(new Candidate
                     {
                         Origin = origin, Footprint = footprint, Entrance = entrance,
-                        PreliminaryScore = centerDistance * .35f + decorations * 4f + coveredTrees.Count * 7f
+                        PreliminaryScore = interest
                     });
                 }
             }
@@ -199,18 +230,21 @@ namespace Echi.Gameplay
             });
 
             var bestScore = float.MaxValue;
+            var accessChecks = new Dictionary<Vector3Int, bool>();
+            var routeAttempts = 0;
             for (var i = 0; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
                 if (candidate.LowerBound >= bestScore) break;
-                var routeCost = fieldCosts[candidate.Entrance];
-                if (!TryTraceFieldRoute(candidate, trailhead, nextToTrailhead, out var route))
+                if (!accessChecks.TryGetValue(candidate.Origin, out var access))
                 {
-                    // Each entrance can have a different detour around its own lot.
-                    if (!TryRoute(candidate, campfire, trailhead, storage, world, baseMap, decorMap,
-                            pathMap, treeCells, reserved, plannedPaths, terrainCache, routeRadius,
-                            out route, out routeCost)) continue;
+                    if (accessChecks.Count >= 64) break;
+                    access = PreservesAccess(candidate.Origin, fieldCosts);
+                    accessChecks.Add(candidate.Origin, access);
                 }
+                if (!access) continue;
+                if (++routeAttempts > 32) break;
+                if (!TryRoute(candidate, network, fieldCosts, stepCosts, out var route, out var routeCost)) continue;
                 // Keep the fire visible: the connection ends beside it, without a road underneath.
                 route.Remove(campfire);
                 foreach (var cell in ring)
@@ -236,6 +270,7 @@ namespace Echi.Gameplay
                 plan = new Plan
                 {
                     HouseWorldPosition = baseMap.GetCellCenterWorld(candidate.Origin),
+                    VisualOffset = GetHouseVisualOffset(candidate.Origin, world.Seed),
                     EntranceCell = candidate.Entrance,
                     FootprintCells = candidate.Footprint,
                     PathCells = route,
@@ -246,15 +281,23 @@ namespace Echi.Gameplay
             return plan != null;
         }
 
-        private static void BuildRouteField(Vector3Int campfire, Vector3Int trailhead, Vector3Int storage,
+        private static void BuildRouteField(Vector3Int campfire, HashSet<Vector3Int> network, Vector3Int storage,
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             Dictionary<Vector3Int, List<TreeResource>> trees, HashSet<Vector3Int> reserved,
             HashSet<Vector3Int> plannedPaths, Dictionary<Vector3Int, bool> terrainCache, int routeRadius,
-            out Dictionary<Vector3Int, float> costs, out Dictionary<Vector3Int, Vector3Int> nextToTrailhead)
+            Dictionary<Vector3Int, float> stepCosts, out Dictionary<Vector3Int, float> costs,
+            out Dictionary<Vector3Int, Vector3Int> nextToTrailhead)
         {
-            costs = new Dictionary<Vector3Int, float> { { trailhead, 0f } };
+            costs = new Dictionary<Vector3Int, float>();
             nextToTrailhead = new Dictionary<Vector3Int, Vector3Int>();
-            var frontier = new List<QueueEntry> { new QueueEntry(trailhead, 0f, 0f) };
+            var frontier = new List<QueueEntry>();
+            var orderedNetwork = new List<Vector3Int>(network);
+            orderedNetwork.Sort(CompareCell);
+            foreach (var cell in orderedNetwork)
+            {
+                costs[cell] = 0f;
+                Push(frontier, new QueueEntry(cell, 0f, 0f));
+            }
             while (frontier.Count > 0)
             {
                 var current = PopCheapest(frontier);
@@ -264,6 +307,7 @@ namespace Echi.Gameplay
                 var step = pathMap.HasTile(current.Cell) || plannedPaths.Contains(current.Cell) ? .25f : 1f;
                 if (decorMap != null && decorMap.HasTile(current.Cell)) step += 2.5f;
                 if (trees.TryGetValue(current.Cell, out var occupants)) step += occupants.Count * 5f;
+                stepCosts[current.Cell] = step;
                 foreach (var direction in Directions)
                 {
                     var next = current.Cell + direction;
@@ -282,7 +326,7 @@ namespace Echi.Gameplay
             }
         }
 
-        private static bool TryTraceFieldRoute(Candidate candidate, Vector3Int trailhead,
+        private static bool TryTraceFieldRoute(Candidate candidate, HashSet<Vector3Int> network,
             Dictionary<Vector3Int, Vector3Int> nextToTrailhead, out List<Vector3Int> route)
         {
             route = new List<Vector3Int>();
@@ -292,7 +336,7 @@ namespace Echi.Gameplay
                 foreach (var blocked in candidate.Footprint)
                     if (cell == blocked) return false;
                 route.Add(cell);
-                if (cell == trailhead) return true;
+                if (network.Contains(cell)) return true;
                 if (!nextToTrailhead.TryGetValue(cell, out var next)) return false;
                 cell = next;
             }
@@ -318,56 +362,129 @@ namespace Echi.Gameplay
             return valid;
         }
 
-        private static bool TryRoute(Candidate candidate, Vector3Int campfire, Vector3Int trailhead,
-            Vector3Int storage,
-            InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
-            Dictionary<Vector3Int, List<TreeResource>> trees, HashSet<Vector3Int> reserved,
-            HashSet<Vector3Int> plannedPaths, Dictionary<Vector3Int, bool> terrainCache, int routeRadius,
+        private readonly struct RouteState : IEquatable<RouteState>
+        {
+            public readonly Vector3Int Cell;
+            public readonly int Heading;
+            public RouteState(Vector3Int cell, int heading) { Cell = cell; Heading = heading; }
+            public bool Equals(RouteState other) => Cell == other.Cell && Heading == other.Heading;
+            public override bool Equals(object other) => other is RouteState state && Equals(state);
+            public override int GetHashCode() => unchecked(Cell.GetHashCode() * 31 + Heading);
+        }
+
+        // The shared field is an admissible lower bound. Only shortlisted entrances need
+        // direction-aware A*: a small turn cost avoids gratuitous stair-step zigzags.
+        private static bool TryRoute(Candidate candidate, HashSet<Vector3Int> network,
+            Dictionary<Vector3Int, float> field, Dictionary<Vector3Int, float> stepCosts,
             out List<Vector3Int> route, out float routeCost)
         {
             route = null;
             routeCost = 0f;
-            var blocked = new HashSet<Vector3Int>(reserved);
-            blocked.UnionWith(candidate.Footprint);
-            var frontier = new List<QueueEntry>
-                { new QueueEntry(candidate.Entrance, 0f, Heuristic(candidate.Entrance, trailhead)) };
-            var costs = new Dictionary<Vector3Int, float> { { candidate.Entrance, 0f } };
-            var previous = new Dictionary<Vector3Int, Vector3Int>();
-            while (frontier.Count > 0)
+            var start = new RouteState(candidate.Entrance, -1);
+            var costs = new Dictionary<RouteState, float> { [start] = 0f };
+            var previous = new Dictionary<RouteState, RouteState>();
+            var frontier = new List<QueueEntry>();
+            Push(frontier, new QueueEntry(start.Cell, 0f, field[start.Cell], start.Heading));
+            var visited = 0;
+            while (frontier.Count > 0 && visited++ < 2048)
             {
-                var current = PopCheapest(frontier);
-                if (current.Cost > costs[current.Cell] + .0001f) continue;
-                if (current.Cell == trailhead)
+                var entry = PopCheapest(frontier);
+                var current = new RouteState(entry.Cell, entry.Heading);
+                if (entry.Cost > costs[current] + .0001f) continue;
+                if (network.Contains(current.Cell))
                 {
-                    routeCost = current.Cost;
-                    route = new List<Vector3Int>();
-                    var cursor = current.Cell;
-                    route.Add(cursor);
-                    while (previous.TryGetValue(cursor, out var parent))
+                    routeCost = entry.Cost;
+                    route = new List<Vector3Int> { current.Cell };
+                    while (previous.TryGetValue(current, out var parent))
                     {
-                        cursor = parent;
-                        route.Add(cursor);
+                        current = parent;
+                        route.Add(current.Cell);
                     }
                     route.Reverse();
-                    return true;
+                    return route.Count <= 80;
                 }
-                foreach (var direction in Directions)
+                for (var heading = 0; heading < Directions.Length; heading++)
                 {
-                    var next = current.Cell + direction;
-                    if (Mathf.Abs(next.x - campfire.x) > routeRadius ||
-                        Mathf.Abs(next.y - campfire.y) > routeRadius || blocked.Contains(next) ||
-                        (next != trailhead && IsInsideCampfireClearing(next, campfire)) ||
-                        IsStorageCore(next, storage) ||
-                        !IsTerrainCached(next, world, baseMap, terrainCache) ||
-                        IsPermanentDecoration(next, decorMap)) continue;
-                    var step = pathMap.HasTile(next) || plannedPaths.Contains(next) ? .25f : 1f;
-                    if (decorMap != null && decorMap.HasTile(next)) step += 2.5f;
-                    if (trees.TryGetValue(next, out var occupants)) step += occupants.Count * 5f;
-                    var cost = current.Cost + step;
+                    var cell = current.Cell + Directions[heading];
+                    if (cell == candidate.Origin || !field.TryGetValue(cell, out var remaining)) continue;
+                    var next = new RouteState(cell, heading);
+                    var step = stepCosts[cell] + (current.Heading >= 0 && current.Heading != heading ? .2f : 0f);
+                    var cost = entry.Cost + step;
                     if (costs.TryGetValue(next, out var old) && old <= cost + .0001f) continue;
                     costs[next] = cost;
-                    previous[next] = current.Cell;
-                    Push(frontier, new QueueEntry(next, cost, cost + Heuristic(next, trailhead)));
+                    previous[next] = current;
+                    Push(frontier, new QueueEntry(cell, cost, cost + remaining, heading));
+                }
+            }
+            return false;
+        }
+
+        private static HashSet<Vector3Int> ConnectedRoads(List<Vector3Int> ring, HashSet<Vector3Int> houses,
+            HashSet<Vector3Int> planned, Tilemap paths, InfiniteBiomeWorld world, Tilemap ground,
+            Tilemap decorations, Dictionary<Vector3Int, bool> terrain, Vector3Int fire, int radius)
+        {
+            var connected = new HashSet<Vector3Int>(ring);
+            var queue = new Queue<Vector3Int>(ring);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                foreach (var direction in Directions)
+                {
+                    var next = cell + direction;
+                    if (next == fire || connected.Contains(next) || houses.Contains(next) ||
+                        Mathf.Abs(next.x - fire.x) > radius || Mathf.Abs(next.y - fire.y) > radius ||
+                        (!planned.Contains(next) && !paths.HasTile(next)) ||
+                        !IsTerrainCached(next, world, ground, terrain) || IsPermanentDecoration(next, decorations)) continue;
+                    connected.Add(next);
+                    queue.Enqueue(next);
+                }
+            }
+            return connected;
+        }
+
+        private static float SettlementInterest(Vector3Int cell, Vector3Int fire, HashSet<Vector3Int> houses, int seed)
+        {
+            var neighbours = 0;
+            var nearestSquared = 100;
+            // Fixed local window: the cost does not grow with the total number of homes.
+            for (var y = -4; y <= 4; y++)
+            for (var x = -4; x <= 4; x++)
+            {
+                if (!houses.Contains(cell + new Vector3Int(x, y, 0))) continue;
+                neighbours++;
+                nearestSquared = Mathf.Min(nearestSquared, x * x + y * y);
+            }
+            var patch = Hash(Mathf.FloorToInt(cell.x / 6f), Mathf.FloorToInt(cell.y / 6f), seed);
+            var preferredDistance = 2.5f + (patch % 101) / 100f;
+            var sociability = neighbours == 0 ? (houses.Count == 0 ? 0f : 2f) :
+                Mathf.Abs(Mathf.Sqrt(nearestSquared) - preferredDistance) * .75f;
+            var crowding = Mathf.Max(0, neighbours - 3);
+            var variation = (Hash(cell.x, cell.y, seed ^ houses.Count * 7919) % 1001) / 1000f;
+            var centreDistance = Mathf.Abs(cell.x - fire.x) + Mathf.Abs(cell.y - fire.y);
+            return sociability + crowding * crowding * .25f + centreDistance * .04f +
+                (patch % 1001) / 1000f * 1.5f + variation * 1.25f;
+        }
+
+        /// <summary>Removing a lot must not disconnect any previously reachable land or street.</summary>
+        public static bool PreservesAccess(Vector3Int lot, IReadOnlyDictionary<Vector3Int, float> reachable)
+        {
+            var neighbours = new HashSet<Vector3Int>();
+            foreach (var direction in Directions)
+                if (reachable.ContainsKey(lot + direction)) neighbours.Add(lot + direction);
+            if (neighbours.Count < 2) return true;
+            var queue = new Queue<Vector3Int>();
+            foreach (var cell in neighbours) { queue.Enqueue(cell); break; }
+            var visited = new HashSet<Vector3Int>();
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                if (!visited.Add(cell)) continue;
+                neighbours.Remove(cell);
+                if (neighbours.Count == 0) return true;
+                foreach (var direction in Directions)
+                {
+                    var next = cell + direction;
+                    if (next != lot && reachable.ContainsKey(next) && !visited.Contains(next)) queue.Enqueue(next);
                 }
             }
             return false;
@@ -378,7 +495,7 @@ namespace Echi.Gameplay
             return cell == campfire;
         }
 
-        private static bool TryFindStorageAccess(Vector3Int campfire, Vector3Int storage,
+        private static bool TryFindStorageAccess(HashSet<Vector3Int> network, Vector3Int storage,
             Dictionary<Vector3Int, float> costs, Dictionary<Vector3Int, Vector3Int> nextToFire,
             out List<Vector3Int> route)
         {
@@ -398,8 +515,7 @@ namespace Echi.Gameplay
             route = null;
             if (best == float.MaxValue) return false;
             if (!TryTraceFieldRoute(new Candidate { Entrance = entrance, Footprint = Array.Empty<Vector3Int>() },
-                    campfire, nextToFire, out route)) return false;
-            route.Remove(campfire);
+                    network, nextToFire, out route)) return false;
             return true;
         }
 
@@ -465,12 +581,6 @@ namespace Echi.Gameplay
             return y != 0 ? y : a.x.CompareTo(b.x);
         }
 
-        private static float Heuristic(Vector3Int cell, Vector3Int campfire)
-        {
-            // Every traversable step costs at least .25 on an existing path.
-            return (Mathf.Abs(cell.x - campfire.x) + Mathf.Abs(cell.y - campfire.y)) * .25f;
-        }
-
         private static void Push(List<QueueEntry> heap, QueueEntry entry)
         {
             heap.Add(entry);
@@ -510,7 +620,9 @@ namespace Echi.Gameplay
             var priority = a.Priority.CompareTo(b.Priority);
             if (priority != 0) return priority;
             var cost = a.Cost.CompareTo(b.Cost);
-            return cost != 0 ? cost : CompareCell(a.Cell, b.Cell);
+            if (cost != 0) return cost;
+            var cell = CompareCell(a.Cell, b.Cell);
+            return cell != 0 ? cell : a.Heading.CompareTo(b.Heading);
         }
     }
 }

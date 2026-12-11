@@ -38,7 +38,9 @@ public static class HouseArtValidation
                 visible++;
             }
             Require(visible > 200 && visible < 400, "visible house and transparent margins");
-            var renderer = root.AddComponent<SpriteRenderer>();
+            var artwork = new GameObject("Offset house artwork");
+            artwork.transform.SetParent(root.transform, false);
+            var renderer = artwork.AddComponent<SpriteRenderer>();
             renderer.color = Color.red;
             renderer.sortingOrder = 30;
             root.transform.position = new Vector3(3, 5, 0);
@@ -48,7 +50,8 @@ public static class HouseArtValidation
             population.Initialize(3, 0);
             population.SetFoodSupply(ledger);
             var site = root.AddComponent<ConstructionSite>();
-            site.Initialize(ledger, renderer, population, sprite);
+            var offset = AutomaticVillageLayout.GetHouseVisualOffset(new Vector3Int(3, 5, 0), 1234);
+            site.Initialize(ledger, renderer, population, sprite, offset);
             site.Completed += population.AddHouse;
             Require(!site.TryClaimBuilder(7), "art does not bypass the wood cost");
             Require(ledger.TryDeposit(4) && site.TryClaimBuilder(7) && site.TryStart(7), "normal construction starts");
@@ -58,6 +61,9 @@ public static class HouseArtValidation
                 "finished house uses original colors and native scale");
             Require(root.transform.position == new Vector3(3, 5, 0) && renderer.sortingOrder == 30,
                 "the lot and sorting remain unchanged");
+            Require(artwork.transform.localPosition == new Vector3(offset.x, offset.y, 0f) &&
+                offset == AutomaticVillageLayout.GetHouseVisualOffset(new Vector3Int(3, 5, 0), 1234),
+                "the finished child artwork has a stable offset while the logical root stays fixed");
             Require(population.Current == 3 && population.Capacity == 1 && population.UnhousedResidents == 2 &&
                 ledger.StoredWood == 0, "the first completed house shelters a founder without adding residents");
         }

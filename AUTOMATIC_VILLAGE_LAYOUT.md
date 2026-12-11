@@ -7,6 +7,12 @@
 - La [Rule Tile di Unity](https://docs.unity3d.com/kr/6000.0/Manual/com.unity.2d.tilemap.extras.html) gestisce automaticamente le connessioni visive dei sentieri; il progetto contiene già `Path_RuleTile.asset` e una Tilemap `Path`.
 - [Against the Storm](https://wiki.hoodedhorse.com/Against_the_Storm/Housing_Need) separa i posti disponibili dai [nuovi arrivi periodici](https://wiki.hoodedhorse.com/Against_the_Storm/Villager). Il ritmo scelto qui è specifico del prototipo.
 
+La crescita incrementale e il punteggio di attrazione/repulsione si ispirano a
+[Procedural Generation of Villages on Arbitrary Terrains](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf).
+La separazione minima riprende il principio del [Poisson disk sampling](https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph07-poissondisk.pdf):
+qui i candidati restano sulla griglia del gioco; non viene eseguito il generatore
+continuo completo ne la generazione 3D dei lavori citati.
+
 ## Algoritmo adottato
 
 `AutomaticVillageLayout` cerca lotti di una cella partendo dalle vicinanze del
@@ -14,20 +20,28 @@ falo. Il fuoco occupa una cella, circondata da otto tile di sentiero a formare
 un anello continuo. L'anello viene riservato alla fondazione e sgomberato e
 disegnato nella normale preparazione della prima casa. Le case possono occupare
 tutti i lati esterni all'anello; nessuna strada viene disegnata sotto il fuoco.
-Quattro passaggi radiali rimangono liberi dalle case per non chiudere le uscite
-dell'anello. I sentieri vengono disegnati lungo questi passaggi solo quando
-servono ai collegamenti, senza generare una croce di strade sulla mappa iniziale.
-Il deposito mantiene un accesso collegato al fuoco, riservato insieme ai sentieri.
-Le impronte delle case non possono coprire questa rete, gli altri edifici o il deposito.
+La posizione di ogni casa rispetta una distanza minima di due celle dai centri
+vicini, anche in diagonale. Lo spazio libero resta percorribile e non aumenta
+la collisione della casa. Un punteggio locale combina distanza preferita dai
+vicini, penalita per l'affollamento, costo degli ostacoli e variazioni legate al
+seed. Il punteggio valuta un intorno fisso di nove celle per lato, senza scorrere
+tutte le abitazioni del regno. La distanza preferita varia fra circa 2.5 e 3.5
+celle in diverse zone; questi sono valori iniziali di taratura.
 
 La prima ricerca usa un raggio di 12 celle. Soltanto se non trova un lotto valido
 riprova con 24 e poi 32 celle; richiede sempre terreno caricato, adatto e collegabile.
 La ricerca dei percorsi ha un margine di otto celle oltre il raggio dei lotti.
-Ogni lotto considera quattro ingressi. Una mappa dei costi condivisa parte dal
-fuoco e valuta tutti i candidati, favorendo le strade esistenti rispetto ai nuovi
-percorsi e penalizzando gli ostacoli da rimuovere. Se il lotto taglia il proprio
-percorso, una ricerca A* locale verifica un accesso alternativo; gli ingressi
-successivi non vengono scartati solo perche un altro ingresso dello stesso lotto fallisce.
+La rete connessa all'anello alimenta una mappa dei costi condivisa: ogni nuovo
+sentiero si aggancia alla rete esistente. Solo gli ingressi migliori passano a
+una ricerca A* locale che considera anche la direzione e penalizza le svolte
+inutili. Il lavoro per raggio e limitato a 64 controlli di accessibilita e 32
+ricerche locali, ciascuna con al massimo 2048 estrazioni dalla coda.
+
+Non esistono quattro assi rettilinei su cui e vietato costruire. Prima di
+approvare un lotto, un controllo topologico verifica che tutti i suoi vicini
+precedentemente raggiungibili restino collegati senza attraversare la casa.
+Questo impedisce di chiudere strettoie naturali e mantiene accessibile il terreno
+per le espansioni future. Il collegamento al deposito viene protetto separatamente.
 
 La percorribilita viene memorizzata per il singolo ordine, anche fra i raggi
 successivi. L'idoneita dei biomi resta in una cache della sessione con chiave debole
@@ -40,7 +54,10 @@ Il cantiere occupa una cella e rimane nascosto durante lo sgombero. Solo dopo la
 ostacoli compaiono cantiere e sentieri; un costruttore raggiunge una cella libera
 accanto al lotto, spende quattro legni e completa la casa. La generazione usa
 sempre gli sprite e i Rule Tile esistenti, con il canvas visivo della casa distinto
-dalla sua singola cella di collisione. Se la posizione iniziale di un nuovo
+dalla sua singola cella di collisione. Lo sprite e un oggetto figlio: a costruzione
+completata riceve uno sfalsamento fisso di uno o due pixel su griglia 16 PPU,
+determinato dalle coordinate del lotto e dal seed del mondo. Il lotto, i punti
+di lavoro e le collisioni non si spostano. Se la posizione iniziale di un nuovo
 abitante e stata occupata da una casa, l'arrivo avviene sulla cella libera del falo.
 
 Il villaggio parte con tre abitanti senza case. Le prime tre case danno loro
@@ -51,7 +68,8 @@ attivo e prepara un nuovo posto quando non ne rimangono liberi.
 ## Verifiche
 
 - **Echi > Check Village Layout**: lotti su tutti i lati del fuoco, espansione
-  oltre il raggio originale, quaranta lotti senza sovrapposizioni e collegamenti
+  oltre il raggio originale, ripetibilita dei seed, sfalsamenti in pixel interi, distanze minime, strettoie,
+  quaranta lotti senza sovrapposizioni e collegamenti
   conservati al fuoco e al deposito. Registra i tempi dell'Editor in
   `Temp/village-layout-timings.txt`.
 - **Echi > Check Village Expansion Play Loop**: prova la posizione (20.5, 8.5)

@@ -49,6 +49,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private readonly Dictionary<Vector3Int, Tile> villageTreeTiles = new Dictionary<Vector3Int, Tile>();
     private readonly Dictionary<Vector3Int, int> villageTreeStock = new Dictionary<Vector3Int, int>();
     private int startingPebblesRequired = 6;
+    public int Seed => seed;
     private readonly List<Vector3Int> starterResourceCells = new List<Vector3Int>();
     private bool villageStartPrepared;
     private Vector3Int preparedVillageCell;

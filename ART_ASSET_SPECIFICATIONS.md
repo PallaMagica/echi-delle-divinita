@@ -74,6 +74,7 @@ La roccia deve contrastare con il terreno, ma restare meno vistosa di una risors
 ### Casa
 
 - **Canvas:** 24×24 px, centrato su impronta logica di una cella. Il canvas approvato resta a 16 PPU: la sporgenza visiva del tetto non aggiunge collisioni o celle riservate.
+- **Posizionamento nel villaggio:** lotto logico centrato; sprite figlio sfalsato di 1–2 pixel interi, stabile con il seed. Almeno due celle fra i centri delle case evitano sovrapposizioni anche con lo sfalsamento massimo. Nessuna rotazione, interpolazione o modifica della scala dei pixel.
 - **Forma:** un tetto semplice come massa principale, un lato/ingresso suggerito con 1–2 pixel, base d'ombra contenuta.
 - **Palette:** massimo 4 colori: argilla, pietra o legno, ombra e luce opzionale.
 - **Varianti:** 2 colori del tetto, mantenendo invariati forma e impronta. Niente finestre a singolo pixel ripetute o decorazioni minute.

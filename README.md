@@ -188,8 +188,10 @@ Completed base houses display the wood-and-straw sprite in
 `Game/Assets/Art/Resources/Buildings/wood_straw_house.png`. It uses a 24×24 pixel
 canvas, four colors from the world's palette, 16 PPU and point filtering. The
 area around the house is transparent, without a grass patch or green base. The sprite
-is centered on a single-cell logical lot and appears at native scale when construction
-finishes; the plot marker remains during construction. Normal, fallback and
+appears at native scale when construction finishes. The logical lot stays at
+the tile centre; a separate child sprite receives a stable seed-based offset
+of one or two whole pixels (16 PPU), without rotations or fractional pixels.
+The plot marker remains centred during construction. Normal, fallback and
 debug-placed houses use the same appearance. Cost, build time and capacity are
 unchanged.
 
@@ -217,14 +219,18 @@ connected lots. The construction order menu has been removed.
 The campfire occupies its own cell, bordered by a continuous eight-tile road
 ring. The first house's normal preparation clears and paints the ring; its cells
 are reserved from founding so houses cannot cover it. Single-cell house lots can
-surround the ring on every side; their paths also preserve depot access. As the
-ring fills, four narrow radial passages remain available for expansion. They
-are kept clear of house lots and receive road tiles only when used by a plan.
+surround the ring on every side, with at least two tiles between house centres.
+The intervening space remains walkable. Local attraction, crowding penalties,
+terrain costs and seeded variation create small, irregular neighbourhoods.
+New paths attach to the connected street network, with a small turn penalty.
+Candidate lots are rejected if they would disconnect previously reachable
+terrain, streets or depot access; there are no fixed radial building exclusions.
 When the nearby district is full, planning expands its search from 12 to 24 and then 32 cells,
 while still requiring loaded, suitable terrain and keeping existing streets free.
 Terrain suitability is cached per world session to avoid repeating biome noise
 calculations for every house. **Echi → Check Village Layout** verifies all four
-sides, extended search, connected streets and forty sequential lots, and records
+sides, extended search, seed repeatability, spacing, fixed pixel offsets,
+natural passages and forty sequential lots, and records
 editor timings in `Temp/village-layout-timings.txt`.
 **Echi → Check Village Expansion Play Loop** uses the reported village position
 and real workers to complete twenty homes, including construction beyond current
@@ -232,8 +238,7 @@ housing demand, without debug resource supplies.
 
 Builders choose a reachable free work cell beside the house. Movement blocks
 the actual single-cell house footprint, leaving adjacent passages available; failed
-construction routes are cleared before a later attempt. This does not change
-the village's road or lot generation.
+construction routes are cleared before a later attempt.
 
 Campfire placement validates a connected first house lot, reachable depot and
 space for the scattered research pebbles before allowing founding. The preview does

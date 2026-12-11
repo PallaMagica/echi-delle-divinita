@@ -25,6 +25,24 @@ public static class VillageLayoutValidation
     [MenuItem("Echi/Check Village Layout")]
     public static void Check()
     {
+        CheckAccessAndOffsets();
+        var seedLayouts = new HashSet<string>();
+        foreach (var seed in new[] { 0, 1234, 8675309 })
+        using (var fixture = new Fixture(seed))
+        {
+            var signature = "";
+            for (var i = 0; i < 10; i++)
+            {
+                Require(fixture.Plan(out var plan), "seeded village remains buildable");
+                Require(fixture.Plan(out var repeat), "repeated planning remains buildable");
+                Require(plan.HouseWorldPosition == repeat.HouseWorldPosition && plan.VisualOffset == repeat.VisualOffset,
+                    "planning is repeatable without consuming a global random stream");
+                signature += plan.FootprintCells[0].ToString();
+                fixture.Accept(plan);
+            }
+            seedLayouts.Add(signature);
+        }
+        Require(seedLayouts.Count == 3, "different seeds produce different settlement layouts");
         // A one-cell lot on each side must remain buildable outside the protected road ring.
         foreach (var origin in new[] { new Vector3Int(1, 2, 0), new Vector3Int(-2, 1, 0),
             new Vector3Int(-1, -2, 0), new Vector3Int(2, -1, 0) })
@@ -37,7 +55,9 @@ public static class VillageLayoutValidation
                 var cell = new Vector3Int(x, y, 0);
                 if (lot.Contains(cell) || fixture.Paths.Contains(cell)) continue;
                 if (x == 0 || y == 0) fixture.Paths.Add(cell);
-                else fixture.Houses.Add(cell);
+                else if (Mathf.Abs(cell.x - origin.x) > 1 || Mathf.Abs(cell.y - origin.y) > 1)
+                    fixture.Houses.Add(cell);
+                else fixture.Paths.Add(cell);
             }
             Require(fixture.TerrainValid(origin) && fixture.TerrainValid(Vector3Int.zero) && fixture.TerrainValid(new Vector3Int(8, 0, 0)),
                 "test lot and street use valid terrain at " + origin);
@@ -104,7 +124,7 @@ public static class VillageLayoutValidation
         public readonly HashSet<Vector3Int> Houses = new HashSet<Vector3Int>();
         public readonly HashSet<Vector3Int> Paths = new HashSet<Vector3Int>();
 
-        public Fixture()
+        public Fixture(int seed = 1234)
         {
             root = new GameObject("Village layout fixture");
             root.AddComponent<Grid>();
@@ -116,6 +136,7 @@ public static class VillageLayoutValidation
             worldRoot.SetActive(false);
             world = worldRoot.AddComponent<InfiniteBiomeWorld>();
             Set("initialized", true);
+            Set("seed", seed);
             Set("baseTilemap", Ground);
             Set("decorationTilemap", decorations);
             Set("sampler", new BiomeSampler(0, 100000, 1, 100000, 1, 1f, 1f));
@@ -138,8 +159,8 @@ public static class VillageLayoutValidation
             {
                 Require(cell != Vector3Int.zero && !Houses.Contains(cell) && !Paths.Contains(cell),
                     "house preserves the fire, existing homes and streets");
-                Require(!AutomaticVillageLayout.IsExpansionCorridor(cell, Vector3Int.zero),
-                    "single-cell homes cannot seal the ring's expansion exits");
+                Require(AutomaticVillageLayout.HasHouseSpacing(cell, Houses),
+                    "house centres keep at least two tiles of separation, including diagonals");
                 Houses.Add(cell);
             }
             foreach (var cell in plan.PathCells)
@@ -159,8 +180,14 @@ public static class VillageLayoutValidation
             var route = new List<Vector3Int>();
             Require(WorkerMovement.TryFindPath(Vector3Int.zero, plan.EntranceCell,
                 cell => cell == Vector3Int.zero || Paths.Contains(cell), route), "every entrance stays connected to the fire");
-            Require(WorkerMovement.TryFindPath(Vector3Int.zero, new Vector3Int(8, 0, 0),
-                cell => cell == Vector3Int.zero || Paths.Contains(cell), route), "the depot approach remains connected");
+            var depotAccess = false;
+            foreach (var gate in new[] { new Vector3Int(8, -1, 0), new Vector3Int(8, 0, 0), new Vector3Int(8, 1, 0),
+                new Vector3Int(9, -2, 0), new Vector3Int(10, -2, 0), new Vector3Int(11, -2, 0),
+                new Vector3Int(12, -1, 0), new Vector3Int(12, 0, 0), new Vector3Int(12, 1, 0),
+                new Vector3Int(9, 2, 0), new Vector3Int(10, 2, 0), new Vector3Int(11, 2, 0) })
+                depotAccess |= Paths.Contains(gate) && WorkerMovement.TryFindPath(Vector3Int.zero, gate,
+                    cell => cell == Vector3Int.zero || Paths.Contains(cell), route);
+            Require(depotAccess, "an actual depot approach remains connected");
         }
 
         private Tilemap Map(string name)
@@ -176,4 +203,26 @@ public static class VillageLayoutValidation
 
     private static void Require(bool condition, string message)
     { if (!condition) throw new InvalidOperationException("Village layout: " + message); }
+
+    private static void CheckAccessAndOffsets()
+    {
+        var corridor = new Dictionary<Vector3Int, float>();
+        for (var x = -3; x <= 3; x++) corridor[new Vector3Int(x, 0, 0)] = 0f;
+        Require(!AutomaticVillageLayout.PreservesAccess(Vector3Int.zero, corridor),
+            "a home cannot close the only land passage");
+        for (var x = -3; x <= 3; x++) corridor[new Vector3Int(x, 1, 0)] = 0f;
+        Require(AutomaticVillageLayout.PreservesAccess(Vector3Int.zero, corridor),
+            "a genuine alternative passage permits a lot without fixed radial exclusions");
+        var offsets = new HashSet<Vector2>();
+        for (var x = -8; x <= 8; x++)
+        {
+            var offset = AutomaticVillageLayout.GetHouseVisualOffset(new Vector3Int(x, 4, 0), 1234);
+            Require(Mathf.Abs(offset.x) <= .125f && Mathf.Abs(offset.y) <= .125f && offset != Vector2.zero,
+                "visual variation is limited to one or two pixels");
+            Require(Mathf.Approximately(offset.x * 16f, Mathf.Round(offset.x * 16f)) &&
+                Mathf.Approximately(offset.y * 16f, Mathf.Round(offset.y * 16f)), "offsets use whole pixels");
+            offsets.Add(offset);
+        }
+        Require(offsets.Count > 4, "nearby homes have varied visual offsets");
+    }
 }

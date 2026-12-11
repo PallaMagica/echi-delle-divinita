@@ -212,10 +212,22 @@ public static class TutorialPlayValidation
             throw new InvalidOperationException("The tutorial replaced its scene or village systems.");
         var expectedHouse = Resources.Load<Sprite>("Buildings/wood_straw_house");
         var hasFinishedArt = false;
+        var houseBounds = new System.Collections.Generic.List<Bounds>();
         foreach (var site in UnityEngine.Object.FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
         {
             if (!site.IsComplete) continue;
-            var renderer = site.GetComponent<SpriteRenderer>();
+            var renderer = site.GetComponentInChildren<SpriteRenderer>();
+            if (renderer != null && renderer.transform == site.transform)
+                throw new InvalidOperationException("House artwork must be separate from the logical lot.");
+            if (renderer != null && renderer.transform.localPosition != new Vector3(site.VisualOffset.x, site.VisualOffset.y, 0f))
+                throw new InvalidOperationException("House artwork lost its fixed visual offset.");
+            if (renderer != null)
+            {
+                foreach (var bounds in houseBounds)
+                    if (bounds.Intersects(renderer.bounds))
+                        throw new InvalidOperationException("House artwork overlaps after visual jitter.");
+                houseBounds.Add(renderer.bounds);
+            }
             if (renderer != null && renderer.sprite == expectedHouse && expectedHouse != null &&
                 renderer.color == Color.white && site.transform.localScale == Vector3.one) hasFinishedArt = true;
         }
@@ -230,6 +242,13 @@ public static class TutorialPlayValidation
             .GetValue(village);
         if (occupied.Count != village.HouseCount)
             throw new InvalidOperationException("Each actual house must reserve exactly one tile.");
+        foreach (var cell in occupied)
+        {
+            var others = new System.Collections.Generic.HashSet<Vector3Int>(occupied);
+            others.Remove(cell);
+            if (!AutomaticVillageLayout.HasHouseSpacing(cell, others))
+                throw new InvalidOperationException("Real houses violate their visual spacing.");
+        }
         Finish("PASS: normal village placement, real food and research deliveries, " + targetHomes + " completed homes and fourth resident; " +
             "same scene and systems; simulation seconds=" + simulatedSeconds.ToString("F1"));
     }

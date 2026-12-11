@@ -288,14 +288,15 @@ namespace Echi.Gameplay
 
             var siteObject = new GameObject("House Construction Site " + (houses.Count + 1));
             siteObject.transform.position = housePosition;
-            var siteVisual = siteObject.AddComponent<SpriteRenderer>();
+            var siteVisual = CreateHouseVisual(siteObject);
             siteVisual.sprite = square;
             siteVisual.color = Clay;
             siteVisual.sortingOrder = 30;
             siteVisual.enabled = plan == null;
             siteObject.transform.localScale = Vector3.one;
             var site = siteObject.AddComponent<ConstructionSite>();
-            site.Initialize(ledger, siteVisual, population, houseSprite);
+            site.Initialize(ledger, siteVisual, population, houseSprite, plan != null ? plan.VisualOffset :
+                AutomaticVillageLayout.GetHouseVisualOffset(Vector3Int.FloorToInt(housePosition), 0));
             if (plan != null)
             {
                 biomeWorld.PreventFoodRegrowth(plan.FootprintCells);
@@ -320,14 +321,13 @@ namespace Echi.Gameplay
             // The isolated prototype has no Tilemap. Fill its clear eastern
             // side in rows while keeping the fixed depot and forest free.
             for (var row = 0; row < 3; row++)
-            for (var column = 0; column < 4; column++)
+            for (var column = 0; column < 3; column++)
             {
-                position = At(new Vector2(4f + column * 1.5f, 1.6f + row * 1.5f));
+                position = At(new Vector2(4f + column * 2f, .5f + row * 2f));
                 var occupied = false;
                 foreach (var house in houses)
                     if (house != null &&
-                        Mathf.Abs(house.transform.position.x - position.x) < 1f &&
-                        Mathf.Abs(house.transform.position.y - position.y) < 1f)
+                        Vector2.Distance(house.transform.position, position) < 2f)
                         occupied = true;
                 if (!occupied) return true;
             }
@@ -429,14 +429,14 @@ namespace Echi.Gameplay
                 (storage != null && Vector2.Distance(position, storage.transform.position) < 2f)) return false;
             if (biomeWorld == null)
                 foreach (var house in houses)
-                    if (house != null && Mathf.Abs(position.x - house.transform.position.x) < 1f &&
-                        Mathf.Abs(position.y - house.transform.position.y) < 1f) return false;
+                    if (house != null && Mathf.Abs(position.x - house.transform.position.x) < 2f &&
+                        Mathf.Abs(position.y - house.transform.position.y) < 2f) return false;
             if (biomeWorld != null)
             {
                 var cell = biomeWorld.GroundTilemap.WorldToCell(position);
                 if (!biomeWorld.IsVillageTerrainCell(cell) ||
                     biomeWorld.DecorationTilemap.HasTile(cell) ||
-                    AutomaticVillageLayout.IsExpansionCorridor(cell, biomeWorld.GroundTilemap.WorldToCell(villageCenter)) ||
+                    !AutomaticVillageLayout.HasHouseSpacing(cell, reservedHouseCells) ||
                     reservedHouseCells.Contains(cell) || reservedPathCells.Contains(cell)) return false;
                 foreach (var tree in biomeWorld.HarvestableTrees)
                     if (tree != null && biomeWorld.GroundTilemap.WorldToCell(tree.transform.position) == cell)
@@ -446,19 +446,28 @@ namespace Echi.Gameplay
             }
             var root = new GameObject("Debug House Site " + (houses.Count + 1));
             root.transform.position = position;
-            var visual = root.AddComponent<SpriteRenderer>();
+            var visual = CreateHouseVisual(root);
             visual.sprite = square;
             visual.color = Clay;
             visual.sortingOrder = 30;
             root.transform.localScale = Vector3.one;
             var site = root.AddComponent<ConstructionSite>();
-            site.Initialize(ledger, visual, population, houseSprite);
+            site.Initialize(ledger, visual, population, houseSprite, AutomaticVillageLayout.GetHouseVisualOffset(
+                biomeWorld != null ? biomeWorld.GroundTilemap.WorldToCell(position) : Vector3Int.FloorToInt(position),
+                biomeWorld != null ? biomeWorld.Seed : 0));
             site.Completed += OnHouseCompleted;
             houses.Add(site);
             construction = site;
             coordinator.RegisterConstruction(site);
             if (ui != null) ui.SetConstructionSite(site);
             return true;
+        }
+
+        private static SpriteRenderer CreateHouseVisual(GameObject root)
+        {
+            var child = new GameObject("House Visual");
+            child.transform.SetParent(root.transform, false);
+            return child.AddComponent<SpriteRenderer>();
         }
 
         private void OnWorldTreeSpawned(TreeResource tree)

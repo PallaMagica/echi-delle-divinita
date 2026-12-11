@@ -29,7 +29,7 @@ l'interfaccia del giocatore deve comunicare il governo del villaggio.
 | Risorsa piccola | 8×8 o 16×16 px | Una sola forma riconoscibile, 2–4 colori. |
 | Roccia | 8×8 o 16×12 px | Sagoma distinta; ingombro logico massimo 1 cella. |
 | Albero | 16×24 o 24×32 px | Impronta logica 1 cella; tronco/pivot alla base; chioma contenuta. |
-| Casa iniziale | 24×24 px | Impronta logica 1 cella; canvas approvato a 16 PPU con lieve sporgenza visiva del tetto. |
+| Casa iniziale | 24×24 px | Impronta logica 1 cella; canvas approvato a 16 PPU, sfalsamento fisso di 1–2 pixel interi e centri distanti almeno 2 celle. |
 | Deposito iniziale | 24×16 px | Impronta 2×1 celle, pila leggibile dall'alto. |
 
 Dimensioni maggiori sono ammesse quando richieste dall'ingombro, ma non devono introdurre una seconda scala di pixel. Gli sprite fuori misura della cella restano multipli della griglia; l'ingombro visivo va distinto dall'ingombro logico.

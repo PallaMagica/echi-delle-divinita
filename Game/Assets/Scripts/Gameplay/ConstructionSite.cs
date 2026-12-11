@@ -15,6 +15,8 @@ namespace Echi.Gameplay
             private VillagePopulation population;
             private SpriteRenderer visual;
             private Sprite completedSprite;
+            private Vector2 completedVisualOffset;
+            public Vector2 VisualOffset => completedVisualOffset;
             private float progress;
             private int builderId;
             private readonly List<TreeResource> preparationTrees = new List<TreeResource>();
@@ -33,12 +35,13 @@ namespace Echi.Gameplay
             public event Action Completed;
             public event Action Prepared;
             public void Initialize(ResourceLedger owner, SpriteRenderer renderer, VillagePopulation villagePopulation = null,
-                Sprite houseSprite = null)
+                Sprite houseSprite = null, Vector2 visualOffset = default)
             {
                 ledger = owner;
                 population = villagePopulation;
                 visual = renderer;
                 completedSprite = houseSprite;
+                completedVisualOffset = visualOffset;
                 progress = 0;
                 builderId = 0;
                 State = ConstructionState.NotStarted;
@@ -168,6 +171,9 @@ namespace Echi.Gameplay
                             visual.color = Color.white;
                             // Finished art uses its native 16 PPU scale, not the stretched plot marker.
                             visual.transform.localScale = Vector3.one;
+                            // Only the child artwork moves; jobs and collisions stay on the logical lot.
+                            if (visual.transform != transform)
+                                visual.transform.localPosition = new Vector3(completedVisualOffset.x, completedVisualOffset.y, 0f);
                         }
                         else visual.color = new Color(.39f, .56f, .35f);
                     }
