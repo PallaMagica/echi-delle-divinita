@@ -9,9 +9,14 @@
 
 ## Algoritmo adottato
 
-`AutomaticVillageLayout` cerca lotti di 2x2 celle partendo dalle vicinanze del
-falo. Solo la cella del fuoco e riservata: le case possono occupare tutti i lati,
-mentre i percorsi terminano accanto al fuoco senza disegnarvi una strada sotto.
+`AutomaticVillageLayout` cerca lotti di una cella partendo dalle vicinanze del
+falo. Il fuoco occupa una cella, circondata da otto tile di sentiero a formare
+un anello continuo. L'anello viene riservato alla fondazione e sgomberato e
+disegnato nella normale preparazione della prima casa. Le case possono occupare
+tutti i lati esterni all'anello; nessuna strada viene disegnata sotto il fuoco.
+Quattro passaggi radiali rimangono liberi dalle case per non chiudere le uscite
+dell'anello. I sentieri vengono disegnati lungo questi passaggi solo quando
+servono ai collegamenti, senza generare una croce di strade sulla mappa iniziale.
 Il deposito mantiene un accesso collegato al fuoco, riservato insieme ai sentieri.
 Le impronte delle case non possono coprire questa rete, gli altri edifici o il deposito.
 
@@ -31,10 +36,11 @@ al mondo. La presenza dei tile caricati viene ricontrollata a ogni nuovo ordine.
 Il pianificatore non dipinge strade, non crea risorse e non cambia la mappa.
 
 Ogni piano contiene impronta, ingresso, sentieri e ostacoli da sgomberare.
-Il cantiere rimane nascosto durante lo sgombero. Solo dopo la rimozione degli
+Il cantiere occupa una cella e rimane nascosto durante lo sgombero. Solo dopo la rimozione degli
 ostacoli compaiono cantiere e sentieri; un costruttore raggiunge una cella libera
 accanto al lotto, spende quattro legni e completa la casa. La generazione usa
-sempre gli sprite e i Rule Tile esistenti. Se la posizione iniziale di un nuovo
+sempre gli sprite e i Rule Tile esistenti, con il canvas visivo della casa distinto
+dalla sua singola cella di collisione. Se la posizione iniziale di un nuovo
 abitante e stata occupata da una casa, l'arrivo avviene sulla cella libera del falo.
 
 Il villaggio parte con tre abitanti senza case. Le prime tre case danno loro

@@ -220,6 +220,16 @@ public static class TutorialPlayValidation
                 renderer.color == Color.white && site.transform.localScale == Vector3.one) hasFinishedArt = true;
         }
         if (!hasFinishedArt) throw new InvalidOperationException("No completed house displays the production wood-and-straw sprite.");
+        var pathMap = GameObject.Find("Path").GetComponent<Tilemap>();
+        var fireCell = world.GroundTilemap.WorldToCell(village.VillageCenter);
+        foreach (var cell in AutomaticVillageLayout.GetCampfireRing(fireCell))
+            if (!pathMap.HasTile(cell)) throw new InvalidOperationException("The campfire perimeter road has a gap.");
+        if (pathMap.HasTile(fireCell)) throw new InvalidOperationException("Roads must not cover the fire itself.");
+        var occupied = (System.Collections.Generic.HashSet<Vector3Int>)typeof(PrototypeBootstrap)
+            .GetField("reservedHouseCells", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .GetValue(village);
+        if (occupied.Count != village.HouseCount)
+            throw new InvalidOperationException("Each actual house must reserve exactly one tile.");
         Finish("PASS: normal village placement, real food and research deliveries, " + targetHomes + " completed homes and fourth resident; " +
             "same scene and systems; simulation seconds=" + simulatedSeconds.ToString("F1"));
     }

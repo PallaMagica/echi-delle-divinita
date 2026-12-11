@@ -24,7 +24,7 @@ namespace Echi.Gameplay
         public bool Unreachable { get; private set; }
         public int RoutesPlanned { get; private set; }
 
-        /// <summary>Finds a reachable work tile beside the actual 2x2 house lot.</summary>
+        /// <summary>Finds a reachable work tile beside the house's single occupied cell.</summary>
         public bool TryGetConstructionApproach(Vector2 center, out Vector2 approach)
         {
             approach = center + Vector2.down * 1.15f;
@@ -33,19 +33,9 @@ namespace Echi.Gameplay
             ground = world.GroundTilemap;
             if (ground == null) return false;
             RefreshStructures();
-            var minimum = ground.WorldToCell(center - Vector2.one * .5f);
-            var maximum = ground.WorldToCell(center + Vector2.one * .5f);
+            var houseCell = ground.WorldToCell(center);
             var candidates = new List<Vector3Int>();
-            for (var x = minimum.x; x <= maximum.x; x++)
-            {
-                candidates.Add(new Vector3Int(x, minimum.y - 1, 0));
-                candidates.Add(new Vector3Int(x, maximum.y + 1, 0));
-            }
-            for (var y = minimum.y; y <= maximum.y; y++)
-            {
-                candidates.Add(new Vector3Int(minimum.x - 1, y, 0));
-                candidates.Add(new Vector3Int(maximum.x + 1, y, 0));
-            }
+            foreach (var offset in Neighbors) candidates.Add(houseCell + offset);
             var position = transform.position;
             candidates.Sort((a, b) => (ground.GetCellCenterWorld(a) - position).sqrMagnitude.CompareTo(
                 (ground.GetCellCenterWorld(b) - position).sqrMagnitude));
@@ -172,11 +162,7 @@ namespace Echi.Gameplay
             foreach (var house in FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
             {
                 if (house == null || !house.IsPrepared) continue;
-                var minimum = ground.WorldToCell(house.transform.position - Vector3.one * .5f);
-                var maximum = ground.WorldToCell(house.transform.position + Vector3.one * .5f);
-                for (var y = minimum.y; y <= maximum.y; y++)
-                for (var x = minimum.x; x <= maximum.x; x++)
-                    blockedStructures.Add(new Vector3Int(x, y, 0));
+                blockedStructures.Add(ground.WorldToCell(house.transform.position));
             }
             foreach (var tree in world.HarvestableTrees)
                 if (tree != null) blockedStructures.Add(ground.WorldToCell(tree.transform.position));

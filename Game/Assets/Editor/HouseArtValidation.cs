@@ -19,7 +19,7 @@ public static class HouseArtValidation
             importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
             importer.textureCompression == TextureImporterCompression.Uncompressed, "crisp sprite import");
         Require(sprite.rect.size == new Vector2(24, 24) && sprite.pivot == new Vector2(12, 12),
-            "24px sprite centered on the existing house lot");
+            "approved 24px canvas centered on the single-cell house lot");
         var texture = new Texture2D(2, 2);
         var root = new GameObject("House art validation");
         root.SetActive(false);
@@ -42,7 +42,7 @@ public static class HouseArtValidation
             renderer.color = Color.red;
             renderer.sortingOrder = 30;
             root.transform.position = new Vector3(3, 5, 0);
-            root.transform.localScale = new Vector3(2, 1.5f, 1);
+            root.transform.localScale = Vector3.one;
             var ledger = root.AddComponent<ResourceLedger>();
             var population = root.AddComponent<VillagePopulation>();
             population.Initialize(3, 0);

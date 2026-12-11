@@ -24,6 +24,23 @@ namespace Echi.Gameplay
             new Vector3Int(1, 0, 0), new Vector3Int(0, 1, 0)
         };
 
+        /// <summary>The eight road cells bordering the fire's single cell, in perimeter order.</summary>
+        public static List<Vector3Int> GetCampfireRing(Vector3Int campfire)
+        {
+            return new List<Vector3Int>
+            {
+                campfire + new Vector3Int(-1, -1, 0), campfire + Vector3Int.down,
+                campfire + new Vector3Int(1, -1, 0), campfire + Vector3Int.right,
+                campfire + new Vector3Int(1, 1, 0), campfire + Vector3Int.up,
+                campfire + new Vector3Int(-1, 1, 0), campfire + Vector3Int.left
+            };
+        }
+
+        // Keep four narrow exits available as the ring fills with single-cell homes.
+        // These are future passage reservations, not prepainted roads through the map.
+        public static bool IsExpansionCorridor(Vector3Int cell, Vector3Int campfire) =>
+            cell.x == campfire.x || cell.y == campfire.y;
+
         public sealed class Plan
         {
             public Vector3 HouseWorldPosition { get; internal set; }
@@ -56,7 +73,7 @@ namespace Echi.Gameplay
             }
         }
 
-        /// <summary>Finds a 2x2 footprint with an orthogonal route to the campfire.</summary>
+        /// <summary>Finds a one-cell footprint with an orthogonal route to the campfire ring.</summary>
         public static bool TryPlanHouse(Vector3 campfireWorld, Vector3 storageWorld,
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, out Plan plan)
@@ -104,6 +121,12 @@ namespace Echi.Gameplay
                 ? new HashSet<Vector3Int>() : new HashSet<Vector3Int>(reservedFootprintCells);
             var plannedPaths = reservedPathCells == null
                 ? new HashSet<Vector3Int>() : new HashSet<Vector3Int>(reservedPathCells);
+            var ring = GetCampfireRing(campfire);
+            foreach (var cell in ring)
+                if (reserved.Contains(cell) || IsStorageCore(cell, storage) ||
+                    !IsTerrainCached(cell, world, baseMap, terrainCache) || IsPermanentDecoration(cell, decorMap))
+                    return false;
+            plannedPaths.UnionWith(ring);
             var treeCells = IndexTreeCanopies(baseMap, trees, campfire, routeRadius);
             // Routes reach the fire itself from any side. Only its own cell is reserved.
             var trailhead = campfire;
@@ -121,14 +144,14 @@ namespace Echi.Gameplay
             {
                 if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != radius) continue;
                 var origin = new Vector3Int(campfire.x + dx, campfire.y + dy, 0);
-                var footprint = new[] { origin, origin + Vector3Int.right,
-                    origin + Vector3Int.up, origin + Vector3Int.right + Vector3Int.up };
+                var footprint = new[] { origin };
                 var eligible = true;
                 var decorations = 0;
                 var coveredTrees = new HashSet<TreeResource>();
                 foreach (var cell in footprint)
                 {
                     if (!IsTerrainCached(cell, world, baseMap, terrainCache) || IsReservedCore(cell, campfire, storage) ||
+                        IsExpansionCorridor(cell, campfire) ||
                         reserved.Contains(cell) || plannedPaths.Contains(cell) || protectedAccess.Contains(cell) ||
                         pathMap.HasTile(cell) || IsPermanentDecoration(cell, decorMap))
                     {
@@ -145,8 +168,8 @@ namespace Echi.Gameplay
                 // the route can favor an existing road on any side of the house.
                 var entrances = new[]
                 {
-                    origin + new Vector3Int(1, -1, 0), origin + new Vector3Int(-1, 0, 0),
-                    origin + new Vector3Int(2, 0, 0), origin + new Vector3Int(0, 2, 0)
+                    origin + Vector3Int.down, origin + Vector3Int.left,
+                    origin + Vector3Int.right, origin + Vector3Int.up
                 };
                 foreach (var entrance in entrances)
                 {
@@ -190,6 +213,8 @@ namespace Echi.Gameplay
                 }
                 // Keep the fire visible: the connection ends beside it, without a road underneath.
                 route.Remove(campfire);
+                foreach (var cell in ring)
+                    if (!route.Contains(cell)) route.Add(cell);
                 foreach (var cell in serviceRoute)
                     if (!route.Contains(cell)) route.Add(cell);
                 var footprintTrees = new HashSet<TreeResource>();
@@ -203,8 +228,6 @@ namespace Echi.Gameplay
                 if (totalScore >= bestScore) continue;
 
                 bestScore = totalScore;
-                var lowerLeft = baseMap.GetCellCenterWorld(candidate.Origin);
-                var upperRight = baseMap.GetCellCenterWorld(candidate.Origin + Vector3Int.right + Vector3Int.up);
                 var orderedTrees = new List<TreeResource>(footprintTrees);
                 orderedTrees.Sort((a, b) => CompareCell(baseMap.WorldToCell(a.transform.position),
                     baseMap.WorldToCell(b.transform.position)));
@@ -212,7 +235,7 @@ namespace Echi.Gameplay
                 orderedDecorations.Sort(CompareCell);
                 plan = new Plan
                 {
-                    HouseWorldPosition = (lowerLeft + upperRight) * .5f,
+                    HouseWorldPosition = baseMap.GetCellCenterWorld(candidate.Origin),
                     EntranceCell = candidate.Entrance,
                     FootprintCells = candidate.Footprint,
                     PathCells = route,

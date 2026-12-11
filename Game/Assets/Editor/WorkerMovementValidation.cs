@@ -56,9 +56,9 @@ public static class WorkerMovementValidation
             var mapRoot = new GameObject("Ground");
             mapRoot.transform.SetParent(root.transform);
             var ground = mapRoot.AddComponent<Tilemap>();
-            var houseRoot = new GameObject("Two cell house");
+            var houseRoot = new GameObject("Single cell house");
             houseRoot.transform.SetParent(root.transform);
-            houseRoot.transform.position = new Vector3(1f, 1f, 0f);
+            houseRoot.transform.position = new Vector3(.5f, .5f, 0f);
             var house = houseRoot.AddComponent<ConstructionSite>();
             house.Initialize(null, null);
             var worker = root.AddComponent<WorkerMovement>();
@@ -67,10 +67,9 @@ public static class WorkerMovementValidation
             typeof(WorkerMovement).GetField("ground", hidden).SetValue(worker, ground);
             typeof(WorkerMovement).GetMethod("RefreshStructures", hidden).Invoke(worker, null);
             var blocked = (HashSet<Vector3Int>)typeof(WorkerMovement).GetField("blockedStructures", hidden).GetValue(worker);
-            for (var y = 0; y <= 1; y++)
-            for (var x = 0; x <= 1; x++)
-                Require(blocked.Contains(new Vector3Int(x, y, 0)), "all four house cells block movement");
-            Require(!blocked.Contains(new Vector3Int(2, 1, 0)) && !blocked.Contains(new Vector3Int(1, 2, 0)),
+            Require(blocked.Contains(Vector3Int.zero), "the single house cell blocks movement");
+            Require(!blocked.Contains(Vector3Int.right) && !blocked.Contains(Vector3Int.up) &&
+                !blocked.Contains(Vector3Int.left) && !blocked.Contains(Vector3Int.down),
                 "house collision leaves the adjacent work tiles and passages free");
         }
         finally

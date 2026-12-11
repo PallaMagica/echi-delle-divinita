@@ -100,6 +100,9 @@ namespace Echi.Gameplay
         {
             villageCenter = center;
             villageStarted = true;
+            if (biomeWorld != null)
+                reservedPathCells.UnionWith(AutomaticVillageLayout.GetCampfireRing(
+                    biomeWorld.GroundTilemap.WorldToCell(villageCenter)));
             if (!preserveExistingTerrain)
             {
                 Make("Terrain", villageCenter, new Vector2(18, 11), GroundColor, -5);
@@ -290,7 +293,7 @@ namespace Echi.Gameplay
             siteVisual.color = Clay;
             siteVisual.sortingOrder = 30;
             siteVisual.enabled = plan == null;
-            siteObject.transform.localScale = new Vector3(2, 1.5f, 1);
+            siteObject.transform.localScale = Vector3.one;
             var site = siteObject.AddComponent<ConstructionSite>();
             site.Initialize(ledger, siteVisual, population, houseSprite);
             if (plan != null)
@@ -316,15 +319,15 @@ namespace Echi.Gameplay
         {
             // The isolated prototype has no Tilemap. Fill its clear eastern
             // side in rows while keeping the fixed depot and forest free.
-            for (var row = 0; row < 2; row++)
-            for (var column = 0; column < 2; column++)
+            for (var row = 0; row < 3; row++)
+            for (var column = 0; column < 4; column++)
             {
-                position = At(new Vector2(4f + column * 2.5f, 1.6f + row * 2f));
+                position = At(new Vector2(4f + column * 1.5f, 1.6f + row * 1.5f));
                 var occupied = false;
                 foreach (var house in houses)
                     if (house != null &&
-                        Mathf.Abs(house.transform.position.x - position.x) < 2f &&
-                        Mathf.Abs(house.transform.position.y - position.y) < 1.5f)
+                        Mathf.Abs(house.transform.position.x - position.x) < 1f &&
+                        Mathf.Abs(house.transform.position.y - position.y) < 1f)
                         occupied = true;
                 if (!occupied) return true;
             }
@@ -420,28 +423,25 @@ namespace Echi.Gameplay
         public bool DebugPlaceHouseSite(Vector2 position)
         {
             if (!villageStarted || ledger == null || coordinator == null) return false;
+            if (biomeWorld != null)
+                position = biomeWorld.GroundTilemap.GetCellCenterWorld(biomeWorld.GroundTilemap.WorldToCell(position));
             if (Vector2.Distance(position, villageCenter) < 2f ||
                 (storage != null && Vector2.Distance(position, storage.transform.position) < 2f)) return false;
-            foreach (var house in houses)
-                if (house != null && Vector2.Distance(position, house.transform.position) < 2f) return false;
+            if (biomeWorld == null)
+                foreach (var house in houses)
+                    if (house != null && Mathf.Abs(position.x - house.transform.position.x) < 1f &&
+                        Mathf.Abs(position.y - house.transform.position.y) < 1f) return false;
             if (biomeWorld != null)
             {
                 var cell = biomeWorld.GroundTilemap.WorldToCell(position);
-                for (var y = 0; y < 2; y++)
-                for (var x = 0; x < 2; x++)
-                {
-                    var footprint = cell + new Vector3Int(x, y, 0);
-                    if (!biomeWorld.IsVillageTerrainCell(footprint) ||
-                        biomeWorld.DecorationTilemap.HasTile(footprint) ||
-                        reservedHouseCells.Contains(footprint) ||
-                        reservedPathCells.Contains(footprint)) return false;
-                }
+                if (!biomeWorld.IsVillageTerrainCell(cell) ||
+                    biomeWorld.DecorationTilemap.HasTile(cell) ||
+                    AutomaticVillageLayout.IsExpansionCorridor(cell, biomeWorld.GroundTilemap.WorldToCell(villageCenter)) ||
+                    reservedHouseCells.Contains(cell) || reservedPathCells.Contains(cell)) return false;
                 foreach (var tree in biomeWorld.HarvestableTrees)
-                    if (tree != null && Vector2.Distance(position, tree.transform.position) < 1.6f)
+                    if (tree != null && biomeWorld.GroundTilemap.WorldToCell(tree.transform.position) == cell)
                         return false;
-                for (var y = 0; y < 2; y++)
-                for (var x = 0; x < 2; x++)
-                    reservedHouseCells.Add(cell + new Vector3Int(x, y, 0));
+                reservedHouseCells.Add(cell);
                 position = biomeWorld.GroundTilemap.GetCellCenterWorld(cell);
             }
             var root = new GameObject("Debug House Site " + (houses.Count + 1));
@@ -450,7 +450,7 @@ namespace Echi.Gameplay
             visual.sprite = square;
             visual.color = Clay;
             visual.sortingOrder = 30;
-            root.transform.localScale = new Vector3(2f, 1.5f, 1f);
+            root.transform.localScale = Vector3.one;
             var site = root.AddComponent<ConstructionSite>();
             site.Initialize(ledger, visual, population, houseSprite);
             site.Completed += OnHouseCompleted;

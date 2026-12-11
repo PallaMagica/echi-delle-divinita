@@ -25,18 +25,17 @@ public static class VillageLayoutValidation
     [MenuItem("Echi/Check Village Layout")]
     public static void Check()
     {
-        // A single eligible lot in each quadrant proves that the old 3x3 fire exclusion is gone.
-        foreach (var origin in new[] { new Vector3Int(1, 1, 0), new Vector3Int(-2, 1, 0),
-            new Vector3Int(-2, -2, 0), new Vector3Int(1, -2, 0) })
+        // A one-cell lot on each side must remain buildable outside the protected road ring.
+        foreach (var origin in new[] { new Vector3Int(1, 2, 0), new Vector3Int(-2, 1, 0),
+            new Vector3Int(-1, -2, 0), new Vector3Int(2, -1, 0) })
         using (var fixture = new Fixture())
         {
-            var lot = new HashSet<Vector3Int> { origin, origin + Vector3Int.right,
-                origin + Vector3Int.up, origin + Vector3Int.right + Vector3Int.up };
+            var lot = new HashSet<Vector3Int> { origin };
             for (var y = -40; y <= 40; y++)
             for (var x = -40; x <= 40; x++)
             {
                 var cell = new Vector3Int(x, y, 0);
-                if (lot.Contains(cell)) continue;
+                if (lot.Contains(cell) || fixture.Paths.Contains(cell)) continue;
                 if (x == 0 || y == 0) fixture.Paths.Add(cell);
                 else fixture.Houses.Add(cell);
             }
@@ -54,6 +53,7 @@ public static class VillageLayoutValidation
             for (var x = -12; x <= 12; x++)
             {
                 var cell = new Vector3Int(x, y, 0);
+                if (fixture.Paths.Contains(cell)) continue;
                 if (x == 0 || y == 0) fixture.Paths.Add(cell);
                 else fixture.Houses.Add(cell);
             }
@@ -74,7 +74,8 @@ public static class VillageLayoutValidation
             for (var i = 0; i < 40; i++)
             {
                 timer.Restart();
-                Require(fixture.Plan(out var plan), "forty connected homes fit without an artificial thirteen-house limit");
+                Require(fixture.Plan(out var plan), "forty connected homes fit; failed before house " + (i + 1) +
+                    ", occupied=" + string.Join(";", fixture.Houses));
                 timer.Stop();
                 totalMilliseconds += timer.Elapsed.TotalMilliseconds;
                 worstMilliseconds = Math.Max(worstMilliseconds, timer.Elapsed.TotalMilliseconds);
@@ -118,6 +119,7 @@ public static class VillageLayoutValidation
             Set("baseTilemap", Ground);
             Set("decorationTilemap", decorations);
             Set("sampler", new BiomeSampler(0, 100000, 1, 100000, 1, 1f, 1f));
+            Paths.UnionWith(AutomaticVillageLayout.GetCampfireRing(Vector3Int.zero));
             tile = ScriptableObject.CreateInstance<Tile>();
             for (var y = -40; y <= 40; y++)
             for (var x = -40; x <= 40; x++) Ground.SetTile(new Vector3Int(x, y, 0), tile);
@@ -131,16 +133,28 @@ public static class VillageLayoutValidation
 
         public void Accept(AutomaticVillageLayout.Plan plan)
         {
+            Require(plan.FootprintCells.Count == 1, "every house occupies exactly one cell");
             foreach (var cell in plan.FootprintCells)
             {
                 Require(cell != Vector3Int.zero && !Houses.Contains(cell) && !Paths.Contains(cell),
                     "house preserves the fire, existing homes and streets");
+                Require(!AutomaticVillageLayout.IsExpansionCorridor(cell, Vector3Int.zero),
+                    "single-cell homes cannot seal the ring's expansion exits");
                 Houses.Add(cell);
             }
             foreach (var cell in plan.PathCells)
             {
                 Require(cell != Vector3Int.zero && !Houses.Contains(cell), "roads leave fire and houses clear");
                 Paths.Add(cell);
+            }
+            var ring = AutomaticVillageLayout.GetCampfireRing(Vector3Int.zero);
+            var plannedRoads = new HashSet<Vector3Int>(plan.PathCells);
+            for (var i = 0; i < ring.Count; i++)
+            {
+                Require(plannedRoads.Contains(ring[i]) && !Houses.Contains(ring[i]),
+                    "every plan prepares the complete ring and preserves it from houses");
+                Require((ring[i] - ring[(i + 1) % ring.Count]).sqrMagnitude == 1,
+                    "the eight perimeter tiles form a continuous orthogonal loop");
             }
             var route = new List<Vector3Int>();
             Require(WorkerMovement.TryFindPath(Vector3Int.zero, plan.EntranceCell,
