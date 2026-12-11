@@ -24,6 +24,45 @@ namespace Echi.Gameplay
         public bool Unreachable { get; private set; }
         public int RoutesPlanned { get; private set; }
 
+        /// <summary>Finds a reachable work tile beside the actual 2x2 house lot.</summary>
+        public bool TryGetConstructionApproach(Vector2 center, out Vector2 approach)
+        {
+            approach = center + Vector2.down * 1.15f;
+            if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
+            if (world == null) return true;
+            ground = world.GroundTilemap;
+            if (ground == null) return false;
+            RefreshStructures();
+            var minimum = ground.WorldToCell(center - Vector2.one * .5f);
+            var maximum = ground.WorldToCell(center + Vector2.one * .5f);
+            var candidates = new List<Vector3Int>();
+            for (var x = minimum.x; x <= maximum.x; x++)
+            {
+                candidates.Add(new Vector3Int(x, minimum.y - 1, 0));
+                candidates.Add(new Vector3Int(x, maximum.y + 1, 0));
+            }
+            for (var y = minimum.y; y <= maximum.y; y++)
+            {
+                candidates.Add(new Vector3Int(minimum.x - 1, y, 0));
+                candidates.Add(new Vector3Int(maximum.x + 1, y, 0));
+            }
+            var position = transform.position;
+            candidates.Sort((a, b) => (ground.GetCellCenterWorld(a) - position).sqrMagnitude.CompareTo(
+                (ground.GetCellCenterWorld(b) - position).sqrMagnitude));
+            var start = ground.WorldToCell(position);
+            var path = new List<Vector3Int>();
+            foreach (var cell in candidates)
+            {
+                // A work tile must be genuinely free, unlike a gatherable destination prop.
+                if (!world.IsWalkableCell(cell) || blockedStructures.Contains(cell) ||
+                    (world.DecorationTilemap != null && world.DecorationTilemap.HasTile(cell))) continue;
+                if (!TryFindPath(start, cell, next => next == start || IsPassable(next, cell), path)) continue;
+                approach = ground.GetCellCenterWorld(cell);
+                return true;
+            }
+            return false;
+        }
+
         public bool MoveTo(Vector2 target, float speed)
         {
             if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
@@ -133,10 +172,11 @@ namespace Echi.Gameplay
             foreach (var house in FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
             {
                 if (house == null || !house.IsPrepared) continue;
-                var center = ground.WorldToCell(house.transform.position);
-                for (var y = -1; y <= 1; y++)
-                for (var x = -1; x <= 1; x++)
-                    blockedStructures.Add(center + new Vector3Int(x, y, 0));
+                var minimum = ground.WorldToCell(house.transform.position - Vector3.one * .5f);
+                var maximum = ground.WorldToCell(house.transform.position + Vector3.one * .5f);
+                for (var y = minimum.y; y <= maximum.y; y++)
+                for (var x = minimum.x; x <= maximum.x; x++)
+                    blockedStructures.Add(new Vector3Int(x, y, 0));
             }
             foreach (var tree in world.HarvestableTrees)
                 if (tree != null) blockedStructures.Add(ground.WorldToCell(tree.transform.position));

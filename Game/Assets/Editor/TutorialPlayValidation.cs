@@ -148,7 +148,7 @@ public static class TutorialPlayValidation
                 ", food delivered=" + village.Resources.TotalFoodDeposited +
                 ", wood delivered=" + village.Resources.TotalDeposited +
                 ", pebbles delivered=" + village.Resources.TotalPebblesDeposited +
-                ", housing=" + village.HousingStatus));
+                ", housing=" + village.HousingStatus + DescribeWorkers()));
             return;
         }
         if (!founded)
@@ -185,6 +185,8 @@ public static class TutorialPlayValidation
         if (population.Current >= 4 && !village.Jobs.TrySetAssignments(1, 1, 1, 1))
             throw new InvalidOperationException("The fourth resident could not join pebble gathering.");
         if (!tutorial.IsCompleted) return;
+        // Continue beyond the guide: later homes must remain accessible to builders too.
+        if (village.CompletedHouseCount < 5) return;
         if (tutorial.WasSkipped || village.CompletedHouseCount < 4 || population.Current < 4 ||
             ledger.TotalFoodDeposited == 0 || !village.Research.PrimitiveToolsUnlocked)
             throw new InvalidOperationException("The guide completed without all real opening milestones.");
@@ -200,7 +202,7 @@ public static class TutorialPlayValidation
                 renderer.color == Color.white && site.transform.localScale == Vector3.one) hasFinishedArt = true;
         }
         if (!hasFinishedArt) throw new InvalidOperationException("No completed house displays the production wood-and-straw sprite.");
-        Finish("PASS: normal village placement, real food and research deliveries, three founder shelters, fourth house and fourth resident; " +
+        Finish("PASS: normal village placement, real food and research deliveries, five completed homes and fourth resident; " +
             "same scene and systems; simulation seconds=" + simulatedSeconds.ToString("F1"));
     }
 
@@ -212,5 +214,20 @@ public static class TutorialPlayValidation
         else Debug.LogError("Tutorial play loop: " + result);
         SessionState.SetBool(Restoring, true);
         EditorApplication.ExitPlaymode();
+    }
+
+    private static string DescribeWorkers()
+    {
+        var result = "";
+        const System.Reflection.BindingFlags hidden =
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        foreach (var worker in village.Jobs.Workers)
+        {
+            var movement = worker.GetComponent<WorkerMovement>();
+            result += "\n" + worker.name + ": " + worker.DebugStatus + ", position=" + worker.transform.position +
+                ", target=" + typeof(WorkerController).GetField("targetPosition", hidden).GetValue(worker) +
+                ", unreachable=" + movement.Unreachable + ", routes=" + movement.RoutesPlanned;
+        }
+        return result;
     }
 }

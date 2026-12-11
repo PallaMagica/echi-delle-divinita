@@ -457,6 +457,8 @@ namespace Echi.Gameplay
         {
             if (construction != null) construction.ReleaseBuilder(WorkerId);
             construction = null;
+            // A later claim must retry against the current obstacles rather than reuse a failed route.
+            if (movement != null) movement.ClearRoute();
         }
 
         private void OnDisable()

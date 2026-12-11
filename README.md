@@ -63,7 +63,8 @@ to verify accepted food deliveries, actions performed early, progress retained
 after spending resources, and village continuity when skipping or finishing.
 **Echi → Check Village Resources** checks berry regrowth and permanent clearing.
 **Echi → Check Tutorial Play Loop** runs the opening with real workers at an
-accelerated simulation speed, then exits Play mode. Run it from a single saved
+accelerated simulation speed, continues until five homes are completed to check
+builder access beyond the tutorial, then exits Play mode. Run it from a single saved
 scene outside Play mode; it restores the previously open scene afterward.
 
 ## Primitive food gathering
@@ -212,6 +213,11 @@ existing connected-lot planner. Each pending house counts toward the housing
 need, so construction does not consume wood for unnecessary houses. The HUD
 reports missing builders, missing wood, active construction, or unavailable
 connected lots. The construction order menu has been removed.
+
+Builders choose a reachable free work cell beside the house. Movement blocks
+the actual 2×2 house footprint, leaving adjacent passages available; failed
+construction routes are cleared before a later attempt. This does not change
+the village's road or lot generation.
 
 Campfire placement validates a connected first house lot, reachable depot and
 space for the scattered research pebbles before allowing founding. The preview does

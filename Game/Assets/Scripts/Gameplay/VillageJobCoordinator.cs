@@ -161,9 +161,16 @@ namespace Echi.Gameplay
             foreach (var candidate in constructions)
             {
                 if (candidate == null || candidate.IsComplete || !candidate.TryClaimBuilder(worker.WorkerId)) continue;
+                var movement = worker.GetComponent<WorkerMovement>();
+                if (movement != null && !movement.TryGetConstructionApproach(candidate.transform.position, out approachPoint))
+                {
+                    candidate.ReleaseBuilder(worker.WorkerId);
+                    continue;
+                }
                 site = candidate;
                 CancelWaiting(worker);
-                approachPoint = GetApproachPoint(candidate.transform.position, workers.IndexOf(worker), 1.15f);
+                if (movement == null)
+                    approachPoint = GetApproachPoint(candidate.transform.position, workers.IndexOf(worker), 1.15f);
                 return true;
             }
             return false;
