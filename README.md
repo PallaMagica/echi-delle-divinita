@@ -237,6 +237,10 @@ not spawn anything; the pebbles appear once when the village is founded.
 Other tutorial resources depend on the surrounding natural supplies.
 
 Use the normal HUD controls **×1**, **×2** and **×3** to change simulation speed.
+Camera movement uses real time, so WASD/arrows keep the same speed at every
+simulation multiplier and while paused. A short eased acceleration (0.12 s) and
+deceleration (0.10 s) soften starting and stopping; both are configurable on
+`WorldCameraController`. Opening research resets camera inertia.
 Gathering, construction, food consumption and arrivals all follow simulation time;
 tutorial messages retain their real-time display duration. The active speed is
 shown beside the controls. Leaving the village UI restores normal speed.

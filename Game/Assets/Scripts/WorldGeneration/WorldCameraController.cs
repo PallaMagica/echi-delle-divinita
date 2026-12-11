@@ -9,6 +9,8 @@ using UnityEngine.InputSystem;
 public sealed class WorldCameraController : MonoBehaviour
 {
     [SerializeField, Min(0.1f)] private float movementSpeed = 18f;
+    [SerializeField, Min(0.01f)] private float accelerationTime = .12f;
+    [SerializeField, Min(0.01f)] private float decelerationTime = .10f;
     [SerializeField, Min(0.1f)] private float zoomSpeed = 16f;
     [SerializeField, Min(0.1f)] private float minimumOrthographicSize = 4f;
     [SerializeField, Min(0.1f)] private float maximumOrthographicSize = 20f;
@@ -17,6 +19,8 @@ public sealed class WorldCameraController : MonoBehaviour
     private Echi.Gameplay.PrototypeUI gameplayUi;
     private Echi.Gameplay.VillageTutorial tutorial;
     private Echi.Gameplay.DebugToolsUI debugUi;
+    private Vector2 panVelocity;
+    private Vector2 panAcceleration;
 
     private void Awake()
     {
@@ -30,13 +34,16 @@ public sealed class WorldCameraController : MonoBehaviour
     private void Update()
     {
         if (gameplayUi == null) gameplayUi = FindFirstObjectByType<Echi.Gameplay.PrototypeUI>();
-        if (gameplayUi != null && gameplayUi.IsResearchOpen) return;
+        if (gameplayUi != null && gameplayUi.IsResearchOpen)
+        {
+            ResetPan();
+            return;
+        }
         var direction = ReadMovement();
         if (direction.sqrMagnitude > 1f)
             direction.Normalize();
 
-        var movement = new Vector3(direction.x, direction.y, 0f) * (movementSpeed * Time.deltaTime);
-        transform.position += movement;
+        AdvancePan(direction, Time.unscaledDeltaTime);
 
         var scroll = Mouse.current == null ? 0f : Mouse.current.scroll.ReadValue().y / 120f;
         if (!Mathf.Approximately(scroll, 0f))
@@ -54,6 +61,22 @@ public sealed class WorldCameraController : MonoBehaviour
                 maximumOrthographicSize);
         }
     }
+
+    private void AdvancePan(Vector2 direction, float realDeltaTime)
+    {
+        if (realDeltaTime <= 0f) return;
+        var targetVelocity = direction * movementSpeed;
+        var smoothTime = direction.sqrMagnitude > 0f ? accelerationTime : decelerationTime;
+        panVelocity = Vector2.SmoothDamp(panVelocity, targetVelocity, ref panAcceleration,
+            smoothTime, Mathf.Infinity, realDeltaTime);
+        if (direction == Vector2.zero && panVelocity.sqrMagnitude < .0001f &&
+            panAcceleration.sqrMagnitude < .0001f) ResetPan();
+        transform.position += new Vector3(panVelocity.x, panVelocity.y, 0f) * realDeltaTime;
+    }
+
+    private void ResetPan() { panVelocity = Vector2.zero; panAcceleration = Vector2.zero; }
+    private void OnDisable() { ResetPan(); }
+    private void OnApplicationFocus(bool hasFocus) { if (!hasFocus) ResetPan(); }
 
     private static Vector2 ReadMovement()
     {
