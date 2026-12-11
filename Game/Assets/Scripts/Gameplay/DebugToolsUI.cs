@@ -78,6 +78,7 @@ namespace Echi.Gameplay
             GUILayout.Label("DEBUG - PROVA MECCANICHE");
             var reports = village.Reports;
             GUILayout.Label(reports.Status);
+            if (world != null) GUILayout.Label("Seed della partita: " + world.Seed);
             if (GUILayout.Button("Apri archivio")) reports.OpenArchive();
             if (GUILayout.Button("Salva ora")) reports.SaveNow();
             if (!village.VillageStarted)

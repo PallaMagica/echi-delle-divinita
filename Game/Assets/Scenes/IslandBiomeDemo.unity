@@ -6662,6 +6662,7 @@ MonoBehaviour:
   unloadPaddingInChunks: 1
   chunksGeneratedPerFrame: 1
   seed: 1234
+  randomizeSeedOnPlay: 1
   continentPeriod: 480
   domainWarpStrength: 96
   mountainRidgePeriod: 240

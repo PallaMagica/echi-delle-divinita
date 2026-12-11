@@ -20,6 +20,9 @@ namespace Echi.Gameplay
         public Vector2? WorkTarget => source == null ? (Vector2?)null : source.Position;
         private float timer;
         private float searchAt;
+        public double TravelDistance { get; private set; }
+        public int UnreachableTrips { get; private set; }
+
         public void Initialize(Storage depot, WorkerMovement walker)
         { world = FindFirstObjectByType<InfiniteBiomeWorld>(); storage = depot; movement = walker; }
         public bool Tick(bool assigned)
@@ -28,7 +31,7 @@ namespace Echi.Gameplay
             if (!assigned && source != null) { source.Release(GetInstanceID()); source = null; timer = 0; }
             if (cargo > 0)
             {
-                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositFood(cargo, cargoSource);
+                if (TravelTo(storage.transform.position)) cargo -= storage.DepositFood(cargo, cargoSource);
                 return true;
             }
             if (!assigned) return false;
@@ -42,10 +45,11 @@ namespace Echi.Gameplay
                 timer = 0;
                 return true;
             }
-            if (!movement.MoveTo(source.Position, 2.2f))
+            if (!TravelTo(source.Position))
             {
                 if (movement.Unreachable)
                 {
+                    UnreachableTrips++;
                     source.Release(GetInstanceID());
                     source = null;
                     timer = 0;
@@ -54,13 +58,20 @@ namespace Echi.Gameplay
                 return true;
             }
             timer += Time.deltaTime;
-            if (timer < .8f) return true;
+            if (timer < world.FoodGatherSeconds) return true;
             var sourceKind = source.Regrows ? "berries" : "mushrooms";
             if (world.HarvestFood(source, GetInstanceID())) { cargo++; cargoSource = sourceKind; }
             source.Release(GetInstanceID());
             source = null;
             timer = 0;
             return true;
+        }
+        private bool TravelTo(Vector2 destination)
+        {
+            var before = (Vector2)transform.position;
+            var arrived = movement.MoveTo(destination, 2.2f);
+            TravelDistance += Vector2.Distance(before, transform.position);
+            return arrived;
         }
         private void OnDisable()
         { if (source != null) source.Release(GetInstanceID()); source = null; }

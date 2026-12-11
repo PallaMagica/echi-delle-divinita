@@ -70,6 +70,7 @@ namespace Echi.Gameplay
             biomeWorld = FindFirstObjectByType<InfiniteBiomeWorld>();
             if (biomeWorld != null)
             {
+                biomeWorld.ChooseSeed();
                 tutorial = gameObject.AddComponent<VillageTutorial>();
                 tutorial.Initialize(this);
                 biomeWorld.ConfigureVillageStart(primitiveToolsPebblesRequired);

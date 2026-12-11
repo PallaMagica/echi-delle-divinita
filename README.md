@@ -115,6 +115,30 @@ widely separated positions. Wood, food and rocks come from natural generation.
 Run **Echi ? Check Foraging Rules** in Unity to check resource ownership,
 depletion, retained stock, depot capacity, workforce assignments and hunger.
 
+## Food balance and world seeds
+
+IslandBiomeDemo now chooses a random seed for each Play session. The actual seed
+appears in F3 and in the balancing manifest, together with the founding position
+and the world configuration. To reproduce a map, disable **Randomize Seed On Play**
+on InfiniteBiomeWorld and enter the recorded **Seed** before Play mode. Founding
+position and camera exploration also affect which sources are available to workers.
+
+The same component exposes **Berry Regrowth Seconds**, **Berry Food Capacity**,
+**Mushroom Food Capacity** and **Food Gather Seconds**. Defaults are one regrown berry every 30 simulation seconds, six food per bush,
+three per mushroom source and 0.8 simulation seconds per harvest. Set them before Play mode.
+
+Telemetry includes harvested and regrown food, search attempts without an available
+source, loaded food stock, food stock within 32 world units of founding, food-worker
+travel distance and failed outbound trips. These describe registered/loaded sources
+and do not certify path reachability or total map abundance. The counters and
+configuration permit comparing different seeds using the same balance settings.
+
+**Echi ? Check Village Resources** checks custom regrowth intervals and telemetry.
+**Echi ? Check Food Across Seeds** compares five fixed seeds and writes
+`Game/Temp/food-seeds.csv` (relative to the repository). Run the latter from a saved
+scene outside Play mode. It checks repeatable founding suggestions and local food
+availability, rather than a complete survival playthrough.
+
 ## Stone gathering
 
 Assign **Ciottoli** workers in the same panel. They collect loose pebbles by

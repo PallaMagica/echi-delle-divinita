@@ -23,12 +23,19 @@ namespace Echi.Gameplay
             public int schema_version = 1;
             public string session_id, version, scene, started_utc, saved_utc, status;
             public int seed;
+            public float village_x, village_y;
             public bool debug_assisted;
             public double simulation_seconds, real_seconds;
             public string configuration;
+            public string world_configuration;
             public int initial_food = 15, wood_capacity = 8, food_capacity = 40, stone_capacity = 30;
         }
         private PrototypeBootstrap village;
+        private InfiniteBiomeWorld world;
+        private InfiniteBiomeWorld.FoodAvailability foodAvailability;
+        private long harvested, regrown, searchAttempts, searchMisses;
+        private double foodTravelDistance;
+        private int foodUnreachableTrips;
         private VillageTutorial tutorial;
         private Manifest manifest;
         private StreamWriter events, series;
@@ -55,6 +62,7 @@ namespace Echi.Gameplay
         public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld world, VillageTutorial guide)
         {
             village = owner;
+            this.world = world;
             tutorial = guide;
             startReal = Time.realtimeSinceStartupAsDouble;
             startSim = Time.timeAsDouble;
@@ -62,7 +70,8 @@ namespace Echi.Gameplay
             manifest = new Manifest {
                 session_id = Guid.NewGuid().ToString("N"), version = Application.version,
                 scene = gameObject.scene.name, started_utc = DateTime.UtcNow.ToString("o"),
-                seed = world == null ? 0 : world.Seed, status = "recording",
+                seed = world == null ? 0 : world.ChooseSeed(), status = "recording",
+                world_configuration = world == null ? "" : JsonUtility.ToJson(world),
                 configuration = JsonUtility.ToJson(owner)
             };
             ArchivePath = Application.isEditor
@@ -88,8 +97,8 @@ namespace Echi.Gameplay
             Directory.CreateDirectory(DirectoryPath);
             events = new StreamWriter(Path.Combine(DirectoryPath, "events.jsonl"), false, new UTF8Encoding(false));
             series = new StreamWriter(Path.Combine(DirectoryPath, "timeseries.csv"), false, new UTF8Encoding(false));
-            series.WriteLine("simulation_seconds,real_seconds,population,beds,wood,stone,food,lumberjacks,builders,gatherers,stone_workers,unassigned,food_demand_per_minute,pending_rations,houses");
-            WriteAtomic("metric_dictionary.json", "{\"schema_version\":1,\"time_unit\":\"seconds\",\"worker_time_unit\":\"worker_seconds\",\"flows\":\"signed accepted stock changes by resource and cause\",\"unavailable\":[\"agriculture\",\"eras\",\"special_research\",\"harvested_before_delivery\",\"option_exposure\",\"travel_distance\"]}");
+            series.WriteLine("simulation_seconds,real_seconds,population,beds,wood,stone,food,lumberjacks,builders,gatherers,stone_workers,unassigned,food_demand_per_minute,pending_rations,houses,known_food_sources,loaded_food_stock,free_loaded_sources,food_stock_within_32_units,harvested,regrown,search_attempts,search_misses,food_travel_distance,food_unreachable_trips,loaded_food_sources,known_regrowing_bushes,nearby_food_sources,food_observation_radius");
+            WriteAtomic("metric_dictionary.json", "{\"schema_version\":1,\"time_unit\":\"seconds\",\"worker_time_unit\":\"worker_seconds\",\"flows\":\"signed accepted stock changes by resource and cause\",\"unavailable\":[\"agriculture\",\"eras\",\"special_research\",\"option_exposure\",\"travel_distance_other_jobs\"]}");
         }
 
         public void OnFounded()
@@ -102,6 +111,8 @@ namespace Echi.Gameplay
             lastFoodState = village.Population.FoodState;
             manifest.configuration += "\n" + JsonUtility.ToJson(village.Population);
             manifest.initial_food = village.Resources.StoredFood;
+            manifest.village_x = village.VillageCenter.x;
+            manifest.village_y = village.VillageCenter.y;
             Record("village_founded", "village", "completed", lastPopulation);
             AssignmentsChanged();
             CaptureSnapshot();
@@ -170,9 +181,17 @@ namespace Echi.Gameplay
                     lastFoodState = population.FoodState;
                     Record("crisis_changed", "food", lastFoodState.ToString());
                 }
+                foodTravelDistance = 0;
+                foodUnreachableTrips = 0;
                 foreach (var worker in village.Jobs.Workers)
                 {
                     if (worker == null) continue;
+                    var foodWorker = worker.GetComponent<FoodGathering>();
+                    if (foodWorker != null)
+                    {
+                        foodTravelDistance += foodWorker.TravelDistance;
+                        foodUnreachableTrips += foodWorker.UnreachableTrips;
+                    }
                     var jobs = village.Jobs;
                     var role = jobs.IsGatherer(worker) ? "food" : jobs.IsStoneGatherer(worker) ? "stone" :
                         jobs.IsLumberjack(worker) ? "wood" : jobs.IsBuilder(worker) ? "builder" : "unassigned";
@@ -198,9 +217,23 @@ namespace Echi.Gameplay
             var j = village.Jobs;
             lastHouses = village.CompletedHouseCount;
             lastStocks = r.StoredWood + "/" + r.StoredStone + "/" + r.StoredFood;
+            if (world != null && SimulationSeconds >= nextSample)
+            {
+                foodAvailability = world.GetFoodAvailability(village.VillageCenter);
+            }
+            if (world != null)
+            {
+                harvested = world.FoodHarvested;
+                regrown = world.FoodRegrown;
+                searchAttempts = world.FoodSearchAttempts;
+                searchMisses = world.FoodSearchMisses;
+            }
             snapshot = string.Join(",", pop.Current, pop.Capacity, r.StoredWood, r.StoredStone,
                 r.StoredFood, j.Lumberjacks, j.Builders, j.Gatherers, j.StoneGatherers,
-                j.Unassigned, Number(pop.RequiredFoodPerMinute), pop.PendingRations, lastHouses);
+                j.Unassigned, Number(pop.RequiredFoodPerMinute), pop.PendingRations, lastHouses, foodAvailability.knownSources,
+                foodAvailability.loadedStock, foodAvailability.freeLoadedSources, foodAvailability.nearbyStock,
+                harvested, regrown, searchAttempts, searchMisses, Number(foodTravelDistance), foodUnreachableTrips, foodAvailability.loadedSources,
+                foodAvailability.knownRegrowingBushes, foodAvailability.nearbySources, Number(foodAvailability.radius));
             // Cache both clocks before Unity resets its play-mode state during teardown.
             _ = SimulationSeconds;
             _ = RealSeconds;
@@ -232,6 +265,12 @@ namespace Echi.Gameplay
                 metrics.AppendLine("food_shortage," + Number(shortageSeconds) + ",simulation_seconds");
                 foreach (var pair in flows) metrics.AppendLine(pair.Key + "," + pair.Value + ",resource_units");
                 foreach (var pair in workerSeconds) metrics.AppendLine(pair.Key + "," + Number(pair.Value) + ",worker_seconds");
+                metrics.AppendLine("food_harvested," + harvested + ",food");
+                metrics.AppendLine("food_regrown," + regrown + ",food");
+                metrics.AppendLine("food_search_attempts," + searchAttempts + ",attempts");
+                metrics.AppendLine("food_search_misses," + searchMisses + ",attempts");
+                metrics.AppendLine("food_travel_distance," + Number(foodTravelDistance) + ",world_units");
+                metrics.AppendLine("food_unreachable_trips," + foodUnreachableTrips + ",trips");
                 WriteAtomic("metrics.csv", metrics.ToString());
                 WriteAtomic("summary.txt", "Rapporto di bilanciamento\nSessione " + manifest.session_id +
                     "\nScena " + manifest.scene + "\nVersione " + manifest.version + "\nSeed " + manifest.seed +

@@ -12,19 +12,20 @@ namespace Echi.Gameplay
         public bool Loaded { get; set; }
         public bool Regrows { get; private set; }
         private readonly int capacity;
+        public float RegrowthSeconds { get; }
         private float regrowthTimer;
         public const float BerryRegrowthSeconds = 30f;
-        public FoodSource(Vector3Int cell, Vector2 position, int stock, bool regrows = false)
-        { Cell = cell; Position = position; Remaining = capacity = Mathf.Max(0, stock); Regrows = regrows; }
+        public FoodSource(Vector3Int cell, Vector2 position, int stock, bool regrows = false, float regrowthSeconds = BerryRegrowthSeconds)
+        { Cell = cell; Position = position; Remaining = capacity = Mathf.Max(0, stock); Regrows = regrows; RegrowthSeconds = Mathf.Max(.1f, regrowthSeconds); }
         // World time advances even while a source's chunk is unloaded.
         public bool AdvanceRegrowth(float seconds)
         {
             if (!Regrows || Remaining >= capacity || seconds <= 0f) return false;
             regrowthTimer += seconds;
-            var grown = Mathf.Min(capacity - Remaining, Mathf.FloorToInt(regrowthTimer / BerryRegrowthSeconds));
+            var grown = Mathf.Min(capacity - Remaining, Mathf.FloorToInt(regrowthTimer / RegrowthSeconds));
             if (grown == 0) return false;
             Remaining += grown;
-            regrowthTimer = Remaining == capacity ? 0f : regrowthTimer - grown * BerryRegrowthSeconds;
+            regrowthTimer = Remaining == capacity ? 0f : regrowthTimer - grown * RegrowthSeconds;
             return true;
         }
         public void ClearPermanently()

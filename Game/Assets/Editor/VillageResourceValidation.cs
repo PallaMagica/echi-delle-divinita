@@ -42,6 +42,11 @@ public static class VillageResourceValidation
         Require(mushrooms.Reserve(1) && mushrooms.Harvest(1) && !mushrooms.AdvanceRegrowth(1000),
             "mushrooms remain finite");
 
+        var slowBerries = new FoodSource(Vector3Int.zero, Vector2.zero, 1, true, 90f) { Loaded = true };
+        Require(slowBerries.Reserve(1) && slowBerries.Harvest(1), "custom berry depleted");
+        Require(!slowBerries.AdvanceRegrowth(89), "custom growth interval respected");
+        Require(slowBerries.AdvanceRegrowth(1) && slowBerries.Remaining == 1, "custom growth threshold");
+
         var root = new GameObject("Village resource validation");
         root.SetActive(false);
         Tile tile = null;
@@ -55,17 +60,30 @@ public static class VillageResourceValidation
             typeof(InfiniteBiomeWorld).GetField("decorationTilemap", Hidden).SetValue(world, map);
             var sources = (Dictionary<Vector3Int, FoodSource>)typeof(InfiniteBiomeWorld).GetField("foodSources", Hidden).GetValue(world);
             var tiles = (Dictionary<Vector3Int, TileBase>)typeof(InfiniteBiomeWorld).GetField("berryTiles", Hidden).GetValue(world);
+            Require(world.ReserveStone(Vector2.zero, 1) == null && world.FoodSearchMisses == 0,
+                "stone search excluded from food telemetry");
+            Require(world.ReserveFood(Vector2.zero, 1) == null && world.FoodSearchMisses == 1 && world.FoodSearchAttempts == 1,
+                "empty food search counted once");
             tile = ScriptableObject.CreateInstance<Tile>();
             tile.name = "plants_berry_bush";
+            typeof(InfiniteBiomeWorld).GetField("seed", Hidden).SetValue(world, 1234);
+            Require(world.ChooseSeed() == 1234 && world.ChooseSeed() == 1234, "fixed seed reproducible");
+            typeof(InfiniteBiomeWorld).GetField("seedChosen", Hidden).SetValue(world, false);
+            typeof(InfiniteBiomeWorld).GetField("randomizeSeedOnPlay", Hidden).SetValue(world, true);
+            var actualSeed = world.ChooseSeed();
+            Require(actualSeed >= 0 && world.ChooseSeed() == actualSeed, "random seed selected only once");
             var source = new FoodSource(Vector3Int.zero, Vector2.zero, 1, true) { Loaded = true };
             sources.Add(source.Cell, source);
             tiles.Add(source.Cell, tile);
             map.SetTile(source.Cell, tile);
             Require(source.Reserve(1) && world.HarvestFood(source, 1), "world berry harvest");
+            Require(world.FoodHarvested == 1, "harvest telemetry counted once");
+            Require(world.GetFoodAvailability(Vector2.zero).loadedStock == 0, "stock telemetry reflects depletion");
             Require(!map.HasTile(source.Cell) && source.Loaded && source.Regrows, "harvest hides berry without clearing it");
             var update = typeof(InfiniteBiomeWorld).GetMethod("UpdateBerryRegrowth", Hidden);
             source.Loaded = false;
             update.Invoke(world, new object[] { 30f });
+            Require(world.FoodRegrown == 1, "unloaded regrowth counted");
             Require(source.Remaining == 1 && !map.HasTile(source.Cell), "offscreen growth never paints unloaded chunks");
             source.Loaded = true;
             Require(source.Reserve(1) && source.Harvest(1), "retained offscreen berry stock");
@@ -88,6 +106,49 @@ public static class VillageResourceValidation
             if (tile != null) UnityEngine.Object.DestroyImmediate(tile);
         }
         Debug.Log("Village resource validation passed: gradual regrowth, unloaded stock, finite mushrooms and permanent building clears.");
+    }
+    [MenuItem("Echi/Check Food Across Seeds")]
+    public static void CheckSeedStarts()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode ||
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)
+            throw new InvalidOperationException("Save the scene and exit Play mode before checking seeds.");
+        var setup = UnityEditor.SceneManagement.EditorSceneManager.GetSceneManagerSetup();
+        var rows = new System.Text.StringBuilder("seed,start_found,x,y,known_sources,loaded_stock,nearby_stock\n");
+        try
+        {
+            foreach (var seed in new[] { 1234, 42, 98765, 2026, 731 })
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/IslandBiomeDemo.unity");
+                var world = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>();
+                typeof(InfiniteBiomeWorld).GetField("seed", Hidden).SetValue(world, seed);
+                typeof(InfiniteBiomeWorld).GetField("randomizeSeedOnPlay", Hidden).SetValue(world, false);
+                Require(world.TryFindVillageStart(Vector2.zero, out var start), "start found for seed " + seed);
+                Require(world.TryFindVillageStart(Vector2.zero, out var repeated) && repeated == start,
+                    "repeatable start for seed " + seed);
+                var generate = typeof(InfiniteBiomeWorld).GetMethod("GenerateChunk", Hidden);
+                var center = new Vector2Int(Mathf.FloorToInt(start.x / 32), Mathf.FloorToInt(start.y / 32));
+                for (var y = -1; y <= 1; y++)
+                for (var x = -1; x <= 1; x++)
+                    generate.Invoke(world, new object[] { center + new Vector2Int(x, y) });
+                var food = world.GetFoodAvailability(start);
+                rows.AppendLine(string.Join(",", seed, true,
+                    start.x.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    start.y.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    food.knownSources, food.loadedStock, food.nearbyStock));
+            }
+            Directory.CreateDirectory("Temp");
+            File.WriteAllText("Temp/food-seeds.csv", rows.ToString());
+            Debug.Log("Food seed validation PASS: five repeatable starts; food availability in Temp/food-seeds.csv");
+        }
+        finally
+        {
+            if (setup.Length > 0 && !string.IsNullOrEmpty(setup[0].path))
+                UnityEditor.SceneManagement.EditorSceneManager.RestoreSceneManagerSetup(setup);
+            else UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+                UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+                UnityEditor.SceneManagement.NewSceneMode.Single);
+        }
     }
     private static void Require(bool condition, string message)
     { if (!condition) throw new InvalidOperationException("Village resources: " + message); }

@@ -9,10 +9,19 @@ aggregati per mestiere. Le attivit? di ricerca e ritorno includono ancora attese
 che richiedono una strumentazione pi? precisa.
 
 Restano da implementare esposizione delle alternative, tentativi rifiutati,
-provenienza delle sorgenti piazzate dal debug, distanza dei percorsi, analisi
+provenienza delle sorgenti piazzate dal debug, distanze dei mestieri diversi
+dai raccoglitori di cibo, analisi
 aggregata tra partite, pacchetti ZIP e configurazione del percorso. Le risorse
 aggiunte direttamente dal debug e gli interventi di posizionamento marcano la
 sessione come assistita. Le sezioni seguenti definiscono anche questi sviluppi.
+
+La raccolta alimentare registra inoltre cibo prelevato e rigenerato, tentativi
+di ricerca e mancate prenotazioni, stock caricato e stock entro 32 unit? dalla
+fondazione, distanza percorsa e fallimenti di viaggio verso le sorgenti. Il
+manifest include seed effettivo, posizione di fondazione e parametri del mondo.
+Lo storico aggiunge colonne mantenendo i nomi delle colonne precedenti. Gli
+indicatori di disponibilit? descrivono sorgenti registrate, con aggiornamento
+ogni 10 secondi simulati. Il movimento della camera influenza le sorgenti caricate.
 
 Serve un rapporto di partita consultabile dagli strumenti
 di sviluppo ed esportabile per valutare l'intero gameplay: economia, progressione,

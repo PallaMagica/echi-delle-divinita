@@ -24,6 +24,56 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
 
     [Header("World shape")]
     [SerializeField] private int seed = 12345;
+    [SerializeField] private bool randomizeSeedOnPlay;
+    private bool seedChosen;
+
+    [Header("Food gathering balance")]
+    [SerializeField, Min(.1f)] private float berryRegrowthSeconds = 30f;
+    [SerializeField, Min(1)] private int berryFoodCapacity = 6;
+    [SerializeField, Min(1)] private int mushroomFoodCapacity = 3;
+    [SerializeField, Min(.1f)] private float foodGatherSeconds = .8f;
+    public float FoodGatherSeconds => Mathf.Max(.1f, foodGatherSeconds);
+    public float BerryRegrowthInterval => Mathf.Max(.1f, berryRegrowthSeconds);
+    public long FoodHarvested { get; private set; }
+    public long FoodRegrown { get; private set; }
+    public long FoodSearchMisses { get; private set; }
+    public long FoodSearchAttempts { get; private set; }
+
+    public int ChooseSeed()
+    {
+        if (!seedChosen)
+        {
+            if (randomizeSeedOnPlay) seed = (BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0) & int.MaxValue) % 1000000;
+            seedChosen = true;
+        }
+        return seed;
+    }
+
+    [Serializable]
+    public struct FoodAvailability
+    {
+        public int knownSources, loadedSources, loadedStock, freeLoadedSources;
+        public int nearbySources, nearbyStock, knownRegrowingBushes;
+        public float radius;
+    }
+    // Includes registered sources only. Loaded and nearby do not imply path reachability.
+    public FoodAvailability GetFoodAvailability(Vector2 center, float radius = 32f)
+    {
+        var result = new FoodAvailability { radius = radius };
+        foreach (var source in foodSources.Values)
+        {
+            result.knownSources++;
+            if (source.Regrows) result.knownRegrowingBushes++;
+            if (!source.Loaded) continue;
+            result.loadedSources++;
+            result.loadedStock += source.Remaining;
+            if (source.Remaining > 0 && source.Owner == 0) result.freeLoadedSources++;
+            if ((source.Position - center).sqrMagnitude > radius * radius) continue;
+            result.nearbySources++;
+            result.nearbyStock += source.Remaining;
+        }
+        return result;
+    }
     [SerializeField, Min(32)] private int continentPeriod = 480;
     [SerializeField, Min(1)] private int domainWarpStrength = 96;
     [SerializeField, Min(32)] private int mountainRidgePeriod = 240;
@@ -115,8 +165,8 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             decorationTilemap.SetTile(cell, tile);
             if (kind == DebugResourceKind.Mushrooms || kind == DebugResourceKind.Berries)
             {
-                foodSources[cell] = new FoodSource(cell, center, kind == DebugResourceKind.Mushrooms ? 3 : 6,
-                    kind == DebugResourceKind.Berries) { Loaded = true };
+                foodSources[cell] = new FoodSource(cell, center, kind == DebugResourceKind.Mushrooms ? Mathf.Max(1, mushroomFoodCapacity) : Mathf.Max(1, berryFoodCapacity),
+                    kind == DebugResourceKind.Berries, BerryRegrowthInterval) { Loaded = true };
                 if (kind == DebugResourceKind.Berries) berryTiles[cell] = tile;
             }
             else
@@ -161,6 +211,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private readonly Dictionary<Vector3Int, FoodSource> foodSources = new Dictionary<Vector3Int, FoodSource>();
     public FoodSource ReserveFood(Vector2 position, int owner)
     {
+        FoodSearchAttempts++;
         FoodSource nearest = null;
         var distance = float.MaxValue;
         foreach (var source in foodSources.Values)
@@ -171,11 +222,14 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             distance = candidate;
             nearest = source;
         }
-        return nearest != null && nearest.Reserve(owner) ? nearest : null;
+        if (nearest != null && nearest.Reserve(owner)) return nearest;
+        FoodSearchMisses++;
+        return null;
     }
     public bool HarvestFood(FoodSource source, int owner)
     {
         if (source == null || !source.Harvest(owner)) return false;
+        FoodHarvested++;
         if (source.Remaining == 0)
         {
             if (source.Regrows)
@@ -294,7 +348,10 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         foreach (var pair in foodSources)
         {
             var source = pair.Value;
-            if (!source.AdvanceRegrowth(seconds) || !source.Loaded ||
+            var previousStock = source.Remaining;
+            var grew = source.AdvanceRegrowth(seconds);
+            FoodRegrown += source.Remaining - previousStock;
+            if (!grew || !source.Loaded ||
                 !berryTiles.TryGetValue(pair.Key, out var tile)) continue;
             // House/path planning permanently clears sources before occupying cells.
             if (decorationTilemap != null && !decorationTilemap.HasTile(pair.Key) &&
@@ -589,6 +646,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             return false;
         }
 
+        ChooseSeed();
         biomes = new IslandBiomeTileSet[catalog.BiomeCount];
         groundVariants = new TileBase[catalog.BiomeCount][];
         allowedGroundSprites = new HashSet<Sprite>[catalog.BiomeCount];
@@ -846,7 +904,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                     if (!foodSources.TryGetValue(cell, out var source))
                     {
                         source = new FoodSource(cell, decorationTilemap.GetCellCenterWorld(cell),
-                            foodTile.name == "plants_mushrooms" ? 3 : 6, foodTile.name == "plants_berry_bush");
+                            foodTile.name == "plants_mushrooms" ? Mathf.Max(1, mushroomFoodCapacity) : Mathf.Max(1, berryFoodCapacity), foodTile.name == "plants_berry_bush", BerryRegrowthInterval);
                         foodSources.Add(cell, source);
                     }
                     if (source.Regrows) berryTiles[cell] = foodTile;

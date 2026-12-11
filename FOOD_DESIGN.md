@@ -37,6 +37,22 @@ governa una comunità umana attraverso lavori, priorità e decisioni.
 - Nel prototipo la carenza produce avvisi e sospensione degli arrivi. Non
   causa mortalità, abbandono del villaggio o rallentamenti del lavoro.
 
+La scena IslandBiomeDemo seleziona ora un seed casuale a ogni avvio del Play mode.
+InfiniteBiomeWorld permette di disattivare Randomize Seed On Play e riprodurre
+un seed preciso. Seed, posizione di fondazione e configurazione del mondo sono
+registrati nel manifest. Il bilanciamento va confrontato su pi? seed e posizioni,
+considerando anche l'esplorazione che carica nuove sorgenti.
+
+Quantit? dei cespugli e dei funghi, intervallo di rigenerazione e durata del
+prelievo sono configurabili sul mondo prima del Play mode, con valori iniziali
+6, 3, 30 secondi e 0,8 secondi. Ogni sorgente conserva capacit? e intervallo
+scelti alla creazione, anche durante lo streaming. La telemetria distingue cibo
+prelevato e ricresciuto e registra disponibilit? caricata, tentativi di ricerca,
+distanze effettive percorse dai raccoglitori e viaggi falliti verso le fonti.
+Disponibilit? entro 32 unit? dalla fondazione ? una misura spaziale, da affiancare
+alla raggiungibilit? effettiva. Questi parametri preparano la taratura della
+transizione agricola.
+
 I valori 60/15/30/120 secondi sono una taratura iniziale. Consumo individuale,
 recupero e soglia di scorte basse sono configurabili su `VillagePopulation`.
 
