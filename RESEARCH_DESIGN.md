@@ -439,7 +439,7 @@ tempi e distanze aggregati senza registrare ogni posizione a ogni frame.
   pieno. Affiancare sempre la quota di tempo bloccata dalla capienza; non
   estrapolare automaticamente quanti abitanti potrebbe sostenere il mestiere.
 
-### Rapporto ed esportazione
+### Rapporto, archivio automatico ed esportazione
 
 Prevedere un pannello **Bilanciamento** negli strumenti di sviluppo. L'indice
 generale comprende economia, progressione/tutorial, scelte/adozione, crisi/recupero,
@@ -456,21 +456,83 @@ dei giocatori. Valori obiettivo e intervalli desiderati devono essere dichiarati
 dal designer per scenario/era: finché non definiti, nessuna etichetta automatica
 "bilanciato" o "sbilanciato".
 
-L'esportazione locale, manuale e ripetibile, comprende un riepilogo leggibile
-in italiano, serie temporali e riepiloghi CSV ed eventi JSONL con configurazione
-e dizionario delle metriche. Deve essere possibile analizzare più esportazioni
+Il salvataggio locale è **automatico**, dall'inizio della sessione giocabile:
+non occorre aprire il pannello, premere Esporta o ricordarsi di salvare prima
+di uscire. L'archivio comprende un riepilogo leggibile in italiano, serie temporali
+e riepiloghi CSV ed eventi JSONL con configurazione e dizionario delle metriche.
+Deve essere possibile analizzare più sessioni archiviate
 insieme filtrando versione, scenario, seed, esperienza del tester, era,
 popolazione e presenza di assistenza debug. Futuri dati di ritorno tra sessioni
 richiedono un identificativo del tester facoltativo e stabile; non sono
 deducibili dal solo seed o da identificativi diversi a ogni avvio.
-Usare nomi univoci per non sovrascrivere prove precedenti, mostrare il percorso
-salvato e rendere leggibili gli errori di scrittura. Non richiedere un servizio
-esterno o il salvataggio persistente del mondo. La registrazione inizia quando
+Non richiedere un servizio esterno o il salvataggio persistente del mondo.
+La registrazione inizia quando
 la sessione giocabile è pronta, prima della fondazione, anche se il pannello non
 viene aperto. Conservare tempo dalla sessione e tempo dalla fondazione, quando
-avvenuta, per osservare anche l'avvio del tutorial; esportare prima di chiudere
-la sessione conserva la prova. Un futuro caricamento deve dichiarare la copertura
+avvenuta, per osservare anche l'avvio del tutorial. Un futuro caricamento deve dichiarare la copertura
 effettiva dello storico e non fingere di aver misurato la parte precedente.
+
+#### Posizione e organizzazione dei file
+
+In Unity Editor usare **`BalanceReports/` nella radice del repository**, accanto
+a `Game/` e al README, fuori da Assets e dalle cartelle temporanee di Unity.
+Per questo checkout il percorso previsto è
+`D:\.t3\projects\echi-delle-divinita\BalanceReports\`; non codificarlo nel gioco.
+Nella build usare `BalanceReports/` sotto la cartella dati persistenti
+dell'applicazione, senza presumere che la cartella di installazione sia scrivibile.
+Consentire una destinazione alternativa negli strumenti di sviluppo. Se la
+destinazione dell'Editor non è scrivibile, tentare quella persistente e indicare
+chiaramente il percorso effettivamente usato. Non salvare i rapporti in Temp o Library.
+
+Ogni sessione ha una cartella autonoma con data/ora UTC e identificativo univoco,
+per esempio `2026-12-11T153000Z_<session_id>/`. Data/ora rende ordinabile l'archivio,
+l'identificativo evita collisioni; `run_id` collega eventuali sessioni della stessa
+partita senza sovrascriverle. La cartella contiene:
+
+| File | Destinatario e contenuto |
+| --- | --- |
+| `summary.txt` | Prima lettura: scenario, versione, seed, durata reale/simulata, esiti, indicatori principali, assistenza debug e qualità/copertura dei dati |
+| `metrics.csv` | Indicatori aggregati con unità e denominatori, per confronto in un foglio di calcolo o script |
+| `timeseries.csv` | Storico periodico per analizzare l'andamento della sessione |
+| `events.jsonl` | Eventi con contesto per approfondire e ricalcolare le metriche |
+| `manifest.json` | Identificativi, schema, configurazione effettiva, file presenti, stato della sessione e ultimo salvataggio riuscito |
+| `metric_dictionary.json` | Definizioni, unità e regole delle metriche della versione registrata |
+
+Nella radice dell'archivio mantenere **`index.csv`**, una riga per sessione, con
+data, versione/configurazione, scenario, seed, durata, stato, presenza di debug,
+qualità e percorso relativo al riepilogo. È il punto di ingresso per chi revisiona
+molte prove. Deve poter essere ricostruito dai manifest: la sua eventuale corruzione
+non deve rendere illeggibili le singole sessioni. I percorsi interni sono relativi,
+così l'intera cartella può essere spostata o condivisa conservando i collegamenti.
+
+Il pannello Bilanciamento offre **Apri archivio**, **Apri ultima sessione** e
+**Salva ora**, mostra destinazione effettiva, ultimo salvataggio riuscito e stato
+di registrazione. Salva ora è un aggiornamento aggiuntivo, non un requisito per
+conservare i dati. Un comando **Prepara pacchetto** crea, su richiesta, uno ZIP
+autonomo della sessione selezionata con riepilogo, dati e definizioni, pronto per
+essere passato a chi si occupa del bilanciamento; nessun invio è automatico.
+
+#### Durata dei dati e affidabilità
+
+Scrivere progressivamente e aggiornare riepilogo, manifest e indice almeno ogni
+**10 secondi reali**, valore iniziale configurabile indipendente dalla velocità
+di simulazione, e finalizzare alla chiusura normale o all'uscita dal Play mode.
+Questo intervallo riguarda la persistenza: i riepiloghi statistici restano ogni
+10 secondi simulati. La pausa non crea campioni simulati duplicati, ma non deve
+impedire il salvataggio dei dati già raccolti o delle decisioni prese in pausa.
+
+Aggiornare i file sostituiti tramite file temporaneo e sostituzione atomica dove
+supportata; l'append degli eventi conserva record completi. Alla revisione di una
+sessione non finalizzata, segnalare la copertura fino all'ultimo salvataggio valido
+e recuperare i record leggibili: un crash non va presentato come chiusura regolare
+né come prova completa. Non promettere il recupero dei dati ancora in memoria.
+
+Nessuna cancellazione automatica nella prima versione. Mostrare lo spazio occupato
+e permettere una pulizia esplicita delle sessioni selezionate. Gli archivi generati
+sono esclusi da Git tramite `/BalanceReports/`; la consegna al revisore avviene
+tramite cartella o pacchetto, non mediante commit dei log. I rapporti sopravvivono
+alla chiusura del gioco e alle pulizie delle cache di Unity, indipendentemente
+dall'assenza di un salvataggio persistente del villaggio.
 
 Prima versione: contesto e sessioni, tutorial, decisioni/adozione dei controlli
 esistenti, progressione disponibile, economia di tutte le risorse, popolazione,
@@ -529,6 +591,12 @@ Criteri di verifica della futura implementazione:
   partita interrotta: denominatori e stati corretti, senza falsi fallimenti.
 - Riapertura dell'interfaccia o esportazione ripetuta non duplicano eventi;
   tipi non validi, buchi e file troncati sono segnalati come qualità insufficiente.
+- Chiudere senza aprire il pannello, terminare il Play mode e avviare più sessioni:
+  file presenti nell'archivio, riepiloghi aggiornati e nessuna sovrascrittura.
+- Archivio copiato su un'altra macchina, indice ricostruito o pacchetto aperto:
+  sessioni identificabili e dati revisionabili senza il checkout originale.
+- Arresto anomalo, destinazione non scrivibile o scrittura interrotta: conservare
+  i dati validi, segnalare errori e copertura senza bloccare la simulazione.
 - Prove ripetute con contesti e versioni diversi: filtri, conteggi, percentili e
   confronto aggregato riproducibili; osservazioni dei tester separate dai risultati.
 

@@ -39,7 +39,10 @@ Research progression and the agreed implementation phases are documented in
 
 Il [design del rapporto di bilanciamento](RESEARCH_DESIGN.md#statistiche-per-il-bilanciamento)
 definisce telemetria generale per economia, progressione, decisioni, crisi e ritmo,
-con fonti, modalità di raccolta e confronto tra playtest. Il rapporto è ancora
+con fonti, modalità di raccolta e confronto tra playtest. È previsto un archivio
+automatico in `BalanceReports/` nella radice del repository per le prove in Editor,
+con indice delle sessioni, riepiloghi leggibili e dati completi; nelle build userà
+la cartella dati persistenti dell'applicazione. Il rapporto è ancora
 da implementare; gli indicatori alimentari attuali ne coprono soltanto una parte.
 
 Open `Game` in the Unity version listed in `Game/ProjectSettings/ProjectVersion.txt`.
