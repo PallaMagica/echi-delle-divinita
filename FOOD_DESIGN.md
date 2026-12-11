@@ -1,8 +1,8 @@
 # Alimentazione e fame del villaggio
 
-Questo documento distingue il sistema approvato e implementato dalle estensioni
-rimandate. Le proposte future non sono requisiti già attivi né lavori con una
-scadenza fissata. La direzione resta quella di [README.md](README.md): il giocatore
+Questo documento distingue il sistema implementato, il design della seconda era
+da implementare e le estensioni rimandate. Il design futuro non descrive meccaniche
+già attive né lavori con una scadenza fissata. La direzione resta quella di [README.md](README.md): il giocatore
 governa una comunità umana attraverso lavori, priorità e decisioni.
 
 ## Sistema attuale
@@ -40,7 +40,50 @@ governa una comunità umana attraverso lavori, priorità e decisioni.
 I valori 60/15/30/120 secondi sono una taratura iniziale. Consumo individuale,
 recupero e soglia di scorte basse sono configurabili su `VillagePopulation`.
 
-## Estensioni rimandate
+## Agricoltura e scorte nella seconda era
+
+Design da implementare, collegato alla [progressione delle ere](RESEARCH_DESIGN.md#ere).
+L'agricoltura deve sostenere più abitanti per lavoratore alimentare, permettendo
+alla comunità di destinare lavoro anche a ricerca e costruzione. Il caso riportato
+di circa 37 raccoglitori per 40 abitanti richiede anche una verifica della raccolta
+attuale: distanze, disponibilità delle sorgenti e tempi di trasporto.
+
+- Dopo il progetto Agricoltura, il sovrano destina un'area adatta a campo e assegna
+  contadini; gli abitanti preparano, seminano e raccolgono autonomamente.
+- Il primo ciclo usa una sola coltura, senza semi acquistabili o filiere di
+  trasformazione. Il prodotto alimenta la risorsa **cibo** esistente; consumo,
+  arretrati e regole della fame restano quelli del villaggio.
+- La crescita delle colture usa il tempo di simulazione; preparazione, semina,
+  raccolta e trasporto richiedono lavoro effettivo. Senza contadini le attività
+  di lavoro attendono, conservando i progressi; la crescita già avviata continua.
+  Pause, riassegnazioni e streaming non devono ricreare prodotti o azzerare il ciclo.
+- Il primo raccolto non è immediato. Prima di assegnare i raccoglitori ai campi,
+  il giocatore deve poter leggere lavoro richiesto, tempo al raccolto e scorte
+  disponibili. La raccolta spontanea rimane accessibile dopo il cambio d'era.
+- Il **granaio**, costruibile dalla seconda era senza ricerca agricola, aumenta
+  la capacità del deposito condiviso. Non concede cibo e non richiede personale
+  permanente in questa prima versione. Costi e capacità restano da bilanciare.
+- Un deposito pieno non distrugge il raccolto: il prodotto non ancora consegnato
+  resta nel campo o nel carico, senza contare nelle scorte consumabili. Il ciclo
+  successivo della porzione interessata attende che il prodotto sia stato rimosso;
+  le consegne successive devono registrare una sola volta il cibo accettato.
+- Il pannello distingue cibo disponibile e raccolto in attesa di consegna,
+  mostrando anche carenza di contadini, accessi bloccati e deposito pieno.
+
+La capacità necessaria va dimensionata sul consumo durante l'intervallo senza
+consegne, aggiungendo un margine per ritardi e crescita. Con i valori attuali,
+40 abitanti consumano 40 cibi al minuto di simulazione: la capienza iniziale
+copre un solo minuto senza rifornimenti. Il valore del granaio deve quindi essere
+scelto insieme a resa e durata dei cicli, non come aumento arbitrario della capienza.
+
+Il bilanciamento misura cibo consegnato per lavoratore e per minuto sull'intero
+ciclo, inclusi preparazione e trasporto, con terreno e distanze confrontabili.
+La prova dalla fondazione deve consentire l'avvio con un solo ricercatore senza
+bloccare i rifornimenti; quella a 40 abitanti deve lasciare una quota sostanziale
+di lavoratori libera per altri mestieri. Il rapporto preciso resta da tarare.
+Non vengono introdotti ora deperimento, stagioni o penalità per scarsa varietà.
+
+## Estensioni rimandate oltre il primo ciclo agricolo
 
 ### Pasti e pause visibili degli abitanti
 

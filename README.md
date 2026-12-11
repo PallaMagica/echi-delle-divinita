@@ -22,9 +22,14 @@ e le risorse iniziali dovranno permettere di apprendere senza blocchi casuali.
 Il tutorial accompagna l'ingresso nella gestione libera del villaggio.
 
 Questa è la direzione di design. Il prototipo implementa raccolta, lavori,
-costruzione automatica delle case base e ricerche iniziali. Il tutorial guidato,
+costruzione automatica delle case base, ricerche iniziali e una guida fino agli
+utensili primitivi. L'estensione del tutorial alla prima casa di pietra,
 gli upgrade delle case e i sistemi di richieste e conseguenze politiche restano
-da implementare. Leggi, consenso, commercio e rapporti fra insediamenti sono
+da implementare. La seconda era è progettata intorno ad agricoltura, granaio,
+ricerca specializzata e politica di accoglienza; questi sistemi e il passaggio
+d'era non sono ancora implementati. Il passaggio previsto richiede utensili,
+lavorazione della pietra, una casa di pietra e almeno 10 abitanti, soglia
+provvisoria da bilanciare. Leggi ulteriori, consenso, commercio e rapporti fra insediamenti sono
 possibili sviluppi da definire, non funzionalità già presenti o requisiti fissati.
 
 ## Prototype and development

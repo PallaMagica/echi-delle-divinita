@@ -19,9 +19,11 @@ abitanti. Nella prima era il villaggio impara facendo; nell'era successiva può
 investire materiali e lavoro in una ricerca specializzata scelta dal giocatore.
 
 La sequenza dalla fondazione alla prima casa di pietra costituisce il percorso
-previsto per il tutorial iniziale. La guida a obiettivi e la garanzia delle risorse
-iniziali restano da implementare. Le meccaniche di ricerca continuano a far parte
-della simulazione anche dopo il tutorial.
+previsto per il tutorial iniziale. La guida attuale arriva agli utensili primitivi;
+l'estensione fino alla prima casa di pietra resta da implementare. I ciottoli
+iniziali sono garantiti, mentre legno, cibo e rocce dipendono dalla generazione
+naturale. Le meccaniche di ricerca continuano a far parte della simulazione
+anche dopo il tutorial.
 
 ## Prima progressione
 
@@ -51,9 +53,9 @@ I nomi delle ricerche sono nomi di lavoro. Quantità e tempi restano da bilancia
   conta soltanto la pietra estratta dalle rocce dopo lo sblocco degli utensili.
 - Accumulare soltanto ciottoli non deve completare la ricerca di muratura.
 
-La prima progressione deve disporre di ciottoli raggiungibili sufficienti:
-aumentarne soltanto la frequenza casuale non garantisce l'assenza di blocchi.
-Quantità, raggio e modalità della garanzia iniziale sono da progettare.
+La prima progressione dispone di ciottoli raggiungibili garantiti alla fondazione,
+in quantità pari al requisito degli utensili. Le regole di distribuzione attuali
+sono descritte nel README; la frequenza naturale casuale rimane invariata.
 
 ## Campagna di miglioramento delle case
 
@@ -87,20 +89,88 @@ Il passaggio è automatico, senza pulsante di conferma. Requisiti e avanzamento
 devono essere consultabili prima del passaggio, rendendo comprensibile quale
 azione completerà l'ultimo requisito.
 
-La prima era richiede le scoperte iniziali e almeno una casa di pietra completata.
-L'elenco preciso delle scoperte richieste resta da definire.
 La nuova era sblocca possibilità, senza aumentare immediatamente bisogni e costi
 del villaggio: eventuali nuovi consumi dipendono dall'uso dei nuovi contenuti.
 
+### Passaggio dalla prima alla seconda era
+
+Design da implementare. Il passaggio richiede contemporaneamente:
+
+- **Utensili primitivi** completati.
+- **Lavorazione della pietra** completata.
+- Almeno **una casa di pietra completata**, non un upgrade appena avviato.
+- Almeno **10 abitanti presenti** nel villaggio; letti liberi e arrivi in attesa
+  non contano. Dieci è una soglia iniziale configurabile, da verificare giocando.
+
+La schermata ricerche mostra tutti e quattro i requisiti e i valori correnti.
+Il passaggio avviene una sola volta e non viene revocato se successivamente
+la popolazione diminuisce. Non consuma risorse, non ricrea il villaggio e non
+assegna automaticamente lavoratori o avvia cantieri e ricerche a pagamento.
+Non richiede deposito pieno, agricoltura o edificio di ricerca, che si sbloccano
+solo nella nuova era. La fine della guida attuale non equivale al passaggio d'era.
+
+La soglia demografica deve essere raggiungibile con la raccolta spontanea,
+lasciando abitanti disponibili per legno, pietra e costruzione. La partita
+segnalata con circa 37 raccoglitori su 40 abitanti è un riferimento per indagare
+produttività, distanze e trasporto, non un rapporto di lavoro da rendere normale.
+L'agricoltura deve arrivare prima che alimentare il villaggio assorba quasi
+tutta la comunità; non deve nascondere eventuali problemi della raccolta iniziale.
+
+### Seconda era: agricoltura e specializzazione
+
+Nome di lavoro: **Era del villaggio**. Il suo obiettivo è sostenere la crescita
+liberando lavoro per costruzione, ricerca e altri mestieri.
+
+- Il passaggio rende disponibili l'edificio di ricerca, la politica di
+  accoglienza e la costruzione del granaio. Nessuno viene costruito automaticamente.
+- L'edificio di ricerca permette il progetto **Agricoltura**, disponibile
+  immediatamente come prima ricerca speciale. Il progetto sblocca i campi e il
+  lavoro dei contadini; non richiede colture, raccolti o materiali agricoli.
+- Edificio, progetto, primo campo e granaio usano materiali già ottenibili
+  nella prima era. Costi e tempi devono consentire l'avvio con un solo ricercatore
+  e con gli altri abitanti ancora impegnati a sostenere il villaggio.
+- Il sovrano destina terreno adatto e raggiungibile alla coltivazione e assegna
+  contadini. Preparazione, semina, crescita e raccolto sono attività autonome.
+  Il primo ciclo usa una sola coltura e produce la risorsa condivisa **cibo**.
+- L'agricoltura richiede attesa iniziale e lavoro, ma deve offrire una resa media
+  per lavoratore superiore alla raccolta spontanea in condizioni confrontabili.
+  I raccoglitori restano utili per sostenere l'avvio e integrare i raccolti.
+- Il granaio aumenta la capacità alimentare condivisa: non introduce ancora
+  depositi locali o trasportatori. Deve permettere scorte adeguate all'intervallo
+  tra i raccolti; dimensionamento e gestione delle eccedenze sono descritti in
+  [Food design](FOOD_DESIGN.md#agricoltura-e-scorte-nella-seconda-era).
+- La politica di accoglienza permette di stabilizzare popolazione e scorte
+  durante l'investimento in campi e ricerca.
+
+Il primo sviluppo esclude stagioni, siccità, irrigazione obbligatoria,
+fertilità che si esaurisce, semi come risorsa, mulini, farina e pane. Colture
+diverse e trasformazioni alimentari potranno ampliare il sistema dopo aver
+verificato il ciclo essenziale. Non si aggiungono nuovi bisogni al solo cambio d'era.
+
+La seconda era deve essere valutata con una partita continua dalla fondazione:
+raggiungere la soglia senza forniture debug, costruire l'edificio, ricercare
+con un solo abitante, avviare il campo e superare il primo intervallo tra raccolti.
+Una prova a 40 abitanti deve poi misurare quanti lavoratori alimentari servono,
+comprendendo preparazione e trasporto, e verificare che rimanga una quota
+sostanziale della popolazione disponibile per gli altri lavori.
+
+Il passaggio alla terza era resta da progettare. Popolazione, produzione agricola
+e specializzazione sono possibili traguardi, ma non costituiscono requisiti già
+fissati; nessun ulteriore passaggio deve attivarsi con obiettivi segnaposto.
+
 ### Sblocco delle politiche di governo
 
-Direzione concordata, da implementare: una futura era introduce le politiche
+Direzione concordata, da implementare: la seconda era introduce le politiche
 di governo come nuove possibilità di amministrazione del regno.
 
 - Prima dello sblocco, gli arrivi seguono automaticamente le condizioni di
   cibo e alloggio; il sovrano impara a gestire lavori e priorità nel tutorial.
 - La prima politica prevista riguarda l'accoglienza: consentire gli arrivi
   quando ci sono risorse e posti sufficienti oppure sospenderli.
+- All'ingresso nella seconda era resta attivo **Consenti arrivi**. **Sospendi
+  arrivi** conserva il progresso del timer senza accumulare nuovi arrivi;
+  riattivandoli valgono ancora i normali controlli su cibo e alloggio. Non allontana
+  gli abitanti già presenti e non consuma risorse.
 - Le politiche devono permettere di governare più villaggi senza richiedere
   l'approvazione di ogni singola famiglia. Una regola generale del regno potrà
   essere accompagnata da eccezioni locali, le cui modalità restano da definire.
@@ -108,8 +178,8 @@ di governo come nuove possibilità di amministrazione del regno.
   eccezionali che meritano una scelta, come un gruppo di profughi che supera
   la capacità disponibile. Questo è un esempio di evento, ancora da progettare.
 
-L'era precisa dello sblocco, i requisiti, le altre politiche e le modalità delle
-eccezioni restano da definire. Le politiche non fanno parte del prototipo attuale.
+Le altre politiche e le modalità delle eccezioni restano da definire.
+Le politiche non fanno parte del prototipo attuale.
 
 ## Ricerche speciali
 
@@ -179,7 +249,7 @@ Gli upgrade effettivi, le ere e l'edificio di ricerca arrivano nelle fasi succes
 - Raccolta iniziale limitata ai ciottoli completata: le rocce sono escluse dalla
   scelta delle sorgenti anche quando sono più vicine. Lo sblocco degli utensili
   ora abilita anche le rocce, senza richiedere nuove assegnazioni dei lavoratori.
-- Assicurare una disponibilità iniziale raggiungibile di ciottoli adeguata al requisito.
+- Disponibilità iniziale raggiungibile di ciottoli adeguata al requisito completata.
 - Schermata essenziale con requisiti, progressi, benefici e ragioni dei blocchi completata;
   il catalogo delle ricerche lontane e la rivelazione progressiva restano per la fase delle ere.
 - Rendere configurabili i valori provvisori, senza presentarli come bilanciamento definitivo.
@@ -203,19 +273,32 @@ che la riserva sia rispettata e che le nuove case restino escluse dalla campagna
 
 ### 3. Ere e ricerca specializzata
 
-Definire i traguardi della prima era; implementare il passaggio automatico,
+Implementare i quattro traguardi della prima era e il passaggio automatico,
 l'edificio e i ricercatori, i costi iniziali e la sospensione dei singoli progetti.
 Completare la rivelazione progressiva delle tecnologie sotto le nuvole.
+Verificare soglia demografica, notifica unica, continuità del villaggio e assenza
+di regressione d'era. Introdurre la politica di accoglienza con timer conservato.
+
+### 4. Agricoltura e scorte
+
+Implementare il progetto Agricoltura, l'assegnazione dei terreni e dei contadini,
+il primo ciclo di coltivazione e il granaio. Verificare che fermare o riassegnare
+un contadino non duplichi né perda lavoro o raccolto, che i campi non blocchino
+strade e accessi e che il cibo eccedente possa essere consegnato successivamente.
+Misurare l'intera transizione e la sostenibilità a 40 abitanti prima di aggiungere
+altre colture o filiere. Regole alimentari in FOOD_DESIGN.md.
 
 ## Decisioni ancora aperte
 
 - Quantità di legno e ciottoli per gli utensili; pietra estratta per la muratura.
-- Frequenza e garanzia iniziale dei ciottoli; gestione di sorgenti irraggiungibili o rimosse.
+- Taratura della distribuzione iniziale dei ciottoli e gestione di sorgenti rimosse.
 - Costi, durata e aspetto degli upgrade; valore iniziale e limiti della riserva.
 - Con priorità non eseguibile, attendere o consentire il lavoro di priorità inferiore.
 - Inclusione dei cantieri base non ancora completati nell'insieme iniziale della campagna.
-- Elenco completo dei traguardi d'era e delle tecnologie successive.
+- Taratura della soglia iniziale di 10 abitanti e traguardi delle ere successive.
 - Costo e modalità di costruzione dell'edificio di ricerca; velocità e limite dei ricercatori.
+- Costi e tempi di Agricoltura, dimensioni dei campi, resa e durata del ciclo,
+  numero di contadini per campo, costo e capacità del granaio.
 - Salvataggio persistente di progressi, provenienza dei carichi e campagne.
 
 Queste scelte non bloccano la documentazione. Prima dell'implementazione della
