@@ -78,9 +78,19 @@ regrow one food every 30 simulation seconds, up to six, including while unloaded
 Mushrooms remain finite. Clearing a source for construction permanently cancels
 its regrowth, including when the depleted bush is temporarily invisible.
 
-The village starts with 15 food, stores up to 40, and consumes one food per
-resident every 60 seconds by default. Insufficient food pauses population arrivals; it does
-not kill residents. These are initial prototype balance values. Food gathering
+The village starts with 15 food and stores up to 40. Consumption is distributed
+over simulation time, averaging one food per resident every 60 seconds. An empty
+depot signals low stocks; only an unpaid due ration creates a shortage. Deliveries
+pay pending rations first, with arrears capped at one ration per resident.
+Shortages pause arrivals without discarding their progress; after arrears are paid,
+15 stable simulation seconds allow the timer to resume. A spare bed and one stored
+ration are required at arrival. Low stocks alone do not pause the timer, and depot
+capacity does not impose a population limit. Hunger does not kill residents.
+The work panel shows demand, recent deliveries and consumption, reserve autonomy,
+pending rations and arrival status. All rates use simulation minutes, including
+at accelerated speeds. These are initial prototype balance values; current rules
+and deferred extensions are documented in [Food design](FOOD_DESIGN.md).
+Food gathering
 currently targets the biome world, not the isolated forest fallback scene.
 Natural resources follow the existing biome decoration catalog. Founding a
 village seeds only reachable pebbles for primitive tools: exactly the configured

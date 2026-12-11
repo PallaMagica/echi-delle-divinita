@@ -1,19 +1,15 @@
 using System;
 using System.IO;
-using System.Reflection;
 using Echi.Gameplay;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Checks that founders receive shelter before housing permits village growth.</summary>
+/// <summary>Deterministic checks of housing, food flow, shortage recovery and arrivals.</summary>
 public static class PopulationValidation
 {
     private const string Request = "Temp/validate-population";
-    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
-
     [InitializeOnLoadMethod]
     private static void Install() { EditorApplication.update += CheckRequest; }
-
     private static void CheckRequest()
     {
         if (!File.Exists(Request) || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -34,72 +30,211 @@ public static class PopulationValidation
     [MenuItem("Echi/Check Population Rules")]
     public static void Check()
     {
-        var root = new GameObject("Population validation");
-        root.SetActive(false);
-        try
+        CheckFounderHousing();
+        CheckDistributedConsumption();
+        CheckShortageRecovery();
+        CheckLowStockArrival();
+        CheckCapacityIsNotPopulationLimit();
+        CheckStatistics();
+        CheckSimulationSpeeds();
+        Debug.Log("Population PASS: founder shelters, distributed rations, bounded hunger, paused arrivals, recovery, rolling statistics and growth beyond 21.");
+    }
+
+    private static void CheckFounderHousing()
+    {
+        using (var fixture = new Fixture(3, 0))
         {
-            var ledger = root.AddComponent<ResourceLedger>();
-            var population = root.AddComponent<VillagePopulation>();
-            population.Initialize(3, 0);
-            population.SetFoodSupply(ledger);
-            var arrivals = 0;
-            population.ResidentArrived += () => arrivals++;
-            Require(population.Current == 3 && population.Capacity == 0 && population.UnhousedResidents == 3,
-                "three founders exist before any shelter is built");
+            Require(fixture.Population.Current == 3 && fixture.Population.UnhousedResidents == 3,
+                "founders exist before their houses");
             for (var houses = 0; houses <= 3; houses++)
             {
-                if (houses > 0) population.AddHouse();
-                // Even a full arrival interval cannot add a resident without a spare bed.
-                TickAtArrivalThreshold(population);
-                Require(population.Current == 3 && population.Capacity == houses &&
-                    population.UnhousedResidents == 3 - houses && population.AvailableHousing == 0 && arrivals == 0,
-                    "the first three houses only shelter the founders");
+                if (houses > 0) fixture.Population.AddHouse();
+                fixture.WithSupply(120);
+                Require(fixture.Population.Current == 3 && fixture.Population.Capacity == houses &&
+                    fixture.Population.UnhousedResidents == 3 - houses && fixture.Arrivals == 0,
+                    "the first three houses only shelter founders");
             }
-            population.AddHouse();
-            Require(population.Current == 3 && population.Capacity == 4 && population.AvailableHousing == 1 && arrivals == 0,
-                "the fourth completed house provides a spare bed without an instant arrival");
-            Tick(population);
-            Require(population.Current == 3, "new arrivals still wait for their interval");
-            TickAtArrivalThreshold(population);
-            Require(population.Current == 4 && population.AvailableHousing == 0 && arrivals == 1,
-                "the fourth house permits exactly one timed arrival");
-            TickAtArrivalThreshold(population);
-            Require(population.Current == 4 && arrivals == 1, "occupied beds cannot receive extra residents");
-
-            population.AddHouse();
-            ledger.ConsumeFood(ledger.StoredFood);
-            TickAtArrivalThreshold(population);
-            Require(population.Hungry && population.Current == 4 && arrivals == 1,
-                "food shortage blocks arrival even with a spare bed");
-            ledger.DepositFood(10);
-            Tick(population);
-            Require(population.Current == 4, "food recovery starts a fresh arrival wait");
-            TickAtArrivalThreshold(population);
-            Require(population.Current == 5 && arrivals == 2, "arrivals resume when food is available");
-
-            population.Initialize(3, 0);
-            population.DebugAddResident();
-            Require(population.Current == 4 && population.Capacity == 1 && population.UnhousedResidents == 3 && arrivals == 3,
-                "debug residents add a matching temporary bed without sheltering founders for free");
+            fixture.Population.AddHouse();
+            fixture.WithSupply(59);
+            Require(fixture.Population.Current == 3, "the fourth house still waits for an arrival");
+            fixture.WithSupply(1);
+            Require(fixture.Population.Current == 4 && fixture.Arrivals == 1, "the fourth house allows a timed arrival");
+            fixture.WithSupply(120);
+            Require(fixture.Arrivals == 1, "occupied beds cannot receive extra residents");
+            fixture.Population.Initialize(3, 0);
+            fixture.Population.DebugAddResident();
+            Require(fixture.Population.Current == 4 && fixture.Population.Capacity == 1 &&
+                fixture.Population.UnhousedResidents == 3 && fixture.Arrivals == 2,
+                "debug residents preserve the founder shelter deficit");
         }
-        finally { UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("Population rules PASS: unhoused founders, first three shelters, fourth-house timed arrival, hunger and debug capacity.");
     }
 
-    private static void TickAtArrivalThreshold(VillagePopulation population)
+    private static void CheckDistributedConsumption()
     {
-        typeof(VillagePopulation).GetField("arrivalTimer", Hidden).SetValue(population, VillagePopulation.ArrivalIntervalSeconds);
-        Tick(population);
+        using (var fixture = new Fixture(3, 3))
+        {
+            fixture.Population.AdvanceSimulation(19);
+            Require(fixture.Ledger.StoredFood == 15, "fractional demand does not consume a full ration early");
+            fixture.Population.AdvanceSimulation(1);
+            Require(fixture.Ledger.StoredFood == 14, "three residents consume their first shared ration after twenty seconds");
+            fixture.Population.AdvanceSimulation(40);
+            Require(fixture.Ledger.StoredFood == 12 && !fixture.Population.Hungry,
+                "distributed consumption preserves three rations per minute");
+            fixture.Population.AdvanceSimulation(0);
+            Require(fixture.Ledger.StoredFood == 12, "paused simulation consumes nothing");
+        }
+        using (var fixture = new Fixture(3, 3))
+        {
+            fixture.Population.AdvanceSimulation(10);
+            fixture.Population.DebugAddResident();
+            fixture.Population.AdvanceSimulation(7.5f);
+            Require(fixture.Ledger.StoredFood == 14, "population changes retain fractional demand");
+        }
     }
 
-    private static void Tick(VillagePopulation population)
+    private static void CheckShortageRecovery()
     {
-        typeof(VillagePopulation).GetField("foodTimer", Hidden).SetValue(population, 0f);
-        typeof(VillagePopulation).GetMethod("Update", Hidden).Invoke(population, null);
+        using (var fixture = new Fixture(3, 4))
+        {
+            fixture.Population.AdvanceSimulation(10);
+            fixture.Ledger.ConsumeFood(fixture.Ledger.StoredFood);
+            fixture.Population.AdvanceSimulation(5);
+            Require(!fixture.Population.Hungry && fixture.Population.FoodState == FoodSupplyState.LowStocks,
+                "an empty depot alone is not a missed meal");
+            fixture.Population.AdvanceSimulation(5);
+            Require(fixture.Population.Hungry && fixture.Population.PendingRations == 1,
+                "only an unpaid due ration creates hunger");
+            var progress = fixture.Population.ArrivalProgressSeconds;
+            fixture.Population.AdvanceSimulation(240);
+            Require(fixture.Population.PendingRations == 3 && fixture.Population.Current == 3 &&
+                Mathf.Approximately(progress, fixture.Population.ArrivalProgressSeconds),
+                "prolonged hunger preserves arrival progress and caps pending rations at population");
+            fixture.Ledger.DepositFood(5);
+            fixture.Population.AdvanceSimulation(.01f);
+            Require(!fixture.Population.Hungry && fixture.Population.PendingRations == 0 &&
+                fixture.Ledger.StoredFood == 2 && !fixture.Population.CanWelcomeResident,
+                "new food pays pending rations before the recovery interval");
+            fixture.Population.AdvanceSimulation(fixture.Population.RecoverySecondsRemaining);
+            Require(Mathf.Abs(fixture.Population.ArrivalProgressSeconds - progress) < .002f && fixture.Arrivals == 0,
+                "recovery time is not counted as arrival time");
+            fixture.WithSupply(VillagePopulation.ArrivalIntervalSeconds - fixture.Population.ArrivalProgressSeconds + .01f);
+            Require(fixture.Arrivals == 1 && fixture.Population.Current == 4,
+                "arrivals resume from retained progress after stable recovery");
+        }
+        using (var fixture = new Fixture(3, 3))
+        {
+            fixture.Ledger.ConsumeFood(15);
+            fixture.Population.AdvanceSimulation(20);
+            fixture.Ledger.DepositFood(2);
+            fixture.Population.AdvanceSimulation(20);
+            Require(fixture.Population.PendingRations == 0 && fixture.Ledger.StoredFood == 0,
+                "catch-up rations are paid before new demand in the same advance");
+        }
+    }
+
+    private static void CheckLowStockArrival()
+    {
+        using (var fixture = new Fixture(3, 4))
+        {
+            fixture.Ledger.ConsumeFood(14);
+            for (var second = 0; second < 60; second++)
+            {
+                if (fixture.Ledger.StoredFood == 0) fixture.Ledger.DepositFood(1);
+                fixture.Population.AdvanceSimulation(1);
+                Require(!fixture.Population.Hungry, "regular small deliveries cover every ration");
+            }
+            Require(fixture.Population.Current == 3 && fixture.Population.ArrivalProgressSeconds == 60,
+                "low stocks do not stop the interval, but a completed arrival needs an available ration");
+            fixture.Ledger.DepositFood(1);
+            fixture.Population.AdvanceSimulation(.01f);
+            Require(fixture.Population.Current == 4, "the ready arrival proceeds when one ration becomes available");
+        }
+    }
+
+    private static void CheckCapacityIsNotPopulationLimit()
+    {
+        using (var fixture = new Fixture(21, 22))
+        {
+            fixture.Fill();
+            fixture.Population.AdvanceSimulation(60);
+            Require(fixture.Population.Current == 22 && fixture.Ledger.StoredFood == 19 && !fixture.Population.Hungry,
+                "a paid minute permits the twenty-second resident despite fewer stored units than residents");
+        }
+        foreach (var initial in new[] { 21, 60 })
+        using (var fixture = new Fixture(initial, initial + 3))
+        {
+            fixture.WithSupply(180, .25f);
+            Require(fixture.Population.Current == initial + 3 && !fixture.Population.Hungry,
+                "sustained food flow allows growth beyond both twenty-one and the forty-unit depot capacity");
+        }
+    }
+
+    private static void CheckStatistics()
+    {
+        using (var fixture = new Fixture(0, 0))
+        {
+            Require(fixture.Population.DeliveredFoodPerMinute == 0, "initial food is not recorded as production");
+            fixture.Ledger.DepositFood(10);
+            fixture.Population.AdvanceSimulation(30);
+            Require(Mathf.Abs(fixture.Population.DeliveredFoodPerMinute - 20f) < .001f,
+                "accepted food deliveries use the observed simulation duration");
+            fixture.Population.AdvanceSimulation(121);
+            Require(fixture.Population.DeliveredFoodPerMinute == 0 && fixture.Population.StatisticsDurationSeconds == 120,
+                "old deliveries expire from bounded rolling statistics");
+        }
+    }
+
+    private static void CheckSimulationSpeeds()
+    {
+        var previousSpeed = Time.timeScale;
+        try
+        {
+            foreach (var speed in new[] { 1f, 2f, 3f, 15f })
+            using (var fixture = new Fixture(30, 30))
+            {
+                Time.timeScale = speed;
+                fixture.WithSupply(120, Time.timeScale / 60f);
+                var eaten = 15 + fixture.Ledger.TotalFoodDeposited - fixture.Ledger.StoredFood;
+                Require(eaten == 60 && !fixture.Population.Hungry,
+                    "equal simulation duration has equal consumption at x1, x2, x3 and x15");
+                Require(Mathf.Abs(fixture.Population.ConsumedFoodPerMinute - 30f) < 1f,
+                    "the consumption indicator uses simulation minutes");
+            }
+        }
+        finally { Time.timeScale = previousSpeed; }
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly GameObject root;
+        public readonly ResourceLedger Ledger;
+        public readonly VillagePopulation Population;
+        public int Arrivals;
+        public Fixture(int residents, int beds)
+        {
+            root = new GameObject("Population validation fixture");
+            root.SetActive(false);
+            Ledger = root.AddComponent<ResourceLedger>();
+            Population = root.AddComponent<VillagePopulation>();
+            Population.Initialize(residents, beds);
+            Population.SetFoodSupply(Ledger);
+            Population.ResidentArrived += () => Arrivals++;
+        }
+        public void Fill() { Ledger.DepositFood(Ledger.FreeFoodSpace); }
+        public void WithSupply(float seconds, float step = 1f)
+        {
+            var remaining = (double)seconds;
+            while (remaining > .0000001)
+            {
+                var delta = (float)Math.Min(step, remaining);
+                Fill();
+                Population.AdvanceSimulation(delta);
+                remaining -= delta;
+            }
+        }
+        public void Dispose() { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     private static void Require(bool condition, string message)
-    {
-        if (!condition) throw new InvalidOperationException("Population validation failed: " + message);
-    }
+    { if (!condition) throw new InvalidOperationException("Population validation failed: " + message); }
 }

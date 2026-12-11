@@ -72,6 +72,7 @@ public static class ForagingValidation
             population.Initialize(3, 3);
             population.SetFoodSupply(ledger);
             ledger.ConsumeFood(35);
+            population.AdvanceSimulation(20);
             Require(population.Hungry, "food shortage");
             population.AddHouse();
             Require(population.Current == 3 && population.Capacity == 4, "hunger blocks arrivals");

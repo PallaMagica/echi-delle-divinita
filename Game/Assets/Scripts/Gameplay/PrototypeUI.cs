@@ -224,7 +224,8 @@ namespace Echi.Gameplay
             DrawHudStat(new Rect(left, bar.y + 7, cell, 43), "ABITANTI / RIPARI", residents + " / " + beds, false);
             DrawHudStat(new Rect(left + cell, bar.y + 7, cell, 43), "LEGNO", ledger.StoredWood + " / " + ledger.WoodCapacity, false);
             DrawHudStat(new Rect(left + cell * 2, bar.y + 7, cell, 43), "PIETRA", ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, false);
-            DrawHudStat(new Rect(left + cell * 3, bar.y + 7, cell, 43), "CIBO", ledger.StoredFood + " / " + ResourceLedger.FoodCapacity, population != null && population.Hungry);
+            DrawHudStat(new Rect(left + cell * 3, bar.y + 7, cell, 43), "CIBO", ledger.StoredFood + " / " + ResourceLedger.FoodCapacity,
+                population != null && population.FoodState != FoodSupplyState.Regular);
             VillageUITheme.Fill(new Rect(left, bar.y + 51, width, 1), new Color(.3f, .36f, .27f));
             var status = "Liberi " + (coordinator == null ? 0 : coordinator.Unassigned) + "   \u00b7   Case " + GetHudConstructionStatus();
             if (!compact) status += "   \u00b7   " + (village == null ? "" : village.HousingStatus);
@@ -281,8 +282,25 @@ namespace Echi.Gameplay
             GUILayout.Space(6f);
             GUILayout.Label(coordinator.Unassigned == 0 ? "Tutti al lavoro. Usa - per ridistribuire gli abitanti." :
                 "Usa + per assegnare un abitante.", VillageUITheme.Muted);
-            if (population != null && population.Hungry)
-                GUILayout.Label("Cibo insufficiente: crescita sospesa.", VillageUITheme.Body);
+            if (population != null)
+            {
+                GUILayout.Space(6f);
+                GUILayout.Label("Alimentazione: " + population.FoodStatus, VillageUITheme.Body);
+                GUILayout.Label("Fabbisogno " + population.RequiredFoodPerMinute.ToString("0.#") +
+                    " /min di gioco", VillageUITheme.Muted);
+                GUILayout.Label("Consegne " + population.DeliveredFoodPerMinute.ToString("0.#") +
+                    " /min  ·  Consumo " + population.ConsumedFoodPerMinute.ToString("0.#") + " /min", VillageUITheme.Muted);
+                GUILayout.Label("Media su " + population.StatisticsDurationSeconds.ToString("0") + " s di gioco (max 120)",
+                    VillageUITheme.Muted);
+                GUILayout.Label("Autonomia: " + population.FoodAutonomySeconds.ToString("0") +
+                    " s senza rifornimenti", VillageUITheme.Muted);
+                if (population.PendingRations > 0 || population.MissedRationsRecently > 0)
+                    GUILayout.Label("Razioni in attesa: " + population.PendingRations + "  ·  Mancate: " +
+                        population.MissedRationsRecently, VillageUITheme.Muted);
+                if (ledger.FreeFoodSpace == 0)
+                    GUILayout.Label("Deposito pieno: le consegne non indicano la capacità massima di raccolta.", VillageUITheme.Muted);
+                GUILayout.Label(population.ArrivalStatus, VillageUITheme.Muted);
+            }
             if (ledger.FreeStoneSpace == 0 && village != null && village.Research != null &&
                 !village.Research.StoneHousesUnlocked)
             {

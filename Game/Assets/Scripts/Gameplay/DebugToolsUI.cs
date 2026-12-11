@@ -132,8 +132,16 @@ namespace Echi.Gameplay
             }
             var population = village.Population;
             if (population != null)
+            {
                 GUILayout.Label($"Abitanti {population.Current} | letti {population.Capacity} | " +
                     $"case {village.CompletedHouseCount}/{village.HouseCount}");
+                GUILayout.Label("Alimentazione: " + population.FoodStatus + " | razioni in attesa " + population.PendingRations);
+                GUILayout.Label($"Cibo/min di gioco: richiesto {population.RequiredFoodPerMinute:0.#} | " +
+                    $"consegnato {population.DeliveredFoodPerMinute:0.#} | consumato {population.ConsumedFoodPerMinute:0.#}");
+                GUILayout.Label($"Autonomia senza consegne {population.FoodAutonomySeconds:0} s | " +
+                    $"razioni mancate negli ultimi 120 s: {population.MissedRationsRecently}");
+                GUILayout.Label(population.ArrivalStatus);
+            }
             GUILayout.Label("Case: " + village.HousingStatus);
             if (village.Jobs != null)
             {

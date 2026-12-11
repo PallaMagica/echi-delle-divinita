@@ -191,9 +191,7 @@ public static class TutorialValidation
             Require(Tutorial.Stage == TutorialStage.NewResident && Population.Capacity == 3,
                 "founder shelter does not complete the new resident goal");
             CompleteHouse();
-            SetField(Population, "arrivalTimer", VillagePopulation.ArrivalIntervalSeconds);
-            typeof(VillagePopulation).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(Population, null);
+            Population.AdvanceSimulation(VillagePopulation.ArrivalIntervalSeconds);
             Require(Population.Current == 4, "fourth house enables timed fourth resident");
             Require(Ledger.TotalDeposited == 16 && Ledger.StoredWood == 0,
                 "research uses cumulative wood after construction spending");

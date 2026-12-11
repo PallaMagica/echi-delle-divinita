@@ -209,7 +209,7 @@ namespace Echi.Gameplay
                     case TutorialStage.Food:
                         return "Premi + accanto a Raccoglitori: gli abitanti portano funghi e bacche al deposito. Ognuno consuma 1 cibo ogni " +
                             village.Population.FoodConsumptionIntervalSeconds.ToString("0.#") +
-                            " secondi; le bacche ricrescono.\nObiettivo: ricevi la prima consegna di cibo.";
+                            " secondi di gioco, con consumi distribuiti nel tempo; le bacche ricrescono.\nObiettivo: ricevi la prima consegna di cibo.";
                     case TutorialStage.House:
                         return "Assegna almeno un Boscaiolo e un Costruttore. Con 4 legni, gli abitanti preparano da soli una casa e il sentiero.\nLe prime tre case danno riparo ai tre fondatori, senza nuovi arrivi.\nObiettivo: completa tre case (" + Mathf.Min(village.CompletedHouseCount, 3) + "/3).\n" + village.HousingStatus;
                     case TutorialStage.NewResident:
@@ -231,7 +231,8 @@ namespace Echi.Gameplay
             {
                 if (!IsActive || village.Jobs == null) return null;
                 if (village.Population != null && village.Population.Hungry)
-                    return "Il cibo scarseggia: mantieni attivi i Raccoglitori. La fame sospende i nuovi arrivi.";
+                    return "Mancano razioni: mantieni attivi i Raccoglitori. Gli arrivi riprendono dopo " +
+                        village.Population.FoodRecoverySeconds.ToString("0.#") + " secondi di approvvigionamento regolare, conservando il progresso.";
                 if (village.Jobs.Unassigned == 0)
                     return "Per cambiare i lavori, usa - su un mestiere e + su quello che ti serve.";
                 return null;
