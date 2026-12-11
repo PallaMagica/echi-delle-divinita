@@ -169,15 +169,23 @@ public static class TutorialPlayValidation
                 CheckFoundingPebbles(location);
                 ledger = village.Resources;
                 population = village.Population;
-                if (!village.Jobs.TrySetAssignments(1, 1, 1, 1))
-                    throw new InvalidOperationException("The five starting residents could not accept four jobs.");
+                if (population.Current != 3 || population.Capacity != 0 || !village.Jobs.TrySetAssignments(1, 1, 1, 0))
+                    throw new InvalidOperationException("The village must start with three unhoused residents able to accept three jobs.");
                 founded = true;
                 break;
             }
             return;
         }
+        if (village.CompletedHouseCount <= 3 && population.Current != 3)
+            throw new InvalidOperationException("A resident arrived before the fourth house.");
+        if (village.ActiveHouseCount > 1 || population.Capacity != village.CompletedHouseCount ||
+            village.Jobs.Workers.Count != population.Current)
+            throw new InvalidOperationException("Housing must build one site at a time and keep real beds and workers consistent.");
+        // Three founders first cover food, wood and construction. Reassign after a fourth arrival.
+        if (population.Current >= 4 && !village.Jobs.TrySetAssignments(1, 1, 1, 1))
+            throw new InvalidOperationException("The fourth resident could not join pebble gathering.");
         if (!tutorial.IsCompleted) return;
-        if (tutorial.WasSkipped || village.CompletedHouseCount < 1 || population.Current < 6 ||
+        if (tutorial.WasSkipped || village.CompletedHouseCount < 4 || population.Current < 4 ||
             ledger.TotalFoodDeposited == 0 || !village.Research.PrimitiveToolsUnlocked)
             throw new InvalidOperationException("The guide completed without all real opening milestones.");
         if (village.gameObject.scene.handle != sceneHandle || village.Resources != ledger || village.Population != population)
@@ -192,7 +200,7 @@ public static class TutorialPlayValidation
                 renderer.color == Color.white && site.transform.localScale == Vector3.one) hasFinishedArt = true;
         }
         if (!hasFinishedArt) throw new InvalidOperationException("No completed house displays the production wood-and-straw sprite.");
-        Finish("PASS: normal village placement, real food and research deliveries, first house and sixth resident; " +
+        Finish("PASS: normal village placement, real food and research deliveries, three founder shelters, fourth house and fourth resident; " +
             "same scene and systems; simulation seconds=" + simulatedSeconds.ToString("F1"));
     }
 

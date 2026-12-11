@@ -78,14 +78,14 @@ namespace Echi.Gameplay
                 switch (Stage)
                 {
                     case TutorialStage.Campfire:
-                        celebrations.Enqueue("Cinque vite attorno a una scintilla. Il tuo villaggio è nato.");
+                        celebrations.Enqueue("Tre vite attorno a una scintilla. Il tuo villaggio è nato.");
                         break;
                     case TutorialStage.Food:
                         ShowBlessing();
                         celebrations.Enqueue("Un soffio dorato attraversa il fuoco. La tua presenza li accompagna: il primo cibo è arrivato.");
                         break;
                     case TutorialStage.House:
-                        celebrations.Enqueue("La prima casa è pronta. Questa radura comincia a sentirsi casa.");
+                        celebrations.Enqueue("I tre fondatori hanno un riparo. Questa radura comincia a sentirsi casa.");
                         break;
                     case TutorialStage.NewResident:
                         celebrations.Enqueue("Qualcuno ha scelto di restare. Una nuova mano può aiutare il villaggio.");
@@ -105,8 +105,8 @@ namespace Echi.Gameplay
             {
                 case TutorialStage.Campfire: return village.VillageStarted;
                 case TutorialStage.Food: return village.Resources != null && village.Resources.TotalFoodDeposited > 0;
-                case TutorialStage.House: return village.CompletedHouseCount > 0;
-                case TutorialStage.NewResident: return village.Population != null && village.Population.Current > 5;
+                case TutorialStage.House: return village.CompletedHouseCount >= 3;
+                case TutorialStage.NewResident: return village.Population != null && village.Population.Current > 3;
                 case TutorialStage.Tools: return village.Research != null && village.Research.PrimitiveToolsUnlocked;
                 default: return false;
             }
@@ -170,7 +170,10 @@ namespace Echi.Gameplay
                     case TutorialStage.Food: return "Raccoglitori";
                     case TutorialStage.House:
                         return village.Jobs.Lumberjacks == 0 ? "Boscaioli" : "Costruttori";
-                    case TutorialStage.NewResident: return "Raccoglitori";
+                    case TutorialStage.NewResident:
+                        if (village.CompletedHouseCount < 4)
+                            return village.Jobs.Lumberjacks == 0 ? "Boscaioli" : "Costruttori";
+                        return "Raccoglitori";
                     case TutorialStage.Tools:
                         return village.Resources.TotalDeposited < village.Research.RequiredWood && village.Jobs.Lumberjacks == 0
                             ? "Boscaioli" : "Ciottoli";
@@ -202,15 +205,15 @@ namespace Echi.Gameplay
                 switch (Stage)
                 {
                     case TutorialStage.Campfire:
-                        return "Cinque viandanti cercano una casa. Clicca sul terreno verde quando il falò è verde: sarà il cuore del tuo villaggio.\nWASD o frecce per esplorare, rotella per lo zoom.";
+                        return "Tre viandanti cercano una casa. Clicca sul terreno verde quando il falò è verde: sarà il cuore del tuo villaggio.\nWASD o frecce per esplorare, rotella per lo zoom.";
                     case TutorialStage.Food:
                         return "Premi + accanto a Raccoglitori: gli abitanti portano funghi e bacche al deposito. Ognuno consuma 1 cibo ogni " +
                             village.Population.FoodConsumptionIntervalSeconds.ToString("0.#") +
                             " secondi; le bacche ricrescono.\nObiettivo: ricevi la prima consegna di cibo.";
                     case TutorialStage.House:
-                        return "Assegna almeno un Boscaiolo e un Costruttore. Con 4 legni, gli abitanti preparano da soli una casa e il sentiero.\nObiettivo: completa la prima casa.\n" + village.HousingStatus;
+                        return "Assegna almeno un Boscaiolo e un Costruttore. Con 4 legni, gli abitanti preparano da soli una casa e il sentiero.\nLe prime tre case danno riparo ai tre fondatori, senza nuovi arrivi.\nObiettivo: completa tre case (" + Mathf.Min(village.CompletedHouseCount, 3) + "/3).\n" + village.HousingStatus;
                     case TutorialStage.NewResident:
-                        return "Una casa offre un posto in più. Con cibo disponibile, un nuovo abitante raggiungerà il villaggio. Potrai assegnargli un mestiere.\nObiettivo: accogli il sesto abitante.";
+                        return "Dalla quarta casa ci sono posti per nuovi abitanti. Mantieni un Boscaiolo e un Costruttore finché è pronta; con cibo sufficiente, un nuovo abitante arriverà dopo 60 secondi di simulazione.\nObiettivo: accogli il quarto abitante. Puoi usare ×2 o ×3 per accelerare il tempo.";
                     case TutorialStage.Tools:
                         var research = village.Research;
                         return "Assegna un raccoglitore di Ciottoli e continua a raccogliere legno. Le consegne già fatte contano, anche se hai speso il legno.\nLegno: " + Mathf.Min(village.Resources.TotalDeposited, research.RequiredWood) + "/" + research.RequiredWood +

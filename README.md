@@ -36,7 +36,7 @@ Open `Game` in the Unity version listed in `Game/ProjectSettings/ProjectVersion.
 After changing the terrain catalog or campfire art, save the scene and run
 **Echi → Check Island Scene**. The same references are checked when building
 the island scene. For an end-to-end check, enter Play mode and place a campfire
-on clear green ground. Five villagers should appear.
+on clear green ground. Three villagers should appear, initially without built shelter.
 
 Keep `IslandBiomeCatalog.cs` and its Unity-generated `.meta` file together.
 The art importer treats the campfire PNG as a single sprite. If its import
@@ -45,8 +45,8 @@ mode changes, reassign the imported sprite in the scene before sharing it.
 ## First village tutorial
 
 In IslandBiomeDemo, **La prima scintilla** guides the actual village through
-campfire placement, the first food delivery, the first automatic house, a sixth
-resident, and primitive tools. Assign jobs with the highlighted **+** controls;
+campfire placement, the first food delivery, three founder homes, a fourth
+resident after a fourth home, and primitive tools. Assign jobs with the highlighted **+** controls;
 the guide observes real results and recognises objectives completed early.
 Wood already spent on housing still counts toward the tools discovery.
 
@@ -198,8 +198,16 @@ the palette-limited export. Run **Echi → Check House Art** to check import set
 pixel colors, transparency and the construction transition; **Check Tutorial
 Play Loop** also verifies the sprite on a house completed by actual workers.
 
+The village starts with three residents and no built beds. The first three
+completed houses shelter these founders without adding residents or other bonuses.
+The fourth completed house provides the first spare bed; with sufficient food,
+a fourth resident can arrive after the normal 60 simulation seconds. Each later
+house adds one bed under the same arrival rules. There are no shelter penalties
+in this prototype.
+
 After placing the campfire, assign at least one builder and lumberjack.
-When every bed is occupied, villagers automatically plan one house using the
+Villagers build one house at a time until the founders have shelter, then plan
+another whenever there are no spare beds, using the
 existing connected-lot planner. Each pending house counts toward the housing
 need, so construction does not consume wood for unnecessary houses. The HUD
 reports missing builders, missing wood, active construction, or unavailable
@@ -209,6 +217,13 @@ Campfire placement validates a connected first house lot, reachable depot and
 space for the scattered research pebbles before allowing founding. The preview does
 not spawn anything; the pebbles appear once when the village is founded.
 Other tutorial resources depend on the surrounding natural supplies.
+
+Use the normal HUD controls **×1**, **×2** and **×3** to change simulation speed.
+Gathering, construction, food consumption and arrivals all follow simulation time;
+tutorial messages retain their real-time display duration. The active speed is
+shown beside the controls. Leaving the village UI restores normal speed.
+Run **Echi → Check Population Rules** to verify founder shelter, fourth-house
+arrivals, hunger and house art constraints.
 
 ## Play-mode debug tools
 

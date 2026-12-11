@@ -109,7 +109,7 @@ public static class TutorialValidation
                 fixture.Found();
                 fixture.Ledger.DepositFood(1);
                 fixture.CompleteHouse();
-                fixture.Jobs.TrySetAssignments(1, 1, 1, 1);
+                fixture.Jobs.TrySetAssignments(1, 1, 1, 0);
             }
             fixture.Tutorial.Initialize(fixture.Village);
             var food = fixture.Ledger.StoredFood;
@@ -129,7 +129,7 @@ public static class TutorialValidation
                 fixture.Village.CompletedHouseCount == completedHouses,
                 "skip preserves village, resources, residents, capacity and buildings");
             Require(!founded || (fixture.Jobs.Lumberjacks == 1 && fixture.Jobs.Builders == 1 &&
-                fixture.Jobs.Gatherers == 1 && fixture.Jobs.StoneGatherers == 1), "skip preserves assignments");
+                fixture.Jobs.Gatherers == 1 && fixture.Jobs.StoneGatherers == 0), "skip preserves assignments");
             Require(fixture.Root.GetComponents<WorkerController>().Length == workers.Length,
                 "skip cannot create workers");
             Require(!fixture.Tutorial.BlocksWorldInput(Vector2.zero), "skipped guide cannot block world input");
@@ -156,10 +156,10 @@ public static class TutorialValidation
             Tutorial = Root.AddComponent<VillageTutorial>();
             Ledger = Root.AddComponent<ResourceLedger>();
             Population = Root.AddComponent<VillagePopulation>();
-            Population.Initialize(5, 5);
+            Population.Initialize(3, 0);
             Population.SetFoodSupply(Ledger);
             Jobs = Root.AddComponent<VillageJobCoordinator>();
-            for (var i = 0; i < 5; i++) Jobs.RegisterWorker(Root.AddComponent<WorkerController>());
+            for (var i = 0; i < 3; i++) Jobs.RegisterWorker(Root.AddComponent<WorkerController>());
             Research = Root.AddComponent<VillageResearch>();
             Research.Initialize(Ledger, 8, 6);
             SetField(Village, "ledger", Ledger);
@@ -179,15 +179,23 @@ public static class TutorialValidation
             GetField<List<ConstructionSite>>(Village, "houses").Add(House);
             Require(House.TryClaimBuilder(77) && House.TryStart(77) && House.AdvanceBuild(77, 4f),
                 "real house construction succeeds");
-            Require(House.IsComplete && Population.Current == 6, "first house welcomes a resident");
+            Require(House.IsComplete && Population.Current == 3, "completed houses shelter founders before arrivals");
         }
 
         public void CompleteVillageGoals()
         {
-            Jobs.TrySetAssignments(1, 1, 1, 1);
+            Jobs.TrySetAssignments(1, 1, 1, 0);
+            for (var i = 0; i < 3; i++) CompleteHouse();
+            Tutorial.Initialize(Village);
+            Tutorial.EvaluateProgress();
+            Require(Tutorial.Stage == TutorialStage.NewResident && Population.Capacity == 3,
+                "founder shelter does not complete the new resident goal");
             CompleteHouse();
-            Require(Ledger.TryDeposit(4), "remaining research wood delivered");
-            Require(Ledger.TotalDeposited == 8 && Ledger.StoredWood == 4,
+            SetField(Population, "arrivalTimer", VillagePopulation.ArrivalIntervalSeconds);
+            typeof(VillagePopulation).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(Population, null);
+            Require(Population.Current == 4, "fourth house enables timed fourth resident");
+            Require(Ledger.TotalDeposited == 16 && Ledger.StoredWood == 0,
                 "research uses cumulative wood after construction spending");
             Ledger.DepositStone(6, StoneSourceKind.Pebbles);
             // An inactive fixture has no event subscriptions, so evaluate through its public initializer.
