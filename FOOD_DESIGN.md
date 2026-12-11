@@ -40,7 +40,7 @@ governa una comunità umana attraverso lavori, priorità e decisioni.
 I valori 60/15/30/120 secondi sono una taratura iniziale. Consumo individuale,
 recupero e soglia di scorte basse sono configurabili su `VillagePopulation`.
 
-Il futuro [rapporto di bilanciamento](RESEARCH_DESIGN.md#statistiche-per-il-bilanciamento)
+Il futuro [rapporto di bilanciamento](TELEMETRY_DESIGN.md)
 è uno strumento generale per economia, progressione, scelte, ritmo e difficoltà.
 La parte alimentare estenderà questi indicatori con storico esportabile,
 minuti-lavoratore, tempi di viaggio e attesa, crisi/recupero e separazione delle

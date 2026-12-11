@@ -135,5 +135,5 @@ InitTestScene*.unity*
 /Game/Assets/SceneDependencyCache*
 /Game/UIElementsSchema/
 
-# Generated local gameplay balancing reports (design in RESEARCH_DESIGN.md).
+# Generated local gameplay balancing reports (design in TELEMETRY_DESIGN.md).
 /BalanceReports/

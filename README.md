@@ -37,7 +37,7 @@ possibili sviluppi da definire, non funzionalità già presenti o requisiti fiss
 Research progression and the agreed implementation phases are documented in
 [Research design](RESEARCH_DESIGN.md) (Italian; implementation status and planned features).
 
-Il [design del rapporto di bilanciamento](RESEARCH_DESIGN.md#statistiche-per-il-bilanciamento)
+Il [design del rapporto di bilanciamento](TELEMETRY_DESIGN.md)
 definisce telemetria generale per economia, progressione, decisioni, crisi e ritmo,
 con fonti, modalità di raccolta e confronto tra playtest. È previsto un archivio
 automatico in `BalanceReports/` nella radice del repository per le prove in Editor,
