@@ -8,6 +8,10 @@ cantieri, popolazione, velocit? e stati alimentari. I tempi di attivit? vengono
 aggregati per mestiere. Le attivit? di ricerca e ritorno includono ancora attese
 che richiedono una strumentazione pi? precisa.
 
+La seconda era registra anche upgrade, passaggio d'era, costruzioni speciali,
+ricerca agricola, sospensione degli arrivi, creazione e area dei campi, capienza
+agricola, lavoratori per campo, fasi colturali e cibo consegnato dall'agricoltura.
+
 Restano da implementare esposizione delle alternative, tentativi rifiutati,
 provenienza delle sorgenti piazzate dal debug, distanze dei mestieri diversi
 dai raccoglitori di cibo, analisi

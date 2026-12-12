@@ -120,7 +120,7 @@ namespace Echi.Gameplay
                 if (GUILayout.Button("+5 pietra")) { if (ledger.DepositStone(5) > 0) reports.MarkDebug("stone_supply"); }
                 GUILayout.EndHorizontal();
                 GUILayout.Label($"Scorte: legno {ledger.StoredWood}/{ledger.WoodCapacity} | " +
-                    $"cibo {ledger.StoredFood}/{ResourceLedger.FoodCapacity} | " +
+                    $"cibo {ledger.StoredFood}/{ledger.CurrentFoodCapacity} | " +
                     $"pietra {ledger.StoredStone}/{ResourceLedger.StoneCapacity}");
                 var research = village.Research;
                 if (research != null)

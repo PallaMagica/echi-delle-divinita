@@ -345,6 +345,7 @@ namespace Echi.Gameplay
         private static bool IsTerrainCached(Vector3Int cell, InfiniteBiomeWorld world, Tilemap map,
             Dictionary<Vector3Int, bool> cache)
         {
+            if (world.IsFarmlandCell(cell)) return false;
             if (cache.TryGetValue(cell, out var valid)) return valid;
             // Within one order, avoid repeated native Tilemap calls too. Only biome suitability
             // survives across orders: unloading must never leave a cached, buildable ghost tile.

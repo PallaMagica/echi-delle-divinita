@@ -25,6 +25,8 @@ namespace Echi.Gameplay
         public int Current { get; private set; }
         public int Capacity { get; private set; }
         public int PendingRations { get; private set; }
+        public bool ArrivalsAllowed { get; private set; } = true;
+        public void SetArrivalsAllowed(bool allowed) { ArrivalsAllowed = allowed; }
         public bool Hungry => PendingRations > 0;
         public int AvailableHousing => Mathf.Max(0, Capacity - Current);
         public int UnhousedResidents => Mathf.Max(0, Current - Capacity);
@@ -39,7 +41,7 @@ namespace Echi.Gameplay
             (food == null ? 0f : Mathf.Max(0, food.StoredFood - PendingRations)) * foodConsumptionIntervalSeconds / Current;
         public FoodSupplyState FoodState => Hungry ? FoodSupplyState.Shortage :
             Current > 0 && FoodAutonomySeconds < lowStockAutonomySeconds ? FoodSupplyState.LowStocks : FoodSupplyState.Regular;
-        public bool CanWelcomeResident => AvailableHousing > 0 && food != null && food.StoredFood > 0 &&
+        public bool CanWelcomeResident => ArrivalsAllowed && AvailableHousing > 0 && food != null && food.StoredFood > 0 &&
             !Hungry && recoveryRemaining <= .000001;
         public string FoodStatus => FoodState == FoodSupplyState.Shortage ? "Carenza alimentare" :
             FoodState == FoodSupplyState.LowStocks ? "Scorte basse" : "Regolare";
@@ -47,6 +49,7 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (!ArrivalsAllowed) return "Arrivi sospesi dal sovrano";
                 if (AvailableHousing == 0) return "Arrivi: nessun posto libero";
                 if (Hungry) return "Arrivi sospesi: razioni in attesa";
                 if (recoveryRemaining > .000001)
@@ -68,6 +71,7 @@ namespace Echi.Gameplay
 
         public void Initialize(int initialResidents, int initialCapacity)
         {
+            ArrivalsAllowed = true;
             Capacity = Mathf.Max(0, initialCapacity);
             Current = Mathf.Max(0, initialResidents);
             foodProgress = 0;
@@ -135,6 +139,7 @@ namespace Echi.Gameplay
                 recoveryRemaining = Math.Max(0d, recoveryRemaining - seconds);
             }
 
+            if (!ArrivalsAllowed) return;
             if (AvailableHousing == 0) { arrivalTimer = 0; return; }
             // A shortage pauses the interval rather than discarding progress already earned.
             if (food == null || Hungry || recoveryRemaining > .000001) return;

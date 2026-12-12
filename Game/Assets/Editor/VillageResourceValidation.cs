@@ -90,7 +90,8 @@ public static class VillageResourceValidation
             update.Invoke(world, new object[] { 30f });
             Require(map.GetTile(source.Cell) == tile, "loaded berry sprite returns with growth");
             Require(source.Reserve(1) && world.HarvestFood(source, 1), "deplete before building");
-            world.PreventFoodRegrowth(new[] { source.Cell });
+            world.ReserveFarmland(new[] { source.Cell });
+            Require(world.IsFarmlandCell(source.Cell), "field footprint reserved");
             update.Invoke(world, new object[] { 300f });
             Require(!source.Regrows && !map.HasTile(source.Cell), "house reservation suppresses invisible bush");
             var cleared = new FoodSource(Vector3Int.right, Vector2.right, 1, true) { Loaded = true };

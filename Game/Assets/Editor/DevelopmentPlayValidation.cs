@@ -1,0 +1,145 @@
+using System;
+using System.IO;
+using System.Reflection;
+using Echi.Gameplay;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class DevelopmentPlayValidation
+{
+    private static PrototypeBootstrap village;
+    private static InfiniteBiomeWorld world;
+    private static double began;
+    private static int candidate, fieldCandidate;
+    private static int delivered;
+    private static float firstHarvestAt;
+    private static double benchmarkAt;
+    private static int benchmarkDeliveries;
+    private static int seed;
+    private static float berryRegrowth = 30;
+    public static void Run()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Run this check in Unity batch mode on a validation copy.");
+        var args = Environment.GetCommandLineArgs();
+        seed = 1234;
+        for (var i = 0; i + 1 < args.Length; i++) if (args[i] == "-balanceSeed") seed = int.Parse(args[i + 1]);
+        for (var i = 0; i + 1 < args.Length; i++) if (args[i] == "-berryRegrowth") berryRegrowth = float.Parse(args[i + 1]);
+        EditorSceneManager.OpenScene("Assets/Scenes/IslandBiomeDemo.unity");
+        world = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>();
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(InfiniteBiomeWorld).GetField("seed", flags).SetValue(world, seed);
+        typeof(InfiniteBiomeWorld).GetField("berryRegrowthSeconds", flags).SetValue(world, berryRegrowth);
+        typeof(InfiniteBiomeWorld).GetField("randomizeSeedOnPlay", flags).SetValue(world, false);
+        began = EditorApplication.timeSinceStartup;
+        EditorApplication.update += Tick;
+        EditorApplication.isPlaying = true;
+    }
+    public static void RunTutorialRegression()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Batch validation only");
+        EditorApplication.update += KeepPlaying;
+        TutorialPlayValidation.CheckBatch();
+    }
+    private static void KeepPlaying()
+    {
+        EditorApplication.QueuePlayerLoopUpdate();
+        EditorApplication.isPaused = false;
+        Application.runInBackground = true;
+    }
+    private static void Tick()
+    {
+        try
+        {
+            if (!EditorApplication.isPlaying || !Application.isPlaying) return;
+            EditorApplication.isPaused = false;
+            EditorApplication.QueuePlayerLoopUpdate();
+            Application.runInBackground = true;
+            Time.timeScale = 15;
+            village = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
+            world = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>();
+            if (village == null || world == null) return;
+            if (EditorApplication.timeSinceStartup - began > 330)
+                throw new Exception("Timed out " + seed + " pop " + village.Population?.Current + " status " + village.HousingStatus +
+                    " masonry " + village.Research?.MasonryStoneProgress + " stone " + village.Resources?.StoredStone +
+                    " era " + village.Development?.Era + " research " + village.Development?.ResearchProgress + " crops " + delivered);
+            if (!village.VillageStarted)
+            {
+                var center = (Vector2)Camera.main.transform.position;
+                for (var t = 0; t < 16; t++)
+                {
+                    var i = candidate++;
+                    var offset = i == 0 ? Vector2.zero : new Vector2((i - 1) % 65 - 32, (i - 1) / 65 - 32);
+                    if (!world.TryGetCampfireLocation(center + offset, out var location)) continue;
+                    if (village.TryFoundVillage(location))
+                    {
+                        village.Resources.Flow += (resource, amount, balance, cause) => {
+                            if (resource == "food" && cause == "agriculture") delivered += amount;
+                        };
+                        break;
+                    }
+                }
+                return;
+            }
+            var dev = village.Development;
+            var pop = village.Population.Current;
+            var gatherers = Mathf.Min(Mathf.Max(1, Mathf.CeilToInt(pop * .5f)), pop - 2);
+            var stone = village.Research.StoneHousesUnlocked && village.Resources.StoredStone >= 20 ? 0 : pop >= 4 ? 1 : 0;
+            gatherers = Mathf.Min(gatherers, pop - 2 - stone);
+            var researchers = village.Jobs.Researchers;
+            var farmers = village.Jobs.Farmers;
+            if (benchmarkAt > 0) { gatherers = 0; stone = 0; }
+            if (!village.Jobs.TrySetAssignments(1, 1, gatherers, stone, farmers, researchers))
+                throw new Exception("Invalid validation assignments");
+            if (village.Research.StoneHousesUnlocked && !dev.CampaignActive && dev.StoneHouseCount == 0) dev.StartCampaign();
+            if (dev.Era < 2) return;
+            if (dev.SetResearchWorkers(3)) throw new Exception("Research worker cap exceeded");
+            foreach (var existing in dev.Fields)
+                if (dev.SetFieldWorkers(existing, existing.WorkerLimit + 1)) throw new Exception("Field worker cap exceeded");
+            if (village.Population.ArrivalsAllowed) dev.ToggleArrivals();
+            if (dev.ResearchHall == null) dev.Build(VillageBuilding.ResearchHall);
+            if (dev.ResearchHall != null && dev.ResearchHall.IsComplete && !dev.AgricultureUnlocked)
+            { dev.StartAgriculture(); dev.SetResearchWorkers(1); }
+            if (dev.AgricultureUnlocked && village.Jobs.Researchers > 0) dev.SetResearchWorkers(0);
+            if (dev.Granary == null) dev.Build(VillageBuilding.Granary);
+            if (!dev.AgricultureUnlocked) return;
+            var targetFields = benchmarkAt > 0 ? 8 : 1;
+            foreach (var field in dev.Fields)
+                if (field.WorkersAssigned == 0) dev.SetFieldWorkers(field, 1);
+            if (dev.Fields.Count < targetFields)
+            {
+                var center = village.VillageCenter;
+                for (var attempt = 0; attempt < 16; attempt++)
+                {
+                    var i = fieldCandidate++ % 4225;
+                    var offset = new Vector2(i % 65 - 32, i / 65 - 32);
+                    if (dev.TryPlaceField(center + offset)) break;
+                }
+            }
+            if (delivered == 0 || dev.Granary == null || !dev.Granary.IsComplete) return;
+            if (benchmarkAt == 0)
+            {
+                firstHarvestAt = Time.time;
+                var before = village.Resources.StoredWood;
+                if (dev.TryPlaceField(dev.Fields[0].transform.position) || village.Resources.StoredWood != before)
+                    throw new Exception("Overlapping field accepted or charged");
+                if (village.Reports.Error != null) throw new Exception(village.Reports.Error);
+                Debug.Log("FIRST_HARVEST_PASS seed=" + seed + " simulation=" + firstHarvestAt + " food=" + village.Resources.StoredFood);
+                village.Reports.MarkDebug("validation_population_40");
+                while (village.Population.Current < 40) village.Population.DebugAddResident();
+                benchmarkAt = Time.time;
+                benchmarkDeliveries = delivered;
+            }
+            if (dev.Fields.Count < 8 || Time.time - benchmarkAt < 600) return;
+            village.Reports.SaveNow();
+            var text = "DEVELOPMENT_PASS seed=" + seed + " berry_regrowth=" + berryRegrowth + " first_harvest=" + firstHarvestAt +
+                " benchmark_seconds=" + (Time.time - benchmarkAt) + " crop_deliveries=" + (delivered - benchmarkDeliveries) +
+                " population=" + village.Population.Current + " pending=" + village.Population.PendingRations +
+                " fields=" + dev.Fields.Count + " farmers=" + village.Jobs.Farmers + " food=" + village.Resources.StoredFood;
+            File.WriteAllText("Temp/development-result-" + seed + ".txt", text);
+            Debug.Log(text);
+            EditorApplication.Exit(0);
+        }
+        catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+}

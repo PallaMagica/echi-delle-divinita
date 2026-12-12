@@ -20,11 +20,11 @@ namespace Echi.Gameplay
                 if (deposited > 0) Flow?.Invoke("stone", deposited, StoredStone, cause);
                 return deposited;
             }
-            public bool TryConsumeStone(int amount)
+            public bool TryConsumeStone(int amount, string cause = "discard")
             {
                 if (amount <= 0 || StoredStone < amount) return false;
                 StoredStone -= amount;
-                Flow?.Invoke("stone", -amount, StoredStone, "discard");
+                Flow?.Invoke("stone", -amount, StoredStone, cause);
                 return true;
             }
             // Untyped/debug supplies above change stock without claiming a gathered origin.
@@ -40,7 +40,9 @@ namespace Echi.Gameplay
             public const int FoodCapacity = 40;
             public int StoredFood { get; private set; } = 15;
             public int TotalFoodDeposited { get; private set; }
-            public int FreeFoodSpace => FoodCapacity - StoredFood;
+            public int CurrentFoodCapacity { get; private set; } = FoodCapacity;
+            public void AddFoodCapacity(int amount) { CurrentFoodCapacity += Mathf.Max(0, amount); }
+            public int FreeFoodSpace => CurrentFoodCapacity - StoredFood;
             public int DepositFood(int amount, string cause = "supply")
             {
                 var deposited = Mathf.Clamp(amount, 0, FreeFoodSpace);
@@ -75,12 +77,12 @@ namespace Echi.Gameplay
                 ResourcesDelivered?.Invoke();
                 return true;
             }
-            public bool TryConsume(int amount)
+            public bool TryConsume(int amount, string cause = "construction")
             {
                 if (amount <= 0 || StoredWood < amount) return false;
                 StoredWood -= amount;
                 TotalConsumed += amount;
-                Flow?.Invoke("wood", -amount, StoredWood, "construction");
+                Flow?.Invoke("wood", -amount, StoredWood, cause);
                 return true;
             }
         }

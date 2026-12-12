@@ -23,7 +23,7 @@ governa una comunità umana attraverso lavori, priorità e decisioni.
   aver pagato le razioni in attesa e mantenuto il rifornimento regolare per
   15 secondi di simulazione. Al momento dell'arrivo deve esserci una razione
   disponibile; scorte basse senza razioni mancate non sospendono il conteggio.
-- Il deposito conserva la capienza attuale di 40 cibi. Un flusso sufficiente
+- Il deposito iniziale conserva 40 cibi; il granaio aggiunge 120 posti. Un flusso sufficiente
   consente di nutrire più di 40 persone: la capienza non è un limite demografico.
 - L'interfaccia espone fabbisogno/minuto, consegne e consumo effettivi recenti,
   autonomia, razioni in attesa e motivo dell'attesa dei nuovi arrivi.
@@ -65,7 +65,7 @@ ancora il cibo consegnato tramite debug.
 
 ## Agricoltura e scorte nella seconda era
 
-Design da implementare, collegato alla [progressione delle ere](RESEARCH_DESIGN.md#ere).
+Primo ciclo implementato, collegato alla [progressione delle ere](RESEARCH_DESIGN.md#ere).
 L'agricoltura deve sostenere più abitanti per lavoratore alimentare, permettendo
 alla comunità di destinare lavoro anche a ricerca e costruzione. Il caso riportato
 di circa 37 raccoglitori per 40 abitanti richiede anche una verifica della raccolta
@@ -105,6 +105,31 @@ La prova dalla fondazione deve consentire l'avvio con un solo ricercatore senza
 bloccare i rifornimenti; quella a 40 abitanti deve lasciare una quota sostanziale
 di lavoratori libera per altri mestieri. Il rapporto preciso resta da tarare.
 Non vengono introdotti ora deperimento, stagioni o penalità per scarsa varietà.
+
+### Campi disegnati e capienza
+
+Il giocatore traccia un rettangolo sulla mappa. Il limite massimo è **15 tile**.
+Non sono previste taglie fisse. La finestra aperta cliccando il campo mostra area,
+fase, raccolto in attesa, posti e contadini assegnati. I lavoratori sono dedicati
+a quel campo; i totali nel pannello lavori sono informativi.
+
+Con A tile, il limite iniziale dei contadini è `ceil(A / 6)`, quindi da 1 a 3.
+Il costo iniziale è `ceil(2 * A / 9)` legni. Il raccolto è `round(18 * A / 9)`
+cibi. Preparazione, semina e raccolta richiedono rispettivamente `8 * A / 9`,
+`4 * A / 9` e `8 * A / 9` secondi-lavoratore. La crescita richiede 70 secondi
+simulati. Il trasporto avviene con carichi di massimo 12 cibi; i tempi effettivi
+dipendono dal percorso. I contadini condividono il lavoro sullo stesso campo.
+La semina avvia la crescita e le fasi lavorate attendono quando manca personale.
+
+Questi valori sono una prima taratura. Confrontare cibo consegnato per minuto-
+lavoratore su cicli completi, contando anche attese e trasporto. Il confronto tra
+aree deve mostrare superficie, contadini effettivi e posti massimi, per evitare
+di attribuire all'area un effetto dovuto al maggior personale. I rapporti includono
+superficie coltivata, posti agricoli, assegnazioni per campo, transizioni del
+ciclo e consegne di origine agricola.
+
+Il granaio è un edificio unico per il primo villaggio e porta la capienza del
+cibo da 40 a 160. Costa 6 legni e 4 pietre, senza richiedere lavoratori permanenti.
 
 ## Estensioni rimandate oltre il primo ciclo agricolo
 

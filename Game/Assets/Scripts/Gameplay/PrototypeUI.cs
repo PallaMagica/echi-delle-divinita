@@ -33,6 +33,7 @@ namespace Echi.Gameplay
             Mathf.Min(280f, Screen.width - 24f), Mathf.Max(1f, Mathf.Min(350f, Screen.height - PanelsTop - 60f)));
 
         public bool BlocksWorldInput(Vector2 guiPoint) => researchOpen ||
+            (village != null && village.Development != null && village.Development.BlocksWorldInput(guiPoint)) ||
             new Rect(12f, 12f, Screen.width - 24f, PanelsTop - 24f).Contains(guiPoint) ||
             ResearchToggleRect.Contains(guiPoint) ||
             (Screen.width < 760 && HasGuide && CompactToggleRect.Contains(guiPoint)) ||
@@ -116,7 +117,7 @@ namespace Echi.Gameplay
                 GUIUtility.ExitGUI();
             }
             GUI.Label(new Rect(panel.x + 14f, panel.y + 44f, panel.width - 28f, 38f),
-                "Il villaggio impara facendo. Consegne cumulative, senza consumare scorte. Scorri per esplorare.",
+                "Le scoperte iniziali avanzano con le consegne. La seconda era permette progetti con materiali e ricercatori.",
                 VillageUITheme.Muted);
             var viewport = new Rect(panel.x + 12f, panel.y + 86f,
                 Mathf.Max(1f, panel.width - 24f), Mathf.Max(1f, panel.height - 98f));
@@ -128,7 +129,7 @@ namespace Echi.Gameplay
             }
 
             // Fixed node sizes preserve legibility; small windows scroll rather than compress the tree.
-            var canvas = new Rect(0f, 0f, Mathf.Max(1000f, viewport.width - 18f), 306f);
+            var canvas = new Rect(0f, 0f, Mathf.Max(1000f, viewport.width - 18f), 660f);
             researchScroll = GUI.BeginScrollView(viewport, researchScroll, canvas);
             var tools = new Rect(24f, 24f, 270f, 250f);
             var masonry = new Rect(366f, 24f, 270f, 250f);
@@ -163,6 +164,23 @@ namespace Echi.Gameplay
             GUILayout.Label("Conoscenze nascoste", VillageUITheme.Title);
             GUILayout.Space(8f);
             GUILayout.Label("Nuove scoperte si riveleranno con il progresso del villaggio.", VillageUITheme.Muted);
+            GUILayout.EndArea();
+            GUILayout.BeginArea(new Rect(24, 315, 900, 325));
+            if (village.Development != null)
+            {
+                var dev = village.Development;
+                GUILayout.Label("Passaggio d'era", VillageUITheme.Title);
+                GUILayout.Label(dev.EraRequirements, VillageUITheme.Body);
+                GUILayout.Label(dev.Era == 1 ? "La seconda era abilita sapere, agricoltura, granaio e accoglienza" : "Era del villaggio raggiunta", VillageUITheme.Body);
+                if (dev.Era >= 2)
+                {
+                    GUILayout.Label("Agricoltura - campi e contadini", VillageUITheme.Title);
+                    GUILayout.Label("Casa del sapere completata; avvio 4 legni e 2 pietre; " + dev.ResearchWorkRequired + " secondi di lavoro", VillageUITheme.Body);
+                    GUILayout.Label("Avanzamento " + (dev.ResearchProgress * 100).ToString("0") + "%", VillageUITheme.Body);
+                    if (!dev.AgricultureUnlocked && GUILayout.Button(dev.ResearchPaid ? "Riprendi agricoltura" : "Avvia agricoltura")) { dev.StartAgriculture(); GUIUtility.ExitGUI(); }
+                    if (dev.ResearchPaid && !dev.AgricultureUnlocked && GUILayout.Button("Sospendi agricoltura")) { dev.PauseResearch(); GUIUtility.ExitGUI(); }
+                }
+            }
             GUILayout.EndArea();
             GUI.EndScrollView();
         }
@@ -224,7 +242,7 @@ namespace Echi.Gameplay
             DrawHudStat(new Rect(left, bar.y + 7, cell, 43), "ABITANTI / RIPARI", residents + " / " + beds, false);
             DrawHudStat(new Rect(left + cell, bar.y + 7, cell, 43), "LEGNO", ledger.StoredWood + " / " + ledger.WoodCapacity, false);
             DrawHudStat(new Rect(left + cell * 2, bar.y + 7, cell, 43), "PIETRA", ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, false);
-            DrawHudStat(new Rect(left + cell * 3, bar.y + 7, cell, 43), "CIBO", ledger.StoredFood + " / " + ResourceLedger.FoodCapacity,
+            DrawHudStat(new Rect(left + cell * 3, bar.y + 7, cell, 43), "CIBO", ledger.StoredFood + " / " + ledger.CurrentFoodCapacity,
                 population != null && population.FoodState != FoodSupplyState.Regular);
             VillageUITheme.Fill(new Rect(left, bar.y + 51, width, 1), new Color(.3f, .36f, .27f));
             var status = "Liberi " + (coordinator == null ? 0 : coordinator.Unassigned) + "   \u00b7   Case " + GetHudConstructionStatus();
@@ -279,6 +297,11 @@ namespace Echi.Gameplay
             var stoneJob = village != null && village.Research != null && village.Research.PrimitiveToolsUnlocked
                 ? "Pietra" : "Ciottoli";
             DrawJobRow(stoneJob, coordinator.StoneGatherers, 3);
+            if (village.Development != null && village.Development.Era >= 2)
+            {
+                GUILayout.Label("Ricercatori " + coordinator.Researchers + " | Contadini " + coordinator.Farmers, VillageUITheme.Body);
+                GUILayout.Label("Clicca gli edifici per assegnare i lavoratori", VillageUITheme.Muted);
+            }
             GUILayout.Space(6f);
             GUILayout.Label(coordinator.Unassigned == 0 ? "Tutti al lavoro. Usa - per ridistribuire gli abitanti." :
                 "Usa + per assegnare un abitante.", VillageUITheme.Muted);
@@ -332,9 +355,55 @@ namespace Echi.Gameplay
                 }
             }
             else confirmStoneDiscard = false;
+            DrawDevelopment();
             GUILayout.EndScrollView();
             GUILayout.EndArea();
             if (layoutChanged) GUIUtility.ExitGUI();
+        }
+
+        private void DrawDevelopment()
+        {
+            var dev = village.Development;
+            if (dev == null) return;
+            GUILayout.Space(10);
+            GUILayout.Label(dev.Era == 1 ? "Prima era" : "Era del villaggio", VillageUITheme.Title);
+            GUILayout.Label(dev.EraRequirements, VillageUITheme.Muted);
+            if (village.Research.StoneHousesUnlocked)
+            {
+                GUILayout.Label("Case di pietra: +1 posto, costo " + dev.UpgradeCost + " pietre per casa", VillageUITheme.Body);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Riserva -")) { dev.StoneReserve = Mathf.Max(0, dev.StoneReserve - 1); GUIUtility.ExitGUI(); }
+                GUILayout.Label(dev.StoneReserve.ToString(), VillageUITheme.Body);
+                if (GUILayout.Button("Riserva +")) { dev.StoneReserve = Mathf.Min(ResourceLedger.StoneCapacity - dev.UpgradeCost, dev.StoneReserve + 1); GUIUtility.ExitGUI(); }
+                GUILayout.EndHorizontal();
+                if (!dev.CampaignActive && GUILayout.Button("Avvia miglioramenti")) { dev.StartCampaign(); GUIUtility.ExitGUI(); }
+                if (dev.CampaignActive && GUILayout.Button(dev.CampaignPaused ? "Riprendi campagna" : "Sospendi campagna")) { dev.ToggleCampaign(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button(dev.WantsUpgradeFirst ? "Priorita: miglioramenti" : "Priorita: nuove case")) { dev.WantsUpgradeFirst = !dev.WantsUpgradeFirst; GUIUtility.ExitGUI(); }
+                GUILayout.Label(dev.CampaignStatus + " | Restano " + dev.CampaignRemaining, VillageUITheme.Muted);
+            }
+            if (dev.Era < 2) return;
+            if (GUILayout.Button(population.ArrivalsAllowed ? "Sospendi arrivi" : "Consenti arrivi")) { dev.ToggleArrivals(); GUIUtility.ExitGUI(); }
+            GUILayout.Label("Edifici: 6 legni e 4 pietre ciascuno", VillageUITheme.Muted);
+            if (dev.ResearchHall == null && GUILayout.Button("Costruisci casa del sapere")) { dev.Build(VillageBuilding.ResearchHall); GUIUtility.ExitGUI(); }
+            if (dev.Granary == null && GUILayout.Button("Costruisci granaio (+" + dev.GranaryBonus + " cibo)")) { dev.Build(VillageBuilding.Granary); GUIUtility.ExitGUI(); }
+            GUILayout.Label("Capienza cibo " + ledger.CurrentFoodCapacity, VillageUITheme.Muted);
+            if (dev.ResearchHall != null && !dev.ResearchHall.IsComplete) GUILayout.Label("Casa del sapere in costruzione", VillageUITheme.Muted);
+            if (dev.Granary != null && !dev.Granary.IsComplete) GUILayout.Label("Granaio in costruzione", VillageUITheme.Muted);
+            if (dev.ResearchHall != null && dev.ResearchHall.IsComplete)
+            {
+                GUILayout.Label("Agricoltura: " + Mathf.Min(100, dev.ResearchProgress * 100).ToString("0") + "%", VillageUITheme.Body);
+                GUILayout.Label("4 legni, 2 pietre; " + dev.ResearchWorkRequired + " secondi di ricerca", VillageUITheme.Muted);
+                if (!dev.AgricultureUnlocked && GUILayout.Button(dev.ResearchPaid ? "Riprendi ricerca" : "Avvia agricoltura")) { dev.StartAgriculture(); GUIUtility.ExitGUI(); }
+                if (dev.ResearchPaid && !dev.ResearchPaused && !dev.AgricultureUnlocked && GUILayout.Button("Sospendi ricerca")) { dev.PauseResearch(); GUIUtility.ExitGUI(); }
+            }
+            if (dev.AgricultureUnlocked)
+            {
+                if (GUILayout.Button("Traccia campo (max 15 tile)")) { dev.BeginFieldPlacement(); GUIUtility.ExitGUI(); }
+                GUILayout.Label(dev.FieldDescription, VillageUITheme.Muted);
+                foreach (var field in dev.Fields)
+                    GUILayout.Label(field.name + " - " + field.Status + (field.Stage == CropStage.Growing ? " " + field.RemainingGrowth.ToString("0") + " s" : "") + " | raccolto " + field.Stock, VillageUITheme.Muted);
+            }
+            GUILayout.Label(dev.Message, VillageUITheme.Muted);
         }
 
         private void DrawAssignmentRow(string title, int count, bool lumberjacks)
@@ -369,7 +438,8 @@ namespace Echi.Gameplay
         {
             coordinator.TrySetAssignments(coordinator.Lumberjacks + (job == 0 ? delta : 0),
                 coordinator.Builders + (job == 1 ? delta : 0), coordinator.Gatherers + (job == 2 ? delta : 0),
-                coordinator.StoneGatherers + (job == 3 ? delta : 0));
+                coordinator.StoneGatherers + (job == 3 ? delta : 0),
+                coordinator.Farmers + (job == 4 ? delta : 0), coordinator.Researchers + (job == 5 ? delta : 0));
         }
 
         private string GetHudConstructionStatus()

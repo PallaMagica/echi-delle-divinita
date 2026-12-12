@@ -48,6 +48,9 @@ namespace Echi.Gameplay
         private bool villageStarted;
         private VillageTutorial tutorial;
         public BalanceRecorder Reports { get; private set; }
+        public VillageDevelopment Development { get; private set; }
+        [SerializeField] private VillageDevelopment.Settings developmentSettings = new VillageDevelopment.Settings();
+        public IReadOnlyList<ConstructionSite> Houses => houses;
         private float nextHousingDecision;
         public string HousingStatus { get; private set; } = "In attesa del villaggio";
         private bool canPlaceCampfire;
@@ -153,6 +156,8 @@ namespace Echi.Gameplay
             ui.SetPopulation(population);
             ui.SetVillage(this);
             Reports.OnFounded();
+            Development = gameObject.AddComponent<VillageDevelopment>();
+            Development.Initialize(this, biomeWorld, developmentSettings);
         }
 
         private void Update()
@@ -215,6 +220,9 @@ namespace Echi.Gameplay
             if (population == null || coordinator == null || ledger == null) return;
             // Finish one house at a time, first sheltering the founders, then
             // providing a spare bed for the next arrival.
+            foreach (var active in coordinator.Constructions)
+                if (active != null && !active.IsComplete) { HousingStatus = "Cantiere in corso"; return; }
+            if (Development != null && Development.WantsUpgradeFirst && Development.TryBeginUpgrade()) return;
             if (ActiveHouseCount > 0 || population.AvailableHousing > 0)
             {
                 HousingStatus = ActiveHouseCount > 0 ?
@@ -254,10 +262,11 @@ namespace Echi.Gameplay
             get
             {
                 var count = 0;
-                foreach (var house in houses) if (house != null && house.IsComplete) count++;
+                foreach (var house in houses) if (house != null && house.HasBaseHouse) count++;
                 return count;
             }
         }
+        public bool HousingLotBlocked { get; private set; }
         public int ActiveHouseCount { get { return HouseCount - CompletedHouseCount; } }
         public bool CanOrderHouse
         {
@@ -277,6 +286,14 @@ namespace Echi.Gameplay
         public bool TryStartHouseConstruction()
         {
             if (!CanOrderHouse) return false;
+            var started = TryStartBuilding(VillageBuilding.House, out _);
+            HousingLotBlocked = !started;
+            return started;
+        }
+        public bool TryStartBuilding(VillageBuilding kind, out ConstructionSite created)
+        {
+            created = null;
+            if (!CanOrderHouse) return false;
 
             AutomaticVillageLayout.Plan plan = null;
             Vector3 housePosition;
@@ -291,7 +308,8 @@ namespace Echi.Gameplay
             }
             else if (!TryFindFallbackHousePosition(out housePosition)) return false;
 
-            var siteObject = new GameObject("House Construction Site " + (houses.Count + 1));
+            var siteObject = new GameObject(kind == VillageBuilding.House ? "House Construction Site " + (houses.Count + 1) :
+                kind == VillageBuilding.ResearchHall ? "Casa del sapere" : "Granaio");
             siteObject.transform.position = housePosition;
             var siteVisual = CreateHouseVisual(siteObject);
             siteVisual.sprite = square;
@@ -313,12 +331,43 @@ namespace Echi.Gameplay
                     biomeWorld.DecorationTilemap, cell => { biomeWorld.TryClearDecoration(cell); });
                 if (site.IsPrepared) OnHousePrepared(plan, siteVisual);
             }
-            site.Completed += OnHouseCompleted;
-            houses.Add(site);
-            Reports.TrackSite(site, houses.Count);
+            if (kind == VillageBuilding.House)
+            {
+                site.Completed += OnHouseCompleted;
+                houses.Add(site);
+            }
+            else site.ConfigureBuilding(kind, 6, 4);
+            created = site;
+            Reports.TrackSite(site, site.GetInstanceID());
             construction = site;
             coordinator.RegisterConstruction(site);
             if (ui != null) ui.SetConstructionSite(site);
+            return true;
+        }
+
+        public bool TryReserveField(Vector2 position, out Vector2 center, int width = 3, int height = 0)
+        {
+            center = position;
+            if (height == 0) height = width;
+            if (biomeWorld == null || !villageStarted || width < 1 || height < 1 || width > 15 || height > 15 || width * height > 15) return false;
+            var cell = biomeWorld.GroundTilemap.WorldToCell(position);
+            var cells = new List<Vector3Int>();
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var next = cell + new Vector3Int(x, y, 0);
+                if (!biomeWorld.GroundTilemap.HasTile(next) || !biomeWorld.IsVillageTerrainCell(next) ||
+                    reservedHouseCells.Contains(next) || reservedPathCells.Contains(next) || biomeWorld.IsFarmlandCell(next) ||
+                    biomeWorld.DecorationTilemap.HasTile(next)) return false;
+                cells.Add(next);
+            }
+            var route = new List<Vector3Int>();
+            var origin = biomeWorld.GroundTilemap.WorldToCell(coordinator.SharedStorage.transform.position);
+            var target = cell + new Vector3Int(width / 2, height / 2, 0);
+            if (!WorkerMovement.TryFindPath(origin, target, next => biomeWorld.IsWalkableCell(next) &&
+                !reservedHouseCells.Contains(next) && !biomeWorld.DecorationTilemap.HasTile(next), route)) return false;
+            biomeWorld.ReserveFarmland(cells);
+            center = biomeWorld.GroundTilemap.GetCellCenterWorld(cell) + new Vector3((width - 1) * .5f, (height - 1) * .5f, 0);
             return true;
         }
 
@@ -445,7 +494,7 @@ namespace Echi.Gameplay
                 if (!biomeWorld.IsVillageTerrainCell(cell) ||
                     biomeWorld.DecorationTilemap.HasTile(cell) ||
                     !AutomaticVillageLayout.HasHouseSpacing(cell, reservedHouseCells) ||
-                    reservedHouseCells.Contains(cell) || reservedPathCells.Contains(cell)) return false;
+                    reservedHouseCells.Contains(cell) || reservedPathCells.Contains(cell) || biomeWorld.IsFarmlandCell(cell)) return false;
                 foreach (var tree in biomeWorld.HarvestableTrees)
                     if (tree != null && biomeWorld.GroundTilemap.WorldToCell(tree.transform.position) == cell)
                         return false;
@@ -466,7 +515,7 @@ namespace Echi.Gameplay
                 biomeWorld != null ? biomeWorld.Seed : 0));
             site.Completed += OnHouseCompleted;
             houses.Add(site);
-            Reports.TrackSite(site, houses.Count);
+            Reports.TrackSite(site, site.GetInstanceID());
             construction = site;
             coordinator.RegisterConstruction(site);
             if (ui != null) ui.SetConstructionSite(site);

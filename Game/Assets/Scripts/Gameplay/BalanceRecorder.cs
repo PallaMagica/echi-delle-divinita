@@ -97,8 +97,8 @@ namespace Echi.Gameplay
             Directory.CreateDirectory(DirectoryPath);
             events = new StreamWriter(Path.Combine(DirectoryPath, "events.jsonl"), false, new UTF8Encoding(false));
             series = new StreamWriter(Path.Combine(DirectoryPath, "timeseries.csv"), false, new UTF8Encoding(false));
-            series.WriteLine("simulation_seconds,real_seconds,population,beds,wood,stone,food,lumberjacks,builders,gatherers,stone_workers,unassigned,food_demand_per_minute,pending_rations,houses,known_food_sources,loaded_food_stock,free_loaded_sources,food_stock_within_32_units,harvested,regrown,search_attempts,search_misses,food_travel_distance,food_unreachable_trips,loaded_food_sources,known_regrowing_bushes,nearby_food_sources,food_observation_radius");
-            WriteAtomic("metric_dictionary.json", "{\"schema_version\":1,\"time_unit\":\"seconds\",\"worker_time_unit\":\"worker_seconds\",\"flows\":\"signed accepted stock changes by resource and cause\",\"unavailable\":[\"agriculture\",\"eras\",\"special_research\",\"option_exposure\",\"travel_distance_other_jobs\"]}");
+            series.WriteLine("simulation_seconds,real_seconds,population,beds,wood,stone,food,lumberjacks,builders,gatherers,stone_workers,unassigned,food_demand_per_minute,pending_rations,houses,known_food_sources,loaded_food_stock,free_loaded_sources,food_stock_within_32_units,harvested,regrown,search_attempts,search_misses,food_travel_distance,food_unreachable_trips,loaded_food_sources,known_regrowing_bushes,nearby_food_sources,food_observation_radius,farmers,researchers,era,food_capacity,crop_in_fields,cultivated_cells,field_worker_slots");
+            WriteAtomic("metric_dictionary.json", "{\"schema_version\":1,\"time_unit\":\"seconds\",\"worker_time_unit\":\"worker_seconds\",\"flows\":\"signed accepted stock changes by resource and cause\",\"unavailable\":[\"option_exposure\",\"travel_distance_other_jobs\"]}");
         }
 
         public void OnFounded()
@@ -134,7 +134,7 @@ namespace Echi.Gameplay
         private void AssignmentsChanged()
         {
             var jobs = village.Jobs;
-            Record("player_decision", "assignments", jobs.Lumberjacks + "/" + jobs.Builders + "/" + jobs.Gatherers + "/" + jobs.StoneGatherers);
+            Record("player_decision", "assignments", jobs.Lumberjacks + "/" + jobs.Builders + "/" + jobs.Gatherers + "/" + jobs.StoneGatherers + "/" + jobs.Farmers + "/" + jobs.Researchers);
         }
         public void MarkDebug(string action)
         {
@@ -194,11 +194,13 @@ namespace Echi.Gameplay
                     }
                     var jobs = village.Jobs;
                     var role = jobs.IsGatherer(worker) ? "food" : jobs.IsStoneGatherer(worker) ? "stone" :
-                        jobs.IsLumberjack(worker) ? "wood" : jobs.IsBuilder(worker) ? "builder" : "unassigned";
+                        jobs.IsLumberjack(worker) ? "wood" : jobs.IsBuilder(worker) ? "builder" :
+                        jobs.IsFarmer(worker) ? "farmer" : jobs.IsResearcher(worker) ? "researcher" : "unassigned";
                     var key = role + "/" + worker.State;
                     // Status labels can contain coordinates. Aggregate by stable activity instead.
                     if (jobs.IsGatherer(worker)) key = role + "/" + worker.GetComponent<FoodGathering>().TelemetryActivity;
                     else if (jobs.IsStoneGatherer(worker)) key = role + "/" + worker.GetComponent<StoneGathering>().TelemetryActivity;
+                    else if ((jobs.IsFarmer(worker) || jobs.IsResearcher(worker)) && worker.GetComponent<VillageSpecialWork>() is VillageSpecialWork special) key = role + "/" + special.Activity;
                     else key = role + "/" + worker.State;
                     workerSeconds.TryGetValue(key, out var seconds);
                     workerSeconds[key] = seconds + Time.deltaTime;
@@ -233,10 +235,32 @@ namespace Echi.Gameplay
                 j.Unassigned, Number(pop.RequiredFoodPerMinute), pop.PendingRations, lastHouses, foodAvailability.knownSources,
                 foodAvailability.loadedStock, foodAvailability.freeLoadedSources, foodAvailability.nearbyStock,
                 harvested, regrown, searchAttempts, searchMisses, Number(foodTravelDistance), foodUnreachableTrips, foodAvailability.loadedSources,
-                foodAvailability.knownRegrowingBushes, foodAvailability.nearbySources, Number(foodAvailability.radius));
+                foodAvailability.knownRegrowingBushes, foodAvailability.nearbySources, Number(foodAvailability.radius), j.Farmers, j.Researchers,
+                village.Development == null ? 1 : village.Development.Era, r.CurrentFoodCapacity, CropStock(), CultivatedCells(), FieldWorkerSlots());
             // Cache both clocks before Unity resets its play-mode state during teardown.
             _ = SimulationSeconds;
             _ = RealSeconds;
+        }
+        private int CultivatedCells()
+        {
+            var cells = 0;
+            if (village.Development != null)
+                foreach (var field in village.Development.Fields) cells += field.CellCount;
+            return cells;
+        }
+        private int FieldWorkerSlots()
+        {
+            var slots = 0;
+            if (village.Development != null)
+                foreach (var field in village.Development.Fields) slots += field.WorkerLimit;
+            return slots;
+        }
+        private int CropStock()
+        {
+            var total = 0;
+            if (village.Development != null)
+                foreach (var field in village.Development.Fields) total += field.Stock;
+            return total;
         }
         private void Sample()
         {

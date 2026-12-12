@@ -28,7 +28,16 @@ namespace Echi.Gameplay
         }
         public int Lumberjacks { get; private set; }
         public int Builders { get; private set; }
-        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders - Gatherers - StoneGatherers); } }
+        public int Farmers { get; private set; }
+        public int Researchers { get; private set; }
+        private bool InRole(WorkerController worker, int first, int count)
+        {
+            var index = workers.IndexOf(worker);
+            return index >= first && index < first + count;
+        }
+        public bool IsFarmer(WorkerController worker) => InRole(worker, Lumberjacks + Builders + Gatherers + StoneGatherers, Farmers);
+        public bool IsResearcher(WorkerController worker) => InRole(worker, Lumberjacks + Builders + Gatherers + StoneGatherers + Farmers, Researchers);
+        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders - Gatherers - StoneGatherers - Farmers - Researchers); } }
 
         public bool TrySetAssignments(int lumberjacks, int builders)
         {
@@ -40,9 +49,15 @@ namespace Echi.Gameplay
         }
         public bool TrySetAssignments(int lumberjacks, int builders, int gatherers, int stoneGatherers)
         {
-            if (lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
-                lumberjacks + builders + gatherers + stoneGatherers > workers.Count) return false;
-            var changed = Lumberjacks != lumberjacks || Builders != builders || Gatherers != gatherers || StoneGatherers != stoneGatherers;
+            return TrySetAssignments(lumberjacks, builders, gatherers, stoneGatherers, Farmers, Researchers);
+        }
+        public bool TrySetAssignments(int lumberjacks, int builders, int gatherers, int stoneGatherers, int farmers, int researchers)
+        {
+            if (farmers < 0 || researchers < 0 || lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
+                lumberjacks + builders + gatherers + stoneGatherers + farmers + researchers > workers.Count) return false;
+            var changed = Lumberjacks != lumberjacks || Builders != builders || Gatherers != gatherers || StoneGatherers != stoneGatherers || Farmers != farmers || Researchers != researchers;
+            Farmers = farmers;
+            Researchers = researchers;
             StoneGatherers = stoneGatherers;
             Gatherers = gatherers;
             Lumberjacks = lumberjacks;

@@ -21,16 +21,13 @@ come tutorial guidato per imparare lavori, costruzione e scoperte. Gli obiettivi
 e le risorse iniziali dovranno permettere di apprendere senza blocchi casuali.
 Il tutorial accompagna l'ingresso nella gestione libera del villaggio.
 
-Questa è la direzione di design. Il prototipo implementa raccolta, lavori,
-costruzione automatica delle case base, ricerche iniziali e una guida fino agli
-utensili primitivi. L'estensione del tutorial alla prima casa di pietra,
-gli upgrade delle case e i sistemi di richieste e conseguenze politiche restano
-da implementare. La seconda era è progettata intorno ad agricoltura, granaio,
-ricerca specializzata e politica di accoglienza; questi sistemi e il passaggio
-d'era non sono ancora implementati. Il passaggio previsto richiede utensili,
-lavorazione della pietra, una casa di pietra e almeno 10 abitanti, soglia
-provvisoria da bilanciare. Leggi ulteriori, consenso, commercio e rapporti fra insediamenti sono
-possibili sviluppi da definire, non funzionalità già presenti o requisiti fissati.
+Il prototipo comprende raccolta, lavori, costruzione automatica delle case,
+scoperte iniziali e guida fino agli utensili primitivi. La muratura permette una
+campagna di miglioramento delle case. Con utensili, muratura, una casa di pietra e
+10 abitanti il villaggio passa automaticamente alla seconda era. Sono disponibili
+casa del sapere, ricerca dell'agricoltura, campi di grano, granaio e sospensione
+degli arrivi. Richieste degli abitanti, conseguenze politiche e salvataggio del
+villaggio tra sessioni restano sviluppi futuri.
 
 ## Prototype and development
 
@@ -138,6 +135,35 @@ configuration permit comparing different seeds using the same balance settings.
 `Game/Temp/food-seeds.csv` (relative to the repository). Run the latter from a saved
 scene outside Play mode. It checks repeatable founding suggestions and local food
 availability, rather than a complete survival playthrough.
+
+## Seconda era e agricoltura
+
+Dopo la muratura, dal pannello lavori avvia i miglioramenti delle case e scegli
+riserva minima di pietra e priorità fra nuove case e upgrade. La campagna riguarda
+le case già completate al suo avvio. Ogni miglioramento costa 6 pietre e aggiunge
+un posto al termine dei lavori. La sospensione lascia terminare il lavoro avviato.
+
+La schermata Ricerche mostra i requisiti della seconda era. Dalla nuova era,
+puoi sospendere gli arrivi, autorizzare la casa del sapere e il granaio. Entrambi
+costano 6 legni e 4 pietre e vengono realizzati dai costruttori sui lotti collegati.
+Il granaio aggiunge 120 posti al deposito alimentare condiviso.
+
+Clicca la casa del sapere per aprire la finestra sopra l'edificio. Da lì assegni
+fino a 2 ricercatori e avvii o sospendi Agricoltura. L'avvio costa 4 legni e 2 pietre,
+una volta sola; il progetto richiede 30 secondi di lavoro complessivi sul posto.
+
+Dopo la scoperta scegli **Traccia campo** dal pannello lavori. Trascina un
+rettangolo di terreno libero e raggiungibile, fino a **15 tile**. L'anteprima
+indica area, costo e posti. Il terreno coltivato rimane percorribile e viene
+riservato per evitare sovrapposizioni di edifici e strade. Clicca il campo per
+aprire la sua finestra e assegnare i contadini. Il limite cresce con l'area,
+da un lavoratore nei campi più piccoli a tre in un campo da 15 tile.
+
+La coltivazione richiede preparazione, semina, crescita e raccolta. I contadini
+portano il cibo al deposito; il raccolto eccedente resta nel campo. La crescita
+continua anche senza lavoratori assegnati. Costi e tempi della seconda era sono
+valori iniziali configurabili nelle Development Settings di PrototypeBootstrap.
+Le forme e i colori degli edifici e dei campi sono grafica provvisoria.
 
 ## Stone gathering
 

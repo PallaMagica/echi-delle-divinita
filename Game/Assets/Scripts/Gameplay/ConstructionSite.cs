@@ -5,6 +5,8 @@ using UnityEngine.Tilemaps;
 
 namespace Echi.Gameplay
 {
+    public enum VillageBuilding { House, ResearchHall, Granary }
+
     public enum ConstructionState { NotStarted, Building, Complete }
 
     public sealed class ConstructionSite : MonoBehaviour
@@ -17,6 +19,24 @@ namespace Echi.Gameplay
             private Sprite completedSprite;
             private Vector2 completedVisualOffset;
             public Vector2 VisualOffset => completedVisualOffset;
+            public VillageBuilding Kind { get; private set; }
+            public bool IsStone { get; private set; }
+            public bool HasBaseHouse { get; private set; }
+            private bool upgrading;
+            private int woodCost = WoodCost;
+            private int stoneCost;
+            public void ConfigureBuilding(VillageBuilding kind, int wood, int stone)
+            { Kind = kind; woodCost = wood; stoneCost = stone; if (kind != VillageBuilding.House) completedSprite = null; }
+            public bool StartUpgrade(int cost, int reserve)
+            {
+                if (Kind != VillageBuilding.House || !IsComplete || IsStone || ledger.StoredStone - cost < reserve ||
+                    !ledger.TryConsumeStone(cost, "house_upgrade")) return false;
+                upgrading = true;
+                progress = 0;
+                builderId = 0;
+                State = ConstructionState.Building;
+                return true;
+            }
             private float progress;
             private int builderId;
             private readonly List<TreeResource> preparationTrees = new List<TreeResource>();
@@ -37,6 +57,12 @@ namespace Echi.Gameplay
             public void Initialize(ResourceLedger owner, SpriteRenderer renderer, VillagePopulation villagePopulation = null,
                 Sprite houseSprite = null, Vector2 visualOffset = default)
             {
+                Kind = VillageBuilding.House;
+                HasBaseHouse = false;
+                IsStone = false;
+                upgrading = false;
+                woodCost = WoodCost;
+                stoneCost = 0;
                 ledger = owner;
                 population = villagePopulation;
                 visual = renderer;
@@ -139,7 +165,7 @@ namespace Echi.Gameplay
             {
                 if (ownerId == 0 || IsComplete || !IsPrepared || (builderId != 0 && builderId != ownerId)) return false;
                 if (population != null && population.Current <= 0) return false;
-                if (State == ConstructionState.NotStarted && (ledger == null || ledger.StoredWood < WoodCost)) return false;
+                if (State == ConstructionState.NotStarted && (ledger == null || ledger.StoredWood < woodCost || ledger.StoredStone < stoneCost)) return false;
                 builderId = ownerId;
                 return true;
             }
@@ -149,7 +175,9 @@ namespace Echi.Gameplay
             public bool TryStart(int ownerId)
             {
                 if (!IsPrepared || !IsClaimedBy(ownerId) || State != ConstructionState.NotStarted || ledger == null ||
-                    !ledger.TryConsume(WoodCost)) return false;
+                    ledger.StoredWood < woodCost || ledger.StoredStone < stoneCost) return false;
+                if (woodCost > 0) ledger.TryConsume(woodCost);
+                if (stoneCost > 0) ledger.TryConsumeStone(stoneCost, Kind.ToString());
                 progress = 0;
                 State = ConstructionState.Building;
                 return true;
@@ -162,6 +190,8 @@ namespace Echi.Gameplay
                 if (progress >= BuildDuration)
                 {
                     State = ConstructionState.Complete;
+                    if (Kind == VillageBuilding.House) HasBaseHouse = true;
+                    if (upgrading) { IsStone = true; upgrading = false; }
                     builderId = 0;
                     if (visual != null)
                     {
@@ -175,8 +205,9 @@ namespace Echi.Gameplay
                             if (visual.transform != transform)
                                 visual.transform.localPosition = new Vector3(completedVisualOffset.x, completedVisualOffset.y, 0f);
                         }
-                        else visual.color = new Color(.39f, .56f, .35f);
+                        else visual.color = Kind == VillageBuilding.Granary ? new Color(.74f,.57f,.25f) : new Color(.49f,.62f,.72f);
                     }
+                    if (visual != null && IsStone) visual.color = new Color(.70f, .73f, .79f);
                     if (Completed != null) Completed();
                 }
                 return true;

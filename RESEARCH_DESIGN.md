@@ -4,7 +4,12 @@ Stato: design concordato, implementati la distinzione tra ciottoli e rocce,
 la raccolta iniziale limitata ai ciottoli e lo sblocco automatico di Utensili primitivi,
 che abilita l'estrazione dalle rocce. Sono implementati anche il contatore della
 pietra estratta, lo sblocco automatico della muratura e la schermata ricerche essenziale.
-Gli upgrade effettivi delle case e le ere restano da implementare.
+Sono implementati campagna di upgrade, prima casa di pietra, passaggio alla
+seconda era, casa del sapere e ricerca Agricoltura. La campagna considera le case
+base completate all'autorizzazione, procede in sequenza e mantiene la riserva.
+La priorità non eseguibile permette altri cantieri; un lavoro avviato termina
+anche se la campagna viene sospesa. I valori iniziali sono 6 pietre per upgrade,
+riserva 4 e almeno 10 abitanti per il passaggio d'era.
 I valori di bilanciamento
 e le decisioni aperte sono indicati esplicitamente; non costituiscono requisiti definitivi.
 
@@ -94,7 +99,7 @@ del villaggio: eventuali nuovi consumi dipendono dall'uso dei nuovi contenuti.
 
 ### Passaggio dalla prima alla seconda era
 
-Design da implementare. Il passaggio richiede contemporaneamente:
+Implementato. Il passaggio richiede contemporaneamente:
 
 - **Utensili primitivi** completati.
 - **Lavorazione della pietra** completata.
@@ -118,7 +123,7 @@ tutta la comunità; non deve nascondere eventuali problemi della raccolta inizia
 
 ### Seconda era: agricoltura e specializzazione
 
-Nome di lavoro: **Era del villaggio**. Il suo obiettivo è sostenere la crescita
+Implementata nel prototipo con il nome **Era del villaggio**. Il suo obiettivo è sostenere la crescita
 liberando lavoro per costruzione, ricerca e altri mestieri.
 
 - Il passaggio rende disponibili l'edificio di ricerca, la politica di
@@ -160,7 +165,7 @@ fissati; nessun ulteriore passaggio deve attivarsi con obiettivi segnaposto.
 
 ### Sblocco delle politiche di governo
 
-Direzione concordata, da implementare: la seconda era introduce le politiche
+La seconda era introduce le politiche
 di governo come nuove possibilità di amministrazione del regno.
 
 - Prima dello sblocco, gli arrivi seguono automaticamente le condizioni di
@@ -179,9 +184,18 @@ di governo come nuove possibilità di amministrazione del regno.
   la capacità disponibile. Questo è un esempio di evento, ancora da progettare.
 
 Le altre politiche e le modalità delle eccezioni restano da definire.
-Le politiche non fanno parte del prototipo attuale.
+Il prototipo implementa la politica di accoglienza del singolo villaggio.
 
 ## Ricerche speciali
+
+La prima ricerca speciale implementata è Agricoltura. La casa del sapere viene
+costruita dai costruttori per 6 legni e 4 pietre. Il progetto costa 4 legni e 2
+pietre all'avvio e richiede 30 secondi di lavoro sul posto, mantenuti in pausa.
+La finestra aperta cliccando l'edificio permette di assegnare fino a 2
+ricercatori. I contadini si assegnano nella finestra dei singoli campi e la loro
+capienza dipende dall'area. Dettagli agricoli in [Food design](FOOD_DESIGN.md).
+I valori sono configurabili su PrototypeBootstrap prima del Play mode.
+
 
 - Richiedono l'edificio dedicato, disponibile nell'era successiva.
 - Il giocatore seleziona la ricerca; una sola ricerca speciale avanza alla volta nel villaggio.
@@ -203,7 +217,7 @@ Le politiche non fanno parte del prototipo attuale.
 
 ## Stato attuale del codice
 
-Stato dopo i primi cinque interventi sulla raccolta e sulla ricerca:
+Il primo ciclo di raccolta e ricerca conserva le regole seguenti:
 
 - `StoneSource` distingue ciottoli e rocce con un tipo immutabile.
   `InfiniteBiomeWorld` li registra come sorgenti finite, con scorte differenti,
@@ -233,7 +247,7 @@ Stato dopo i primi cinque interventi sulla raccolta e sulla ricerca:
 - La capienza 30 è un valore del prototipo: costo degli upgrade e riserva devono
   poter essere soddisfatti insieme, oppure il sistema rimarrebbe in attesa per sempre.
 - Le case base sono costruite automaticamente per necessità abitativa e aggiungono
-  un posto tramite `VillagePopulation`. Gli upgrade richiedono una gestione propria.
+  un posto tramite `VillagePopulation`. Gli upgrade sono gestiti dalla campagna di VillageDevelopment.
 - Lo stato delle sorgenti sopravvive allo streaming dei chunk nella sessione;
   questo non equivale a un sistema di salvataggio persistente della progressione.
 
@@ -295,11 +309,9 @@ altre colture o filiere. Regole alimentari in FOOD_DESIGN.md.
 
 - Quantità di legno e ciottoli per gli utensili; pietra estratta per la muratura.
 - Taratura della distribuzione iniziale dei ciottoli e gestione di sorgenti rimosse.
-- Costi, durata e aspetto degli upgrade; valore iniziale e limiti della riserva.
-- Con priorità non eseguibile, attendere o consentire il lavoro di priorità inferiore.
-- Inclusione dei cantieri base non ancora completati nell'insieme iniziale della campagna.
+- Taratura di costi e durata degli upgrade e grafica definitiva delle case di pietra.
 - Taratura della soglia iniziale di 10 abitanti e traguardi delle ere successive.
-- Costo e modalità di costruzione dell'edificio di ricerca; velocità e limite dei ricercatori.
+- Taratura del costo della casa del sapere e della velocità dei ricercatori (limite iniziale 2).
 - Costi e tempi di Agricoltura, dimensioni dei campi, resa e durata del ciclo,
   numero di contadini per campo, costo e capacità del granaio.
 - Salvataggio persistente di progressi, provenienza dei carichi e campagne.

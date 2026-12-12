@@ -48,6 +48,8 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (specialWork != null && coordinator != null && (coordinator.IsFarmer(this) || coordinator.IsResearcher(this)))
+                    return specialWork.Activity;
                 if (State != WorkerState.FindResource && State != WorkerState.Idle)
                     return State + " - " + TargetName;
                 if (coordinator != null && coordinator.IsGatherer(this) && foodGathering != null)
@@ -62,6 +64,8 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (specialWork != null && (specialWork.Activity == "Preparation" || specialWork.Activity == "Sowing" || specialWork.Activity == "Harvesting"))
+                    return VillagerActivity.GatherFood;
                 if (foodGathering != null && foodGathering.IsGathering) return VillagerActivity.GatherFood;
                 if (stoneGathering != null && stoneGathering.IsGathering)
                     return stoneGathering.IsMiningRock ? VillagerActivity.MineStone : VillagerActivity.GatherPebbles;
@@ -108,6 +112,7 @@ namespace Echi.Gameplay
                 construction = site;
         }
 
+        private VillageSpecialWork specialWork;
         private StoneGathering stoneGathering;
         private FoodGathering foodGathering;
         private void Update()
@@ -116,6 +121,14 @@ namespace Echi.Gameplay
                 (State == WorkerState.FindResource || State == WorkerState.Idle))) return;
             if (stoneGathering != null && stoneGathering.Tick(coordinator.IsStoneGatherer(this) && carried == 0 &&
                 (State == WorkerState.FindResource || State == WorkerState.Idle))) return;
+            if (specialWork == null && coordinator.GetComponent<VillageDevelopment>() is VillageDevelopment development)
+            {
+                specialWork = gameObject.AddComponent<VillageSpecialWork>();
+                specialWork.Initialize(development, movement, storage);
+            }
+            var available = carried == 0 && (State == WorkerState.FindResource || State == WorkerState.Idle);
+            if (specialWork != null && specialWork.Tick(available && coordinator.IsFarmer(this),
+                available && coordinator.IsResearcher(this))) return;
             switch (State)
             {
                 case WorkerState.Idle:
