@@ -133,6 +133,13 @@ cibo da 40 a 160. Costa 6 legni e 4 pietre, senza richiedere lavoratori permanen
 
 ## Estensioni rimandate oltre il primo ciclo agricolo
 
+### Annullamento di un campo già tracciato
+
+Richiesta da implementare in futuro: permettere al giocatore di annullare o
+rimuovere un campo già tracciato. La finestra del campo dovrà offrire il relativo
+comando. Restano da definire trattamento del raccolto presente, lavoratori e
+carichi in viaggio, liberazione del terreno ed eventuale rimborso dei materiali.
+
 ### Pasti e pause visibili degli abitanti
 
 In futuro gli abitanti potranno fare pause per mangiare, con orari sfalsati e
