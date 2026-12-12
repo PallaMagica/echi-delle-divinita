@@ -112,6 +112,22 @@ widely separated positions. Wood, food and rocks come from natural generation.
 Run **Echi ? Check Foraging Rules** in Unity to check resource ownership,
 depletion, retained stock, depot capacity, workforce assignments and hunger.
 
+## Mappa dei biomi
+
+In IslandBiomeDemo usa la rotellina per allontanarti oltre la visuale del terreno:
+compare una mappa approssimativa dei biomi, disponibile anche prima di fondare il
+villaggio. Spostati con WASD o le frecce e riavvicinati con la rotellina per
+esaminare il terreno e scegliere dove piazzare il falò. Le zone della mappa vengono
+calcolate progressivamente; i dettagli e la validità della posizione si verificano
+solo nella visuale ravvicinata. Dopo la fondazione, **H: centra villaggio** riporta
+la mappa sul falò. La mappa usa lo stesso seed del mondo, che resta generato
+proceduralmente e navigabile per regioni.
+
+La fondazione conserva i requisiti di terreno libero e risorse iniziali. Quando
+si esplora lontano, i chunk intorno al villaggio restano caricati per consentire
+agli abitanti di continuare le attività; i lavoratori fuori dalle aree caricate
+restano soggetti ai normali limiti dello streaming.
+
 ## Food balance and world seeds
 
 IslandBiomeDemo now chooses a random seed for each Play session. The actual seed

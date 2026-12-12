@@ -584,6 +584,9 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private TileBase[] baseTiles;
     private TileBase[] layerTiles;
     private Vector2Int viewerChunk;
+    private PrototypeBootstrap villageAnchor;
+    private bool hasVillageChunk;
+    private Vector2Int villageChunk;
     private bool hasViewerChunk;
     private bool initialized;
     private bool hasValidatedInitialChunk;
@@ -622,8 +625,14 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         if (!initialized && !Initialize() || !ResolveViewer())
             return;
 
+        if (villageAnchor == null) villageAnchor = FindFirstObjectByType<PrototypeBootstrap>();
+        var villageReady = villageAnchor != null && villageAnchor.VillageStarted;
+        var nextVillageChunk = villageReady ? GetChunkAt(villageAnchor.VillageCenter) : default;
+        var anchorChanged = villageReady != hasVillageChunk || (villageReady && nextVillageChunk != villageChunk);
+        hasVillageChunk = villageReady;
+        villageChunk = nextVillageChunk;
         var nextChunk = GetChunkAt(viewer.position);
-        if (!hasViewerChunk || nextChunk != viewerChunk)
+        if (!hasViewerChunk || nextChunk != viewerChunk || anchorChanged)
         {
             viewerChunk = nextChunk;
             hasViewerChunk = true;
@@ -1007,6 +1016,18 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         Debug.Log($"Generated finite gameplay map {finiteMapWidth}x{finiteMapHeight} containing all biome regions.", this);
     }
 
+    /// <summary>Samples the same terrain classifier as chunk generation without loading a chunk.</summary>
+    public bool TrySampleMapBiome(Vector2 worldPosition, out int biome)
+    {
+        biome = 0;
+        if (!initialized && !Initialize()) return false;
+        var cell = baseTilemap.WorldToCell(worldPosition);
+        if (generateFiniteMap && (cell.x < -finiteMapWidth / 2 || cell.x >= finiteMapWidth / 2 ||
+            cell.y < -finiteMapHeight / 2 || cell.y >= finiteMapHeight / 2)) return false;
+        biome = SampleBiome(cell.x, cell.y);
+        return true;
+    }
+
     private int SampleBiome(int worldX, int worldY)
     {
         return sampler.Sample(worldX, worldY);
@@ -1016,6 +1037,12 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     {
         chunkQueue.Clear();
         pendingChunks.Clear();
+        QueueChunksAround(viewerChunk);
+        if (hasVillageChunk) QueueChunksAround(villageChunk);
+    }
+
+    private void QueueChunksAround(Vector2Int center)
+    {
         for (var radius = 0; radius <= viewDistanceInChunks; radius++)
         {
             for (var y = -radius; y <= radius; y++)
@@ -1024,7 +1051,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                 {
                     if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != radius)
                         continue;
-                    var chunk = new Vector2Int(viewerChunk.x + x, viewerChunk.y + y);
+                    var chunk = new Vector2Int(center.x + x, center.y + y);
                     if (!loadedChunks.Contains(chunk) && pendingChunks.Add(chunk))
                         chunkQueue.Enqueue(chunk);
                 }
@@ -1164,7 +1191,12 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
 
     private bool IsWithinDistance(Vector2Int chunk, int distance)
     {
-        return Math.Abs((long)chunk.x - viewerChunk.x) <= distance && Math.Abs((long)chunk.y - viewerChunk.y) <= distance;
+        return IsNear(chunk, viewerChunk, distance) || (hasVillageChunk && IsNear(chunk, villageChunk, distance));
+    }
+
+    private static bool IsNear(Vector2Int chunk, Vector2Int center, int distance)
+    {
+        return Math.Abs((long)chunk.x - center.x) <= distance && Math.Abs((long)chunk.y - center.y) <= distance;
     }
 
     private static int FloorDivide(int value, int divisor)

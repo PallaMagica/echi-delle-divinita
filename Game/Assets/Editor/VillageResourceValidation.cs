@@ -49,6 +49,7 @@ public static class VillageResourceValidation
 
         var root = new GameObject("Village resource validation");
         root.SetActive(false);
+        root.AddComponent<Grid>();
         Tile tile = null;
         try
         {
@@ -72,6 +73,25 @@ public static class VillageResourceValidation
             typeof(InfiniteBiomeWorld).GetField("randomizeSeedOnPlay", Hidden).SetValue(world, true);
             var actualSeed = world.ChooseSeed();
             Require(actualSeed >= 0 && world.ChooseSeed() == actualSeed, "random seed selected only once");
+            // The overview must classify unloaded coordinates with the same sampler as the world.
+            var sampler = new BiomeSampler(1234, 480, 96, 240, 150, .56f, .76f);
+            typeof(InfiniteBiomeWorld).GetField("baseTilemap", Hidden).SetValue(world, map);
+            typeof(InfiniteBiomeWorld).GetField("sampler", Hidden).SetValue(world, sampler);
+            typeof(InfiniteBiomeWorld).GetField("generateFiniteMap", Hidden).SetValue(world, false);
+            foreach (var point in new[] { new Vector2(0, 0), new Vector2(-217, 153), new Vector2(900, -450) })
+            {
+                var cell = map.WorldToCell(point);
+                Require(world.TrySampleMapBiome(point, out var biome) && biome == sampler.Sample(cell.x, cell.y),
+                    "overview uses the world sampler at " + point);
+            }
+            typeof(InfiniteBiomeWorld).GetField("viewerChunk", Hidden).SetValue(world, new Vector2Int(100, 100));
+            typeof(InfiniteBiomeWorld).GetField("villageChunk", Hidden).SetValue(world, Vector2Int.zero);
+            typeof(InfiniteBiomeWorld).GetField("hasVillageChunk", Hidden).SetValue(world, true);
+            var within = typeof(InfiniteBiomeWorld).GetMethod("IsWithinDistance", Hidden);
+            Require((bool)within.Invoke(world, new object[] { new Vector2Int(1, 0), 2 }) &&
+                (bool)within.Invoke(world, new object[] { new Vector2Int(101, 100), 2 }) &&
+                !(bool)within.Invoke(world, new object[] { new Vector2Int(50, 50), 2 }),
+                "streaming retains village and viewer areas without loading the gap");
             var source = new FoodSource(Vector3Int.zero, Vector2.zero, 1, true) { Loaded = true };
             sources.Add(source.Cell, source);
             tiles.Add(source.Cell, tile);

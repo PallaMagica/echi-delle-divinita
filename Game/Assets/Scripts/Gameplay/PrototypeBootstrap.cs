@@ -172,6 +172,12 @@ namespace Echi.Gameplay
                 return;
             }
             if (campfirePreview == null || Camera.main == null || Mouse.current == null) return;
+            var cameraController = Camera.main.GetComponent<WorldCameraController>();
+            if (cameraController != null && cameraController.IsMapView)
+            {
+                campfirePreview.enabled = false;
+                return;
+            }
             var screen = Mouse.current.position.ReadValue();
             var world = Camera.main.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
             canPlaceCampfire = biomeWorld != null && biomeWorld.TryGetCampfireLocation(world, out campfireLocation);
@@ -186,8 +192,10 @@ namespace Echi.Gameplay
             if (villageStarted || biomeWorld == null) return;
             if (tutorial == null || !tutorial.IsGuidanceVisible)
                 GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
-                    "SCEGLI DOVE INIZIARE LA PARTITA\nMuovi la camera con WASD, poi clicca su un terreno verde per posizionare il fal\u00f2.");
+                    "SCEGLI DOVE INIZIARE LA PARTITA\nWASD per esplorare, rotella per la mappa dei biomi. Avvicinati e clicca su un terreno verde per il fal\u00f2.");
             var click = Event.current;
+            if (Camera.main != null && Camera.main.GetComponent<WorldCameraController>() is WorldCameraController cameraController &&
+                cameraController.IsMapView) return;
             if ((tutorial != null && tutorial.BlocksWorldInput(click.mousePosition)) ||
                 new Rect(12f, Screen.height - 38f, 105f, 28f).Contains(click.mousePosition) ||
                 (GetComponent<DebugToolsUI>() is DebugToolsUI tools && tools.IsOpen)) return;

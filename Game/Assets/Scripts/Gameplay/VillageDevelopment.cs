@@ -243,6 +243,12 @@ namespace Echi.Gameplay
                 Log("progression_changed", "era_2", "completed");
             }
             if (Mouse.current == null || Camera.main == null) return;
+            var cameraController = Camera.main.GetComponent<WorldCameraController>();
+            if (cameraController != null && cameraController.IsMapView)
+            {
+                draggingField = false;
+                return;
+            }
             if (PlacingField && ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
                 Mouse.current.rightButton.wasPressedThisFrame))
             { CancelFieldPlacement(); return; }

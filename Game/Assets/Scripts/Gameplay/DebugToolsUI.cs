@@ -37,6 +37,8 @@ namespace Echi.Gameplay
                 (!village.VillageStarted && selected != Placement.Village) ||
                 Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || Camera.main == null)
                 return;
+            var cameraController = Camera.main.GetComponent<WorldCameraController>();
+            if (cameraController != null && cameraController.IsMapView) return;
             var screen = Mouse.current.position.ReadValue();
             var guiPoint = new Vector2(screen.x, Screen.height - screen.y);
             var gameplayUi = village.GetComponent<PrototypeUI>();
