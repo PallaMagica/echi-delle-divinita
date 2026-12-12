@@ -11,7 +11,8 @@ public sealed class WorldCameraController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float movementSpeed = 18f;
     [SerializeField, Min(0.01f)] private float accelerationTime = .12f;
     [SerializeField, Min(0.01f)] private float decelerationTime = .10f;
-    [SerializeField, Min(0.1f)] private float zoomSpeed = 40f;
+    [SerializeField, Min(0.1f)] private float tileZoomStep = 2f;
+    [SerializeField, Min(0.1f)] private float mapZoomStep = 40f;
     [SerializeField, Min(0.01f)] private float zoomSmoothTime = .08f;
     [SerializeField, Min(0.1f)] private float minimumOrthographicSize = 4f;
     [SerializeField, Min(0.1f)] private float maximumOrthographicSize = 20f;
@@ -93,7 +94,13 @@ public sealed class WorldCameraController : MonoBehaviour
                 (gameplayUi != null && gameplayUi.BlocksWorldInput(guiPoint)) ||
                 (tutorial != null && tutorial.BlocksWorldInput(guiPoint))) scroll = 0f;
             var previousMap = IsMapView;
-            targetZoom = Mathf.Clamp(targetZoom - scroll * zoomSpeed,
+            var zoomStep = previousMap ? mapZoomStep : tileZoomStep;
+            var nextZoom = targetZoom - scroll * zoomStep;
+            // Enter the detailed view at its widest zoom; don't let a large map
+            // step skip straight to the closest view.
+            if (previousMap && scroll > 0f && nextZoom <= maximumOrthographicSize)
+                nextZoom = maximumOrthographicSize;
+            targetZoom = Mathf.Clamp(nextZoom,
                 minimumOrthographicSize, biomeWorld != null ? maximumMapSize : maximumOrthographicSize);
             IsMapView = targetZoom > maximumOrthographicSize;
             if (!previousMap && IsMapView)
