@@ -114,9 +114,9 @@ depletion, retained stock, depot capacity, workforce assignments and hunger.
 
 ## Mappa dei biomi
 
-In IslandBiomeDemo usa la rotellina per allontanarti oltre la visuale del terreno:
-compare una mappa approssimativa dei biomi, disponibile anche prima di fondare il
-villaggio. Spostati con WASD o le frecce e riavvicinati con la rotellina per
+In IslandBiomeDemo la partita comincia con una mappa approssimativa dei biomi.
+Dopo la fondazione puoi tornarvi allontanando la visuale con la rotellina.
+Spostati con WASD o le frecce e riavvicinati con la rotellina per
 esaminare il terreno e scegliere dove piazzare il falò. Le zone della mappa vengono
 calcolate progressivamente; i dettagli e la validità della posizione si verificano
 solo nella visuale ravvicinata. Dopo la fondazione, **H: centra villaggio** riporta

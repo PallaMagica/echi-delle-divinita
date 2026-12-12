@@ -213,7 +213,7 @@ namespace Echi.Gameplay
                 switch (Stage)
                 {
                     case TutorialStage.Campfire:
-                        return "Tre viandanti cercano una casa. Clicca sul terreno verde quando il falò è verde: sarà il cuore del tuo villaggio.\nWASD o frecce per esplorare; allontana la rotella per osservare la mappa dei biomi.";
+                        return "Tre viandanti cercano una casa. Esplora la mappa con WASD o le frecce e avvicinati con la rotella.\nClicca sul terreno quando il falò è verde: sarà il cuore del tuo villaggio.";
                     case TutorialStage.Food:
                         return "Premi + accanto a Raccoglitori: gli abitanti portano funghi e bacche al deposito. Ognuno consuma 1 cibo ogni " +
                             village.Population.FoodConsumptionIntervalSeconds.ToString("0.#") +

@@ -192,7 +192,7 @@ namespace Echi.Gameplay
             if (villageStarted || biomeWorld == null) return;
             if (tutorial == null || !tutorial.IsGuidanceVisible)
                 GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
-                    "SCEGLI DOVE INIZIARE LA PARTITA\nWASD per esplorare, rotella per la mappa dei biomi. Avvicinati e clicca su un terreno verde per il fal\u00f2.");
+                    "SCEGLI DOVE INIZIARE LA PARTITA\nWASD per esplorare la mappa, rotella per avvicinarti. Clicca su un terreno verde per il fal\u00f2.");
             var click = Event.current;
             if (Camera.main != null && Camera.main.GetComponent<WorldCameraController>() is WorldCameraController cameraController &&
                 cameraController.IsMapView) return;

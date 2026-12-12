@@ -45,6 +45,18 @@ public sealed class WorldCameraController : MonoBehaviour
         ResetZoom();
     }
 
+    private void Start()
+    {
+        // Bootstrap positions the camera in Awake. Begin with a regional overview
+        // only when the biome village is still waiting for its founding location.
+        biomeWorld = FindFirstObjectByType<InfiniteBiomeWorld>();
+        var village = FindFirstObjectByType<Echi.Gameplay.PrototypeBootstrap>();
+        if (biomeWorld == null || village == null || village.VillageStarted) return;
+        mapCenter = transform.position;
+        targetZoom = Mathf.Max(maximumOrthographicSize + 1f, maximumMapSize);
+        IsMapView = true;
+    }
+
     private void Update()
     {
         if (gameplayUi == null) gameplayUi = FindFirstObjectByType<Echi.Gameplay.PrototypeUI>();
@@ -67,7 +79,10 @@ public sealed class WorldCameraController : MonoBehaviour
 
         AdvancePan(direction, Time.unscaledDeltaTime);
 
-        var scroll = Mouse.current == null ? 0f : Mouse.current.scroll.ReadValue().y / 120f;
+        // Input System scroll units vary by device and platform (often 1 or 120).
+        // Treat each reported scroll event as a step so a wheel works at either scale.
+        var rawScroll = Mouse.current == null ? 0f : Mouse.current.scroll.ReadValue().y;
+        var scroll = Mathf.Approximately(rawScroll, 0f) ? 0f : Mathf.Sign(rawScroll);
         if (!Mathf.Approximately(scroll, 0f))
         {
             if (tutorial == null) tutorial = FindFirstObjectByType<Echi.Gameplay.VillageTutorial>();
