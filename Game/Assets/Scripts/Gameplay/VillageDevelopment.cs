@@ -58,9 +58,11 @@ namespace Echi.Gameplay
         private InfiniteBiomeWorld world;
         private readonly Queue<ConstructionSite> authorized = new Queue<ConstructionSite>();
         private readonly List<FieldPlot> fields = new List<FieldPlot>();
+        private int nextFieldNumber = 1;
         private ConstructionSite upgrading;
         private float researchWork;
         private Component selectedBuilding;
+        private bool confirmFieldRemoval;
         private Rect buildingWindow;
         public bool BlocksWorldInput(Vector2 point) => selectedBuilding != null && buildingWindow.Contains(point);
         public FieldPlot AssignedField(WorkerController worker)
@@ -95,6 +97,7 @@ namespace Echi.Gameplay
         }
         private void SelectBuilding(Vector2 position)
         {
+            confirmFieldRemoval = false;
             foreach (var field in fields)
                 if (Mathf.Abs(field.transform.position.x - position.x) <= field.Width * .5f && Mathf.Abs(field.transform.position.y - position.y) <= field.Height * .5f)
                 { selectedBuilding = field; return; }
@@ -124,14 +127,14 @@ namespace Echi.Gameplay
                 if (selectedBuilding == null || village.GetComponent<PrototypeUI>().IsResearchOpen) return;
                 var point = Camera.main.WorldToScreenPoint(selectedBuilding.transform.position);
                 buildingWindow = new Rect(Mathf.Clamp(point.x - 140, 5, Mathf.Max(5, Screen.width - 285)),
-                    Mathf.Clamp(Screen.height - point.y - 255, 5, Mathf.Max(5, Screen.height - 255)), 280, 250);
+                    Mathf.Clamp(Screen.height - point.y - 315, 5, Mathf.Max(5, Screen.height - 315)), 280, 310);
                 buildingWindow = GUI.Window(GetInstanceID(), buildingWindow, DrawBuildingWindow, selectedBuilding.name);
             }
             finally { GUI.depth = previousDepth; }
         }
         private void DrawBuildingWindow(int id)
         {
-            if (GUI.Button(new Rect(249, 4, 25, 22), "X")) { selectedBuilding = null; return; }
+            if (GUI.Button(new Rect(249, 4, 25, 22), "X")) { selectedBuilding = null; confirmFieldRemoval = false; GUIUtility.ExitGUI(); }
             GUILayout.Space(8);
             var field = selectedBuilding as FieldPlot;
             if (field != null)
@@ -149,6 +152,16 @@ namespace Echi.Gameplay
                 GUILayout.Label("Raccolto in attesa: " + field.Stock);
                 if (field.WorkersAssigned == 0) GUILayout.Label("Assegna almeno un contadino");
                 if (village.Resources.FreeFoodSpace == 0) GUILayout.Label("Deposito pieno: il raccolto resta qui");
+                if (!confirmFieldRemoval)
+                {
+                    if (GUILayout.Button("Rimuovi campo")) { confirmFieldRemoval = true; GUIUtility.ExitGUI(); }
+                }
+                else
+                {
+                    GUILayout.Label("Il raccolto nel campo andrà perso. Nessun rimborso del legno.");
+                    if (GUILayout.Button("Conferma rimozione")) { RemoveField(field); GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button("Annulla rimozione")) { confirmFieldRemoval = false; GUIUtility.ExitGUI(); }
+                }
             }
             else if (selectedBuilding == ResearchHall)
             {
@@ -230,8 +243,9 @@ namespace Echi.Gameplay
                 Log("progression_changed", "era_2", "completed");
             }
             if (Mouse.current == null || Camera.main == null) return;
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            { PlacingField = false; draggingField = false; }
+            if (PlacingField && ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
+                Mouse.current.rightButton.wasPressedThisFrame))
+            { CancelFieldPlacement(); return; }
             var screen = Mouse.current.position.ReadValue();
             var point = new Vector2(screen.x, Screen.height - screen.y);
             var worldPosition = Camera.main.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
@@ -300,20 +314,42 @@ namespace Echi.Gameplay
         {
             if (!AgricultureUnlocked) return;
             PlacingField = true; draggingField = false; selectedBuilding = null;
-            Message = "Trascina un rettangolo di terreno libero, massimo 15 tile. Esc per annullare.";
+            Message = "Trascina un rettangolo di terreno libero, massimo 15 tile. Tasto destro o Esc per annullare.";
+        }
+        public void CancelFieldPlacement()
+        {
+            PlacingField = false;
+            draggingField = false;
+            Message = "Piazzamento del campo annullato";
+        }
+        public bool RemoveField(FieldPlot field)
+        {
+            if (field == null || !fields.Contains(field)) return false;
+            if (!SetFieldWorkers(field, 0)) return false;
+            var remainingCrop = field.Stock;
+            field.MarkRemoved();
+            fields.Remove(field);
+            if (world != null) world.ReleaseFarmland(field.Footprint);
+            if (selectedBuilding == field) selectedBuilding = null;
+            confirmFieldRemoval = false;
+            village.Reports.Record("field_removed", field.name, "discarded_crop", remainingCrop, field.CellCount);
+            Destroy(field.gameObject);
+            Message = "Campo rimosso; contadini disponibili";
+            return true;
         }
         public bool TryPlaceField(Vector2 position)
         {
             if (FieldWidth < 1 || FieldHeight < 1 || FieldWidth > 15 || FieldHeight > 15 || FieldWidth * FieldHeight > MaximumFieldTiles) return false;
             var cost = Mathf.CeilToInt(2 * FieldWidth * FieldHeight / 9f);
             if (!AgricultureUnlocked || village.Resources.StoredWood < cost) { Message = "Il campo richiede agricoltura e " + cost + " legni"; return false; }
-            if (!village.TryReserveField(position, out var center, FieldWidth, FieldHeight)) { Message = "Serve terreno verde libero e raggiungibile per tutta l'area"; return false; }
+            if (!village.TryReserveField(position, out var center, out var footprint, FieldWidth, FieldHeight)) { Message = "Serve terreno verde libero e raggiungibile per tutta l'area"; return false; }
             village.Resources.TryConsume(cost, "field_preparation");
-            var obj = new GameObject("Campo di grano " + (fields.Count + 1));
+            var obj = new GameObject("Campo di grano " + nextFieldNumber++);
             obj.transform.SetParent(transform);
             obj.transform.position = center;
             var plot = obj.AddComponent<FieldPlot>();
             plot.Initialize(fieldYield, fieldGrowthSeconds, village.Reports, FieldWidth, FieldHeight);
+            plot.SetFootprint(footprint);
             fields.Add(plot);
             PlacingField = false;
             selectedBuilding = plot;

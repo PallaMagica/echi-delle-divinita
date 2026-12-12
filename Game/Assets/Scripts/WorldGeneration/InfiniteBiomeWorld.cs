@@ -106,6 +106,10 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         PreventFoodRegrowth(cells);
         farmlandCells.UnionWith(cells);
     }
+    public void ReleaseFarmland(IEnumerable<Vector3Int> cells)
+    {
+        foreach (var cell in cells) farmlandCells.Remove(cell);
+    }
     public int Seed => seed;
     private readonly List<Vector3Int> starterResourceCells = new List<Vector3Int>();
     private bool villageStartPrepared;

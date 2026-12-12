@@ -119,10 +119,27 @@ public static class DevelopmentPlayValidation
             if (delivered == 0 || dev.Granary == null || !dev.Granary.IsComplete) return;
             if (benchmarkAt == 0)
             {
+                // Replacing a 3x3 field costs two wood; wait for normal deliveries.
+                if (village.Resources.StoredWood < 2) return;
                 firstHarvestAt = Time.time;
                 var before = village.Resources.StoredWood;
                 if (dev.TryPlaceField(dev.Fields[0].transform.position) || village.Resources.StoredWood != before)
                     throw new Exception("Overlapping field accepted or charged");
+                dev.BeginFieldPlacement();
+                if (!dev.PlacingField) throw new Exception("Field placement failed to start");
+                var woodBeforeCancel = village.Resources.StoredWood;
+                dev.CancelFieldPlacement();
+                if (dev.PlacingField || village.Resources.StoredWood != woodBeforeCancel)
+                    throw new Exception("Field placement cancellation changed resources");
+                var removedField = dev.Fields[0];
+                var savedCells = new System.Collections.Generic.List<Vector3Int>(removedField.Footprint);
+                var fieldPosition = world.GroundTilemap.GetCellCenterWorld(savedCells[0]);
+                var otherFarmers = village.Jobs.Farmers - removedField.WorkersAssigned;
+                if (!dev.RemoveField(removedField) || dev.RemoveField(removedField) || village.Jobs.Farmers != otherFarmers)
+                    throw new Exception("Field removal did not release its workers exactly once");
+                foreach (var cell in savedCells)
+                    if (world.IsFarmlandCell(cell)) throw new Exception("Removed field still reserves its footprint");
+                if (!dev.TryPlaceField(fieldPosition)) throw new Exception("Could not reuse removed field terrain");
                 if (village.Reports.Error != null) throw new Exception(village.Reports.Error);
                 Debug.Log("FIRST_HARVEST_PASS seed=" + seed + " simulation=" + firstHarvestAt + " food=" + village.Resources.StoredFood);
                 village.Reports.MarkDebug("validation_population_40");

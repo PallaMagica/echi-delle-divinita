@@ -9,6 +9,7 @@ namespace Echi.Gameplay
         private WorkerController worker;
         private FieldPlot plot;
         private int cargo;
+        public bool HasCargo => cargo > 0;
         private ConstructionSite approachedHall;
         private Vector2 hallApproach;
         public string Activity { get; private set; } = "idle";
@@ -18,7 +19,7 @@ namespace Echi.Gameplay
         public bool Tick(bool farmer, bool researcher)
         {
             if (development == null) return false;
-            if (!farmer && plot != null) { plot.Release(Owner); plot = null; }
+            if (plot != null && (!farmer || plot.Removed)) { plot.Release(Owner); plot = null; movement.ClearRoute(); }
             if (cargo > 0)
             {
                 Activity = storage.FreeFoodSpace == 0 ? "storage_full" : "return_with_crop";

@@ -117,6 +117,8 @@ namespace Echi.Gameplay
         private FoodGathering foodGathering;
         private void Update()
         {
+            // Finish a crop delivery even if the worker has been reassigned after a field was removed.
+            if (specialWork != null && specialWork.HasCargo && specialWork.Tick(false, false)) return;
             if (foodGathering != null && foodGathering.Tick(coordinator.IsGatherer(this) && carried == 0 &&
                 (State == WorkerState.FindResource || State == WorkerState.Idle))) return;
             if (stoneGathering != null && stoneGathering.Tick(coordinator.IsStoneGatherer(this) && carried == 0 &&

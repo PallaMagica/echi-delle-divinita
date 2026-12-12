@@ -131,14 +131,17 @@ ciclo e consegne di origine agricola.
 Il granaio è un edificio unico per il primo villaggio e porta la capienza del
 cibo da 40 a 160. Costa 6 legni e 4 pietre, senza richiedere lavoratori permanenti.
 
+### Annullamento e rimozione dei campi
+
+Durante il tracciamento, il tasto destro o Esc annulla la selezione senza costi.
+La finestra del campo piazzato consente la rimozione con conferma esplicita.
+I contadini assegnati tornano disponibili e la riserva dell'area viene liberata.
+Il raccolto ancora sul campo viene scartato e non è previsto un rimborso del
+legno. I carichi già prelevati continuano a essere consegnati al deposito. La
+rimozione registra il raccolto scartato nella telemetria. Il terreno liberato
+non ripristina le fonti naturali che erano state cancellate dal piazzamento.
+
 ## Estensioni rimandate oltre il primo ciclo agricolo
-
-### Annullamento di un campo già tracciato
-
-Richiesta da implementare in futuro: permettere al giocatore di annullare o
-rimuovere un campo già tracciato. La finestra del campo dovrà offrire il relativo
-comando. Restano da definire trattamento del raccolto presente, lavoratori e
-carichi in viaggio, liberazione del terreno ed eventuale rimborso dei materiali.
 
 ### Pasti e pause visibili degli abitanti
 

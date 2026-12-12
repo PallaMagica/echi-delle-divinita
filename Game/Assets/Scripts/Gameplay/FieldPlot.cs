@@ -12,6 +12,12 @@ namespace Echi.Gameplay
         private float progress, growthSeconds;
         private int yield;
         private readonly System.Collections.Generic.HashSet<int> owners = new System.Collections.Generic.HashSet<int>();
+        private readonly System.Collections.Generic.List<Vector3Int> footprint = new System.Collections.Generic.List<Vector3Int>();
+        public System.Collections.Generic.IReadOnlyList<Vector3Int> Footprint => footprint;
+        public bool Removed { get; private set; }
+        public void SetFootprint(System.Collections.Generic.IEnumerable<Vector3Int> cells)
+        { footprint.Clear(); footprint.AddRange(cells); }
+        public void MarkRemoved() { Removed = true; owners.Clear(); }
         private int workersAssigned;
         public int WorkersAssigned { get => workersAssigned; set => workersAssigned = Mathf.Clamp(value, 0, WorkerLimit); }
         public int Width { get; private set; } = 3;
@@ -42,7 +48,7 @@ namespace Echi.Gameplay
                 value == CropStage.Growing ? new Color(.37f,.55f,.20f,.85f) : new Color(.78f,.65f,.24f,.85f);
             reports?.Record("crop_stage_changed", name, value.ToString());
         }
-        public bool Available(int worker) => worker != 0 && Stage != CropStage.Growing && (owners.Contains(worker) || owners.Count < WorkersAssigned);
+        public bool Available(int worker) => !Removed && worker != 0 && Stage != CropStage.Growing && (owners.Contains(worker) || owners.Count < WorkersAssigned);
         public void Claim(int worker) { if (worker != 0 && owners.Count < Mathf.Max(1, WorkersAssigned)) owners.Add(worker); }
         public void Release(int worker) { owners.Remove(worker); }
         public bool OwnedBy(int worker) => owners.Contains(worker);

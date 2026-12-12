@@ -154,7 +154,11 @@ una volta sola; il progetto richiede 30 secondi di lavoro complessivi sul posto.
 
 Dopo la scoperta scegli **Traccia campo** dal pannello lavori. Trascina un
 rettangolo di terreno libero e raggiungibile, fino a **15 tile**. L'anteprima
-indica area, costo e posti. Il terreno coltivato rimane percorribile e viene
+indica area, costo e posti. Premi il tasto destro o Esc per annullare il tracciamento.
+Clicca un campo piazzato e scegli **Rimuovi campo**, poi conferma. I contadini
+assegnati tornano disponibili e il terreno viene liberato. Il raccolto ancora nel
+campo viene perso e il legno non viene rimborsato; i carichi già prelevati
+proseguono verso il deposito. Il terreno coltivato rimane percorribile e viene
 riservato per evitare sovrapposizioni di edifici e strade. Clicca il campo per
 aprire la sua finestra e assegnare i contadini. Il limite cresce con l'area,
 da un lavoratore nei campi più piccoli a tre in un campo da 15 tile.
