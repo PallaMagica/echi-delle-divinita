@@ -17,6 +17,7 @@ namespace Echi.Gameplay
             private VillagePopulation population;
             private SpriteRenderer visual;
             private Sprite completedSprite;
+            private Sprite stoneHouseSprite;
             private Vector2 completedVisualOffset;
             public Vector2 VisualOffset => completedVisualOffset;
             public VillageBuilding Kind { get; private set; }
@@ -25,8 +26,13 @@ namespace Echi.Gameplay
             private bool upgrading;
             private int woodCost = WoodCost;
             private int stoneCost;
-            public void ConfigureBuilding(VillageBuilding kind, int wood, int stone)
-            { Kind = kind; woodCost = wood; stoneCost = stone; if (kind != VillageBuilding.House) completedSprite = null; }
+            public void ConfigureBuilding(VillageBuilding kind, int wood, int stone, Sprite buildingSprite = null)
+            {
+                Kind = kind;
+                woodCost = wood;
+                stoneCost = stone;
+                if (kind != VillageBuilding.House) completedSprite = buildingSprite;
+            }
             public bool StartUpgrade(int cost, int reserve)
             {
                 if (Kind != VillageBuilding.House || !IsComplete || IsStone || ledger.StoredStone - cost < reserve ||
@@ -55,7 +61,7 @@ namespace Echi.Gameplay
             public event Action Completed;
             public event Action Prepared;
             public void Initialize(ResourceLedger owner, SpriteRenderer renderer, VillagePopulation villagePopulation = null,
-                Sprite houseSprite = null, Vector2 visualOffset = default)
+                Sprite houseSprite = null, Vector2 visualOffset = default, Sprite stoneSprite = null)
             {
                 Kind = VillageBuilding.House;
                 HasBaseHouse = false;
@@ -67,6 +73,7 @@ namespace Echi.Gameplay
                 population = villagePopulation;
                 visual = renderer;
                 completedSprite = houseSprite;
+                stoneHouseSprite = stoneSprite;
                 completedVisualOffset = visualOffset;
                 progress = 0;
                 builderId = 0;
@@ -193,24 +200,36 @@ namespace Echi.Gameplay
                     if (Kind == VillageBuilding.House) HasBaseHouse = true;
                     if (upgrading) { IsStone = true; upgrading = false; }
                     builderId = 0;
-                    if (visual != null)
-                    {
-                        if (completedSprite != null)
-                        {
-                            visual.sprite = completedSprite;
-                            visual.color = Color.white;
-                            // Finished art uses its native 16 PPU scale, not the stretched plot marker.
-                            visual.transform.localScale = Vector3.one;
-                            // Only the child artwork moves; jobs and collisions stay on the logical lot.
-                            if (visual.transform != transform)
-                                visual.transform.localPosition = new Vector3(completedVisualOffset.x, completedVisualOffset.y, 0f);
-                        }
-                        else visual.color = Kind == VillageBuilding.Granary ? new Color(.74f,.57f,.25f) : new Color(.49f,.62f,.72f);
-                    }
-                    if (visual != null && IsStone) visual.color = new Color(.70f, .73f, .79f);
+                    ShowCompletedBuilding();
                     if (Completed != null) Completed();
                 }
                 return true;
+            }
+
+            private void ShowCompletedBuilding()
+            {
+                if (visual == null) return;
+
+                var hasStoneArt = IsStone && stoneHouseSprite != null;
+                var sprite = hasStoneArt ? stoneHouseSprite : completedSprite;
+                if (sprite != null)
+                {
+                    visual.sprite = sprite;
+                    visual.color = Color.white;
+                    if (visual.transform != transform)
+                    {
+                        visual.transform.localScale = Vector3.one;
+                        visual.transform.localPosition = new Vector3(completedVisualOffset.x, completedVisualOffset.y, 0f);
+                    }
+                }
+                else
+                {
+                    visual.color = Kind == VillageBuilding.Granary
+                        ? new Color(.74f, .57f, .25f)
+                        : new Color(.49f, .62f, .72f);
+                }
+
+                if (IsStone && !hasStoneArt) visual.color = new Color(.70f, .73f, .79f);
             }
 
             public void ReleaseBuilder(int ownerId)

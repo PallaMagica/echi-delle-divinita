@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Echi.Gameplay;
 using UnityEditor;
@@ -121,6 +122,10 @@ public static class DevelopmentPlayValidation
             {
                 // Replacing a 3x3 field costs two wood; wait for normal deliveries.
                 if (village.Resources.StoredWood < 2) return;
+                CheckBuildingVisual(dev.ResearchHall, "research_hall");
+                CheckBuildingVisual(dev.Granary, "granary");
+                var stoneHouse = village.Houses.First(house => house != null && house.IsStone);
+                CheckBuildingVisual(stoneHouse, "stone_house");
                 firstHarvestAt = Time.time;
                 var before = village.Resources.StoredWood;
                 if (dev.TryPlaceField(dev.Fields[0].transform.position) || village.Resources.StoredWood != before)
@@ -158,5 +163,13 @@ public static class DevelopmentPlayValidation
             EditorApplication.Exit(0);
         }
         catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    private static void CheckBuildingVisual(ConstructionSite site, string resourceName)
+    {
+        var sprite = Resources.Load<Sprite>("Buildings/" + resourceName);
+        var renderer = site.GetComponentInChildren<SpriteRenderer>();
+        if (sprite == null || renderer == null || renderer.sprite != sprite || renderer.color != Color.white)
+            throw new InvalidOperationException("Finished building sprite not displayed: " + resourceName);
     }
 }

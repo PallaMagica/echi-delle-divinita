@@ -14,6 +14,9 @@ public static class HouseArtValidation
     {
         var sprite = Resources.Load<Sprite>("Buildings/wood_straw_house");
         Require(sprite != null, "runtime resource exists");
+        var stoneSprite = CheckBuildingSprite("stone_house");
+        var hallSprite = CheckBuildingSprite("research_hall");
+        var granarySprite = CheckBuildingSprite("granary");
         var importer = (TextureImporter)AssetImporter.GetAtPath(AssetPath);
         Require(importer.spriteImportMode == SpriteImportMode.Single && importer.spritePixelsPerUnit == 16 &&
             importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
@@ -51,7 +54,7 @@ public static class HouseArtValidation
             population.SetFoodSupply(ledger);
             var site = root.AddComponent<ConstructionSite>();
             var offset = AutomaticVillageLayout.GetHouseVisualOffset(new Vector3Int(3, 5, 0), 1234);
-            site.Initialize(ledger, renderer, population, sprite, offset);
+            site.Initialize(ledger, renderer, population, sprite, offset, stoneSprite);
             site.Completed += population.AddHouse;
             Require(!site.TryClaimBuilder(7), "art does not bypass the wood cost");
             Require(ledger.TryDeposit(4) && site.TryClaimBuilder(7) && site.TryStart(7), "normal construction starts");
@@ -66,9 +69,63 @@ public static class HouseArtValidation
                 "the finished child artwork has a stable offset while the logical root stays fixed");
             Require(population.Current == 3 && population.Capacity == 1 && population.UnhousedResidents == 2 &&
                 ledger.StoredWood == 0, "the first completed house shelters a founder without adding residents");
+            site.Completed -= population.AddHouse;
+            Require(ledger.DepositStone(4) == 4 && site.StartUpgrade(4, 0) && site.TryClaimBuilder(7),
+                "masonry begins on the completed wooden house");
+            Require(site.AdvanceBuild(7, 2) && renderer.sprite == sprite && !site.IsStone,
+                "the wooden house remains visible while builders upgrade it");
+            Require(site.AdvanceBuild(7, 2) && site.IsStone && renderer.sprite == stoneSprite &&
+                renderer.color == Color.white && artwork.transform.localPosition == new Vector3(offset.x, offset.y, 0f),
+                "finished masonry uses its own colors and keeps the existing artwork offset");
+
+            var marker = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
+            try
+            {
+                CheckSpecialBuilding(site, renderer, ledger, marker, VillageBuilding.ResearchHall, hallSprite);
+                CheckSpecialBuilding(site, renderer, ledger, marker, VillageBuilding.Granary, granarySprite);
+                CheckSpecialBuilding(site, renderer, ledger, marker, VillageBuilding.Granary, null);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(marker); }
         }
         finally { UnityEngine.Object.DestroyImmediate(texture); UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("House art validation PASS: pixel grid, palette, transparency, import and construction transition.");
+        Debug.Log("House art validation PASS: sprite import, house art, construction transitions and masonry upgrade.");
+    }
+
+    private static Sprite CheckBuildingSprite(string name)
+    {
+        var sprite = Resources.Load<Sprite>("Buildings/" + name);
+        Require(sprite != null, name + " is available at runtime");
+        var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Resources/Buildings/" + name + ".png");
+        Require(importer.spriteImportMode == SpriteImportMode.Single && sprite.pixelsPerUnit == 16 &&
+            importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
+            importer.textureCompression == TextureImporterCompression.Uncompressed, name + " has crisp sprite import");
+        Require(sprite.rect.size == new Vector2(24, 24) && sprite.pivot == new Vector2(12, 12),
+            name + " uses the centered 24px building canvas");
+        return sprite;
+    }
+
+    private static void CheckSpecialBuilding(ConstructionSite site, SpriteRenderer renderer, ResourceLedger ledger,
+        Sprite marker, VillageBuilding kind, Sprite sprite)
+    {
+        renderer.sprite = marker;
+        renderer.color = Color.red;
+        renderer.transform.localPosition = Vector3.zero;
+        renderer.transform.localScale = Vector3.one * .5f;
+        site.Initialize(ledger, renderer);
+        site.ConfigureBuilding(kind, 6, 4, sprite);
+        Require(ledger.TryDeposit(6) && ledger.DepositStone(4) == 4 && site.TryClaimBuilder(7) && site.TryStart(7),
+            kind + " starts after supplying the building materials");
+        Require(site.AdvanceBuild(7, 2) && renderer.sprite == marker && renderer.color == Color.red,
+            kind + " keeps its construction marker until the work is finished");
+        Require(site.AdvanceBuild(7, 2) && site.IsComplete && !site.HasBaseHouse &&
+            renderer.transform.localPosition == Vector3.zero && site.transform.position == new Vector3(3, 5, 0) &&
+            renderer.sortingOrder == 30, kind + " finishes on the same logical lot");
+        if (sprite != null)
+            Require(renderer.sprite == sprite && renderer.color == Color.white && renderer.transform.localScale == Vector3.one,
+                kind + " uses its own sprite at native scale");
+        else
+            Require(renderer.sprite == marker && renderer.color == new Color(.74f, .57f, .25f),
+                kind + " remains visible if its sprite is missing");
     }
 
     public static void CheckBatch()

@@ -1,0 +1,46 @@
+﻿Imagegen reference for all three concepts: wood_straw_house_preview.png
+
+granary_ai.png
+Use this existing game sprite as visual style and scale reference. Make a new matching building for the same tiny ancient Mediterranean village game. Exact same south-facing centered doorway, high overhead view, centered straight front, no visible side walls, BIG stepped roof occupies upper two thirds, short front wall below. A raised timber GRANARY, wide straw roof, distinctive oversized golden wheat ear motif on the dark brown central gable, big double doors, two short support posts. Use extremely minimalist true logical 24x24 pixel art enlarged nearest-neighbor. Large hard square pixels like reference. Flat solid colors only: straw #E2BE88, taupe #A08A72, brown #704B39, dark doorway #282536, pale limestone #DCD1AC, slate #646675, terracotta #B75C46. No outlines, gradients, texture, grass, ground, base, people, text, glow or shadows. One isolated building with two pixel transparent margin.
+
+research_hall_ai.png
+Use this existing game sprite as visual style and scale reference. Make a new matching building for the same tiny ancient Mediterranean village game. Exact same south-facing centered doorway, high overhead view, centered straight front, no visible side walls, BIG stepped roof occupies upper two thirds, short front wall below. A HOUSE OF KNOWLEDGE for scribes. Broad terracotta tiled roof, pale limestone facade with two strong square pillars framing a large dark central entry. A prominent open cream manuscript pictogram on the front pediment. Use extremely minimalist true logical 24x24 pixel art enlarged nearest-neighbor. Large hard square pixels like reference. Flat solid colors only: straw #E2BE88, taupe #A08A72, brown #704B39, dark doorway #282536, pale limestone #DCD1AC, slate #646675, terracotta #B75C46. No outlines, gradients, texture, grass, ground, base, people, text, glow or shadows. One isolated building with two pixel transparent margin.
+
+stone_house_ai.png
+Use this existing game sprite as visual style and scale reference. Make a new matching building for the same tiny ancient Mediterranean village game. Exact same south-facing centered doorway, high overhead view, centered straight front, no visible side walls, BIG stepped roof occupies upper two thirds, short front wall below. A modest upgraded STONE COTTAGE, chunky warm pale limestone block walls, reddish terracotta pitched roof, one small square stone chimney, simple doorway and a single small window. Use extremely minimalist true logical 24x24 pixel art enlarged nearest-neighbor. Large hard square pixels like reference. Flat solid colors only: straw #E2BE88, taupe #A08A72, brown #704B39, dark doorway #282536, pale limestone #DCD1AC, slate #646675, terracotta #B75C46. No outlines, gradients, texture, grass, ground, base, people, text, glow or shadows. One isolated building with two pixel transparent margin.
+
+Production grid specification (top left origin, endpoints inclusive)
+Sample 20x20 pixel centers into x=2..21, y=2..21 of a clear 24x24 RGBA canvas.
+For each source coordinate round origin + (index + 0.5) * extent / 20
+to the nearest integer, ties to even. Source boxes (left, top, width, height)
+granary       100 152 1076 1056
+research_hall 103 155 1048 1048
+stone_house   100 149 1054 1028
+Discard alpha below 128. Map nearest squared RGB concept color to opaque
+project swatch, using the starter house and IslandBiomeSprites cottage.
+Index    0       1       2       3       4       5       6
+Concept  E2BE88  A08A72  704B39  282536  DCD1AC  646675  B75C46
+Project  E2BE88  A08A72  704B39  282536  F0E6D0  5C5A66  A2522C
+
+Final native pixel corrections using the project indices above
+Granary: restore a readable wheat motif and balance the front windows.
+Fill x8..14 y8..15 with 2. At (9,9) overlay the following rows
+22022
+02020
+20002
+02020
+20002
+22022
+22022
+At (14,17) overlay 20. At (7,19) overlay 44.
+
+Research hall: separate the manuscript pages and pillars from the limestone.
+Fill x6..16 y11..16 with 2. At (7,12) overlay the following rows
+444222444
+444414444
+444414444
+444414444
+000444000
+Set x10..12 on row 17 to 0 for the book binding. Set x7,8,15,16 on both rows 19 and 20 to 0.
+Stone house: define the gable timber support in index 2 at x11..12 y7..14 and x5..18 y14.
+Previews are nearest-neighbor 16x enlargements.

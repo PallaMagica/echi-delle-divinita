@@ -36,6 +36,9 @@ namespace Echi.Gameplay
         private InfiniteBiomeWorld biomeWorld;
         [SerializeField] private Sprite campfireSprite;
         [SerializeField] private Sprite houseSprite;
+        private Sprite stoneHouseSprite;
+        private Sprite researchHallSprite;
+        private Sprite granarySprite;
         [SerializeField] private TileBase pathTile;
         [Header("Primitive tools research (prototype balance)")]
         [SerializeField, Min(1)] private int primitiveToolsWoodRequired = 8;
@@ -88,6 +91,9 @@ namespace Echi.Gameplay
             preserveExistingTerrain = biomeWorld != null;
             square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
             if (houseSprite == null) houseSprite = UnityEngine.Resources.Load<Sprite>("Buildings/wood_straw_house");
+            stoneHouseSprite = UnityEngine.Resources.Load<Sprite>("Buildings/stone_house");
+            researchHallSprite = UnityEngine.Resources.Load<Sprite>("Buildings/research_hall");
+            granarySprite = UnityEngine.Resources.Load<Sprite>("Buildings/granary");
             Reports = gameObject.AddComponent<BalanceRecorder>();
             Reports.Initialize(this, biomeWorld, tutorial);
             gameObject.AddComponent<DebugToolsUI>().Initialize(this, biomeWorld);
@@ -321,15 +327,24 @@ namespace Echi.Gameplay
             var siteObject = new GameObject(kind == VillageBuilding.House ? "House Construction Site " + (houses.Count + 1) :
                 kind == VillageBuilding.ResearchHall ? "Casa del sapere" : "Granaio");
             siteObject.transform.position = housePosition;
-            var siteVisual = CreateHouseVisual(siteObject);
+            var siteVisual = CreateBuildingVisual(siteObject);
             siteVisual.sprite = square;
             siteVisual.color = Clay;
             siteVisual.sortingOrder = 30;
             siteVisual.enabled = plan == null;
             siteObject.transform.localScale = Vector3.one;
             var site = siteObject.AddComponent<ConstructionSite>();
-            site.Initialize(ledger, siteVisual, population, houseSprite, plan != null ? plan.VisualOffset :
-                AutomaticVillageLayout.GetHouseVisualOffset(Vector3Int.FloorToInt(housePosition), 0));
+            if (kind == VillageBuilding.House)
+            {
+                var offset = plan != null ? plan.VisualOffset :
+                    AutomaticVillageLayout.GetHouseVisualOffset(Vector3Int.FloorToInt(housePosition), 0);
+                site.Initialize(ledger, siteVisual, population, houseSprite, offset, stoneHouseSprite);
+            }
+            else
+            {
+                site.Initialize(ledger, siteVisual, population);
+                site.ConfigureBuilding(kind, 6, 4, kind == VillageBuilding.ResearchHall ? researchHallSprite : granarySprite);
+            }
             if (plan != null)
             {
                 biomeWorld.PreventFoodRegrowth(plan.FootprintCells);
@@ -346,7 +361,6 @@ namespace Echi.Gameplay
                 site.Completed += OnHouseCompleted;
                 houses.Add(site);
             }
-            else site.ConfigureBuilding(kind, 6, 4);
             created = site;
             Reports.TrackSite(site, site.GetInstanceID());
             construction = site;
@@ -521,7 +535,7 @@ namespace Echi.Gameplay
             Reports.MarkDebug("house");
             var root = new GameObject("Debug House Site " + (houses.Count + 1));
             root.transform.position = position;
-            var visual = CreateHouseVisual(root);
+            var visual = CreateBuildingVisual(root);
             visual.sprite = square;
             visual.color = Clay;
             visual.sortingOrder = 30;
@@ -529,7 +543,7 @@ namespace Echi.Gameplay
             var site = root.AddComponent<ConstructionSite>();
             site.Initialize(ledger, visual, population, houseSprite, AutomaticVillageLayout.GetHouseVisualOffset(
                 biomeWorld != null ? biomeWorld.GroundTilemap.WorldToCell(position) : Vector3Int.FloorToInt(position),
-                biomeWorld != null ? biomeWorld.Seed : 0));
+                biomeWorld != null ? biomeWorld.Seed : 0), stoneHouseSprite);
             site.Completed += OnHouseCompleted;
             houses.Add(site);
             Reports.TrackSite(site, site.GetInstanceID());
@@ -539,9 +553,9 @@ namespace Echi.Gameplay
             return true;
         }
 
-        private static SpriteRenderer CreateHouseVisual(GameObject root)
+        private static SpriteRenderer CreateBuildingVisual(GameObject root)
         {
-            var child = new GameObject("House Visual");
+            var child = new GameObject("Building Visual");
             child.transform.SetParent(root.transform, false);
             return child.AddComponent<SpriteRenderer>();
         }
