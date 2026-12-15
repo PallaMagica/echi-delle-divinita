@@ -29,6 +29,26 @@ casa del sapere, ricerca dell'agricoltura, campi di grano, granaio e sospensione
 degli arrivi. Richieste degli abitanti, conseguenze politiche e salvataggio del
 villaggio tra sessioni restano sviluppi futuri.
 
+## Governo e interfaccia del villaggio
+
+Il pannello laterale separa **Lavori**, **Scorte**, **Costruzioni** e **Governo**;
+la vista **Ricerche** e le finestre di campi ed edifici rimangono dedicate.
+Le assegnazioni iniziano sotto il controllo diretto del sovrano.
+
+Dalla seconda era, in Governo, puoi nominare facoltativamente un amministratore
+prudente o pratico per il villaggio. Il mandato può includere i lavori generici,
+con un limite di lavoratori e un obiettivo di scorte alimentari. L'amministratore
+non assegna contadini o ricercatori, non spende materiali e non avvia costruzioni.
+Puoi sospendere o revocare la delega; una modifica manuale ai lavori generici
+sospende il mandato. Le decisioni recenti sono consultabili nello stesso pannello.
+
+I messaggi registrano le notizie della sessione. Una carenza alimentare effettiva
+produce un avviso urgente e, per impostazione iniziale, mette in pausa il gioco;
+puoi disattivare la pausa automatica in Governo. Il pulsante messaggi apre il
+registro e consente di riprendere alla velocità precedente. Gli attacchi, la
+difesa, i messaggeri fisici e l'amministrazione di più territori non sono ancora
+implementati. La direzione futura è in [Governo e identità](GOVERNANCE_DESIGN.md).
+
 ## Prototype and development
 
 Research progression and the agreed implementation phases are documented in
@@ -250,15 +270,15 @@ distant knowledge, whose technologies and reveal rules are still to be added.
 Close with **Chiudi**, the bottom-right button, or Escape. Opening research keeps
 the simulation running but blocks camera movement/zoom and debug placement.
 
-If pebbles fill the depot before masonry completes, return to the work panel:
+If pebbles fill the depot before masonry completes, open Scorte in the village panel:
 **Scarta 5 pietre**, followed by **Conferma scarto**, frees space for extraction.
 This explicit action reduces stock without reducing cumulative research progress.
 There is no automatic disposal. Test with a full depot, discard, then deliver
 extracted stone and confirm the research can continue.
 
-Completing masonry exposes the stone-house unlock; actual house upgrades and
-their campaign controls are not implemented yet. Research and delivery totals
-currently last for the world session only. **Echi → Check Foraging Rules** covers
+Completing masonry exposes the stone-house upgrade campaign under Costruzioni.
+Research and delivery totals currently last for the world session only.
+**Echi → Check Foraging Rules** covers
 masonry prerequisites, origin filtering, exact thresholds, single completion,
 partial/full deliveries and progress retained after freeing storage.
 

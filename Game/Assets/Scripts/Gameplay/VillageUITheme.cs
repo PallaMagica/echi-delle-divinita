@@ -25,11 +25,11 @@ namespace Echi.Gameplay
         public static void Ensure()
         {
             if (Panel != null) return;
-            surface = Solid(new Color(.075f, .13f, .11f, .97f));
-            card = Solid(new Color(.13f, .20f, .16f));
-            button = Solid(new Color(.24f, .32f, .23f));
-            hover = Solid(new Color(.34f, .42f, .28f));
-            pressed = Solid(new Color(.18f, .25f, .18f));
+            surface = Solid(new Color(.13f, .14f, .105f, .97f));
+            card = Solid(new Color(.21f, .22f, .16f));
+            button = Solid(new Color(.32f, .32f, .22f));
+            hover = Solid(new Color(.42f, .41f, .28f));
+            pressed = Solid(new Color(.25f, .24f, .16f));
             Body = Label(14, Text);
             Muted = Label(12, MutedText);
             Eyebrow = Label(11, Gold, FontStyle.Bold);

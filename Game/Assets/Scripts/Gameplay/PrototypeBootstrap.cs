@@ -158,6 +158,8 @@ namespace Echi.Gameplay
             Reports.OnFounded();
             Development = gameObject.AddComponent<VillageDevelopment>();
             Development.Initialize(this, biomeWorld, developmentSettings);
+            gameObject.AddComponent<VillageSteward>().Initialize(this, coordinator);
+            gameObject.AddComponent<VillageMessenger>().Initialize(this);
         }
 
         private void Update()
