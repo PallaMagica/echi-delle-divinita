@@ -206,8 +206,11 @@ valori iniziali configurabili nelle Development Settings di PrototypeBootstrap.
 I campi usano ancora grafica provvisoria. Granaio, casa del sapere e casa di
 pietra usano sprite pixel art 24×24, con trasparenza netta e importazione a
 16 pixel per unità; compaiono al completamento dei rispettivi lavori. I master,
-i prompt e le anteprime ingrandite sono in `ArtSources/Housing` e lo script
-`Tools/Art/Export-VillageBuildings.ps1` riproduce gli export. Le cornici e i
+i prompt e le anteprime ingrandite sono in `ArtSources/Housing`. Le versioni
+con tetto in terracotta di casa di pietra e casa del sapere sono conservate
+come risorse per un'era futura, non ancora progettata né disponibile in gioco;
+granaio e altri edifici mantengono le proprie sprite. Gli script di export sono
+in `Tools/Art`. Le cornici e i
 pulsanti dell'interfaccia usano sprite 16×16 descritti in `ArtSources/UI`.
 
 ## Stone gathering

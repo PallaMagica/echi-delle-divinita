@@ -91,8 +91,8 @@ namespace Echi.Gameplay
             preserveExistingTerrain = biomeWorld != null;
             square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
             if (houseSprite == null) houseSprite = UnityEngine.Resources.Load<Sprite>("Buildings/wood_straw_house");
-            stoneHouseSprite = UnityEngine.Resources.Load<Sprite>("Buildings/stone_house");
-            researchHallSprite = UnityEngine.Resources.Load<Sprite>("Buildings/research_hall");
+            stoneHouseSprite = UnityEngine.Resources.Load<Sprite>("Buildings/stone_house_early");
+            researchHallSprite = UnityEngine.Resources.Load<Sprite>("Buildings/research_hall_early");
             granarySprite = UnityEngine.Resources.Load<Sprite>("Buildings/granary");
             Reports = gameObject.AddComponent<BalanceRecorder>();
             Reports.Initialize(this, biomeWorld, tutorial);

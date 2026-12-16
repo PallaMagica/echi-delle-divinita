@@ -44,3 +44,18 @@ Fill x6..16 y11..16 with 2. At (7,12) overlay the following rows
 Set x10..12 on row 17 to 0 for the book binding. Set x7,8,15,16 on both rows 19 and 20 to 0.
 Stone house: define the gable timber support in index 2 at x11..12 y7..14 and x5..18 y14.
 Previews are nearest-neighbor 16x enlargements.
+
+EARLY BUILDINGS (built-in image_gen, transparent background)
+Reference 1: wood_straw_house_preview.png. Reference 2: corresponding original
+stone_house_preview.png or research_hall_preview.png. Keep both originals.
+
+stone_house_early_ai.png
+Reference image 1 is the starter hut, image 2 shows the advanced later era. Create a NEW early stone hut closely matching the starter roof silhouette with a small squat stone chimney, replace lower walls with rough pale stone blocks with timber corners between them. Match the ultra simple starter hut, same frontal elevated view facing south, centered dark doorway. Warm blond straw and shaded straw roof NO red tile, modest rough stone walls. Exact chunky 24x24 logical pixel art enlarged nearest neighbor. Only flat solid colors #E2BE88 #A08A72 #704B39 #282536 #EFE7D2. No outlines, ground, grass, shadows cast on ground, decor, text, gradients or tiny details. One isolated building centered on transparent square background.
+
+research_hall_early_ai.png
+Reference image 1 is the starter hut, image 2 shows the advanced later era. Create a NEW early village learning hall, a broad timber thatch roof with a little raised central gable and an open cream parchment book emblem under the gable above an entrance framed by two wooden posts between them. Match the ultra simple starter hut, same frontal elevated view facing south, centered dark doorway. Warm blond straw and shaded straw roof NO red tile, modest rough stone walls. Exact chunky 24x24 logical pixel art enlarged nearest neighbor. Only flat solid colors #E2BE88 #A08A72 #704B39 #282536 #EFE7D2. No outlines, ground, grass, shadows cast on ground, decor, text, gradients or tiny details. One isolated building centered on transparent square background.
+
+Tools/Art/Export-VillageBuildings.ps1 aligns each concept on the same grid.
+At native scale the stone hut uses a raised gray chimney cap. The learning hall
+uses a notched open book with a recessed spine, a timber lintel and pale masonry
+around the centered door. Each preview is a 16x enlargement of the runtime PNG.

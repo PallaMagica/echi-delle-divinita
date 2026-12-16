@@ -122,10 +122,10 @@ public static class DevelopmentPlayValidation
             {
                 // Replacing a 3x3 field costs two wood; wait for normal deliveries.
                 if (village.Resources.StoredWood < 2) return;
-                CheckBuildingVisual(dev.ResearchHall, "research_hall");
+                CheckBuildingVisual(dev.ResearchHall, "research_hall_early");
                 CheckBuildingVisual(dev.Granary, "granary");
                 var stoneHouse = village.Houses.First(house => house != null && house.IsStone);
-                CheckBuildingVisual(stoneHouse, "stone_house");
+                CheckBuildingVisual(stoneHouse, "stone_house_early");
                 firstHarvestAt = Time.time;
                 var before = village.Resources.StoredWood;
                 if (dev.TryPlaceField(dev.Fields[0].transform.position) || village.Resources.StoredWood != before)

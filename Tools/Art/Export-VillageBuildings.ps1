@@ -1,4 +1,4 @@
-# Re-export from the three concepts. Use -OutputRoot for a separate verification tree.
+# Re-export building concepts. Use -OutputRoot for a separate verification tree.
 param([string]$OutputRoot = (Join-Path $PSScriptRoot '../..'))
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +30,8 @@ $boxes = [ordered]@{
     granary       = 100,152,1076,1056
     research_hall = 103,155,1048,1048
     stone_house   = 100,149,1054,1028
+    stone_house_early = 103,105,1048,1045
+    research_hall_early = 38,155,1178,1027
 }
 foreach ($name in $boxes.Keys) {
     $left, $top, $width, $height = $boxes[$name]
@@ -54,6 +56,20 @@ foreach ($name in $boxes.Keys) {
 
         # Native-grid corrections documented in ArtSources/Housing/buildings-prompts.txt.
         switch ($name) {
+            stone_house_early {
+                # Raise the chimney one pixel and separate its cap from the thatch.
+                Set-BuildingPixels 16 2 '555','141','144'
+            }
+            research_hall_early {
+                # Keep a notched open book and a timber lintel readable at native size.
+                Set-BuildingPixels 10 11 '0000','0000'
+                Set-BuildingPixels 8 13 '24422442','44411444','44411444','00044000'
+                Set-BuildingPixels 8 17 '22222222'
+                Set-BuildingPixels 9 18 '000000'
+                Set-BuildingPixels 9 19 '143341','143341','143341'
+                Set-BuildingPixels 5 19 '441','144','411'
+                Set-BuildingPixels 16 19 '144','441','114'
+            }
             granary {
                 # Wheat on timber, eave and window alignment.
                 Set-BuildingPixels 8 8 (@('2222222') * 8)

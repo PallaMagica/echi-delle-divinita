@@ -8,39 +8,31 @@ using UnityEngine;
 public static class HouseArtValidation
 {
     private const string AssetPath = "Assets/Art/Resources/Buildings/wood_straw_house.png";
+    private static readonly string[] BuildingPalette =
+        { "E2BE88", "A08A72", "704B39", "282536", "F0E6D0", "5C5A66", "A2522C" };
 
     [MenuItem("Echi/Check House Art")]
     public static void Check()
     {
         var sprite = Resources.Load<Sprite>("Buildings/wood_straw_house");
         Require(sprite != null, "runtime resource exists");
-        var stoneSprite = CheckBuildingSprite("stone_house");
-        var hallSprite = CheckBuildingSprite("research_hall");
+        var stoneSprite = CheckBuildingSprite("stone_house_early");
+        var hallSprite = CheckBuildingSprite("research_hall_early");
         var granarySprite = CheckBuildingSprite("granary");
+        CheckBuildingSprite("stone_house");
+        CheckBuildingSprite("research_hall");
         var importer = (TextureImporter)AssetImporter.GetAtPath(AssetPath);
         Require(importer.spriteImportMode == SpriteImportMode.Single && importer.spritePixelsPerUnit == 16 &&
             importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
             importer.textureCompression == TextureImporterCompression.Uncompressed, "crisp sprite import");
         Require(sprite.rect.size == new Vector2(24, 24) && sprite.pivot == new Vector2(12, 12),
             "approved 24px canvas centered on the single-cell house lot");
-        var texture = new Texture2D(2, 2);
+        var visible = CheckBuildingPixels(AssetPath, new[] { "E2BE88", "A08A72", "704B39", "282536" });
+        Require(visible > 200 && visible < 400, "visible house and transparent margins");
         var root = new GameObject("House art validation");
         root.SetActive(false);
         try
         {
-            Require(texture.LoadImage(File.ReadAllBytes(AssetPath)), "sprite PNG can be decoded");
-            var allowed = new HashSet<Color32>();
-            foreach (var hex in new[] { "E2BE88", "A08A72", "704B39", "282536" })
-            { ColorUtility.TryParseHtmlString("#" + hex, out var color); allowed.Add(color); }
-            var visible = 0;
-            foreach (Color32 pixel in texture.GetPixels32())
-            {
-                Require(pixel.a == 0 || pixel.a == 255, "binary alpha without edge halos");
-                if (pixel.a == 0) continue;
-                Require(allowed.Contains(pixel), "approved world palette only");
-                visible++;
-            }
-            Require(visible > 200 && visible < 400, "visible house and transparent margins");
             var artwork = new GameObject("Offset house artwork");
             artwork.transform.SetParent(root.transform, false);
             var renderer = artwork.AddComponent<SpriteRenderer>();
@@ -87,7 +79,7 @@ public static class HouseArtValidation
             }
             finally { UnityEngine.Object.DestroyImmediate(marker); }
         }
-        finally { UnityEngine.Object.DestroyImmediate(texture); UnityEngine.Object.DestroyImmediate(root); }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
         Debug.Log("House art validation PASS: sprite import, house art, construction transitions and masonry upgrade.");
     }
 
@@ -95,13 +87,42 @@ public static class HouseArtValidation
     {
         var sprite = Resources.Load<Sprite>("Buildings/" + name);
         Require(sprite != null, name + " is available at runtime");
-        var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Resources/Buildings/" + name + ".png");
+        var path = "Assets/Art/Resources/Buildings/" + name + ".png";
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
         Require(importer.spriteImportMode == SpriteImportMode.Single && sprite.pixelsPerUnit == 16 &&
             importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
             importer.textureCompression == TextureImporterCompression.Uncompressed, name + " has crisp sprite import");
         Require(sprite.rect.size == new Vector2(24, 24) && sprite.pivot == new Vector2(12, 12),
             name + " uses the centered 24px building canvas");
+        var visible = CheckBuildingPixels(path, BuildingPalette);
+        Require(visible > 0 && visible < 24 * 24, name + " has artwork and transparent margins");
         return sprite;
+    }
+
+    private static int CheckBuildingPixels(string path, string[] palette)
+    {
+        var texture = new Texture2D(2, 2);
+        var name = Path.GetFileNameWithoutExtension(path);
+        try
+        {
+            Require(texture.LoadImage(File.ReadAllBytes(path)), name + " PNG can be decoded");
+            var allowed = new HashSet<Color32>();
+            foreach (var hex in palette)
+            {
+                ColorUtility.TryParseHtmlString("#" + hex, out var color);
+                allowed.Add(color);
+            }
+            var visible = 0;
+            foreach (var pixel in texture.GetPixels32())
+            {
+                Require(pixel.a == 0 || pixel.a == 255, name + " has binary alpha without edge halos");
+                if (pixel.a == 0) continue;
+                Require(allowed.Contains(pixel), name + " uses the approved world palette");
+                visible++;
+            }
+            return visible;
+        }
+        finally { UnityEngine.Object.DestroyImmediate(texture); }
     }
 
     private static void CheckSpecialBuilding(ConstructionSite site, SpriteRenderer renderer, ResourceLedger ledger,
