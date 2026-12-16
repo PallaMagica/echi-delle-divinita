@@ -255,10 +255,8 @@ namespace Echi.Gameplay
                 echoStyle = new GUIStyle(VillageUITheme.Body) { normal = { textColor = VillageUITheme.Gold } };
             var oldDepth = GUI.depth;
             GUI.depth = -20;
-            VillageUITheme.DrawPanel(GuideRect);
             var panel = GuideRect;
-            GUILayout.BeginArea(new Rect(panel.x + 1f, panel.y + 1f,
-                Mathf.Max(0f, panel.width - 2f), Mathf.Max(0f, panel.height - 2f)), VillageUITheme.Panel);
+            GUILayout.BeginArea(panel, VillageUITheme.Panel);
             GUILayout.Label("LA PRIMA SCINTILLA", VillageUITheme.Eyebrow);
             GUILayout.Label(IsCompleted ? "Cinque passi compiuti" : "Passo " + ((int)Stage + 1) + " di 5",
                 VillageUITheme.Muted);

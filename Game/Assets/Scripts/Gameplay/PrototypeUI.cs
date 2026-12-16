@@ -214,7 +214,7 @@ namespace Echi.Gameplay
             var border = selected ? 3f : 1f;
             var inner = new Rect(rect.x + border, rect.y + border, rect.width - border * 2f, rect.height - border * 2f);
             GUI.Box(inner, GUIContent.none, VillageUITheme.Panel);
-            VillageUITheme.Fill(new Rect(inner.x, inner.y, inner.width, 4f), accent);
+            VillageUITheme.Fill(new Rect(inner.x + 7f, inner.y + 2f, Mathf.Max(0f, inner.width - 14f), 2f), accent);
             GUILayout.BeginArea(new Rect(rect.x + 14f, rect.y + 14f, rect.width - 28f, rect.height - 28f));
             VillageUITheme.Badge(completed ? "COMPLETATA" : available ? "IN CORSO" : "BLOCCATA", accent);
             GUILayout.Label(title, VillageUITheme.Title);
@@ -307,8 +307,7 @@ namespace Echi.Gameplay
         {
             if (coordinator == null) return;
             VillageUITheme.Ensure();
-            VillageUITheme.DrawPanel(WorkPanelRect);
-            GUILayout.BeginArea(new Rect(WorkPanelRect.x + 1, WorkPanelRect.y + 1, WorkPanelRect.width - 2, WorkPanelRect.height - 2), VillageUITheme.Panel);
+            GUILayout.BeginArea(WorkPanelRect, VillageUITheme.Panel);
             GUILayout.BeginHorizontal();
             DrawSectionButton("Lavori", VillageSection.Work);
             DrawSectionButton("Scorte", VillageSection.Supplies);

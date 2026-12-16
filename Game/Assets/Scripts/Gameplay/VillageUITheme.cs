@@ -10,7 +10,6 @@ namespace Echi.Gameplay
         public static readonly Color Gold = new Color(.87f, .70f, .40f);
         public static readonly Color Success = new Color(.59f, .82f, .64f);
         public static readonly Color Warning = new Color(1f, .66f, .40f);
-        private static Texture2D surface, card, button, hover, pressed;
         private static GUIStyle badgeStyle;
         public static GUIStyle Panel { get; private set; }
         public static GUIStyle Card { get; private set; }
@@ -25,11 +24,7 @@ namespace Echi.Gameplay
         public static void Ensure()
         {
             if (Panel != null) return;
-            surface = Solid(new Color(.13f, .14f, .105f, .97f));
-            card = Solid(new Color(.21f, .22f, .16f));
-            button = Solid(new Color(.32f, .32f, .22f));
-            hover = Solid(new Color(.42f, .41f, .28f));
-            pressed = Solid(new Color(.25f, .24f, .16f));
+            var hover = Resources.Load<Texture2D>("VillageUI/hover");
             Body = Label(14, Text);
             Muted = Label(12, MutedText);
             Eyebrow = Label(11, Gold, FontStyle.Bold);
@@ -37,18 +32,32 @@ namespace Echi.Gameplay
             Title = Label(18, Text, FontStyle.Bold);
             Number = Label(18, Text, FontStyle.Bold);
             Number.alignment = TextAnchor.MiddleCenter;
-            Panel = new GUIStyle { normal = { background = surface }, padding = new RectOffset(12, 12, 10, 10) };
-            Card = new GUIStyle(Panel) { normal = { background = card }, margin = new RectOffset(0, 0, 4, 4) };
+            // Keep the corner bindings at native size, stretching only the center two pixels.
+            Panel = new GUIStyle
+            {
+                normal = { background = Resources.Load<Texture2D>("VillageUI/panel") },
+                border = new RectOffset(7, 7, 7, 7), padding = new RectOffset(12, 12, 10, 10)
+            };
+            Panel.onNormal.background = Panel.normal.background; // Focused GUI.Window.
+            Card = new GUIStyle(Panel)
+            {
+                normal = { background = Resources.Load<Texture2D>("VillageUI/card") },
+                margin = new RectOffset(0, 0, 4, 4)
+            };
             Button = new GUIStyle(GUI.skin.button)
             {
                 fontSize = 14, fontStyle = FontStyle.Bold, fixedHeight = 30,
-                border = new RectOffset(), padding = new RectOffset(8, 8, 4, 4),
-                normal = { background = button, textColor = Text },
+                border = new RectOffset(7, 7, 7, 7), padding = new RectOffset(8, 8, 4, 4),
+                normal = { background = Resources.Load<Texture2D>("VillageUI/button"), textColor = Text },
                 hover = { background = hover, textColor = Text },
-                active = { background = pressed, textColor = Gold },
-                focused = { background = hover, textColor = Gold }
+                active = { background = Resources.Load<Texture2D>("VillageUI/pressed"), textColor = Gold },
+                focused = { background = hover, textColor = Text }
             };
-            QuietButton = new GUIStyle(Button) { normal = { background = surface, textColor = MutedText }, fontStyle = FontStyle.Normal };
+            QuietButton = new GUIStyle(Button)
+            {
+                normal = { background = Resources.Load<Texture2D>("VillageUI/quiet"), textColor = MutedText },
+                fontStyle = FontStyle.Normal
+            };
         }
 
         private static GUIStyle Label(int size, Color color, FontStyle weight = FontStyle.Normal)
@@ -60,19 +69,10 @@ namespace Echi.Gameplay
             };
         }
 
-        private static Texture2D Solid(Color color)
-        {
-            var texture = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
-            texture.SetPixel(0, 0, color);
-            texture.Apply();
-            return texture;
-        }
-
         public static void DrawPanel(Rect rect)
         {
             Ensure();
-            Fill(rect, new Color(.48f, .40f, .25f));
-            GUI.Box(new Rect(rect.x + 1, rect.y + 1, Mathf.Max(0, rect.width - 2), Mathf.Max(0, rect.height - 2)), GUIContent.none, Panel);
+            GUI.Box(rect, GUIContent.none, Panel);
         }
 
         public static void Fill(Rect rect, Color color)
@@ -105,8 +105,6 @@ namespace Echi.Gameplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
-            foreach (var texture in new[] { surface, card, button, hover, pressed })
-                if (texture != null) Object.DestroyImmediate(texture);
             Panel = null;
         }
     }

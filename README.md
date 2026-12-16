@@ -203,7 +203,12 @@ La coltivazione richiede preparazione, semina, crescita e raccolta. I contadini
 portano il cibo al deposito; il raccolto eccedente resta nel campo. La crescita
 continua anche senza lavoratori assegnati. Costi e tempi della seconda era sono
 valori iniziali configurabili nelle Development Settings di PrototypeBootstrap.
-Le forme e i colori degli edifici e dei campi sono grafica provvisoria.
+I campi usano ancora grafica provvisoria. Granaio, casa del sapere e casa di
+pietra usano sprite pixel art 24×24, con trasparenza netta e importazione a
+16 pixel per unità; compaiono al completamento dei rispettivi lavori. I master,
+i prompt e le anteprime ingrandite sono in `ArtSources/Housing` e lo script
+`Tools/Art/Export-VillageBuildings.ps1` riproduce gli export. Le cornici e i
+pulsanti dell'interfaccia usano sprite 16×16 descritti in `ArtSources/UI`.
 
 ## Stone gathering
 
