@@ -1,10 +1,23 @@
 WOOD AND STRAW STARTER HOUSE
 
+Current revision (2026-12-17): wood_straw_house_v2_ai.png is a newly generated
+concept. Export-WoodStrawHouse.ps1 maps it to the same 24x24 canvas and four
+approved world colors. The door, roof and supports were redesigned while keeping
+the house on its original logical lot and 16 PPU scale. The earlier master files
+below remain for provenance.
+
+ImageGen prompt: Use the existing house as a style and scale reference; create
+one humble ancient Mediterranean wooden and thatch village house from the same
+top-down slight-front perspective, with a square footprint, warm four-color
+straw/taupe/brown/dark palette, organic straw roof, centered wooden doorway and
+simple timber supports. Isolated, transparent, no ground, text, people, shadows,
+gradients or antialiasing; simple forms suitable for a real 24x24 grid.
+
 Approved direction: the user's wood-and-straw house concept, using the existing
 world's warm straw and brown timber. Human village housing. The user subsequently
 requested removal of the green ground patch: only the building is now opaque.
 
-Source: wood_straw_house_no_ground_ai.png, generated with the built-in image_gen
+Earlier source: wood_straw_house_no_ground_ai.png, generated with the built-in image_gen
 tool by removing the green base from the approved master. The prior master
 wood_straw_house_ai.png is retained for provenance. Kept outside Game/Assets so the
 high-resolution draft does not ship in the runtime build.
@@ -39,8 +52,8 @@ The export is reproducible and leaves the master unchanged.
 
 Runtime: Game/Assets/Art/Resources/Buildings/wood_straw_house.png
 24x24 RGBA PNG, 16 PPU, center pivot, point filtering, no mipmaps/compression.
-The visible house fits inside the existing 2x2 logical lot. The center pivot is
-intentional: the planner positions ConstructionSite at the center of that lot.
+The visible house fits the existing single-cell logical lot without changing the
+planner. The center pivot is intentional: ConstructionSite stays at the lot center.
 The bottom of the entrance lies at pixel22 from the top of the canvas.
 
 wood_straw_house_preview.png is the same runtime sprite enlarged16x, with no

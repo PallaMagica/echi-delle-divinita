@@ -17,7 +17,7 @@ namespace Echi.Gameplay
         public bool Removed { get; private set; }
         public void SetFootprint(System.Collections.Generic.IEnumerable<Vector3Int> cells)
         { footprint.Clear(); footprint.AddRange(cells); }
-        public void MarkRemoved() { Removed = true; owners.Clear(); }
+        public void MarkRemoved() { Removed = true; owners.Clear(); FieldWorkPositions.ReleaseField(this); }
         private int workersAssigned;
         public int WorkersAssigned { get => workersAssigned; set => workersAssigned = Mathf.Clamp(value, 0, WorkerLimit); }
         public int Width { get; private set; } = 3;
@@ -28,6 +28,10 @@ namespace Echi.Gameplay
         private float WorkScale => CellCount / 9f;
         private BalanceRecorder reports;
         private SpriteRenderer visual;
+        private readonly System.Collections.Generic.List<SpriteRenderer> tileVisuals = new System.Collections.Generic.List<SpriteRenderer>();
+        private readonly System.Collections.Generic.List<SpriteRenderer> preparationMarkers = new System.Collections.Generic.List<SpriteRenderer>();
+        private bool firstPreparation = true;
+        private static Sprite[] cropSprites;
         private static Sprite square;
         public void Initialize(int harvestYield, float growth, BalanceRecorder recorder, int width = 3, int height = 0)
         {
@@ -36,17 +40,77 @@ namespace Echi.Gameplay
                 throw new System.ArgumentOutOfRangeException(nameof(width), "A field supports up to 15 tiles");
             Width = width; Height = height;
             yield = Mathf.Max(1, Mathf.RoundToInt(harvestYield * WorkScale)); growthSeconds = Mathf.Max(1, growth); reports = recorder;
-            if (square == null) square = Sprite.Create(Texture2D.whiteTexture, new Rect(0,0,1,1), Vector2.one * .5f, 1);
-            visual = gameObject.AddComponent<SpriteRenderer>(); visual.sprite = square;
-            visual.sortingOrder = 5; transform.localScale = new Vector3(Width - .2f, Height - .2f, 1);
+            if (cropSprites == null)
+            {
+                var names = new[] { "preparation", "sowing", "growing", "harvesting", "ready" };
+                cropSprites = new Sprite[names.Length];
+                for (var i = 0; i < names.Length; i++) cropSprites[i] = Resources.Load<Sprite>("Farming/field_" + names[i]);
+            }
+            var hasAllSprites = true;
+            foreach (var sprite in cropSprites) if (sprite == null) hasAllSprites = false;
+            if (hasAllSprites)
+            {
+                // Render one native-scale tile per occupied cell: stretching a
+                // single sprite would distort furrows on rectangular fields.
+                for (var y = 0; y < Height; y++)
+                for (var x = 0; x < Width; x++)
+                {
+                    var child = new GameObject("Field tile " + x + "," + y);
+                    child.transform.SetParent(transform, false);
+                    child.transform.localPosition = new Vector3(x - (Width - 1) * .5f, y - (Height - 1) * .5f, 0);
+                    var tile = child.AddComponent<SpriteRenderer>();
+                    // Above terrain transition layers (up to 9), below paths and
+                    // decorations, so crops remain visible on every green biome.
+                    tile.sortingOrder = 10;
+                    tileVisuals.Add(tile);
+                }
+                var stake = Resources.Load<Sprite>("Farming/field_stake");
+                if (stake != null)
+                {
+                    // Four small stakes mark the future plot while soil is still
+                    // being cleared. They are visual only and occupy no cell.
+                    for (var y = -1; y <= 1; y += 2)
+                    for (var x = -1; x <= 1; x += 2)
+                    {
+                        var marker = new GameObject("Field preparation stake");
+                        marker.transform.SetParent(transform, false);
+                        marker.transform.localPosition = new Vector3(x * (Width * .5f - .15f), y * (Height * .5f - .15f), 0);
+                        var renderer = marker.AddComponent<SpriteRenderer>();
+                        renderer.sprite = stake;
+                        renderer.sortingOrder = 11;
+                        preparationMarkers.Add(renderer);
+                    }
+                }
+            }
+            else
+            {
+                // A missing import must not prevent the agricultural simulation.
+                if (square == null) square = Sprite.Create(Texture2D.whiteTexture, new Rect(0,0,1,1), Vector2.one * .5f, 1);
+                visual = gameObject.AddComponent<SpriteRenderer>(); visual.sprite = square;
+                visual.sortingOrder = 10; transform.localScale = new Vector3(Width - .2f, Height - .2f, 1);
+            }
             SetStage(CropStage.Preparation);
         }
         private void SetStage(CropStage value)
         {
             Stage = value; progress = 0;
+            foreach (var tile in tileVisuals) if (tile != null) tile.sprite = cropSprites[(int)value];
+            if (value != CropStage.Preparation) firstPreparation = false;
+            UpdatePreparationVisual();
             if (visual != null) visual.color = value == CropStage.Preparation ? new Color(.40f,.25f,.15f,.85f) :
                 value == CropStage.Growing ? new Color(.37f,.55f,.20f,.85f) : new Color(.78f,.65f,.24f,.85f);
             reports?.Record("crop_stage_changed", name, value.ToString());
+        }
+        private void UpdatePreparationVisual()
+        {
+            var showing = firstPreparation && Stage == CropStage.Preparation && preparationMarkers.Count > 0;
+            foreach (var marker in preparationMarkers) if (marker != null) marker.enabled = showing;
+            // Reveal contiguous columns as the real preparation work advances.
+            // This changes only presentation; a paused or unstaffed field remains
+            // exactly where its work left off.
+            var preparedColumns = showing ? Mathf.Clamp(Mathf.FloorToInt(progress / (8f * WorkScale) * Width), 0, Width) : Width;
+            for (var i = 0; i < tileVisuals.Count; i++)
+                if (tileVisuals[i] != null) tileVisuals[i].enabled = !showing || i % Width < preparedColumns;
         }
         public bool Available(int worker) => !Removed && worker != 0 && Stage != CropStage.Growing && (owners.Contains(worker) || owners.Count < WorkersAssigned);
         public void Claim(int worker) { if (worker != 0 && owners.Count < Mathf.Max(1, WorkersAssigned)) owners.Add(worker); }
@@ -64,6 +128,7 @@ namespace Echi.Gameplay
             if (!owners.Contains(worker) || Stage == CropStage.Ready || Stage == CropStage.Growing) return;
             progress += Mathf.Max(0, seconds);
             var duration = Stage == CropStage.Preparation ? 8f : Stage == CropStage.Sowing ? 4f : 8f;
+            if (Stage == CropStage.Preparation && firstPreparation) UpdatePreparationVisual();
             if (progress < duration * WorkScale) return;
             if (Stage == CropStage.Preparation) SetStage(CropStage.Sowing);
             else if (Stage == CropStage.Sowing) { SetStage(CropStage.Growing); owners.Clear(); }

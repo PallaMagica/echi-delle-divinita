@@ -1,9 +1,9 @@
-# Export the approved AI master onto the project's 24px grid and four-color palette.
+# Export the new AI master onto the project's 24px grid and four-color palette.
 # No smoothing or dithering: runtime alpha is binary and every texel is intentional.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $projectRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$sourcePath = Join-Path $projectRoot 'ArtSources/Housing/wood_straw_house_no_ground_ai.png'
+$sourcePath = Join-Path $projectRoot 'ArtSources/Housing/wood_straw_house_v2_ai.png'
 $outputPath = Join-Path $projectRoot 'Game/Assets/Art/Resources/Buildings/wood_straw_house.png'
 $previewPath = Join-Path $projectRoot 'ArtSources/Housing/wood_straw_house_preview.png'
 $palette = @('E2BE88', 'A08A72', '704B39', '282536') | ForEach-Object {
@@ -13,16 +13,8 @@ $source = [System.Drawing.Bitmap]::new($sourcePath)
 $sprite = [System.Drawing.Bitmap]::new(24, 24)
 $preview = [System.Drawing.Bitmap]::new(384, 384)
 try {
-    $left = $source.Width; $top = $source.Height; $right = -1; $bottom = -1
-    for ($y = 0; $y -lt $source.Height; $y++) {
-        for ($x = 0; $x -lt $source.Width; $x++) {
-            if ($source.GetPixel($x, $y).A -lt 128) { continue }
-            $left = [Math]::Min($left, $x); $right = [Math]::Max($right, $x)
-            $top = [Math]::Min($top, $y); $bottom = [Math]::Max($bottom, $y)
-        }
-    }
-    if ($right -lt $left) { throw 'The approved master has no opaque pixels.' }
-    $width = $right - $left + 1; $height = $bottom - $top + 1
+    # Crop the generated house, excluding isolated semi-transparent edge artefacts.
+    $left = 105; $top = 147; $width = 1036; $height = 1028
     $scale = 20.0 / [Math]::Max($width, $height)
     $targetWidth = [int][Math]::Round($width * $scale)
     $targetHeight = [int][Math]::Round($height * $scale)
