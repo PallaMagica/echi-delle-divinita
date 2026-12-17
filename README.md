@@ -187,8 +187,10 @@ Il granaio aggiunge 120 posti al deposito alimentare condiviso.
 Clicca la casa del sapere per aprire la finestra sopra l'edificio. Da lì assegni
 fino a 2 ricercatori e avvii o sospendi Agricoltura. L'avvio costa 4 legni e 2 pietre,
 una volta sola; il progetto richiede 30 secondi di lavoro complessivi sul posto.
+I ricercatori assegnati raggiungono la porta ed entrano nell'edificio, anche
+quando attendono una ricerca; se riassegnati escono prima di iniziare altri lavori.
 
-Dopo la scoperta scegli **Traccia campo** dal pannello lavori. Trascina un
+Dopo la scoperta scegli **Traccia campo** nella sezione Costruzioni. Trascina un
 rettangolo di terreno libero e raggiungibile, fino a **15 tile**. L'anteprima
 indica area, costo e posti. Premi il tasto destro o Esc per annullare il tracciamento.
 Clicca un campo piazzato e scegli **Rimuovi campo**, poi conferma. I contadini
@@ -203,7 +205,12 @@ La coltivazione richiede preparazione, semina, crescita e raccolta. I contadini
 portano il cibo al deposito; il raccolto eccedente resta nel campo. La crescita
 continua anche senza lavoratori assegnati. Costi e tempi della seconda era sono
 valori iniziali configurabili nelle Development Settings di PrototypeBootstrap.
-I campi usano ancora grafica provvisoria. Granaio, casa del sapere e casa di
+I campi mostrano tile 16×16 diverse per preparazione, semina, crescita, raccolta
+e prodotto pronto, con solchi continui. Durante la prima preparazione alcuni
+paletti delimitano il lotto e le colonne lavorate appaiono progressivamente;
+nei cicli successivi il terreno rimane coltivato. I contadini assegnati allo
+stesso campo lavorano su celle distinte e raggiungibili. Le tile si ripetono per
+ogni cella senza cambiare forma o dimensioni del lotto. Granaio, casa del sapere e casa di
 pietra usano sprite pixel art 24×24, con trasparenza netta e importazione a
 16 pixel per unità; compaiono al completamento dei rispettivi lavori. I master,
 i prompt e le anteprime ingrandite sono in `ArtSources/Housing`. Le versioni
@@ -299,6 +306,9 @@ gathering. The animation follows actual movement or resource work, rather than
 the assigned job alone. Idle uses the approved six-frame breathing cycle (2.4 seconds),
 with fixed feet and separate phases for each villager. All frames share the
 16px canvas, world palette and feet pivot; no terrain patch is drawn below them.
+From the second era, residents wear the new agricultural-era clothing. Assigned
+farmers have their own hat, idle and walking animations, plus distinct gestures
+for preparation, sowing and harvesting; gestures follow actual field work.
 The Aseprite sources are retained and are no longer required by `VillagerVisual`.
 ImageGen masters, exact prompts, sheets and animated PNG previews are in
 `ArtSources/Characters/Animations`. Run **Echi → Check Villager Animations** for

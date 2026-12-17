@@ -24,6 +24,57 @@ namespace Echi.Gameplay
         public bool Unreachable { get; private set; }
         public int RoutesPlanned { get; private set; }
 
+        public Vector3Int CurrentGroundCell
+        {
+            get
+            {
+                if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
+                return world != null && world.GroundTilemap != null
+                    ? world.GroundTilemap.WorldToCell(transform.position) : Vector3Int.FloorToInt(transform.position);
+            }
+        }
+
+        /// <summary>Checks an individual field cell without disturbing the current route.</summary>
+        public bool CanReachFieldCell(Vector3Int cell)
+        {
+            if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
+            if (world == null) return true;
+            ground = world.GroundTilemap;
+            if (ground == null) return false;
+            RefreshStructures();
+            var start = ground.WorldToCell(transform.position);
+            if (!world.IsWalkableCell(start) || blockedStructures.Contains(cell)) return false;
+            var candidatePath = new List<Vector3Int>();
+            return TryFindPath(start, cell, next => next == start || IsPassable(next, cell), candidatePath);
+        }
+
+        public Vector2 FieldCellCenter(Vector3Int cell)
+        {
+            if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
+            return world != null && world.GroundTilemap != null
+                ? (Vector2)world.GroundTilemap.GetCellCenterWorld(cell)
+                : new Vector2(cell.x + .5f, cell.y + .5f);
+        }
+
+        /// <summary>Finds a walkable approach directly south of a building's entrance.</summary>
+        public bool TryGetSouthEntranceApproach(Vector2 center, out Vector2 approach)
+        {
+            approach = center + Vector2.down;
+            if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
+            if (world == null) return true;
+            ground = world.GroundTilemap;
+            if (ground == null) return false;
+            RefreshStructures();
+            var entrance = ground.WorldToCell(center) + Vector3Int.down;
+            if (!world.IsWalkableCell(entrance) || blockedStructures.Contains(entrance) ||
+                (world.DecorationTilemap != null && world.DecorationTilemap.HasTile(entrance))) return false;
+            var start = ground.WorldToCell(transform.position);
+            var path = new List<Vector3Int>();
+            if (!TryFindPath(start, entrance, next => next == start || IsPassable(next, entrance), path)) return false;
+            approach = ground.GetCellCenterWorld(entrance);
+            return true;
+        }
+
         /// <summary>Finds a reachable work tile beside the house's single occupied cell.</summary>
         public bool TryGetConstructionApproach(Vector2 center, out Vector2 approach)
         {

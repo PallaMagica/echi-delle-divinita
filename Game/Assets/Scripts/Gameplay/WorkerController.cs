@@ -60,12 +60,17 @@ namespace Echi.Gameplay
             }
         }
         public WorkerState State { get; private set; }
+        public bool IsFarmer => coordinator != null && coordinator.IsFarmer(this);
         public VillagerActivity VisualWork
         {
             get
             {
-                if (specialWork != null && (specialWork.Activity == "Preparation" || specialWork.Activity == "Sowing" || specialWork.Activity == "Harvesting"))
-                    return VillagerActivity.GatherFood;
+                if (IsFarmer && specialWork != null && specialWork.isActiveAndEnabled)
+                {
+                    if (specialWork.Activity == "Preparation") return VillagerActivity.PrepareField;
+                    if (specialWork.Activity == "Sowing") return VillagerActivity.SowField;
+                    if (specialWork.Activity == "Harvesting") return VillagerActivity.HarvestField;
+                }
                 if (foodGathering != null && foodGathering.IsGathering) return VillagerActivity.GatherFood;
                 if (stoneGathering != null && stoneGathering.IsGathering)
                     return stoneGathering.IsMiningRock ? VillagerActivity.MineStone : VillagerActivity.GatherPebbles;
@@ -79,6 +84,8 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (IsFarmer && specialWork != null && specialWork.FieldVisualTarget.HasValue)
+                    return specialWork.FieldVisualTarget;
                 if (foodGathering != null && foodGathering.IsGathering) return foodGathering.WorkTarget;
                 if (stoneGathering != null && stoneGathering.IsGathering) return stoneGathering.WorkTarget;
                 var tree = State == WorkerState.Clearing ? preparationTree : target;
@@ -117,6 +124,7 @@ namespace Echi.Gameplay
         private FoodGathering foodGathering;
         private void Update()
         {
+            if (specialWork != null && specialWork.ExitHallIfNeeded(coordinator != null && coordinator.IsResearcher(this))) return;
             // Finish a crop delivery even if the worker has been reassigned after a field was removed.
             if (specialWork != null && specialWork.HasCargo && specialWork.Tick(false, false)) return;
             if (foodGathering != null && foodGathering.Tick(coordinator.IsGatherer(this) && carried == 0 &&

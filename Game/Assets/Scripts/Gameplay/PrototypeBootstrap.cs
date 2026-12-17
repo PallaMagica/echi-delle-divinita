@@ -319,7 +319,8 @@ namespace Echi.Gameplay
                 if (villagePathMap == null || pathTile == null ||
                     !AutomaticVillageLayout.TryPlanHouse(villageCenter, storage.transform.position, biomeWorld,
                         biomeWorld.GroundTilemap, biomeWorld.DecorationTilemap, villagePathMap,
-                        biomeWorld.HarvestableTrees, reservedHouseCells, reservedPathCells, out plan)) return false;
+                        biomeWorld.HarvestableTrees, reservedHouseCells, reservedPathCells, out plan,
+                        southEntranceOnly: kind == VillageBuilding.ResearchHall)) return false;
                 housePosition = plan.HouseWorldPosition;
             }
             else if (!TryFindFallbackHousePosition(out housePosition)) return false;

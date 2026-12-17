@@ -26,6 +26,14 @@ public static class VillageLayoutValidation
     public static void Check()
     {
         CheckAccessAndOffsets();
+        using (var fixture = new Fixture())
+        {
+            Require(fixture.PlanSouth(out var hall), "research hall has a reachable south entrance");
+            Require(hall.EntranceCell == hall.FootprintCells[0] + Vector3Int.down,
+                "research hall entrance is in front of its door");
+            Require(new HashSet<Vector3Int>(hall.PathCells).Contains(hall.EntranceCell),
+                "the entrance remains on the reserved road network");
+        }
         var seedLayouts = new HashSet<string>();
         foreach (var seed in new[] { 0, 1234, 8675309 })
         using (var fixture = new Fixture(seed))
@@ -149,6 +157,10 @@ public static class VillageLayoutValidation
         public bool Plan(out AutomaticVillageLayout.Plan plan) => AutomaticVillageLayout.TryPlanHouse(
             new Vector3(.5f, .5f), new Vector3(10.5f, .5f), world, Ground, decorations,
             RoadMap, Array.Empty<TreeResource>(), Houses, Paths, out plan);
+
+        public bool PlanSouth(out AutomaticVillageLayout.Plan plan) => AutomaticVillageLayout.TryPlanHouse(
+            new Vector3(.5f, .5f), new Vector3(10.5f, .5f), world, Ground, decorations,
+            RoadMap, Array.Empty<TreeResource>(), Houses, Paths, out plan, southEntranceOnly: true);
 
         public bool TerrainValid(Vector3Int cell) => world.IsVillageTerrainCell(cell);
 

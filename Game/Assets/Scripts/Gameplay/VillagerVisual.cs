@@ -3,17 +3,20 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum VillagerActivity { Idle, Walk, ChopWood, GatherPebbles, MineStone, GatherFood }
+    public enum VillagerActivity { Idle, Walk, ChopWood, GatherPebbles, MineStone, GatherFood, PrepareField, SowField, HarvestField }
 
     /// <summary>Plays PNG animation frames from actual movement and active work, not the assigned job.</summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class VillagerVisual : MonoBehaviour
     {
         private static Dictionary<VillagerActivity, Sprite[]> clips;
+        private static Dictionary<VillagerActivity, Sprite[]> eraClips;
+        private static Dictionary<VillagerActivity, Sprite[]> farmerClips;
         private static readonly float[] IdleFrameDurations = { .45f, .35f, .30f, .35f, .25f, .70f };
         private const float IdleLoopSeconds = 2.4f;
         private SpriteRenderer spriteRenderer;
         private WorkerController worker;
+        private VillageDevelopment development;
         private Vector3 previousPosition;
         private float animationTime;
         private float idleOffset;
@@ -22,7 +25,7 @@ namespace Echi.Gameplay
         public bool HasArtwork => clips != null && clips[VillagerActivity.Idle].Length > 0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCache() { clips = null; }
+        private static void ResetCache() { clips = null; eraClips = null; farmerClips = null; }
 
         private void Awake()
         {
@@ -37,6 +40,23 @@ namespace Echi.Gameplay
                     { VillagerActivity.GatherPebbles, LoadFrames("stone", 0, 2) },
                     { VillagerActivity.MineStone, LoadFrames("stone", 2, 2) },
                     { VillagerActivity.GatherFood, LoadFrames("food", 0, 4) }
+                };
+                eraClips = new Dictionary<VillagerActivity, Sprite[]>
+                {
+                    { VillagerActivity.Idle, LoadFrames("era_idle", 0, 6, true) },
+                    { VillagerActivity.Walk, LoadFrames("era_walk", 0, 4, true) },
+                    { VillagerActivity.ChopWood, LoadFrames("era_wood", 0, 4, true) },
+                    { VillagerActivity.GatherPebbles, LoadFrames("era_stone", 0, 2, true) },
+                    { VillagerActivity.MineStone, LoadFrames("era_stone", 2, 2, true) },
+                    { VillagerActivity.GatherFood, LoadFrames("era_food", 0, 4, true) }
+                };
+                farmerClips = new Dictionary<VillagerActivity, Sprite[]>
+                {
+                    { VillagerActivity.Idle, LoadFrames("farmer_idle", 0, 6, true) },
+                    { VillagerActivity.Walk, LoadFrames("farmer_walk", 0, 4, true) },
+                    { VillagerActivity.PrepareField, LoadFrames("farmer_prepare", 0, 4, true) },
+                    { VillagerActivity.SowField, LoadFrames("farmer_sow", 0, 4, true) },
+                    { VillagerActivity.HarvestField, LoadFrames("farmer_harvest", 0, 4, true) }
                 };
             }
             spriteRenderer = GetComponent<SpriteRenderer>();
@@ -81,7 +101,10 @@ namespace Echi.Gameplay
 
         private void RenderFrame()
         {
-            var frames = clips[Activity];
+            if (development == null) development = FindFirstObjectByType<VillageDevelopment>();
+            var farmer = worker != null && worker.IsFarmer;
+            var era = development != null && development.Era >= 2;
+            var frames = ResolveFrames(Activity, farmer, era);
             if (frames.Length == 0) frames = clips[VillagerActivity.Idle];
             var secondsPerFrame = Activity == VillagerActivity.Walk ? .12f : .2f;
             var index = Activity == VillagerActivity.Idle ? IdleFrameIndex(animationTime) :
@@ -101,7 +124,16 @@ namespace Echi.Gameplay
             return IdleFrameDurations.Length - 1;
         }
 
-        private static Sprite[] LoadFrames(string clip, int start, int count)
+        private static Sprite[] ResolveFrames(VillagerActivity activity, bool farmer, bool era)
+        {
+            if (farmer && farmerClips.TryGetValue(activity, out var selected) && selected.Length > 0) return selected;
+            var fallback = activity == VillagerActivity.PrepareField || activity == VillagerActivity.SowField ||
+                activity == VillagerActivity.HarvestField ? VillagerActivity.GatherFood : activity;
+            if (era && eraClips.TryGetValue(fallback, out selected) && selected.Length > 0) return selected;
+            return clips.TryGetValue(fallback, out selected) ? selected : clips[VillagerActivity.Idle];
+        }
+
+        private static Sprite[] LoadFrames(string clip, int start, int count, bool optional = false)
         {
             var frames = new List<Sprite>(count);
             for (var i = start; i < start + count; i++)
@@ -109,7 +141,7 @@ namespace Echi.Gameplay
                 var sprite = Resources.Load<Sprite>("VillagerPng/" + clip + "_" + i);
                 if (sprite == null)
                 {
-                    Debug.LogError("Missing villager PNG frame: " + clip + "_" + i);
+                    if (!optional) Debug.LogError("Missing villager PNG frame: " + clip + "_" + i);
                     return System.Array.Empty<Sprite>();
                 }
                 frames.Add(sprite);

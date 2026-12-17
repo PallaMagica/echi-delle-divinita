@@ -47,13 +47,57 @@ public static class VillagerAnimationValidation
             Require(importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
                 importer.textureCompression == TextureImporterCompression.Uncompressed, "crisp import: " + name);
         }
+        foreach (var clip in new[] { "era_idle", "era_walk", "era_wood", "era_stone", "era_food",
+            "farmer_idle", "farmer_walk", "farmer_prepare", "farmer_sow", "farmer_harvest" })
+        for (var frame = 0; frame < (clip.EndsWith("_idle") ? 6 : 4); frame++)
+        {
+            var name = clip + "_" + frame;
+            var sprite = Resources.Load<Sprite>("VillagerPng/" + name);
+            Require(sprite != null && sprite.rect.size == new Vector2(16, 16) && sprite.pixelsPerUnit == 16 &&
+                sprite.pivot == new Vector2(8, 1), "era and farmer frame with fixed feet: " + name);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(sprite));
+            Require(importer.textureType == TextureImporterType.Sprite && importer.textureShape == TextureImporterShape.Texture2D &&
+                importer.spriteImportMode == SpriteImportMode.Single && importer.filterMode == FilterMode.Point &&
+                !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed,
+                "crisp era and farmer sprite: " + name);
+        }
         var root = new GameObject("Villager animation validation");
         try
         {
             var renderer = root.AddComponent<SpriteRenderer>();
             var visual = root.AddComponent<VillagerVisual>();
             Invoke(visual, "Awake"); // Editor checks do not run MonoBehaviour lifecycle callbacks.
+            var resolve = typeof(VillagerVisual).GetMethod("ResolveFrames", BindingFlags.Static | BindingFlags.NonPublic);
+            foreach (var item in new[] {
+                new { Activity = VillagerActivity.PrepareField, Clip = "farmer_prepare" },
+                new { Activity = VillagerActivity.SowField, Clip = "farmer_sow" },
+                new { Activity = VillagerActivity.HarvestField, Clip = "farmer_harvest" } })
+            {
+                var frames = (Sprite[])resolve.Invoke(null, new object[] { item.Activity, true, true });
+                Require(frames.Length == 4 && frames[0] == Resources.Load<Sprite>("VillagerPng/" + item.Clip + "_0") &&
+                    frames[0] != frames[1], "farm activity selects its own animation: " + item.Activity);
+            }
+            var farmerIdle = (Sprite[])resolve.Invoke(null, new object[] { VillagerActivity.Idle, true, true });
+            var eraIdle = (Sprite[])resolve.Invoke(null, new object[] { VillagerActivity.Idle, false, true });
+            var firstEraIdle = (Sprite[])resolve.Invoke(null, new object[] { VillagerActivity.Idle, false, false });
+            Require(farmerIdle[0] == Resources.Load<Sprite>("VillagerPng/farmer_idle_0") &&
+                eraIdle[0] == Resources.Load<Sprite>("VillagerPng/era_idle_0") &&
+                firstEraIdle[0] == Resources.Load<Sprite>("VillagerPng/idle_0"), "correct appearance for era and job");
             var worker = root.AddComponent<WorkerController>();
+            var jobs = root.AddComponent<VillageJobCoordinator>();
+            var special = root.AddComponent<VillageSpecialWork>();
+            jobs.RegisterWorker(worker); Set(worker, "coordinator", jobs); Set(worker, "specialWork", special);
+            Require(jobs.TrySetAssignments(0, 0, 0, 0, 1, 0), "assign farmer");
+            foreach (var item in new[] {
+                new { Stage = "Preparation", Activity = VillagerActivity.PrepareField },
+                new { Stage = "Sowing", Activity = VillagerActivity.SowField },
+                new { Stage = "Harvesting", Activity = VillagerActivity.HarvestField } })
+            {
+                Set(special, "<Activity>k__BackingField", item.Stage);
+                Require(worker.VisualWork == item.Activity, "actual crop work selects " + item.Activity);
+            }
+            Require(jobs.TrySetAssignments(0, 0, 0, 0, 0, 0) && worker.VisualWork == VillagerActivity.Idle,
+                "unassigned farmer does not keep a stale farm animation");
             var food = root.AddComponent<FoodGathering>();
             var stone = root.AddComponent<StoneGathering>();
             Set(worker, "foodGathering", food); Set(worker, "stoneGathering", stone);

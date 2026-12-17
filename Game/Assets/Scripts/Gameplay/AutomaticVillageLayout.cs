@@ -125,12 +125,12 @@ namespace Echi.Gameplay
         public static bool TryPlanHouse(Vector3 campfireWorld, Vector3 storageWorld,
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
-            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan)
+            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan, bool southEntranceOnly = false)
         {
             var terrainCache = new Dictionary<Vector3Int, bool>();
             foreach (var radius in SearchRadii)
                 if (TryPlanHouseInRadius(campfireWorld, storageWorld, world, baseMap, decorMap, pathMap,
-                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan)) return true;
+                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan, southEntranceOnly)) return true;
             plan = null;
             return false;
         }
@@ -139,7 +139,7 @@ namespace Echi.Gameplay
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
             IReadOnlyCollection<Vector3Int> reservedPathCells, int searchRadius,
-            Dictionary<Vector3Int, bool> terrainCache, out Plan plan)
+            Dictionary<Vector3Int, bool> terrainCache, out Plan plan, bool southEntranceOnly)
         {
             plan = null;
             if (world == null || baseMap == null || pathMap == null) return false;
@@ -205,6 +205,7 @@ namespace Echi.Gameplay
                     decorations * 2f + coveredTrees.Count * 5f;
                 foreach (var entrance in entrances)
                 {
+                    if (southEntranceOnly && entrance != origin + Vector3Int.down) continue;
                     if (!IsTerrainCached(entrance, world, baseMap, terrainCache) ||
                         IsReservedCore(entrance, campfire, storage) ||
                         reserved.Contains(entrance) ||

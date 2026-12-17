@@ -19,6 +19,9 @@ public static class DevelopmentPlayValidation
     private static int benchmarkDeliveries;
     private static int seed;
     private static float berryRegrowth = 30;
+    private static WorkerController researcherSeenInside;
+    private static bool researcherSeenOutsideAfterReassignment;
+    private static bool farmersSeenOnDifferentCells;
     public static void Run()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run this check in Unity batch mode on a validation copy.");
@@ -101,12 +104,40 @@ public static class DevelopmentPlayValidation
             if (dev.ResearchHall == null) dev.Build(VillageBuilding.ResearchHall);
             if (dev.ResearchHall != null && dev.ResearchHall.IsComplete && !dev.AgricultureUnlocked)
             { dev.StartAgriculture(); dev.SetResearchWorkers(1); }
+            foreach (var inhabitant in village.Jobs.Workers)
+            {
+                var special = inhabitant.GetComponent<VillageSpecialWork>();
+                var visual = inhabitant.GetComponent<SpriteRenderer>();
+                if (special != null && special.Activity == "researching" && visual != null && !visual.enabled &&
+                    Vector2.Distance(inhabitant.transform.position, dev.ResearchHall.transform.position) < .1f)
+                    researcherSeenInside = inhabitant;
+            }
             if (dev.AgricultureUnlocked && village.Jobs.Researchers > 0) dev.SetResearchWorkers(0);
+            if (researcherSeenInside != null && !village.Jobs.IsResearcher(researcherSeenInside) &&
+                researcherSeenInside.GetComponent<SpriteRenderer>().enabled &&
+                Vector2.Distance(researcherSeenInside.transform.position, dev.ResearchHall.transform.position) > .5f)
+                researcherSeenOutsideAfterReassignment = true;
             if (dev.Granary == null) dev.Build(VillageBuilding.Granary);
             if (!dev.AgricultureUnlocked) return;
             var targetFields = benchmarkAt > 0 ? 8 : 1;
             foreach (var field in dev.Fields)
                 if (field.WorkersAssigned == 0) dev.SetFieldWorkers(field, 1);
+            if (benchmarkAt > 0 && dev.Fields.Count > 0 && dev.Fields[0].WorkerLimit >= 2 &&
+                dev.Fields[0].WorkersAssigned < 2 && village.Jobs.Unassigned > 0)
+                dev.SetFieldWorkers(dev.Fields[0], 2);
+            if (benchmarkAt > 0 && dev.Fields.Count > 0 && !farmersSeenOnDifferentCells)
+            {
+                Vector2? firstCell = null;
+                foreach (var inhabitant in village.Jobs.Workers)
+                {
+                    if (dev.AssignedField(inhabitant) != dev.Fields[0]) continue;
+                    var target = inhabitant.GetComponent<VillageSpecialWork>()?.FieldVisualTarget;
+                    if (!target.HasValue) continue;
+                    if (firstCell.HasValue && Vector2.Distance(firstCell.Value, target.Value) > .5f)
+                    { farmersSeenOnDifferentCells = true; break; }
+                    firstCell = target;
+                }
+            }
             if (dev.Fields.Count < targetFields)
             {
                 var center = village.VillageCenter;
@@ -122,6 +153,8 @@ public static class DevelopmentPlayValidation
             {
                 // Replacing a 3x3 field costs two wood; wait for normal deliveries.
                 if (village.Resources.StoredWood < 2) return;
+                if (researcherSeenInside == null || !researcherSeenOutsideAfterReassignment)
+                    throw new Exception("Researcher did not enter the hall and return to the village after reassignment");
                 CheckBuildingVisual(dev.ResearchHall, "research_hall_early");
                 CheckBuildingVisual(dev.Granary, "granary");
                 var stoneHouse = village.Houses.First(house => house != null && house.IsStone);
@@ -153,6 +186,7 @@ public static class DevelopmentPlayValidation
                 benchmarkDeliveries = delivered;
             }
             if (dev.Fields.Count < 8 || Time.time - benchmarkAt < 600) return;
+            if (!farmersSeenOnDifferentCells) throw new Exception("Farmers assigned to one field did not reserve distinct cells");
             village.Reports.SaveNow();
             var text = "DEVELOPMENT_PASS seed=" + seed + " berry_regrowth=" + berryRegrowth + " first_harvest=" + firstHarvestAt +
                 " benchmark_seconds=" + (Time.time - benchmarkAt) + " crop_deliveries=" + (delivered - benchmarkDeliveries) +
