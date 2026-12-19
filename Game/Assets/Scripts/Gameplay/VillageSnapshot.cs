@@ -32,6 +32,8 @@ namespace Echi.Gameplay
         [Serializable] internal sealed class Steward
         {
             public bool nominated, paused, prudent, food, wood, building, stone, farming;
+            public StewardProfile profile;
+            public float decisionDelay;
             public int limit, target;
         }
 

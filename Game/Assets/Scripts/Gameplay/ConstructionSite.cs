@@ -26,6 +26,8 @@ namespace Echi.Gameplay
             private bool upgrading;
             private int woodCost = WoodCost;
             private int stoneCost;
+            internal int MissingWood => State == ConstructionState.NotStarted ? Mathf.Max(0, woodCost - ledger.StoredWood) : 0;
+            internal int MissingStone => State == ConstructionState.NotStarted ? Mathf.Max(0, stoneCost - ledger.StoredStone) : 0;
             public void ConfigureBuilding(VillageBuilding kind, int wood, int stone, Sprite buildingSprite = null)
             {
                 Kind = kind;

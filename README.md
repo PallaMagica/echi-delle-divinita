@@ -51,10 +51,23 @@ Il pannello laterale separa **Lavori**, **Scorte**, **Costruzioni** e **Governo*
 la vista **Ricerche** e le finestre di campi ed edifici rimangono dedicate.
 Le assegnazioni iniziano sotto il controllo diretto del sovrano.
 
-Dalla seconda era, in Governo, puoi nominare facoltativamente un amministratore
-prudente o pratico per il villaggio. Scegli i lavori autorizzati, il limite
-complessivo di lavoratori e l'obiettivo di scorte alimentari. L'amministratore
-non assegna ricercatori, non spende materiali e non avvia costruzioni.
+Dalla seconda era, in **Governo**, puoi confrontare tre candidati. Seleziona un
+nome per leggere la sua valutazione della situazione, poi premi **Nomina**.
+Per cambiare persona revoca il mandato. Gli incarichi esistenti restano attivi.
+
+- **Clea**, prudente, rinforza la raccolta prima che le scorte scendano sotto
+  l'obiettivo. Aggiunge un margine pari a 30 secondi di consumo, arrotondato
+  per eccesso ed entro la capienza del deposito.
+- **Doro**, pratico, cerca prima la pietra e poi il legno mancanti al cantiere.
+  Tiene conto della riserva di pietra quando è attiva una campagna di miglioramenti.
+- **Mirto**, previdente, può inviare un contadino nei 10 secondi che precedono
+  la maturazione del grano. La coltura mantiene i suoi tempi di crescita.
+
+Scegli i lavori autorizzati, il limite complessivo di lavoratori e l'obiettivo
+di scorte alimentari. In caso di razioni mancate tutti danno precedenza alla
+raccolta di cibo se autorizzata. La ricerca, le spese e l'apertura dei cantieri
+restano sotto il tuo controllo. I salvataggi precedenti conservano il profilo
+prudente con Clea e quello pratico con Doro.
 
 Dopo la scoperta dell'agricoltura puoi attivare **Contadini nei campi esistenti**.
 Ogni 10 secondi di gioco l'amministratore può cambiare un incarico. Tra i campi

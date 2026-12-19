@@ -59,6 +59,7 @@ public static class DevelopmentPlayValidation
         var r = village.Resources;
         var j = village.Jobs;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
+            village.GetComponent<VillageSteward>().Profile, village.GetComponent<VillageSteward>().ManagesFields,
             village.Population.Capacity, village.Population.PendingRations, village.Population.ArrivalsAllowed,
             r.StoredFood, r.StoredWood, r.StoredStone, r.CurrentFoodCapacity, r.TotalDeposited,
             r.TotalFoodDeposited, r.TotalExtractedStoneDeposited, d.Era, d.AgricultureUnlocked,
@@ -129,7 +130,7 @@ public static class DevelopmentPlayValidation
     }
 
     private static bool checkHarvestTutorial;
-    private static bool checkSteward, delegated, releasedDuringGrowth;
+    private static bool checkSteward, delegated, releasedDuringGrowth, earlyTravel;
 
     public static void RunFarmSteward()
     {
@@ -227,12 +228,17 @@ public static class DevelopmentPlayValidation
                 if (!delegated)
                 {
                     VillageStewardValidation.DelegateOnlyFields(steward);
+                    typeof(VillageSteward).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .SetValue(steward, StewardProfile.Mirto);
                     delegated = true;
                 }
                 if (steward.IsPaused || village.Jobs.Farmers > 1 || dev.Fields.Sum(f => f.WorkersAssigned) != village.Jobs.Farmers)
                     throw new Exception("Invalid delegated assignments");
                 if (dev.Fields.Count > 0 && dev.Fields[0].Stage == CropStage.Growing && village.Jobs.Farmers == 0)
                     releasedDuringGrowth = true;
+                if (releasedDuringGrowth && dev.Fields[0].Stage == CropStage.Growing &&
+                    village.Jobs.Workers.Any(w => w.GetComponent<VillageSpecialWork>()?.FieldVisualTarget != null))
+                    earlyTravel = true;
             }
             else foreach (var field in dev.Fields)
                 if (field.WorkersAssigned == 0) dev.SetFieldWorkers(field, 1);
@@ -268,8 +274,9 @@ public static class DevelopmentPlayValidation
             if (checkSteward)
             {
                 if (!releasedDuringGrowth) throw new Exception("Farmer never released during growth");
+                if (!earlyTravel) throw new Exception("Mirto did not send a worker before maturity");
                 Debug.Log("FARM_STEWARD_PASS grain=" + delivered);
-                EditorApplication.Exit(0);
+                SaveAndReload();
                 return;
             }
             if (checkHarvestTutorial)

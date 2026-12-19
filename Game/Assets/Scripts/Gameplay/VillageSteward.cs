@@ -3,13 +3,20 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
+    // Zero is reserved for saves made before administrators had identities.
+    public enum StewardProfile { Legacy, Clea, Doro, Mirto }
+
     /// <summary>A revocable mandate over selected village jobs and existing fields.</summary>
     public sealed class VillageSteward : MonoBehaviour
     {
         private PrototypeBootstrap village;
         private VillageJobCoordinator jobs;
         private readonly List<string> decisions = new List<string>();
-        private bool applying, nominated, paused, prudent = true;
+        private bool applying, nominated, paused;
+        private StewardProfile profile = StewardProfile.Clea;
+        public StewardProfile Profile => profile;
+        internal const float DecisionInterval = 10f;
+        internal bool PreparesHarvest => profile == StewardProfile.Mirto && ManagesFields && !village.Population.Hungry;
         private bool food = true, wood = true, building = true, stone = true;
         private bool farming;
         public bool ManagesFields => nominated && !paused && farming && village.Development.AgricultureUnlocked;
@@ -33,7 +40,8 @@ namespace Echi.Gameplay
         {
             data.nominated = nominated;
             data.paused = paused;
-            data.prudent = prudent;
+            data.profile = profile;
+            data.decisionDelay = Mathf.Clamp(nextDecision - Time.time, 0f, DecisionInterval);
             data.food = food;
             data.wood = wood;
             data.building = building;
@@ -47,7 +55,8 @@ namespace Echi.Gameplay
         {
             nominated = data.nominated;
             paused = data.paused;
-            prudent = data.prudent;
+            profile = data.profile == StewardProfile.Legacy
+                ? (data.prudent ? StewardProfile.Clea : StewardProfile.Doro) : data.profile;
             food = data.food;
             wood = data.wood;
             building = data.building;
@@ -55,7 +64,8 @@ namespace Echi.Gameplay
             farming = data.farming;
             limit = data.limit;
             foodTarget = data.target;
-            nextDecision = Time.time + 10f;
+            nextDecision = Time.time + (data.profile == StewardProfile.Legacy ? DecisionInterval :
+                Mathf.Clamp(data.decisionDelay, 0f, DecisionInterval));
             RememberAssignments();
         }
 
@@ -80,7 +90,7 @@ namespace Echi.Gameplay
         }
         private void Log(string message)
         {
-            decisions.Insert(0, message);
+            decisions.Insert(0, profile + " · " + message);
             if (decisions.Count > 8) decisions.RemoveAt(decisions.Count - 1);
         }
 
@@ -88,25 +98,27 @@ namespace Echi.Gameplay
         {
             if (Time.timeScale == 0f || !nominated || paused || village == null || village.Development == null ||
                 village.Development.Era < 2 || Time.time < nextDecision) return;
-            nextDecision = Time.time + 10f;
+            nextDecision = Time.time + DecisionInterval;
             ManageOnce();
         }
 
         // Fill one place per active plot before adding helpers. Prefer moving an
         // idle worker over interrupting work, and keep equal-priority ties stable.
-        private static int FieldPriority(FieldPlot field, bool hasSpace)
+        private int FieldPriority(FieldPlot field, bool hasSpace)
         {
             switch (field.Stage)
             {
-                case CropStage.Ready: return hasSpace ? 4 : 0;
-                case CropStage.Harvesting: return 3;
+                case CropStage.Ready: return hasSpace ? 5 : 0;
+                case CropStage.Harvesting: return 4;
+                case CropStage.Growing:
+                    return PreparesHarvest && field.RemainingGrowth <= DecisionInterval ? 3 : 0;
                 case CropStage.Sowing: return 2;
                 case CropStage.Preparation: return 1;
                 default: return 0;
             }
         }
 
-        private bool TryRedistribute(out FieldPlot destination, out FieldPlot source, out int places)
+        private bool TryRedistribute(bool allowTransfer, out FieldPlot destination, out FieldPlot source, out int places)
         {
             destination = source = null;
             var best = 0;
@@ -118,15 +130,16 @@ namespace Echi.Gameplay
                 var priority = FieldPriority(field, village.Resources.FreeFoodSpace > 0);
                 var needed = priority == 0 ? 0 : field.Stage == CropStage.Ready
                     ? Mathf.Min(field.WorkerLimit, Mathf.CeilToInt((float)field.Stock / VillageSpecialWork.GrainCapacity)) : field.WorkerLimit;
+                if (field.Stage == CropStage.Growing) needed = Mathf.Min(needed, 1);
                 places += needed;
                 var count = field.WorkersAssigned;
-                // Four active stages, up to three workers. Every first place outranks any helper.
-                var next = priority + (3 - count) * 4;
+                // Every first place outranks any helper, including a second carrier.
+                var next = priority + (3 - count) * 5;
                 if (count < needed && next > best) { destination = field; best = next; }
-                var last = count > needed ? 0 : next + 4;
+                var last = count > needed ? 0 : next + 5;
                 if (count > 0 && last < worst) { source = field; worst = last; }
             }
-            if (source != null && worst < best)
+            if (allowTransfer && source != null && worst < best)
             {
                 source.WorkersAssigned--;
                 destination.WorkersAssigned++;
@@ -134,6 +147,24 @@ namespace Echi.Gameplay
                 return true;
             }
             return false;
+        }
+
+        private int FoodBuffer => Mathf.Min(village.Resources.CurrentFoodCapacity,
+            foodTarget + Mathf.CeilToInt(village.Population.RequiredFoodPerMinute * .5f));
+
+        private void MaterialNeeds(out int missingWood, out int missingStone)
+        {
+            missingWood = missingStone = 0;
+            foreach (var site in jobs.Constructions)
+            {
+                if (site == null || site.IsComplete) continue;
+                missingWood = site.MissingWood;
+                missingStone = site.MissingStone;
+                return;
+            }
+            var dev = village.Development;
+            if (dev.CampaignActive && !dev.CampaignPaused)
+                missingStone = Mathf.Max(0, dev.UpgradeCost + dev.StoneReserve - village.Resources.StoredStone);
         }
 
         private void ManageOnce()
@@ -146,25 +177,34 @@ namespace Echi.Gameplay
             // Existing orders are never reduced to force the total under a new limit.
             if (managed > limit) return;
 
-            FieldPlot destination = null, origin = null;
-            var places = 0;
-            if (enabled[Farm] && TryRedistribute(out destination, out origin, out places)) return;
             var population = village.Population.Current;
             var shortage = village.Population.FoodState == FoodSupplyState.Shortage;
-            var gatherers = ledger.StoredFood < foodTarget ? Mathf.Max(1, Mathf.CeilToInt(population / 4f)) : 1;
+            var reserve = profile == StewardProfile.Clea ? FoodBuffer : foodTarget;
+            var gatherers = shortage || ledger.StoredFood < reserve ? Mathf.Max(1, Mathf.CeilToInt(population / 4f)) : 1;
+            var practical = profile == StewardProfile.Doro && !shortage;
+            MaterialNeeds(out var missingWood, out var missingStone);
+            var supplyWood = practical && wood && missingWood > 0;
+            var supplyStone = practical && stone && missingStone > 0;
+            // A transfer between plots also uses the single decision for this turn.
+            var urgentFood = shortage && food && jobs.Gatherers < gatherers;
+            FieldPlot destination = null, origin = null;
+            var places = 0;
+            if (enabled[Farm] && TryRedistribute(!urgentFood, out destination, out origin, out places)) return;
             // Reserve room for field work and, if authorised, the last builder.
             if (places > 0 && !shortage) gatherers = Mathf.Clamp(gatherers, 1, Mathf.Max(1, limit - (building ? 2 : 1)));
             var desired = new[] {
                 food ? gatherers : 0,
                 wood ? (ledger.StoredWood < 8 ? 2 : 1) : 0,
                 building ? 1 : 0,
-                stone && ledger.StoredStone < 10 ? 1 : 0,
+                stone && (ledger.StoredStone < 10 || supplyStone) ? 1 : 0,
                 places
             };
-            // A prudent steward responds to low food first; the practical steward
-            // favours an active construction unless food is already in shortage.
-            var order = prudent || shortage
-                ? new[] { 0, 2, Farm, 1, 3 } : new[] { 2, 0, Farm, 1, 3 };
+            var order = new[] { 0, 2, Farm, 1, 3 };
+            if (supplyStone) order = new[] { 3, 2, 0, Farm, 1 };
+            else if (supplyWood) order = new[] { 1, 2, 0, Farm, 3 };
+            else if (practical) order = new[] { 2, 0, Farm, 1, 3 };
+            else if (PreparesHarvest && HasUrgentField())
+                order = new[] { Farm, 0, 2, 1, 3 };
             foreach (var target in order)
             {
                 if (!enabled[target] || current[target] >= desired[target]) continue;
@@ -188,8 +228,10 @@ namespace Echi.Gameplay
                         for (var i = order.Length - 1; i > targetRank; i--)
                         {
                             var candidate = order[i];
+                            var urgentTarget = (target == 0 && shortage) || (target == 1 && supplyWood) || (target == 3 && supplyStone);
                             if (!enabled[candidate] || current[candidate] == 0 ||
-                                (candidate == 2 && current[candidate] <= 1)) continue;
+                                (candidate == 2 && current[candidate] <= 1 && !urgentTarget) ||
+                                (candidate == 0 && current[candidate] <= 1)) continue;
                             source = candidate;
                             break;
                         }
@@ -202,12 +244,22 @@ namespace Echi.Gameplay
                 {
                     if (target == Farm)
                     {
+                        if (destination.Stage == CropStage.Growing)
+                        {
+                            Log("Un contadino in cammino verso " + destination.name + ". Il grano maturerà entro 10 secondi.");
+                            return;
+                        }
                         Log(destination.name + " · un contadino in più per " +
                             (destination.Stage == CropStage.Ready ? "il trasporto" : "la " + destination.Status.ToLowerInvariant()) + ".");
                         return;
                     }
                     var reasons = new[] { "rafforzare le scorte di cibo", "rifornire il deposito di legno",
                         "garantire un costruttore disponibile", "mantenere una scorta di pietra" };
+                    if (shortage) reasons[0] = "coprire le razioni mancanti";
+                    else if (profile == StewardProfile.Clea && ledger.StoredFood < reserve)
+                        reasons[0] = "portare le scorte a " + reserve + " razioni, compreso il margine di sicurezza";
+                    if (supplyWood) reasons[1] = "procurare il legno mancante al cantiere (" + missingWood + ")";
+                    if (supplyStone) reasons[3] = "procurare la pietra mancante ai lavori (" + missingStone + ")";
                     var names = new[] { "raccoglitore", "boscaiolo", "costruttore", "addetto alla pietra" };
                     Log("Assegnato un " + names[target] + " per " + reasons[target] +
                         (source == Farm ? " (da " + origin.name + ")" : "") + ".");
@@ -236,6 +288,74 @@ namespace Echi.Gameplay
             finally { applying = false; }
         }
 
+        private bool HasUrgentField()
+        {
+            foreach (var field in village.Development.Fields)
+                if (field != null && !field.Removed && FieldPriority(field, village.Resources.FreeFoodSpace > 0) >= 3)
+                    return true;
+            return false;
+        }
+
+        private string Assessment()
+        {
+            if (village.Population.Hungry)
+                return food ? "Mancano razioni. La raccolta di cibo ha la precedenza." : "Mancano razioni, ma la raccolta è esclusa dal mandato.";
+            switch (profile)
+            {
+                case StewardProfile.Clea:
+                    if (!food) return "Per applicare il margine, autorizza la raccolta di cibo.";
+                    return "Scorte " + village.Resources.StoredFood + " · obiettivo " + foodTarget + " · con margine " + FoodBuffer + ".";
+                case StewardProfile.Doro:
+                    MaterialNeeds(out var logs, out var rocks);
+                    if (logs + rocks == 0) return "Nessun materiale mancante per i lavori autorizzati.";
+                    return "Mancano " + logs + " legni e " + rocks + " pietre." +
+                        ((logs > 0 && !wood) || (rocks > 0 && !stone) ? " Verifica i lavori autorizzati." : "");
+                default:
+                    if (!village.Development.AgricultureUnlocked) return "La sua specialità sarà disponibile dopo la scoperta dell’agricoltura.";
+                    if (!farming) return "Per anticipare i raccolti, autorizza i contadini.";
+                    var count = 0;
+                    foreach (var field in village.Development.Fields)
+                        if (field.Stage == CropStage.Growing && field.RemainingGrowth <= DecisionInterval) count++;
+                    return "Campi che matureranno entro 10 secondi: " + count + ".";
+            }
+        }
+
+        private void DrawCandidate()
+        {
+            if (!nominated)
+            {
+                GUILayout.BeginHorizontal();
+                for (var candidate = StewardProfile.Clea; candidate <= StewardProfile.Mirto; candidate++)
+                {
+                    if (!GUILayout.Button(candidate.ToString(), profile == candidate ? VillageUITheme.Button : VillageUITheme.QuietButton)) continue;
+                    profile = candidate;
+                    GUIUtility.ExitGUI();
+                }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.BeginVertical(VillageUITheme.Card);
+            switch (profile)
+            {
+                case StewardProfile.Clea:
+                    GUILayout.Label("Clea · prudente", VillageUITheme.Title);
+                    GUILayout.Label("Dispensa", VillageUITheme.Eyebrow);
+                    GUILayout.Label("Tiene da parte fino a 30 secondi di razioni oltre l’obiettivo. Può lasciare meno mani ai cantieri.", VillageUITheme.Body);
+                    break;
+                case StewardProfile.Doro:
+                    GUILayout.Label("Doro · pratico", VillageUITheme.Title);
+                    GUILayout.Label("Cantieri", VillageUITheme.Eyebrow);
+                    GUILayout.Label("Cerca prima la pietra e il legno mancanti, poi assegna un costruttore. I campi possono attendere.", VillageUITheme.Body);
+                    break;
+                case StewardProfile.Mirto:
+                    GUILayout.Label("Mirto · previdente", VillageUITheme.Title);
+                    GUILayout.Label("Coltivazione", VillageUITheme.Eyebrow);
+                    GUILayout.Label("Può inviare un contadino fino a 10 secondi prima che il grano maturi, sottraendolo ad altri lavori.", VillageUITheme.Body);
+                    break;
+            }
+            GUILayout.Label(Assessment(), VillageUITheme.Muted);
+            GUILayout.EndVertical();
+        }
+
         /// <summary>Draw inside the village government panel's scroll view.</summary>
         public void DrawPanel()
         {
@@ -248,19 +368,17 @@ namespace Echi.Gameplay
                 return;
             }
             GUILayout.Label("L’amministratore assegna solo i lavori autorizzati. Ricerca, spese e nuovi cantieri restano a te.", VillageUITheme.Body);
+            DrawCandidate();
             if (!nominated)
             {
-                GUILayout.Label("Scegli un profilo prima della nomina:", VillageUITheme.Body);
-                if (GUILayout.Button(prudent ? "Profilo: prudente · priorità al cibo" : "Profilo: pratico · priorità ai cantieri", VillageUITheme.QuietButton)) prudent = !prudent;
-                if (GUILayout.Button("Nomina e affida il mandato", VillageUITheme.Button))
-                { nominated = true; paused = false; nextDecision = Time.time + 10f; Log("Mandato conferito dal sovrano."); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("Nomina " + profile, VillageUITheme.Button))
+                { nominated = true; paused = false; nextDecision = Time.time + DecisionInterval; Log("Mandato conferito dal sovrano."); GUIUtility.ExitGUI(); }
             }
             else
             {
-                GUILayout.Label(prudent ? "Profilo prudente: affronta prima il fabbisogno alimentare." : "Profilo pratico: favorisce i cantieri, salvo carenze alimentari.", VillageUITheme.Body);
                 GUILayout.Label(paused ? "Mandato sospeso: le assegnazioni sono sotto il tuo controllo." : "Mandato attivo: una decisione al massimo ogni 10 secondi di gioco.", VillageUITheme.Body);
                 if (GUILayout.Button(paused ? "Riprendi la delega" : "Sospendi la delega", VillageUITheme.QuietButton))
-                { paused = !paused; nextDecision = Time.time + 10f; Log(paused ? "Mandato sospeso dal sovrano." : "Mandato ripreso dal sovrano."); }
+                { paused = !paused; nextDecision = Time.time + DecisionInterval; Log(paused ? "Mandato sospeso dal sovrano." : "Mandato ripreso dal sovrano."); }
                 if (GUILayout.Button("Revoca il mandato", VillageUITheme.QuietButton))
                 { nominated = false; paused = false; Log("Mandato revocato: le assegnazioni restano al loro posto."); GUIUtility.ExitGUI(); }
             }

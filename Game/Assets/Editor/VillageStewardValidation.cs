@@ -63,6 +63,7 @@ public static class VillageStewardValidation
             Require(jobs.TrySetAssignments(0, 1, 1, 1), "manual allocation");
             Require(steward.IsPaused, "manual change suspends delegated management");
             CheckFields(root, development, jobs, steward);
+            CheckProfiles(root, ledger, population, jobs, steward, development);
             Debug.Log("Steward validation passed.");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
@@ -120,6 +121,65 @@ public static class VillageStewardValidation
         Invoke(steward, "ManageOnce");
         Require(jobs.Farmers == 0 && fields[0].WorkersAssigned == 0 && jobs.Lumberjacks == 1 &&
             !steward.IsPaused, "return idle farm labour to an authorised job");
+        fields[0].AdvanceGrowth(61);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 0, "Clea waits for maturity");
+        Set(steward, "profile", StewardProfile.Mirto);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 1 && fields[0].WorkersAssigned == 1 && fields[0].Stage == CropStage.Growing,
+            "Mirto anticipates a harvest without changing crop growth");
+        fields[0].WorkersAssigned = 0;
+    }
+
+    private static void CheckProfiles(GameObject root, ResourceLedger ledger, VillagePopulation population,
+        VillageJobCoordinator jobs, VillageSteward steward, VillageDevelopment development)
+    {
+        Set(steward, "nominated", false);
+        Set(steward, "farming", false);
+        Set(steward, "food", true);
+        Set(steward, "stone", true);
+        Set(steward, "building", true);
+        Set(steward, "limit", 3);
+        ledger.DepositFood(6); // 21 stored, goal 20, half a minute for eight residents takes four more.
+        var site = root.AddComponent<ConstructionSite>();
+        site.Initialize(ledger, null, population);
+        site.ConfigureBuilding(VillageBuilding.Granary, 6, 4);
+        jobs.RegisterConstruction(site);
+        foreach (var profile in new[] { StewardProfile.Clea, StewardProfile.Doro })
+        {
+            Set(steward, "nominated", false);
+            jobs.TrySetAssignments(0, 0, 1, 0, 0, 0);
+            Set(steward, "profile", profile);
+            Set(steward, "nominated", true);
+            Invoke(steward, "ManageOnce");
+            Require(profile == StewardProfile.Clea ? jobs.Gatherers == 2 : jobs.StoneGatherers == 1,
+                "same village, distinct provisioning and construction decisions");
+        }
+        ledger.DepositStone(4);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Lumberjacks == 1 && ledger.StoredStone == 4, "Doro follows the next deficit without spending");
+        ledger.ConsumeFood(ledger.StoredFood);
+        population.AdvanceSimulation(10f);
+        Invoke(steward, "ManageOnce");
+        Require(population.Hungry && jobs.Gatherers == 2, "missed rations override construction priorities");
+        Set(steward, "nominated", false);
+        jobs.TrySetAssignments(0, 0, 1, 0, 1, 1);
+        Set(steward, "farming", true);
+        Set(steward, "nominated", true);
+        development.Fields[0].WorkersAssigned = 1;
+        Set(development.Fields[1], "<Stage>k__BackingField", CropStage.Harvesting);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Gatherers == 2 && jobs.Farmers == 0 && jobs.Researchers == 1,
+            "a transfer between fields cannot preempt emergency gathering");
+        var restore = typeof(VillageSteward).GetMethod("Restore", Hidden);
+        foreach (var prudent in new[] { true, false })
+        {
+            var old = JsonUtility.FromJson(prudent ? "{\"prudent\":true}" : "{\"prudent\":false}",
+                restore.GetParameters()[0].ParameterType);
+            restore.Invoke(steward, new[] { old });
+            Require(steward.Profile == (prudent ? StewardProfile.Clea : StewardProfile.Doro),
+                "migrate the profile from a previous mandate");
+        }
     }
 
     private static void Set(object target, string field, object value)

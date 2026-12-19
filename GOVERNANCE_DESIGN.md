@@ -18,6 +18,18 @@ Le schermate si organizzano per responsabilità: comunità e lavori, economia,
 costruzioni, sapere e governo; mappa e finestre degli edifici restano contestuali.
 Nuovi ambiti compaiono quando le relative funzioni sono disponibili.
 
+## Nomina e competenze
+
+Nella seconda era il sovrano può scegliere tra tre persone. Clea anticipa
+il fabbisogno alimentare in base alla popolazione. Doro individua quali
+materiali mancano a un cantiere o a una campagna già autorizzata. Mirto
+organizza l'arrivo dei contadini prima della maturazione. Le schede in
+Governo mostrano la situazione del villaggio prima e dopo la nomina.
+
+Ogni competenza cambia le assegnazioni entro il mandato. Se mancano razioni,
+la raccolta alimentare autorizzata ha la precedenza per tutti. Il sovrano può
+sospendere il mandato o revocarlo per scegliere un'altra persona.
+
 ## Delega agricola disponibile
 
 Il sovrano traccia i campi e può affidarne il personale all'amministratore

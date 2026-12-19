@@ -103,10 +103,13 @@ namespace Echi.Gameplay
                 return true;
             }
             if (!farmer) return false;
-            if (plot != null && (!plot.OwnedBy(Owner) || !plot.Available(Owner))) ReleasePlot();
             var assigned = development.AssignedField(worker);
+            var staging = assigned != null && assigned.Stage == CropStage.Growing &&
+                assigned.RemainingGrowth <= VillageSteward.DecisionInterval &&
+                development.GetComponent<VillageSteward>() is VillageSteward steward && steward.PreparesHarvest;
+            if (plot != null && (!plot.OwnedBy(Owner) || (!staging && !plot.Available(Owner)))) ReleasePlot();
             if (plot != assigned && plot != null) ReleasePlot();
-            if (plot == null && assigned != null && assigned.Available(Owner))
+            if (plot == null && assigned != null && (staging || assigned.Available(Owner)))
             {
                 plot = assigned;
                 plot.Claim(Owner);
@@ -127,6 +130,7 @@ namespace Echi.Gameplay
                 if (movement.Unreachable) { ReleasePlot(); Activity = "field_unreachable"; }
                 return true;
             }
+            if (staging) { Activity = "waiting_for_harvest"; return true; }
             Activity = plot.Stage.ToString();
             if (plot.Stage == CropStage.Ready)
             {
