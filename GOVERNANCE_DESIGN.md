@@ -23,7 +23,10 @@ Nuovi ambiti compaiono quando le relative funzioni sono disponibili.
 Nella seconda era le famiglie, i boscaioli e i contadini possono presentare
 una richiesta ciascuno in seguito a eventi della simulazione. Un messaggio
 ordinario segnala l'apertura dell'udienza. Solo il sovrano può decidere.
-Le richieste non scadono e il rifiuto non modifica scorte o consenso.
+Le richieste non scadono. Rimandare è gratuito. Il rifiuto conserva le scorte,
+riduce la fiducia di 8 punti e aumenta il malcontento di 12. Accogliere la
+richiesta aumenta la fiducia di 8 e riduce il malcontento di 6. Il registro
+mostra gli effetti prima della scelta. **Comunità** ne mostra le conseguenze sugli arrivi.
 Le alternative, i costi e gli effetti sono descritti nel [README](README.md).
 
 ## Nomina e competenze

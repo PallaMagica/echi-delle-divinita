@@ -18,7 +18,8 @@ governa una comunità umana attraverso lavori, priorità e decisioni.
 - Gli stati sono **Regolare**, **Scorte basse** e **Carenza alimentare**. La soglia
   iniziale per l'avviso di scorte basse è un'autonomia inferiore a 30 secondi,
   calcolata dopo le razioni in attesa e senza ipotizzare nuovi rifornimenti.
-- Gli arrivi richiedono un alloggio libero e avanzano ogni 60 secondi. Una
+- Gli arrivi richiedono un alloggio libero e di base impiegano 60 secondi.
+  Dalla seconda era il clima sociale può portare il tempo a 50 o 80 secondi. Una
   carenza mette in pausa il conteggio conservando il progresso. Riprende dopo
   aver pagato le razioni in attesa e mantenuto il rifornimento regolare per
   15 secondi di simulazione. Al momento dell'arrivo deve esserci una razione
@@ -185,10 +186,11 @@ Il prototipo continua a usare un'unica risorsa cibo.
 
 ### Consenso, richieste e crisi alimentari
 
-Collegare una carenza prolungata a richieste degli abitanti, fiducia e scelte
-del sovrano quando questi sistemi saranno implementati. Possibili decisioni
-sono spostare manodopera sulla raccolta o scegliere altre fonti alimentari;
-non sono ordini o eventi già disponibili.
+Dalla seconda era le razioni in attesa possono generare la richiesta delle
+famiglie di garantire una riserva prima dei nuovi arrivi. Ogni secondo di fame
+aumenta il malcontento di 1 e riduce la fiducia di 0,2. A ripresa conclusa,
+con tutti gli abitanti alloggiati, il malcontento cala di 0,5 al secondo e la
+fiducia risale di 0,1 al secondo fino a 50. La fiducia superiore a 50 si conserva.
 
 Mortalità, abbandono e riduzione della produttività richiedono una decisione
 separata sul grado di sopravvivenza desiderato e sul tempo concesso al recupero.
@@ -207,7 +209,7 @@ manuale di ogni nuovo abitante.
 - [Foundation: bisogni](https://wiki.polymorph.games/foundation/Needs): conseguenze
   e recupero dei bisogni collegati alla vita della comunità.
 - [Manor Lords: approvazione](https://wiki.hoodedhorse.com/Manor_Lords/Approval):
-  riferimento per la futura relazione fra benessere e immigrazione.
+  riferimento per la relazione fra benessere e immigrazione.
 - [Farthest Frontier: risorse e stoccaggio](https://www.farthestfrontier.com/guide/gameplay/resources/):
   distinguere capacità produttiva, logistica e riserve.
 

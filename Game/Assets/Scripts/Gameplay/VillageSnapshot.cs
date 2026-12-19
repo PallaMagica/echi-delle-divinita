@@ -25,6 +25,8 @@ namespace Echi.Gameplay
         public Steward mandate;
         public PetitionOutcome[] petitions;
         public bool requireArrivalReserve;
+        public bool hasMorale, moraleWarning;
+        public double trust, unrest;
         public Resident[] residents;
         public Site[] sites;
         public Plot[] fields;

@@ -27,7 +27,8 @@ campagna di miglioramento delle case. Con utensili, muratura, una casa di pietra
 10 abitanti il villaggio passa automaticamente alla seconda era. Sono disponibili
 casa del sapere, ricerca dell'agricoltura, campi di grano, granaio e sospensione
 degli arrivi. Dalla seconda era gli abitanti possono presentare richieste al sovrano.
-Fiducia, consenso e rapporti fra gruppi restano sviluppi futuri.
+Le decisioni del sovrano influenzano la fiducia del villaggio e il ritmo degli arrivi.
+I rapporti fra gruppi restano uno sviluppo futuro.
 
 ## Salvare e riprendere il villaggio
 
@@ -64,10 +65,34 @@ gruppo di tre celle, arrotondando il numero di gruppi per eccesso. Un campo
 3 × 3 passa da 18 a 21 razioni con le impostazioni iniziali. Il grano già
 raccolto resta invariato. La scelta vale anche per i nuovi campi.
 
+## Comunità
+
+Dalla seconda era **Comunità** mostra tre valori per l'intero villaggio.
+Il benessere dipende dal riparo (fino a 50 punti in proporzione agli abitanti
+alloggiati) e dal cibo (50 punti con scorte regolari, 35 con scorte basse,
+15 durante la ripresa e 0 con razioni in attesa).
+
+La fiducia parte da 50 e il malcontento da 0. Accogliere una richiesta dà
+8 punti di fiducia e toglie 6 di malcontento. Respingerla toglie 8 punti
+di fiducia e aggiunge 12 di malcontento. Rimandare lascia invariati i valori.
+La fame e la mancanza di alloggi peggiorano entrambi gli indicatori nel tempo.
+Dopo la ripresa, con pasti e ripari garantiti, il malcontento scende e la
+fiducia persa risale fino a 50. I vecchi salvataggi partono dai valori iniziali.
+
+| Condizioni | Tempo per un nuovo arrivo a condizioni costanti |
+|---|---|
+| Fiducia fino a 35 oppure malcontento da 60 in su | 80 secondi |
+| Benessere 100, fiducia almeno 65 e malcontento sotto 25 | 50 secondi |
+| Altri casi | 60 secondi |
+
+Il messaggero segnala il rallentamento senza mettere in pausa la partita.
+Restano validi i requisiti di alloggio e cibo. Se al termine del conteggio
+manca la riserva richiesta, l'arrivo attende il rifornimento.
+
 ## Governo e interfaccia del villaggio
 
-Il pannello laterale separa **Lavori**, **Scorte**, **Costruzioni**, **Governo** e **Udienze**;
-la vista **Ricerche** e le finestre di campi ed edifici rimangono dedicate.
+Il pannello laterale separa **Lavori**, **Scorte**, **Costruzioni**, **Governo**,
+**Udienze** e **Comunità**. La vista **Ricerche** e le finestre di campi ed edifici rimangono dedicate.
 Le assegnazioni iniziano sotto il controllo diretto del sovrano.
 
 Dalla seconda era, in **Governo**, puoi confrontare tre candidati. Seleziona un

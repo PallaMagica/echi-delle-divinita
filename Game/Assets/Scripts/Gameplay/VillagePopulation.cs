@@ -19,6 +19,7 @@ namespace Echi.Gameplay
         private double recoveryRemaining;
         private int lastFoodDelivered;
         private readonly FoodHistory history = new FoodHistory();
+        public VillageMorale Morale { get; private set; }
 
         public float FoodConsumptionIntervalSeconds => foodConsumptionIntervalSeconds;
         public float FoodRecoverySeconds => foodRecoverySeconds;
@@ -64,7 +65,7 @@ namespace Echi.Gameplay
                 if (food.StoredFood == 0 && arrivalTimer + .000001 >= ArrivalIntervalSeconds)
                     return "Arrivo in attesa di una razione disponibile";
                 return "Prossimo arrivo fra " + Mathf.CeilToInt(Mathf.Max(0f,
-                    ArrivalIntervalSeconds - (float)arrivalTimer)) + " s di gioco";
+                    ArrivalIntervalSeconds - (float)arrivalTimer) / (float)Morale.ArrivalRate) + " s di gioco";
             }
         }
         public event Action ResidentArrived;
@@ -78,6 +79,7 @@ namespace Echi.Gameplay
             data.recovery = recoveryRemaining;
             data.allowArrivals = ArrivalsAllowed;
             data.requireArrivalReserve = RequireArrivalReserve;
+            Morale.Capture(data);
         }
 
         internal void Restore(VillageSnapshot data)
@@ -89,6 +91,7 @@ namespace Echi.Gameplay
             recoveryRemaining = data.recovery;
             ArrivalsAllowed = data.allowArrivals;
             RequireArrivalReserve = data.requireArrivalReserve;
+            Morale.Restore(data);
         }
 
         public void SetFoodSupply(ResourceLedger supply)
@@ -99,6 +102,7 @@ namespace Echi.Gameplay
 
         public void Initialize(int initialResidents, int initialCapacity)
         {
+            Morale = new VillageMorale(this);
             ArrivalsAllowed = true;
             RequireArrivalReserve = false;
             Capacity = Mathf.Max(0, initialCapacity);
@@ -168,11 +172,12 @@ namespace Echi.Gameplay
                 recoveryRemaining = Math.Max(0d, recoveryRemaining - seconds);
             }
 
+            Morale.Advance(seconds);
             if (!ArrivalsAllowed) return;
             if (AvailableHousing == 0) { arrivalTimer = 0; return; }
             // A shortage pauses the interval rather than discarding progress already earned.
             if (food == null || Hungry || recoveryRemaining > .000001) return;
-            arrivalTimer = Math.Min(ArrivalIntervalSeconds, arrivalTimer + eligibleSeconds);
+            arrivalTimer = Math.Min(ArrivalIntervalSeconds, arrivalTimer + eligibleSeconds * Morale.ArrivalRate);
             if (arrivalTimer + .000001 < ArrivalIntervalSeconds) return;
             if (food.StoredFood < RequiredForArrival) return;
             arrivalTimer = 0;

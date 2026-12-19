@@ -59,7 +59,9 @@ public static class DevelopmentPlayValidation
         var r = village.Resources;
         var j = village.Jobs;
         var audiences = village.GetComponent<VillagePetitions>();
+        var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
+            morale.Active, morale.Trust.ToString("F4"), morale.Unrest.ToString("F4"), morale.Wellbeing,
             audiences.Outcome(Petition.Families), audiences.Outcome(Petition.Woodcutters), audiences.Outcome(Petition.Farmers),
             village.Population.RequireArrivalReserve, r.WoodCapacity,
             village.GetComponent<VillageSteward>().Profile, village.GetComponent<VillageSteward>().ManagesFields,
@@ -136,6 +138,7 @@ public static class DevelopmentPlayValidation
     private static bool checkPetitions;
     public static void RunPetitions()
     {
+        PopulationValidation.Check();
         PetitionValidation.Check();
         checkPetitions = true;
         Run();
@@ -288,9 +291,12 @@ public static class DevelopmentPlayValidation
                 var field = dev.Fields[0];
                 var beforeYield = field.HarvestYield;
                 var beforeStock = field.Stock;
+                var morale = village.Population.Morale;
+                var beforeTrust = morale.Trust;
                 if (!audiences.Decide(Petition.Farmers, PetitionOutcome.Sickles) ||
                     field.HarvestYield != beforeYield + 3 || field.Stock != beforeStock ||
-                    audiences.Decide(Petition.Farmers, PetitionOutcome.Bins))
+                    audiences.Decide(Petition.Farmers, PetitionOutcome.Bins) ||
+                    !morale.Active || Math.Abs(morale.Trust - beforeTrust - 8) > .001)
                     throw new Exception("Harvest decision was not exclusive or changed existing stock");
                 Debug.Log("PETITIONS_PASS yield=" + field.HarvestYield);
                 SaveAndReload();

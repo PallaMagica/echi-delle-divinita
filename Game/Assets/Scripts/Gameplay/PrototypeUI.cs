@@ -17,7 +17,7 @@ namespace Echi.Gameplay
         private bool introductionDismissed;
         private bool researchOpen;
         private bool confirmStoneDiscard;
-        private enum VillageSection { Work, Supplies, Construction, Government, Audiences }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
@@ -322,7 +322,10 @@ namespace Echi.Gameplay
             if (petitions != null && village.Development != null && village.Development.Era >= 2)
             {
                 var pending = petitions.PendingCount;
-                DrawSectionButton(pending > 0 ? "Udienze · " + pending + " in attesa" : "Udienze", VillageSection.Audiences);
+                GUILayout.BeginHorizontal();
+                DrawSectionButton(pending > 0 ? "Udienze · " + pending : "Udienze", VillageSection.Audiences);
+                DrawSectionButton("Comunità", VillageSection.Community);
+                GUILayout.EndHorizontal();
             }
             workScroll = GUILayout.BeginScrollView(workScroll);
             switch (section)
@@ -332,6 +335,7 @@ namespace Echi.Gameplay
                 case VillageSection.Construction: DrawConstruction(); break;
                 case VillageSection.Government: DrawGovernment(); break;
                 case VillageSection.Audiences: petitions.DrawPanel(); break;
+                case VillageSection.Community: population.Morale.DrawPanel(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();

@@ -91,14 +91,15 @@ namespace Echi.Gameplay
             GUI.contentColor = previous;
         }
 
-        public static void ProgressBar(string label, int current, int required)
+        public static void ProgressBar(string label, int current, int required, bool warning = false)
         {
             Ensure();
             var maximum = Mathf.Max(1, required);
             GUILayout.Label(label + "  " + Mathf.Clamp(current, 0, maximum) + " / " + required, Body);
             var rect = GUILayoutUtility.GetRect(1f, 6f, GUILayout.ExpandWidth(true));
             Fill(rect, new Color(.045f, .08f, .065f));
-            Fill(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01((float)current / maximum), rect.height), current >= required ? Success : Gold);
+            Fill(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01((float)current / maximum), rect.height),
+                warning ? Warning : current >= required ? Success : Gold);
             GUILayout.Space(6);
         }
 

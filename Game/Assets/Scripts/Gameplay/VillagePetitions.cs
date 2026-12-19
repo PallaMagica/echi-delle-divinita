@@ -89,6 +89,7 @@ namespace Echi.Gameplay
                 default: return false;
             }
             outcomes[(int)petition] = choice;
+            village.Population.Morale.Decide(choice != PetitionOutcome.Declined);
             village.Reports?.Record("petition_decided", petition.ToString(), choice.ToString());
             return true;
         }
@@ -155,6 +156,14 @@ namespace Echi.Gameplay
             GUILayout.Label("Udienze del villaggio", VillageUITheme.Title);
             GUILayout.Label(PendingCount == 0 ? "Nessuna richiesta in attesa." :
                 "Puoi decidere ora o tornare più tardi. Ogni risposta è definitiva.", VillageUITheme.Muted);
+            if (PendingCount > 0)
+            {
+                GUILayout.BeginVertical(VillageUITheme.Card);
+                GUILayout.Label("Effetti sulla comunità", VillageUITheme.Eyebrow);
+                GUILayout.Label("Accogli · +8 fiducia, −6 malcontento\nRespingi · −8 fiducia, +12 malcontento", VillageUITheme.Body);
+                GUILayout.Label("Rimandare non ha costi. I valori restano tra 0 e 100.", VillageUITheme.Muted);
+                GUILayout.EndVertical();
+            }
             for (var i = 0; i < outcomes.Length; i++)
                 if (outcomes[i] == PetitionOutcome.Pending) DrawRequest((Petition)i);
             var heading = false;

@@ -306,6 +306,7 @@ namespace Echi.Gameplay
                 StoneHouseCount > 0 && village.Population.Current >= eraPopulation)
             {
                 Era = 2;
+                village.Population.Morale.Activate();
                 Message = "Seconda era: Era del villaggio";
                 Log("progression_changed", "era_2", "completed");
             }
