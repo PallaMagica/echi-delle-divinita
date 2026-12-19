@@ -120,6 +120,15 @@ public static class DevelopmentPlayValidation
         EditorApplication.update += KeepPlaying;
         TutorialPlayValidation.CheckBatch();
     }
+
+    public static void RunHarvestTutorial()
+    {
+        TutorialValidation.Check();
+        checkHarvestTutorial = true;
+        Run();
+    }
+
+    private static bool checkHarvestTutorial;
     private static void KeepPlaying()
     {
         EditorApplication.QueuePlayerLoopUpdate();
@@ -162,6 +171,9 @@ public static class DevelopmentPlayValidation
                 return;
             }
             var dev = village.Development;
+            var guide = village.GetComponent<VillageTutorial>();
+            if (guide.IsCompleted && delivered == 0)
+                throw new Exception("Tutorial completed before the first grain delivery");
             if (checkBackup && village.Houses.Any(h => h.State == ConstructionState.Building && h.Progress > .1f))
             {
                 SaveAndReload();
@@ -230,6 +242,14 @@ public static class DevelopmentPlayValidation
                 }
             }
             if (delivered == 0 || dev.Granary == null || !dev.Granary.IsComplete) return;
+            guide.EvaluateProgress();
+            if (!guide.IsCompleted || guide.WasSkipped) throw new Exception("Tutorial stalled at " + guide.Stage);
+            if (checkHarvestTutorial)
+            {
+                Debug.Log("HARVEST_TUTORIAL_PASS grain=" + delivered + " population=" + pop);
+                EditorApplication.Exit(0);
+                return;
+            }
             if (benchmarkAt == 0)
             {
                 // Replacing a 3x3 field costs two wood; wait for normal deliveries.

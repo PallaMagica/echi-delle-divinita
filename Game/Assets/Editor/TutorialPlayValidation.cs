@@ -197,7 +197,8 @@ public static class TutorialPlayValidation
         // Three founders first cover food, wood and construction. Reassign after a fourth arrival.
         if (population.Current >= 4 && !village.Jobs.TrySetAssignments(1, 1, 1, 1))
             throw new InvalidOperationException("The fourth resident could not join pebble gathering.");
-        if (!tutorial.IsCompleted) return;
+        // This opening check ends before upgrades. DevelopmentPlayValidation follows the guide to harvest.
+        if (tutorial.Stage < TutorialStage.Masonry) return;
         var targetHomes = SessionState.GetBool(Expansion, false) ? 20 : 5;
         // Exercise real clearing and construction beyond current population demand, without debug supplies.
         if (targetHomes > 5 && village.ActiveHouseCount == 0 && village.CompletedHouseCount < targetHomes &&

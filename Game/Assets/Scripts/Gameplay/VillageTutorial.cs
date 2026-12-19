@@ -3,7 +3,11 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum TutorialStage { Campfire, Food, House, NewResident, Tools, Completed }
+    public enum TutorialStage
+    {
+        Campfire, Food, House, NewResident, Tools, Masonry, StoneHouse, SecondEra,
+        ResearchHall, Agriculture, Harvest, Completed
+    }
 
     /// <summary>A guide over the live village: progress never resets or grants gameplay resources.</summary>
     public sealed class VillageTutorial : MonoBehaviour
@@ -21,6 +25,7 @@ namespace Echi.Gameplay
         private float blessingStarted;
 
         public TutorialStage Stage { get; private set; }
+        private const int StepCount = (int)TutorialStage.Completed;
         public bool IsCompleted => Stage == TutorialStage.Completed;
         public bool WasSkipped { get; private set; }
         public bool IsActive => village != null && !WasSkipped && !IsCompleted;
@@ -30,6 +35,7 @@ namespace Echi.Gameplay
             get
             {
                 if (!CanShowGuide) return false;
+                if (village.Development != null && village.Development.CoversGuide(GuideRect)) return false;
                 var ui = village.GetComponent<PrototypeUI>();
                 var debug = village.GetComponent<DebugToolsUI>();
                 return (ui == null || (!ui.IsResearchOpen && ui.ShowTutorialPanel)) &&
@@ -113,6 +119,17 @@ namespace Echi.Gameplay
                     case TutorialStage.Tools:
                         celebrations.Enqueue("Una prima scoperta! Con gli utensili, anche le rocce diventano una possibilità.");
                         break;
+                    case TutorialStage.StoneHouse:
+                        celebrations.Enqueue("La prima casa di pietra offre riparo a un abitante in più.");
+                        break;
+                    case TutorialStage.SecondEra:
+                        celebrations.Enqueue("Inizia la seconda era. In Governo puoi affidare parte dei lavori a un amministratore.");
+                        break;
+                    case TutorialStage.Harvest:
+                        celebrations.Clear();
+                        celebration = null;
+                        celebrationUntil = 0f;
+                        break;
                 }
                 StepChanged?.Invoke(Stage, "completed");
                 Stage++;
@@ -130,6 +147,13 @@ namespace Echi.Gameplay
                 case TutorialStage.House: return village.CompletedHouseCount >= 3;
                 case TutorialStage.NewResident: return village.Population != null && village.Population.Current > 3;
                 case TutorialStage.Tools: return village.Research != null && village.Research.PrimitiveToolsUnlocked;
+                case TutorialStage.Masonry: return village.Research.StoneHousesUnlocked;
+                case TutorialStage.StoneHouse: return village.Development.StoneHouseCount > 0;
+                case TutorialStage.SecondEra: return village.Development.Era >= 2;
+                case TutorialStage.ResearchHall:
+                    return village.Development.ResearchHall != null && village.Development.ResearchHall.IsComplete;
+                case TutorialStage.Agriculture: return village.Development.AgricultureUnlocked;
+                case TutorialStage.Harvest: return village.Resources.TotalGrainDeposited > 0;
                 default: return false;
             }
         }
@@ -199,6 +223,27 @@ namespace Echi.Gameplay
                     case TutorialStage.Tools:
                         return village.Resources.TotalDeposited < village.Research.RequiredWood && village.Jobs.Lumberjacks == 0
                             ? "Boscaioli" : "Ciottoli";
+                    case TutorialStage.Masonry: return "Pietra";
+                    case TutorialStage.StoneHouse:
+                        if (!village.Development.UpgradeInProgress &&
+                            village.Resources.StoredStone < village.Development.UpgradeCost + village.Development.StoneReserve)
+                            return "Pietra";
+                        return "Costruttori";
+                    case TutorialStage.SecondEra:
+                        if (village.Population.AvailableHousing > 0) return "Raccoglitori";
+                        return village.Jobs.Lumberjacks == 0 ? "Boscaioli" : "Costruttori";
+                    case TutorialStage.ResearchHall:
+                        if (village.Development.ResearchHall == null ||
+                            village.Development.ResearchHall.State == ConstructionState.NotStarted)
+                        {
+                            if (village.Resources.StoredWood < 6) return "Boscaioli";
+                            if (village.Resources.StoredStone < 4) return "Pietra";
+                        }
+                        return "Costruttori";
+                    case TutorialStage.Agriculture:
+                        if (village.Development.ResearchPaid) return null;
+                        if (village.Resources.StoredWood < 4) return "Boscaioli";
+                        return village.Resources.StoredStone < 2 ? "Pietra" : null;
                     default: return null;
                 }
             }
@@ -215,7 +260,13 @@ namespace Echi.Gameplay
                     case TutorialStage.House: return "Dai forma al villaggio";
                     case TutorialStage.NewResident: return "Fai spazio a una nuova vita";
                     case TutorialStage.Tools: return "Il villaggio impara facendo";
-                    default: return "Questo è soltanto l'inizio";
+                    case TutorialStage.Masonry: return "Impara a lavorare la pietra";
+                    case TutorialStage.StoneHouse: return "Migliora la prima casa";
+                    case TutorialStage.SecondEra: return "Accogli nuovi abitanti";
+                    case TutorialStage.ResearchHall: return "Costruisci la casa del sapere";
+                    case TutorialStage.Agriculture: return "Studia l’agricoltura";
+                    case TutorialStage.Harvest: return "Porta il primo grano al deposito";
+                    default: return "Il primo raccolto è arrivato";
                 }
             }
         }
@@ -241,8 +292,56 @@ namespace Echi.Gameplay
                         return "Assegna un raccoglitore di Ciottoli e continua a raccogliere legno. Le consegne già fatte contano, anche se hai speso il legno.\nLegno: " + Mathf.Min(village.Resources.TotalDeposited, research.RequiredWood) + "/" + research.RequiredWood +
                             "  ·  Ciottoli: " + Mathf.Min(village.Resources.TotalPebblesDeposited, research.RequiredPebbles) + "/" + research.RequiredPebbles +
                             "\nLa scoperta è automatica. Puoi seguirla in Ricerche.";
+                    case TutorialStage.Masonry:
+                        var stone = village.Research;
+                        if (village.Resources.FreeStoneSpace == 0)
+                            return "Il deposito è pieno. In Scorte puoi scegliere Scarta 5 pietre per fare posto alla pietra estratta. " +
+                                "Le consegne già registrate restano valide.\nPietra estratta: " + stone.MasonryStoneProgress + "/" + stone.RequiredExtractedStone + ".";
+                        return "In Lavori, Ciottoli è diventato Pietra. Lascia un abitante a estrarre dalle rocce. " +
+                            "Solo la pietra estratta e consegnata dopo gli utensili conta per la muratura.\n" +
+                            "Pietra estratta: " + stone.MasonryStoneProgress + "/" + stone.RequiredExtractedStone +
+                            ". Segui la scoperta in Ricerche.";
+                    case TutorialStage.StoneHouse:
+                        var dev = village.Development;
+                        if (dev.UpgradeInProgress) return "Il miglioramento è in corso. Mantieni un Costruttore al lavoro fino al termine.";
+                        var action = !dev.CampaignActive ? "In Costruzioni scegli Avvia miglioramenti." :
+                            dev.CampaignPaused ? "In Costruzioni scegli Riprendi campagna." : dev.CampaignStatus + ".";
+                        return action + " La campagna riguarda tutte le case già pronte. Puoi sospenderla dopo la prima.\n" +
+                            "Servono un Costruttore e " + dev.UpgradeCost + " pietre oltre alla riserva di " + dev.StoneReserve +
+                            ". In deposito: " + village.Resources.StoredStone + "/" + (dev.UpgradeCost + dev.StoneReserve) + ".";
+                    case TutorialStage.SecondEra:
+                        return "Abitanti: " + village.Population.Current + "/" + village.Development.EraPopulation +
+                            ". Al raggiungimento della soglia inizierà la seconda era.\n" +
+                            (village.Population.AvailableHousing > 0 ? "Mantieni le scorte di cibo. " + village.Population.ArrivalStatus :
+                            "Servono posti liberi. Mantieni Boscaioli e Costruttori o migliora altre case di legno.");
+                    case TutorialStage.ResearchHall:
+                        var hall = village.Development.ResearchHall;
+                        if (hall == null) return "In Costruzioni scegli Costruisci casa del sapere. Servono un Costruttore, 6 legni e 4 pietre. " +
+                            "Se un altro cantiere è aperto, attendi che finisca. Puoi sospendere i miglioramenti.";
+                        return "Mantieni un Costruttore. " + (hall.State == ConstructionState.Building ?
+                            "Costruzione: " + Mathf.FloorToInt(hall.Progress * 100) + "%." :
+                            "Per iniziare dopo lo sgombero servono 6 legni e 4 pietre.");
+                    case TutorialStage.Agriculture:
+                        var study = village.Development;
+                        return "Clicca la casa del sapere. " + (village.Jobs.Researchers == 0 ?
+                            "Assegna un ricercatore con +. " : "") + (!study.ResearchPaid ?
+                            "Scegli Avvia ricerca. Servono 4 legni e 2 pietre." :
+                            (study.ResearchPaused ? "Scegli Riprendi ricerca. " : "") +
+                            "Agricoltura: " + Mathf.FloorToInt(study.ResearchProgress * 100) + "%. I ricercatori lavorano dentro la casa.");
+                    case TutorialStage.Harvest:
+                        if (village.Development.Fields.Count == 0)
+                            return "In Costruzioni scegli Traccia campo. Trascina su terreno verde libero vicino al villaggio. " +
+                                "Un campo di 3 × 3 costa 2 legni. Poi cliccalo per assegnare i contadini.";
+                        if (village.Jobs.Farmers == 0)
+                            return "Clicca un campo e assegna un contadino con +. Se necessario, libera un abitante dalla casa del sapere.";
+                        if (village.Resources.FreeFoodSpace == 0)
+                            return "Il deposito è pieno. Attendi che gli abitanti consumino cibo." +
+                                (village.Development.Granary == null ? " Puoi anche costruire un granaio per aumentare la capienza." : "");
+                        return "I contadini preparano il terreno, seminano e raccolgono. Durante la crescita puoi dedicarli ad altro. " +
+                            "Riassegnali per il raccolto. Segui i campi in Costruzioni fino alla prima consegna.";
                     default:
-                        return "Hai dato loro un inizio. Gli stessi raccoglitori di pietra ora possono estrarre le rocce.\nProva a ricevere la prima pietra estratta, mentre il tuo villaggio continua a crescere. Quanto lontano arriverà?";
+                        return "Il villaggio produce il proprio grano. In Governo puoi nominare un amministratore per i lavori generici. " +
+                            "Campi e ricerca restano nelle tue mani. Ricorda di salvare il villaggio prima di uscire.";
                 }
             }
         }
@@ -272,7 +371,7 @@ namespace Echi.Gameplay
             var panel = GuideRect;
             GUILayout.BeginArea(panel, VillageUITheme.Panel);
             GUILayout.Label("LA PRIMA SCINTILLA", VillageUITheme.Eyebrow);
-            GUILayout.Label(IsCompleted ? "Cinque passi compiuti" : "Passo " + ((int)Stage + 1) + " di 5",
+            GUILayout.Label(IsCompleted ? "Tutti i passi completati" : "Passo " + ((int)Stage + 1) + " di " + StepCount,
                 VillageUITheme.Muted);
             DrawSteps();
             GUILayout.Space(6f);
@@ -303,8 +402,8 @@ namespace Echi.Gameplay
         {
             var rect = GUILayoutUtility.GetRect(1f, 4f, GUILayout.ExpandWidth(true));
             const float gap = 4f;
-            var width = Mathf.Max(0f, (rect.width - gap * 4f) / 5f);
-            for (var step = 0; step < 5; step++)
+            var width = Mathf.Max(0f, (rect.width - gap * (StepCount - 1)) / StepCount);
+            for (var step = 0; step < StepCount; step++)
             {
                 var color = step < (int)Stage ? VillageUITheme.Success :
                     step == (int)Stage ? VillageUITheme.Gold : new Color(.22f, .29f, .24f);

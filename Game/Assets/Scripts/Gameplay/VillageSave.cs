@@ -48,7 +48,13 @@ namespace Echi.Gameplay
             var json = text.Substring(split + 1);
             if (Digest(json) != text.Substring(0, split)) throw new InvalidDataException();
             var data = JsonUtility.FromJson<VillageSnapshot>(json);
-            if (data == null || data.version != 1 || data.residents == null ||
+            if (data != null && data.version == 1)
+            {
+                // In the five-step guide the value 5 meant Completed.
+                if ((int)data.tutorial == 5) data.tutorial = TutorialStage.Completed;
+                data.version = 2;
+            }
+            if (data == null || data.version != 2 || (uint)data.tutorial > (uint)TutorialStage.Completed || data.residents == null ||
                 data.residents.Length < PrototypeBootstrap.InitialResidents || data.sites == null ||
                 data.fields == null || data.mandate == null || data.campaign == null ||
                 data.trees == null || data.cleared == null || data.felled == null ||

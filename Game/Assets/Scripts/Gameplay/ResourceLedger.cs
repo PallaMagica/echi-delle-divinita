@@ -19,6 +19,7 @@ namespace Echi.Gameplay
                 data.pebbles = TotalPebblesDeposited;
                 data.extracted = TotalExtractedStoneDeposited;
                 data.foodDelivered = TotalFoodDeposited;
+                data.grainDelivered = TotalGrainDeposited;
             }
 
             internal void Restore(VillageSnapshot data)
@@ -33,6 +34,7 @@ namespace Echi.Gameplay
                 TotalPebblesDeposited = data.pebbles;
                 TotalExtractedStoneDeposited = data.extracted;
                 TotalFoodDeposited = data.foodDelivered;
+                TotalGrainDeposited = data.grainDelivered;
             }
 
             public int TotalPebblesDeposited { get; private set; }
@@ -68,6 +70,7 @@ namespace Echi.Gameplay
             public const int FoodCapacity = 40;
             public int StoredFood { get; private set; } = 15;
             public int TotalFoodDeposited { get; private set; }
+            public int TotalGrainDeposited { get; private set; }
             public int CurrentFoodCapacity { get; private set; } = FoodCapacity;
             public void AddFoodCapacity(int amount) { CurrentFoodCapacity += Mathf.Max(0, amount); }
             public int FreeFoodSpace => CurrentFoodCapacity - StoredFood;
@@ -78,6 +81,7 @@ namespace Echi.Gameplay
                 if (deposited > 0)
                 {
                     TotalFoodDeposited += deposited;
+                    if (cause == "agriculture") TotalGrainDeposited += deposited;
                     Flow?.Invoke("food", deposited, StoredFood, cause);
                     ResourcesDelivered?.Invoke();
                 }

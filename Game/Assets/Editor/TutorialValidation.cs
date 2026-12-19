@@ -50,6 +50,8 @@ public static class TutorialValidation
                 "only accepted food advances progress");
             Require(ledger.DepositFood(1) == 0 && ledger.DepositFood(-1) == 0 && notifications == 1,
                 "full and invalid deliveries do not notify");
+            Require(ledger.DepositFood(1, "agriculture") == 0 && ledger.TotalGrainDeposited == 0,
+                "rejected grain and ordinary food do not count as a harvest");
             Require(ledger.ConsumeFood(40) && ledger.TotalFoodDeposited == 25,
                 "consumption preserves delivered food total");
         }
@@ -78,6 +80,12 @@ public static class TutorialValidation
             fixture.Ledger.DepositFood(15);
             fixture.CompleteVillageGoals();
             fixture.Tutorial.EvaluateProgress();
+            Require(fixture.Tutorial.Stage == TutorialStage.Masonry, "tools lead to masonry");
+            fixture.CompleteLaterGoals();
+            fixture.Tutorial.EvaluateProgress();
+            Require(fixture.Tutorial.Stage == TutorialStage.Harvest, "agriculture alone does not deliver grain");
+            fixture.Ledger.DepositFood(1, "agriculture");
+            fixture.Tutorial.EvaluateProgress();
             Require(fixture.Tutorial.IsCompleted && !fixture.Tutorial.WasSkipped,
                 "real construction and cumulative deliveries complete the guide");
             var house = fixture.House;
@@ -93,6 +101,9 @@ public static class TutorialValidation
             fixture.Found();
             fixture.Ledger.DepositFood(1);
             fixture.CompleteVillageGoals();
+            fixture.CompleteLaterGoals();
+            fixture.Ledger.DepositFood(1, "agriculture");
+            fixture.Ledger.ConsumeFood(fixture.Ledger.StoredFood);
             fixture.Tutorial.Initialize(fixture.Village);
             fixture.Tutorial.EvaluateProgress();
             Require(fixture.Tutorial.IsCompleted && !fixture.Tutorial.WasSkipped,
@@ -199,6 +210,26 @@ public static class TutorialValidation
             // An inactive fixture has no event subscriptions, so evaluate through its public initializer.
             Research.Initialize(Ledger, 8, 6);
             Require(Research.PrimitiveToolsUnlocked, "primitive tools complete from actual deliveries");
+        }
+
+        public void CompleteLaterGoals()
+        {
+            var dev = Root.AddComponent<VillageDevelopment>();
+            dev.Initialize(Village, null);
+            SetField(Village, "<Development>k__BackingField", dev);
+            Ledger.DepositStone(12, StoneSourceKind.Rock);
+            Research.Initialize(Ledger, 8, 6);
+            Require(Research.StoneHousesUnlocked, "mined stone unlocks masonry");
+            Require(House.StartUpgrade(6, 4) && House.TryClaimBuilder(77) && House.AdvanceBuild(77, 4f),
+                "completed upgrade provides a stone house");
+            SetField(dev, "<Era>k__BackingField", 2);
+            var hall = Root.AddComponent<ConstructionSite>();
+            hall.Initialize(Ledger, null, Population);
+            hall.ConfigureBuilding(VillageBuilding.ResearchHall, 6, 4);
+            Ledger.TryDeposit(6);
+            Require(hall.TryClaimBuilder(77) && hall.TryStart(77) && hall.AdvanceBuild(77, 4f), "completed hall");
+            SetField(dev, "<ResearchHall>k__BackingField", hall);
+            SetField(dev, "<AgricultureUnlocked>k__BackingField", true);
         }
 
         public void Dispose() { UnityEngine.Object.DestroyImmediate(Root); }

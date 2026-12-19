@@ -7,12 +7,12 @@ namespace Echi.Gameplay
     [Serializable]
     internal sealed class VillageSnapshot
     {
-        public int version = 1;
+        public int version = 2;
         [NonSerialized] public bool fromBackup;
         public int seed;
         public Vector2 center;
         public int wood, woodCapacity, stone, food, foodCapacity;
-        public int deposited, consumed, pebbles, extracted, foodDelivered;
+        public int deposited, consumed, pebbles, extracted, foodDelivered, grainDelivered;
         public int capacity, pending;
         public double foodProgress, arrivals, recovery;
         public bool allowArrivals, tools, masonry, skipped, dismissed, autoPause;

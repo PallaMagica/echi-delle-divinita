@@ -16,13 +16,13 @@ degli abitanti. Il titolo resta **Echi delle Divinità**; il ruolo del giocatore
 è quello di un sovrano umano. Eventuali culti, credenze e rapporti con il divino
 sono da progettare all'interno di questa prospettiva.
 
-La progressione iniziale, dalla fondazione alla prima casa di pietra, è pensata
+La progressione iniziale, dalla fondazione al primo raccolto, è pensata
 come tutorial guidato per imparare lavori, costruzione e scoperte. Gli obiettivi
 e le risorse iniziali dovranno permettere di apprendere senza blocchi casuali.
 Il tutorial accompagna l'ingresso nella gestione libera del villaggio.
 
 Il prototipo comprende raccolta, lavori, costruzione automatica delle case,
-scoperte iniziali e guida fino agli utensili primitivi. La muratura permette una
+scoperte iniziali e guida fino alla prima consegna di grano. La muratura permette una
 campagna di miglioramento delle case. Con utensili, muratura, una casa di pietra e
 10 abitanti il villaggio passa automaticamente alla seconda era. Sono disponibili
 casa del sapere, ricerca dell'agricoltura, campi di grano, granaio e sospensione
@@ -93,12 +93,15 @@ mode changes, reassign the imported sprite in the scene before sharing it.
 
 In IslandBiomeDemo, **La prima scintilla** guides the actual village through
 campfire placement, the first food delivery, three founder homes, a fourth
-resident after a fourth home, and primitive tools. Assign jobs with the highlighted **+** controls;
+resident after a fourth home, and primitive tools. The remaining six steps cover
+masonry, the first stone house, entry into the second era, the research hall,
+agriculture and the first grain delivery. Assign jobs with the highlighted **+** controls;
 the guide observes real results and recognises objectives completed early.
 Wood already spent on housing still counts toward the tools discovery.
 
-The first food delivery produces a short golden ring at the campfire. On
-completion, try extracting stone from rocks with the same stone workers.
+The first food delivery produces a short golden ring at the campfire.
+Only grain accepted at the store completes the final step. Foraged food,
+standing crops and grain still in transit do not count.
 **Salta tutorial** dismisses only the guide. Neither skipping nor finishing
 changes scenes, recreates the village, or grants resources. Research and debug
 panels temporarily hide the guide so their controls remain accessible.
@@ -110,8 +113,10 @@ after spending resources, and village continuity when skipping or finishing.
 **Echi → Check Village Resources** checks berry regrowth and permanent clearing.
 **Echi → Check Tutorial Play Loop** runs the opening with real workers at an
 accelerated simulation speed, continues until five homes are completed to check
-builder access beyond the tutorial, then exits Play mode. Run it from a single saved
+builder access after primitive tools, then exits Play mode. Run it from a single saved
 scene outside Play mode; it restores the previously open scene afterward.
+On a validation copy, the Unity batch entry point `DevelopmentPlayValidation.RunHarvestTutorial`
+checks the full progression through the first grain delivery.
 
 ## Primitive food gathering
 
@@ -189,7 +194,7 @@ availability, rather than a complete survival playthrough.
 
 ## Seconda era e agricoltura
 
-Dopo la muratura, dal pannello lavori avvia i miglioramenti delle case e scegli
+Dopo la muratura, dal pannello Costruzioni avvia i miglioramenti delle case e scegli
 riserva minima di pietra e priorità fra nuove case e upgrade. La campagna riguarda
 le case già completate al suo avvio. Ogni miglioramento costa 6 pietre e aggiunge
 un posto al termine dei lavori. La sospensione lascia terminare il lavoro avviato.

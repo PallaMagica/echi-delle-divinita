@@ -23,9 +23,8 @@ Guidare lo sviluppo del villaggio attraverso scoperte legate alle attività degl
 abitanti. Nella prima era il villaggio impara facendo; nell'era successiva può
 investire materiali e lavoro in una ricerca specializzata scelta dal giocatore.
 
-La sequenza dalla fondazione alla prima casa di pietra costituisce il percorso
-previsto per il tutorial iniziale. La guida attuale arriva agli utensili primitivi;
-l'estensione fino alla prima casa di pietra resta da implementare. I ciottoli
+La guida segue la fondazione, la prima casa di pietra e l'ingresso nella seconda
+era, poi accompagna il giocatore fino alla prima consegna di grano. I ciottoli
 iniziali sono garantiti, mentre legno, cibo e rocce dipendono dalla generazione
 naturale. Le meccaniche di ricerca continuano a far parte della simulazione
 anche dopo il tutorial.

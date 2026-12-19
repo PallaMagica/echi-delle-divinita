@@ -32,6 +32,8 @@ namespace Echi.Gameplay
         public bool CampaignActive => authorized.Count > 0;
         public int CampaignRemaining => authorized.Count;
         public int Era { get; private set; } = 1;
+        public int EraPopulation => eraPopulation;
+        public bool UpgradeInProgress => upgrading != null && !upgrading.IsStone;
         public bool AgricultureUnlocked { get; private set; }
         public bool ResearchPaid { get; private set; }
         public bool ResearchPaused { get; private set; }
@@ -65,6 +67,7 @@ namespace Echi.Gameplay
         private bool confirmFieldRemoval;
         private Rect buildingWindow;
         public bool BlocksWorldInput(Vector2 point) => selectedBuilding != null && buildingWindow.Contains(point);
+        internal bool CoversGuide(Rect guide) => PlacingField || (selectedBuilding != null && buildingWindow.Overlaps(guide));
         public FieldPlot AssignedField(WorkerController worker)
         {
             var j = village.Jobs;
