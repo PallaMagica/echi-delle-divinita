@@ -248,8 +248,8 @@ Il primo ciclo di raccolta e ricerca conserva le regole seguenti:
   poter essere soddisfatti insieme, oppure il sistema rimarrebbe in attesa per sempre.
 - Le case base sono costruite automaticamente per necessità abitativa e aggiungono
   un posto tramite `VillagePopulation`. Gli upgrade sono gestiti dalla campagna di VillageDevelopment.
-- Lo stato delle sorgenti sopravvive allo streaming dei chunk nella sessione;
-  questo non equivale a un sistema di salvataggio persistente della progressione.
+- Lo stato delle sorgenti sopravvive allo streaming dei chunk e viene ripristinato
+  dal salvataggio manuale insieme a progressione, provenienza dei carichi e campagne.
 
 Il metodo generale di misura e i rapporti di bilanciamento sono descritti in
 [Telemetria e rapporti di bilanciamento](TELEMETRY_DESIGN.md).
@@ -314,7 +314,6 @@ altre colture o filiere. Regole alimentari in FOOD_DESIGN.md.
 - Taratura del costo della casa del sapere e della velocità dei ricercatori (limite iniziale 2).
 - Costi e tempi di Agricoltura, dimensioni dei campi, resa e durata del ciclo,
   numero di contadini per campo, costo e capacità del granaio.
-- Salvataggio persistente di progressi, provenienza dei carichi e campagne.
 
 Queste scelte non bloccano la documentazione. Prima dell'implementazione della
 rispettiva fase vanno risolte oppure rese esplicitamente provvisorie e verificabili.

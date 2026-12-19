@@ -15,6 +15,18 @@ namespace Echi.Gameplay
         public string TelemetryActivity => cargo > 0 ? (storage != null && storage.FreeStoneSpace == 0 ? "storage_full_with_cargo" : "return_or_deposit") :
             source != null ? (timer > 0 ? "gathering" : "travel_to_source") :
             storage != null && storage.FreeStoneSpace == 0 ? "storage_full" : "search_or_wait";
+        internal void Capture(VillageSnapshot.Resident data)
+        {
+            data.stone = cargo;
+            data.kind = cargoKind;
+        }
+
+        internal void Restore(VillageSnapshot.Resident data)
+        {
+            cargo = data.stone;
+            cargoKind = data.kind;
+        }
+
         private int cargo;
         public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
             source.Owner == GetInstanceID() && timer > 0f && cargo == 0;

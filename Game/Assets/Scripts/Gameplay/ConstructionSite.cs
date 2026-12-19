@@ -206,6 +206,34 @@ namespace Echi.Gameplay
                 return true;
             }
 
+            internal AutomaticVillageLayout.Plan Plan { get; set; }
+
+            internal VillageSnapshot.Site Capture(Tilemap ground)
+            {
+                var trees = new List<Vector3Int>();
+                foreach (var tree in preparationTrees)
+                    if (tree != null && tree.Remaining > 0) trees.Add(ground.WorldToCell(tree.transform.position));
+                return new VillageSnapshot.Site
+                {
+                    position = transform.position, offset = VisualOffset, kind = Kind, state = State, stone = IsStone,
+                    upgrading = upgrading, progress = progress, obstacles = trees.ToArray(),
+                    decorations = preparationDecorations.ToArray(),
+                    footprint = Plan == null ? new[] { ground.WorldToCell(transform.position) } :
+                        new List<Vector3Int>(Plan.FootprintCells).ToArray(),
+                    road = Plan == null ? Array.Empty<Vector3Int>() : new List<Vector3Int>(Plan.PathCells).ToArray()
+                };
+            }
+
+            internal void Restore(VillageSnapshot.Site data)
+            {
+                State = data.state;
+                progress = data.progress;
+                upgrading = data.upgrading;
+                IsStone = data.stone;
+                HasBaseHouse = Kind == VillageBuilding.House && (IsComplete || upgrading);
+                if (IsComplete || upgrading) ShowCompletedBuilding();
+            }
+
             private void ShowCompletedBuilding()
             {
                 if (visual == null) return;

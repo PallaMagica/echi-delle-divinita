@@ -1,0 +1,78 @@
+using System;
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    // Save logical state only. Scene references, routes and claims are rebuilt on load.
+    [Serializable]
+    internal sealed class VillageSnapshot
+    {
+        public int version = 1;
+        [NonSerialized] public bool fromBackup;
+        public int seed;
+        public Vector2 center;
+        public int wood, woodCapacity, stone, food, foodCapacity;
+        public int deposited, consumed, pebbles, extracted, foodDelivered;
+        public int capacity, pending;
+        public double foodProgress, arrivals, recovery;
+        public bool allowArrivals, tools, masonry, skipped, dismissed, autoPause;
+        public TutorialStage tutorial;
+        public int beforeTools, lumberjacks, builders, gatherers, miners, farmers, researchers;
+        public int era, reserve, nextField;
+        public bool upgradeFirst, campaignPaused, agriculture, paid, researchPaused;
+        public float researchWork;
+        public int[] campaign;
+        public Steward mandate;
+        public Resident[] residents;
+        public Site[] sites;
+        public Plot[] fields;
+        public Vector2Int[] cleared, felled;
+        public Stock[] trees, stones, plants;
+
+        [Serializable] internal sealed class Steward
+        {
+            public bool nominated, paused, prudent, food, wood, building, stone;
+            public int limit, target;
+        }
+
+        [Serializable] internal sealed class Resident
+        {
+            public Vector2 position;
+            public int wood, food, stone, grain;
+            public StoneSourceKind kind;
+            public string source;
+        }
+
+        [Serializable] internal sealed class Site
+        {
+            public Vector3 position;
+            public Vector2 offset;
+            public VillageBuilding kind;
+            public ConstructionState state;
+            public bool stone, upgrading;
+            public float progress;
+            public Vector3Int[] footprint, road, obstacles, decorations;
+        }
+
+        [Serializable] internal sealed class Plot
+        {
+            public string name;
+            public Vector2 position;
+            public Vector3Int[] cells;
+            public int width, height, workers, stock;
+            public float progress;
+            public bool first;
+            public CropStage stage;
+        }
+
+        [Serializable] internal struct Stock
+        {
+            public Vector3Int cell;
+            public int amount, capacity;
+            public float timer;
+            public bool regrows;
+            public StoneSourceKind kind;
+            public string tile;
+        }
+    }
+}

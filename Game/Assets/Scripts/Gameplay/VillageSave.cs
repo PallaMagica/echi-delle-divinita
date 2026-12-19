@@ -1,0 +1,159 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Echi.Gameplay
+{
+    public sealed class VillageSave : MonoBehaviour
+    {
+        internal static VillageSnapshot Pending;
+        private PrototypeBootstrap village;
+        private string path, status, caption;
+        private bool confirmLoad, confirmSave;
+        private static Rect ResumeRect => new Rect(Screen.width - 236, 12, 224, 52);
+        internal bool BlocksPlacement(Vector2 point) => caption != null && ResumeRect.Contains(point);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPending() => Pending = null;
+
+        internal void Initialize(PrototypeBootstrap owner)
+        {
+            village = owner;
+            path = Path.Combine(Application.isBatchMode ? Application.temporaryCachePath : Application.persistentDataPath,
+                Application.isBatchMode ? "validation-village.save" : "villaggio.save");
+            RefreshCaption();
+        }
+
+        private void RefreshCaption()
+        {
+            var file = File.Exists(path) ? path : path + ".bak";
+            caption = File.Exists(file) ? File.GetLastWriteTime(file).ToString("dd/MM/yyyy HH:mm") : null;
+        }
+
+        private static string Digest(string json)
+        {
+            using var hash = SHA256.Create();
+            return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(json)));
+        }
+
+        private static VillageSnapshot Read(string file)
+        {
+            var text = File.ReadAllText(file);
+            var split = text.IndexOf('\n');
+            if (split != 44) throw new InvalidDataException();
+            var json = text.Substring(split + 1);
+            if (Digest(json) != text.Substring(0, split)) throw new InvalidDataException();
+            var data = JsonUtility.FromJson<VillageSnapshot>(json);
+            if (data == null || data.version != 1 || data.residents == null ||
+                data.residents.Length < PrototypeBootstrap.InitialResidents || data.sites == null ||
+                data.fields == null || data.mandate == null || data.campaign == null ||
+                data.trees == null || data.cleared == null || data.felled == null ||
+                data.stones == null || data.plants == null) throw new InvalidDataException();
+            var houses = data.sites.Count(s => s.kind == VillageBuilding.House);
+            if (data.campaign.Any(i => i < 0 || i >= houses) ||
+                data.fields.Any(f => f.width < 1 || f.height < 1 || f.width > 15 || f.height > 15 ||
+                    f.width * f.height > 15 || f.cells.Length != f.width * f.height || (uint)f.stage > 4))
+                throw new InvalidDataException();
+            return data;
+        }
+
+        private static bool TryRead(string file, out VillageSnapshot data)
+        {
+            data = null;
+            if (!File.Exists(file)) return false;
+            try { data = Read(file); return true; }
+            catch (Exception error) { Debug.LogWarning("Salvataggio non leggibile: " + error.Message); return false; }
+        }
+
+        public bool SaveVillage()
+        {
+            if (!village.VillageStarted || Pending != null) return false;
+            try
+            {
+                var json = JsonUtility.ToJson(village.CaptureVillage());
+                var temp = path + ".tmp";
+                File.WriteAllText(temp, Digest(json) + "\n" + json);
+                Read(temp);
+                if (File.Exists(path))
+                    File.Replace(temp, path, TryRead(path, out _) ? path + ".bak" : null);
+                else File.Move(temp, path);
+                RefreshCaption();
+                status = "Villaggio salvato · " + caption;
+                return true;
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning(error);
+                status = "Salvataggio fallito. Controlla lo spazio disponibile.";
+                return false;
+            }
+        }
+
+        public bool LoadVillage()
+        {
+            if (Pending != null) return false;
+            var backup = !TryRead(path, out var data);
+            if (backup && !TryRead(path + ".bak", out data))
+            {
+                status = "Salvataggio non leggibile";
+                return false;
+            }
+            data.fromBackup = backup;
+            Pending = data;
+            try
+            {
+                if (backup) Debug.LogWarning("Ripristino dalla copia di riserva.");
+                SceneManager.LoadScene(gameObject.scene.buildIndex);
+                return true;
+            }
+            catch (Exception error)
+            {
+                Pending = null;
+                Debug.LogWarning(error);
+                status = "Caricamento fallito";
+                return false;
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (village == null || village.VillageStarted || caption == null || Pending != null ||
+                GetComponent<DebugToolsUI>().IsOpen) return;
+            VillageUITheme.Ensure();
+            if (GUI.Button(ResumeRect, "Riprendi villaggio\n" + (status ?? caption), VillageUITheme.Button))
+                LoadVillage();
+        }
+
+        internal void DrawPanel()
+        {
+            if (confirmLoad || confirmSave)
+            {
+                GUILayout.Label(confirmLoad ? "Caricare il villaggio? I progressi non salvati andranno persi." :
+                    "Sostituire il salvataggio del " + caption + "?", VillageUITheme.Body);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(confirmLoad ? "Carica" : "Salva", VillageUITheme.Button))
+                {
+                    if (confirmLoad) LoadVillage(); else SaveVillage();
+                    confirmLoad = confirmSave = false;
+                    GUIUtility.ExitGUI();
+                }
+                if (GUILayout.Button("Annulla", VillageUITheme.QuietButton)) confirmLoad = confirmSave = false;
+                GUILayout.EndHorizontal();
+                return;
+            }
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Salva villaggio", VillageUITheme.Button))
+            {
+                if (caption == null) SaveVillage(); else confirmSave = true;
+                GUIUtility.ExitGUI();
+            }
+            if (caption != null && GUILayout.Button("Carica", VillageUITheme.QuietButton)) confirmLoad = true;
+            GUILayout.EndHorizontal();
+            if (status != null || caption != null) GUILayout.Label(status ?? "Salvato il " + caption, VillageUITheme.Muted);
+        }
+    }
+}

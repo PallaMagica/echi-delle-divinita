@@ -54,6 +54,20 @@ namespace Echi.Gameplay
 
         public event System.Action<TutorialStage, string> StepChanged;
 
+        internal void Capture(VillageSnapshot data)
+        {
+            data.tutorial = Stage;
+            data.skipped = WasSkipped;
+            data.dismissed = dismissed;
+        }
+
+        internal void Restore(VillageSnapshot data)
+        {
+            Stage = data.tutorial;
+            WasSkipped = data.skipped;
+            dismissed = data.dismissed;
+        }
+
         public void Skip()
         {
             if (!IsCompleted && !WasSkipped)

@@ -26,6 +26,34 @@ namespace Echi.Gameplay
             jobs.AssignmentsChanged += AssignmentsChanged;
         }
 
+        internal void Capture(VillageSnapshot.Steward data)
+        {
+            data.nominated = nominated;
+            data.paused = paused;
+            data.prudent = prudent;
+            data.food = food;
+            data.wood = wood;
+            data.building = building;
+            data.stone = stone;
+            data.limit = limit;
+            data.target = foodTarget;
+        }
+
+        internal void Restore(VillageSnapshot.Steward data)
+        {
+            nominated = data.nominated;
+            paused = data.paused;
+            prudent = data.prudent;
+            food = data.food;
+            wood = data.wood;
+            building = data.building;
+            stone = data.stone;
+            limit = data.limit;
+            foodTarget = data.target;
+            nextDecision = Time.time + 10f;
+            RememberAssignments();
+        }
+
         private void OnDestroy()
         {
             if (jobs != null) jobs.AssignmentsChanged -= AssignmentsChanged;

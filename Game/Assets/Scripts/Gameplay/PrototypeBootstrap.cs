@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Linq;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 using System.Collections.Generic;
@@ -82,7 +83,12 @@ namespace Echi.Gameplay
                 biomeWorld.ConfigureVillageStart(primitiveToolsPebblesRequired);
             }
             villageCenter = Camera.main == null ? Vector2.zero : Camera.main.transform.position;
-            if (biomeWorld != null && biomeWorld.TryFindVillageStart(villageCenter, out var startingClearing))
+            if (biomeWorld != null && VillageSave.Pending != null)
+            {
+                villageCenter = VillageSave.Pending.center;
+                Camera.main.transform.position = new Vector3(villageCenter.x, villageCenter.y, Camera.main.transform.position.z);
+            }
+            else if (biomeWorld != null && biomeWorld.TryFindVillageStart(villageCenter, out var startingClearing))
             {
                 villageCenter = startingClearing;
                 var cameraPosition = Camera.main.transform.position;
@@ -99,6 +105,8 @@ namespace Echi.Gameplay
             gameObject.AddComponent<DebugToolsUI>().Initialize(this, biomeWorld);
             if (biomeWorld != null)
             {
+                if (biomeWorld.SupportsVillageSave) gameObject.AddComponent<VillageSave>().Initialize(this);
+
                 var preview = new GameObject("Campfire Placement Preview");
                 campfirePreview = preview.AddComponent<SpriteRenderer>();
                 campfirePreview.sprite = campfireSprite;
@@ -172,7 +180,7 @@ namespace Echi.Gameplay
         {
             if (villageStarted)
             {
-                if (Time.time >= nextHousingDecision)
+                if (Time.timeScale > 0f && Time.time >= nextHousingDecision)
                 {
                     nextHousingDecision = Time.time + 1f;
                     UpdateHousingPlan();
@@ -201,6 +209,8 @@ namespace Echi.Gameplay
             if (tutorial == null || !tutorial.IsGuidanceVisible)
                 GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
                     "SCEGLI DOVE INIZIARE LA PARTITA\nWASD per esplorare la mappa, rotella per avvicinarti. Clicca su un terreno verde per il fal\u00f2.");
+            if (GetComponent<VillageSave>() is VillageSave saves && saves.BlocksPlacement(Event.current.mousePosition)) return;
+
             var click = Event.current;
             if (Camera.main != null && Camera.main.GetComponent<WorldCameraController>() is WorldCameraController cameraController &&
                 cameraController.IsMapView) return;
@@ -220,6 +230,12 @@ namespace Echi.Gameplay
             if (villageStarted || biomeWorld == null || campfireSprite == null ||
                 !biomeWorld.TryGetCampfireLocation(position, out var location) ||
                 !biomeWorld.PrepareVillageStart(location)) return false;
+            FoundAt(location);
+            return true;
+        }
+
+        private void FoundAt(Vector3 location)
+        {
             var fire = new GameObject("Falo iniziale");
             fire.transform.position = location;
             var renderer = fire.AddComponent<SpriteRenderer>();
@@ -228,7 +244,65 @@ namespace Echi.Gameplay
             if (campfirePreview != null) Destroy(campfirePreview.gameObject);
             campfirePreview = null;
             StartVillage(location);
-            return true;
+        }
+
+        internal VillageSnapshot CaptureVillage()
+        {
+            var data = new VillageSnapshot
+            {
+                center = villageCenter, seed = biomeWorld.Seed,
+                residents = workers.Select(w => w.Capture()).ToArray(),
+                sites = coordinator.Constructions.Select(s => s.Capture(biomeWorld.GroundTilemap)).ToArray(),
+                lumberjacks = coordinator.Lumberjacks, builders = coordinator.Builders,
+                gatherers = coordinator.Gatherers, miners = coordinator.StoneGatherers,
+                farmers = coordinator.Farmers, researchers = coordinator.Researchers,
+                autoPause = GetComponent<VillageMessenger>().AutoPauseUrgent,
+                mandate = new VillageSnapshot.Steward()
+            };
+            ledger.Capture(data);
+            population.Capture(data);
+            Research.Capture(data);
+            tutorial.Capture(data);
+            Development.Capture(data);
+            GetComponent<VillageSteward>().Capture(data.mandate);
+            biomeWorld.CaptureResources(data);
+            return data;
+        }
+
+        internal void RestoreVillage(VillageSnapshot data)
+        {
+            FoundAt(data.center);
+            ledger.Restore(data);
+            population.Restore(data);
+            Research.Restore(data);
+            tutorial.Restore(data);
+            villagePathMap = FindVillagePathMap();
+            var trees = biomeWorld.HarvestableTrees.ToDictionary(t => biomeWorld.GroundTilemap.WorldToCell(t.transform.position));
+            foreach (var s in data.sites)
+            {
+                var plan = new AutomaticVillageLayout.Plan
+                {
+                    HouseWorldPosition = s.position, VisualOffset = s.offset,
+                    FootprintCells = s.footprint, PathCells = s.road, DecorationCells = s.decorations,
+                    TreeObstacles = s.obstacles.Where(trees.ContainsKey).Select(c => trees[c]).ToArray()
+                };
+                var site = CreateSite(s.kind, s.position, plan);
+                site.Restore(s);
+                Development.RegisterBuilding(site, s.upgrading);
+            }
+            Development.Restore(data);
+            while (workers.Length < data.residents.Length) OnResidentArrived();
+            for (var i = 0; i < workers.Length; i++) workers[i].Restore(data.residents[i]);
+            coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);
+            GetComponent<VillageSteward>().Restore(data.mandate);
+            var messenger = GetComponent<VillageMessenger>();
+            messenger.AutoPauseUrgent = data.autoPause;
+            if (data.fromBackup)
+                messenger.Report("Copia di riserva ripristinata",
+                    "Il salvataggio principale era illeggibile. Controlla i progressi prima di salvare.", villageCenter, false);
+            nextHousingDecision = Time.time + 1f;
+            Camera.main.GetComponent<WorldCameraController>()?.FocusVillage(villageCenter);
+            Time.timeScale = 0f;
         }
 
         private void UpdateHousingPlan()
@@ -324,7 +398,12 @@ namespace Echi.Gameplay
                 housePosition = plan.HouseWorldPosition;
             }
             else if (!TryFindFallbackHousePosition(out housePosition)) return false;
+            created = CreateSite(kind, housePosition, plan);
+            return true;
+        }
 
+        private ConstructionSite CreateSite(VillageBuilding kind, Vector3 housePosition, AutomaticVillageLayout.Plan plan)
+        {
             var siteObject = new GameObject(kind == VillageBuilding.House ? "House Construction Site " + (houses.Count + 1) :
                 kind == VillageBuilding.ResearchHall ? "Casa del sapere" : "Granaio");
             siteObject.transform.position = housePosition;
@@ -362,12 +441,12 @@ namespace Echi.Gameplay
                 site.Completed += OnHouseCompleted;
                 houses.Add(site);
             }
-            created = site;
+            site.Plan = plan;
             Reports.TrackSite(site, site.GetInstanceID());
             construction = site;
             coordinator.RegisterConstruction(site);
             if (ui != null) ui.SetConstructionSite(site);
-            return true;
+            return site;
         }
 
         public bool TryReserveField(Vector2 position, out Vector2 center, int width = 3, int height = 0)

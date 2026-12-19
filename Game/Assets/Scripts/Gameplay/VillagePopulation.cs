@@ -63,6 +63,26 @@ namespace Echi.Gameplay
         }
         public event Action ResidentArrived;
 
+        internal void Capture(VillageSnapshot data)
+        {
+            data.capacity = Capacity;
+            data.pending = PendingRations;
+            data.foodProgress = foodProgress;
+            data.arrivals = arrivalTimer;
+            data.recovery = recoveryRemaining;
+            data.allowArrivals = ArrivalsAllowed;
+        }
+
+        internal void Restore(VillageSnapshot data)
+        {
+            Initialize(data.residents.Length, data.capacity);
+            PendingRations = data.pending;
+            foodProgress = data.foodProgress;
+            arrivalTimer = data.arrivals;
+            recoveryRemaining = data.recovery;
+            ArrivalsAllowed = data.allowArrivals;
+        }
+
         public void SetFoodSupply(ResourceLedger supply)
         {
             food = supply;

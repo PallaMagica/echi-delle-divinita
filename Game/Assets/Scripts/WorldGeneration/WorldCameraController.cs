@@ -46,6 +46,14 @@ public sealed class WorldCameraController : MonoBehaviour
         ResetZoom();
     }
 
+    internal void FocusVillage(Vector2 center)
+    {
+        transform.position = new Vector3(center.x, center.y, transform.position.z);
+        IsMapView = false;
+        controlledCamera.orthographicSize = Mathf.Clamp(9f, minimumOrthographicSize, maximumOrthographicSize);
+        ResetZoom();
+    }
+
     private void Start()
     {
         // Bootstrap positions the camera in Awake. Begin with a regional overview

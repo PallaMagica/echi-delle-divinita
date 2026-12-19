@@ -22,6 +22,81 @@ public static class DevelopmentPlayValidation
     private static WorkerController researcherSeenInside;
     private static bool researcherSeenOutsideAfterReassignment;
     private static bool farmersSeenOnDifferentCells;
+    private static bool checkSave;
+    private static bool checkBackup;
+    private static string expectedVillage;
+    private static int originalVillage;
+    private static float loadedAt;
+
+    public static void RunSaveRegression()
+    {
+        checkSave = true;
+        Run();
+    }
+
+    public static void RunBackupRegression()
+    {
+        checkBackup = true;
+        Run();
+    }
+
+    private static void SaveAndReload()
+    {
+        Time.timeScale = 0;
+        originalVillage = village.GetInstanceID();
+        expectedVillage = VillageState();
+        var saves = village.GetComponent<VillageSave>();
+        if (!saves.SaveVillage() || !saves.SaveVillage())
+            throw new Exception("Cannot save or replace village");
+        if (checkBackup)
+            File.WriteAllText(Path.Combine(Application.temporaryCachePath, "validation-village.save"), "broken");
+        if (!saves.LoadVillage()) throw new Exception("Cannot reload village");
+    }
+
+    private static string VillageState()
+    {
+        var d = village.Development;
+        var r = village.Resources;
+        var j = village.Jobs;
+        return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
+            village.Population.Capacity, village.Population.PendingRations, village.Population.ArrivalsAllowed,
+            r.StoredFood, r.StoredWood, r.StoredStone, r.CurrentFoodCapacity, r.TotalDeposited,
+            r.TotalFoodDeposited, r.TotalExtractedStoneDeposited, d.Era, d.AgricultureUnlocked,
+            j.Lumberjacks, j.Builders, j.Gatherers, j.StoneGatherers, j.Farmers, j.Researchers,
+            string.Join(",", j.Constructions.Select(c => $"{c.Kind}/{c.transform.position}/{c.State}/{c.IsStone}/{c.Progress:F3}")),
+            string.Join(",", d.Fields.Select(f => $"{f.transform.position}/{f.Stage}/{f.Stock}/{f.WorkersAssigned}")));
+    }
+
+    private static void CheckReload()
+    {
+        if (village.GetInstanceID() == originalVillage || !village.VillageStarted) return;
+        if (loadedAt == 0)
+        {
+            if (Time.timeScale != 0f) throw new Exception("Loaded village should be paused");
+            if (VillageState() != expectedVillage)
+                throw new Exception("Save mismatch: " + expectedVillage + " vs " + VillageState());
+            if (checkBackup)
+            {
+                if (!village.GetComponent<VillageMessenger>().Messages.Any(m => m.Title.Contains("riserva")))
+                    throw new Exception("Missing recovery notice");
+                if (!village.GetComponent<VillageSave>().SaveVillage()) throw new Exception("Cannot save after recovery");
+                Debug.Log("VILLAGE_BACKUP_PASS");
+                EditorApplication.Exit(0);
+                return;
+            }
+            foreach (var field in village.Development.Fields)
+                foreach (var cell in field.Footprint)
+                    if (!world.IsFarmlandCell(cell)) throw new Exception("Lost field reservation");
+            loadedAt = Time.time;
+            delivered = 0;
+            village.Resources.Flow += (resource, amount, balance, cause) => {
+                if (resource == "food" && cause == "agriculture") delivered += amount;
+            };
+        }
+        if (delivered <= 0) return;
+        Debug.Log("VILLAGE_RELOAD_PASS restored fields=" + village.Development.Fields.Count + " grain=" + delivered);
+        EditorApplication.Exit(0);
+    }
     public static void Run()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run this check in Unity batch mode on a validation copy.");
@@ -59,7 +134,7 @@ public static class DevelopmentPlayValidation
             EditorApplication.isPaused = false;
             EditorApplication.QueuePlayerLoopUpdate();
             Application.runInBackground = true;
-            Time.timeScale = 15;
+            if (expectedVillage == null || loadedAt > 0) Time.timeScale = 15;
             village = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
             world = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>();
             if (village == null || world == null) return;
@@ -67,6 +142,7 @@ public static class DevelopmentPlayValidation
                 throw new Exception("Timed out " + seed + " pop " + village.Population?.Current + " status " + village.HousingStatus +
                     " masonry " + village.Research?.MasonryStoneProgress + " stone " + village.Resources?.StoredStone +
                     " era " + village.Development?.Era + " research " + village.Development?.ResearchProgress + " crops " + delivered);
+            if (expectedVillage != null) { CheckReload(); return; }
             if (!village.VillageStarted)
             {
                 var center = (Vector2)Camera.main.transform.position;
@@ -86,6 +162,11 @@ public static class DevelopmentPlayValidation
                 return;
             }
             var dev = village.Development;
+            if (checkBackup && village.Houses.Any(h => h.State == ConstructionState.Building && h.Progress > .1f))
+            {
+                SaveAndReload();
+                return;
+            }
             var pop = village.Population.Current;
             var gatherers = Mathf.Min(Mathf.Max(1, Mathf.CeilToInt(pop * .5f)), pop - 2);
             var stone = village.Research.StoneHousesUnlocked && village.Resources.StoredStone >= 20 ? 0 : pop >= 4 ? 1 : 0;
@@ -194,6 +275,11 @@ public static class DevelopmentPlayValidation
                 " fields=" + dev.Fields.Count + " farmers=" + village.Jobs.Farmers + " food=" + village.Resources.StoredFood;
             File.WriteAllText("Temp/development-result-" + seed + ".txt", text);
             Debug.Log(text);
+            if (checkSave)
+            {
+                SaveAndReload();
+                return;
+            }
             EditorApplication.Exit(0);
         }
         catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }

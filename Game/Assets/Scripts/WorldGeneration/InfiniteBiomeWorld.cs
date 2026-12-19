@@ -43,7 +43,8 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     {
         if (!seedChosen)
         {
-            if (randomizeSeedOnPlay) seed = (BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0) & int.MaxValue) % 1000000;
+            if (VillageSave.Pending != null) seed = VillageSave.Pending.seed;
+            else if (randomizeSeedOnPlay) seed = (BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0) & int.MaxValue) % 1000000;
             seedChosen = true;
         }
         return seed;
@@ -591,6 +592,65 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private bool initialized;
     private bool hasValidatedInitialChunk;
 
+    internal bool SupportsVillageSave => !generateFiniteMap;
+
+    internal void CaptureResources(VillageSnapshot data)
+    {
+        data.felled = new List<Vector2Int>(felledTreeCells).ToArray();
+        data.cleared = new List<Vector2Int>(clearedDecorationCells).ToArray();
+        var trees = new Dictionary<Vector3Int, int>(villageTreeStock);
+        foreach (var pair in treeCells)
+            if (pair.Key.Remaining < 3) trees[(Vector3Int)pair.Value] = pair.Key.Remaining;
+        var stocks = new List<VillageSnapshot.Stock>();
+        foreach (var pair in trees)
+            stocks.Add(new VillageSnapshot.Stock { cell = pair.Key, amount = pair.Value });
+        data.trees = stocks.ToArray();
+        stocks.Clear();
+        foreach (var s in stoneSources.Values)
+        {
+            if (!villageResourceTiles.TryGetValue(s.Cell, out var tile)) debugResourceTiles.TryGetValue(s.Cell, out tile);
+            if (s.Remaining == 0 || (tile == null && s.Remaining == s.InitialStock)) continue;
+            stocks.Add(new VillageSnapshot.Stock { cell = s.Cell, amount = s.Remaining, kind = s.Kind,
+                capacity = s.InitialStock, tile = tile == null ? "" : tile.name });
+        }
+        data.stones = stocks.ToArray();
+        stocks.Clear();
+        foreach (var s in foodSources.Values)
+        {
+            debugResourceTiles.TryGetValue(s.Cell, out var tile);
+            if ((!s.Regrows && s.Remaining == 0) || (tile == null && s.Remaining == s.Capacity)) continue;
+            stocks.Add(new VillageSnapshot.Stock { cell = s.Cell, amount = s.Remaining, capacity = s.Capacity,
+                timer = s.RegrowthTimer, regrows = s.Regrows, tile = tile == null ? "" : tile.name });
+        }
+        data.plants = stocks.ToArray();
+    }
+
+    private void RestoreResources(VillageSnapshot data)
+    {
+        felledTreeCells.UnionWith(data.felled);
+        clearedDecorationCells.UnionWith(data.cleared);
+        foreach (var s in data.trees) villageTreeStock[s.cell] = s.amount;
+        foreach (var s in data.stones)
+        {
+            var stone = new StoneSource(s.cell, decorationTilemap.GetCellCenterWorld(s.cell), s.capacity, s.kind);
+            stone.Restore(s.amount);
+            stoneSources[s.cell] = stone;
+            if (!string.IsNullOrEmpty(s.tile)) villageResourceTiles[s.cell] = FindResourceTile(s.tile);
+        }
+        foreach (var s in data.plants)
+        {
+            var food = new FoodSource(s.cell, decorationTilemap.GetCellCenterWorld(s.cell), s.capacity, s.regrows, BerryRegrowthInterval);
+            food.Restore(s.amount, s.timer);
+            foodSources[s.cell] = food;
+            if (string.IsNullOrEmpty(s.tile)) continue;
+            var tile = FindResourceTile(s.tile);
+            debugResourceTiles[s.cell] = tile;
+            if (s.regrows) berryTiles[s.cell] = tile;
+        }
+        preparedVillageCell = baseTilemap.WorldToCell(data.center);
+        villageStartPrepared = true;
+    }
+
     private void Awake()
     {
         Initialize();
@@ -611,8 +671,22 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             return;
 
         UpdateViewerChunk();
-        GenerateChunk(viewerChunk);
-        loadedChunks.Add(viewerChunk);
+        var save = VillageSave.Pending;
+        if (save != null) RestoreResources(save);
+        // Rebuild the village neighbourhood before binding construction obstacles.
+        var radius = save == null ? 0 : viewDistanceInChunks;
+        for (var y = -radius; y <= radius; y++)
+        for (var x = -radius; x <= radius; x++)
+        {
+            var chunk = viewerChunk + new Vector2Int(x, y);
+            GenerateChunk(chunk);
+            loadedChunks.Add(chunk);
+        }
+        if (save != null)
+        {
+            VillageSave.Pending = null;
+            FindFirstObjectByType<PrototypeBootstrap>().RestoreVillage(save);
+        }
         QueueMissingChunks();
         Debug.Log($"InfiniteBiomeWorld generated verified initial chunk {viewerChunk}.", this);
     }
@@ -1087,7 +1161,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
                         if (treeCells.TryGetValue(tree, out var resourceCell))
                         {
                             var key = new Vector3Int(resourceCell.x, resourceCell.y, 0);
-                            if (villageTreeTiles.ContainsKey(key)) villageTreeStock[key] = tree.Remaining;
+                            if (tree.Remaining < 3 || villageTreeTiles.ContainsKey(key)) villageTreeStock[key] = tree.Remaining;
                         }
                         tree.Depleted -= OnTreeDepleted;
                         treeCells.Remove(tree);

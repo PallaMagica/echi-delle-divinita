@@ -456,6 +456,7 @@ namespace Echi.Gameplay
         {
             var dev = village == null ? null : village.Development;
             GUILayout.Label("Governo del villaggio", VillageUITheme.Title);
+            if (village != null) village.GetComponent<VillageSave>()?.DrawPanel();
             if (Messenger != null) Messenger.DrawPanel();
             if (dev != null && population != null && dev.Era >= 2)
             {

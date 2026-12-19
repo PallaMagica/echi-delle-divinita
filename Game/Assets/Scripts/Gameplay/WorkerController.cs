@@ -111,6 +111,30 @@ namespace Echi.Gameplay
             nextDecisionTime = Time.time;
         }
 
+        internal VillageSnapshot.Resident Capture()
+        {
+            var data = new VillageSnapshot.Resident
+            {
+                position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
+                wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
+            };
+            foodGathering.Capture(data);
+            stoneGathering.Capture(data);
+            return data;
+        }
+
+        internal void Restore(VillageSnapshot.Resident data)
+        {
+            transform.position = data.position;
+            carried = data.wood;
+            foodGathering.Restore(data);
+            stoneGathering.Restore(data);
+            if (data.grain == 0) return;
+            specialWork = gameObject.AddComponent<VillageSpecialWork>();
+            specialWork.Initialize(coordinator.GetComponent<VillageDevelopment>(), movement, storage);
+            specialWork.CropCargo = data.grain;
+        }
+
         public void SetConstructionSite(ConstructionSite site)
         {
             // Preserve the site of an in-flight job when a new house is ordered.
@@ -124,6 +148,7 @@ namespace Echi.Gameplay
         private FoodGathering foodGathering;
         private void Update()
         {
+            if (Time.timeScale == 0f) return;
             if (specialWork != null && specialWork.ExitHallIfNeeded(coordinator != null && coordinator.IsResearcher(this))) return;
             // Finish a crop delivery even if the worker has been reassigned after a field was removed.
             if (specialWork != null && specialWork.HasCargo && specialWork.Tick(false, false)) return;

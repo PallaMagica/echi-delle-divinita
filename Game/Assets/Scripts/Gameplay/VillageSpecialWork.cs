@@ -13,6 +13,9 @@ namespace Echi.Gameplay
         public Vector2? FieldVisualTarget => plot != null && hasFieldCell && movement != null
             ? (Vector2?)movement.FieldCellCenter(fieldCell) : null;
         private int cargo;
+        internal int CropCargo { get => cargo; set => cargo = value; }
+        internal Vector2 ResumePosition => hallPresence == HallPresence.Outside ? (Vector2)transform.position : hallApproach;
+
         public bool HasCargo => cargo > 0;
         private ConstructionSite approachedHall;
         private Vector2 hallApproach;

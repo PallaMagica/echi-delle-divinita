@@ -41,6 +41,20 @@ namespace Echi.Gameplay
             if (ledger != null) ledger.ResourcesDelivered -= Evaluate;
         }
 
+        internal void Capture(VillageSnapshot data)
+        {
+            data.tools = PrimitiveToolsUnlocked;
+            data.masonry = StoneHousesUnlocked;
+            data.beforeTools = extractedStoneBeforeTools;
+        }
+
+        internal void Restore(VillageSnapshot data)
+        {
+            PrimitiveToolsUnlocked = data.tools;
+            StoneHousesUnlocked = data.masonry;
+            extractedStoneBeforeTools = data.beforeTools;
+        }
+
         private void Evaluate()
         {
             if (ledger == null) return;

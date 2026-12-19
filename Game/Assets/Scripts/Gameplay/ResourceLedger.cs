@@ -7,6 +7,34 @@ namespace Echi.Gameplay
         {
             public event Action ResourcesDelivered;
             public event Action<string, int, int, string> Flow;
+            internal void Capture(VillageSnapshot data)
+            {
+                data.wood = StoredWood;
+                data.woodCapacity = WoodCapacity;
+                data.stone = StoredStone;
+                data.food = StoredFood;
+                data.foodCapacity = CurrentFoodCapacity;
+                data.deposited = TotalDeposited;
+                data.consumed = TotalConsumed;
+                data.pebbles = TotalPebblesDeposited;
+                data.extracted = TotalExtractedStoneDeposited;
+                data.foodDelivered = TotalFoodDeposited;
+            }
+
+            internal void Restore(VillageSnapshot data)
+            {
+                StoredWood = data.wood;
+                WoodCapacity = data.woodCapacity;
+                StoredStone = data.stone;
+                StoredFood = data.food;
+                CurrentFoodCapacity = data.foodCapacity;
+                TotalDeposited = data.deposited;
+                TotalConsumed = data.consumed;
+                TotalPebblesDeposited = data.pebbles;
+                TotalExtractedStoneDeposited = data.extracted;
+                TotalFoodDeposited = data.foodDelivered;
+            }
+
             public int TotalPebblesDeposited { get; private set; }
             public int TotalExtractedStoneDeposited { get; private set; }
             public const int StoneCapacity = 30;

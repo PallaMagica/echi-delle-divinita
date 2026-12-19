@@ -197,6 +197,52 @@ namespace Echi.Gameplay
             fieldGrowthSeconds = Mathf.Max(1, settings.fieldGrowthSeconds);
         }
         private void Log(string name, string subject, string state) => village.Reports.Record(name, subject, state);
+        internal void Capture(VillageSnapshot data)
+        {
+            data.era = Era;
+            data.reserve = StoneReserve;
+            data.upgradeFirst = WantsUpgradeFirst;
+            data.campaignPaused = CampaignPaused;
+            var houses = new List<ConstructionSite>(village.Houses);
+            data.campaign = System.Array.ConvertAll(authorized.ToArray(), site => houses.IndexOf(site));
+            data.agriculture = AgricultureUnlocked;
+            data.paid = ResearchPaid;
+            data.researchPaused = ResearchPaused;
+            data.researchWork = researchWork;
+            data.nextField = nextFieldNumber;
+            data.fields = fields.ConvertAll(field => field.Capture()).ToArray();
+        }
+
+        internal void RegisterBuilding(ConstructionSite site, bool isUpgrade)
+        {
+            if (isUpgrade) upgrading = site;
+            if (site.Kind == VillageBuilding.ResearchHall) ResearchHall = site;
+            if (site.Kind != VillageBuilding.Granary) return;
+            Granary = site;
+            site.Completed += () => village.Resources.AddFoodCapacity(granaryCapacity);
+        }
+
+        internal void Restore(VillageSnapshot data)
+        {
+            Era = data.era;
+            StoneReserve = data.reserve;
+            WantsUpgradeFirst = data.upgradeFirst;
+            CampaignPaused = data.campaignPaused;
+            foreach (var index in data.campaign) authorized.Enqueue(village.Houses[index]);
+            if (CampaignActive) CampaignStatus = upgrading != null ? "Miglioramento in corso" : "In attesa";
+            AgricultureUnlocked = data.agriculture;
+            ResearchPaid = data.paid;
+            ResearchPaused = data.researchPaused;
+            researchWork = data.researchWork;
+            nextFieldNumber = data.nextField;
+            foreach (var saved in data.fields)
+            {
+                world.ReserveFarmland(saved.cells);
+                var field = CreateField(saved.name, saved.position, saved.width, saved.height);
+                field.Restore(saved);
+            }
+        }
+
         public bool StartCampaign()
         {
             if (CampaignActive || upgrading != null || !village.Research.StoneHousesUnlocked) return false;
@@ -237,7 +283,7 @@ namespace Echi.Gameplay
                 CampaignStatus = CampaignActive ? "In attesa" : "Campagna completata";
             }
             if (CampaignPaused && upgrading == null) CampaignStatus = "Campagna sospesa";
-            TryBeginUpgrade();
+            if (Time.timeScale > 0f) TryBeginUpgrade();
             if (Era == 1 && village.Research.PrimitiveToolsUnlocked && village.Research.StoneHousesUnlocked &&
                 StoneHouseCount > 0 && village.Population.Current >= eraPopulation)
             {
@@ -285,8 +331,7 @@ namespace Echi.Gameplay
             if (Era < 2 || kind == VillageBuilding.House ||
                 (kind == VillageBuilding.ResearchHall ? ResearchHall != null : Granary != null)) return false;
             if (!village.TryStartBuilding(kind, out var site)) { Message = "Servono costruttori, 4 legni per pianificare e un lotto libero"; return false; }
-            if (kind == VillageBuilding.ResearchHall) ResearchHall = site;
-            else { Granary = site; site.Completed += () => village.Resources.AddFoodCapacity(granaryCapacity); }
+            RegisterBuilding(site, false);
             Log("player_decision", kind.ToString(), "authorized");
             return true;
         }
@@ -353,18 +398,24 @@ namespace Echi.Gameplay
             if (!AgricultureUnlocked || village.Resources.StoredWood < cost) { Message = "Il campo richiede agricoltura e " + cost + " legni"; return false; }
             if (!village.TryReserveField(position, out var center, out var footprint, FieldWidth, FieldHeight)) { Message = "Serve terreno verde libero e raggiungibile per tutta l'area"; return false; }
             village.Resources.TryConsume(cost, "field_preparation");
-            var obj = new GameObject("Campo di grano " + nextFieldNumber++);
-            obj.transform.SetParent(transform);
-            obj.transform.position = center;
-            var plot = obj.AddComponent<FieldPlot>();
-            plot.Initialize(fieldYield, fieldGrowthSeconds, village.Reports, FieldWidth, FieldHeight);
+            var plot = CreateField("Campo di grano " + nextFieldNumber++, center, FieldWidth, FieldHeight);
             plot.SetFootprint(footprint);
-            fields.Add(plot);
             PlacingField = false;
             selectedBuilding = plot;
             Message = "Clicca il campo per assegnare i contadini";
-            village.Reports.Record("field_authorized", obj.name, FieldWidth + "x" + FieldHeight, plot.CellCount, plot.WorkerLimit);
+            village.Reports.Record("field_authorized", plot.name, FieldWidth + "x" + FieldHeight, plot.CellCount, plot.WorkerLimit);
             return true;
+        }
+
+        private FieldPlot CreateField(string title, Vector2 center, int width, int height)
+        {
+            var obj = new GameObject(title);
+            obj.transform.SetParent(transform);
+            obj.transform.position = center;
+            var plot = obj.AddComponent<FieldPlot>();
+            plot.Initialize(fieldYield, fieldGrowthSeconds, village.Reports, width, height);
+            fields.Add(plot);
+            return plot;
         }
 
     }

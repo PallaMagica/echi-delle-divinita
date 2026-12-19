@@ -14,6 +14,9 @@ namespace Echi.Gameplay
         private readonly int capacity;
         public float RegrowthSeconds { get; }
         private float regrowthTimer;
+        internal int Capacity => capacity;
+        internal float RegrowthTimer => regrowthTimer;
+        internal void Restore(int amount, float timer) { Remaining = amount; regrowthTimer = timer; }
         public const float BerryRegrowthSeconds = 30f;
         public FoodSource(Vector3Int cell, Vector2 position, int stock, bool regrows = false, float regrowthSeconds = BerryRegrowthSeconds)
         { Cell = cell; Position = position; Remaining = capacity = Mathf.Max(0, stock); Regrows = regrows; RegrowthSeconds = Mathf.Max(.1f, regrowthSeconds); }

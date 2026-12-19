@@ -26,8 +26,24 @@ scoperte iniziali e guida fino agli utensili primitivi. La muratura permette una
 campagna di miglioramento delle case. Con utensili, muratura, una casa di pietra e
 10 abitanti il villaggio passa automaticamente alla seconda era. Sono disponibili
 casa del sapere, ricerca dell'agricoltura, campi di grano, granaio e sospensione
-degli arrivi. Richieste degli abitanti, conseguenze politiche e salvataggio del
-villaggio tra sessioni restano sviluppi futuri.
+degli arrivi. Richieste degli abitanti e conseguenze politiche restano sviluppi futuri.
+
+## Salvare e riprendere il villaggio
+
+Dopo la fondazione scegli **Governo → Salva villaggio**. Esiste un solo slot
+manuale. Per sostituirlo serve conferma. Prima di chiudere salva i progressi.
+Alla prossima apertura scegli **Riprendi villaggio** sulla mappa iniziale.
+Da una partita in corso puoi usare **Governo → Carica**. Il villaggio si riapre
+in pausa sul falò. Premi **×1** per ripartire.
+
+Il salvataggio conserva il seme, le risorse raccolte, gli abitanti con i carichi,
+le scorte, la progressione, i cantieri, le strade, i campi e il mandato.
+Gli abitanti ricalcolano i percorsi e i ricercatori rientrano dalla porta.
+Messaggi, statistiche recenti e rapporti ripartono con la nuova sessione.
+Il file `villaggio.save` si trova in `Application.persistentDataPath`.
+Il gioco verifica il contenuto e, se il file è danneggiato, prova l'ultima
+copia valida `villaggio.save.bak`. Il comando F3 **Salva ora** riguarda
+solo i rapporti di bilanciamento.
 
 ## Governo e interfaccia del villaggio
 
@@ -88,8 +104,7 @@ changes scenes, recreates the village, or grants resources. Research and debug
 panels temporarily hide the guide so their controls remain accessible.
 The isolated forest prototype keeps its existing introduction.
 
-Tutorial and village state currently last for the running session; closing
-the game does not save either. Run **Echi → Check Tutorial Rules** in Unity
+Manual saves include the tutorial stage and dismissal. Run **Echi → Check Tutorial Rules** in Unity
 to verify accepted food deliveries, actions performed early, progress retained
 after spending resources, and village continuity when skipping or finishing.
 **Echi → Check Village Resources** checks berry regrowth and permanent clearing.
@@ -150,7 +165,7 @@ restano soggetti ai normali limiti dello streaming.
 
 ## Food balance and world seeds
 
-IslandBiomeDemo now chooses a random seed for each Play session. The actual seed
+IslandBiomeDemo chooses a random seed for each new game. The actual seed
 appears in F3 and in the balancing manifest, together with the founding position
 and the world configuration. To reproduce a map, disable **Randomize Seed On Play**
 on InfiniteBiomeWorld and enter the recorded **Seed** before Play mode. Founding
@@ -249,8 +264,7 @@ At village founding, **Utensili primitivi** starts automatically. Deliver a
 cumulative **8 wood and 6 pebbles** to unlock it without consuming any stock.
 These are provisional balance values: configure **Primitive Tools Wood Required**
 and **Primitive Tools Pebbles Required** on the scene's `PrototypeBootstrap`
-before entering Play mode. Totals survive resource spending within the session;
-there is no cross-session research save yet.
+before entering Play mode. Totals survive resource spending and manual saves.
 
 Only accepted deliveries count. Stone cargo preserves its source kind until
 deposit, so generic stone supplies and rock-origin deliveries do not count as
@@ -292,7 +306,7 @@ There is no automatic disposal. Test with a full depot, discard, then deliver
 extracted stone and confirm the research can continue.
 
 Completing masonry exposes the stone-house upgrade campaign under Costruzioni.
-Research and delivery totals currently last for the world session only.
+Manual saves preserve research progress and delivery totals.
 **Echi → Check Foraging Rules** covers
 masonry prerequisites, origin filtering, exact thresholds, single completion,
 partial/full deliveries and progress retained after freeing storage.

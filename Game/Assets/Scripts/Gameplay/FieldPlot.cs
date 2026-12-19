@@ -91,6 +91,23 @@ namespace Echi.Gameplay
             }
             SetStage(CropStage.Preparation);
         }
+        internal VillageSnapshot.Plot Capture() => new VillageSnapshot.Plot
+        {
+            position = transform.position, name = name, cells = footprint.ToArray(), width = Width, height = Height,
+            stock = Stock, workers = WorkersAssigned, progress = progress, stage = Stage, first = firstPreparation
+        };
+
+        internal void Restore(VillageSnapshot.Plot data)
+        {
+            SetFootprint(data.cells);
+            SetStage(data.stage);
+            firstPreparation = data.first;
+            progress = data.progress;
+            Stock = data.stock;
+            WorkersAssigned = data.workers;
+            UpdatePreparationVisual();
+        }
+
         private void SetStage(CropStage value)
         {
             Stage = value; progress = 0;

@@ -13,6 +13,18 @@ namespace Echi.Gameplay
         public string TelemetryActivity => cargo > 0 ? (storage != null && storage.FreeFoodSpace == 0 ? "storage_full_with_cargo" : "return_or_deposit") :
             source != null ? (timer > 0 ? "gathering" : "travel_to_source") :
             storage != null && storage.FreeFoodSpace == 0 ? "storage_full" : "search_or_wait";
+        internal void Capture(VillageSnapshot.Resident data)
+        {
+            data.food = cargo;
+            data.source = cargoSource;
+        }
+
+        internal void Restore(VillageSnapshot.Resident data)
+        {
+            cargo = data.food;
+            cargoSource = data.source;
+        }
+
         private int cargo;
         private string cargoSource;
         public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
