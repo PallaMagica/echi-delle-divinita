@@ -97,6 +97,7 @@ namespace Echi.Gameplay
             public const int InitialWoodCapacity = 8;
             public int StoredWood { get; private set; }
             public int WoodCapacity { get; private set; } = InitialWoodCapacity;
+            internal void AddWoodCapacity(int amount) { WoodCapacity += Mathf.Max(0, amount); }
             public int FreeWoodSpace { get { return Mathf.Max(0, WoodCapacity - StoredWood); } }
             public int TotalDeposited { get; private set; }
             public int TotalConsumed { get; private set; }

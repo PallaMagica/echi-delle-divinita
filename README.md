@@ -26,7 +26,8 @@ scoperte iniziali e guida fino alla prima consegna di grano. La muratura permett
 campagna di miglioramento delle case. Con utensili, muratura, una casa di pietra e
 10 abitanti il villaggio passa automaticamente alla seconda era. Sono disponibili
 casa del sapere, ricerca dell'agricoltura, campi di grano, granaio e sospensione
-degli arrivi. Richieste degli abitanti e conseguenze politiche restano sviluppi futuri.
+degli arrivi. Dalla seconda era gli abitanti possono presentare richieste al sovrano.
+Fiducia, consenso e rapporti fra gruppi restano sviluppi futuri.
 
 ## Salvare e riprendere il villaggio
 
@@ -45,9 +46,27 @@ Il gioco verifica il contenuto e, se il file è danneggiato, prova l'ultima
 copia valida `villaggio.save.bak`. Il comando F3 **Salva ora** riguarda
 solo i rapporti di bilanciamento.
 
+## Udienze del villaggio
+
+Dalla seconda era il registro **Udienze** mostra quante richieste attendono
+risposta. Ogni richiesta compare una volta. Puoi lasciarla aperta senza
+scadenza, accoglierla oppure respingerla definitivamente senza spendere risorse.
+Il registro conserva anche le decisioni prese e viene salvato con il villaggio.
+
+| Richiedenti | Quando si presentano | Decisione disponibile |
+|---|---|---|
+| Boscaioli | Deposito del legno pieno con boscaioli assegnati | Spendere 3 pietre per 4 posti in più nella legnaia |
+| Famiglie | Almeno una razione in attesa | Richiedere una scorta di 30 secondi di cibo prima di accogliere nuovi abitanti. La regola si può disattivare in Governo |
+| Contadini | Prima consegna di grano | Scegliere fra casse per altre 20 razioni al costo di 4 legni e falci per tutti i campi al costo di 4 pietre |
+
+Con le falci, il raccolto successivo rende una razione aggiuntiva per ogni
+gruppo di tre celle, arrotondando il numero di gruppi per eccesso. Un campo
+3 × 3 passa da 18 a 21 razioni con le impostazioni iniziali. Il grano già
+raccolto resta invariato. La scelta vale anche per i nuovi campi.
+
 ## Governo e interfaccia del villaggio
 
-Il pannello laterale separa **Lavori**, **Scorte**, **Costruzioni** e **Governo**;
+Il pannello laterale separa **Lavori**, **Scorte**, **Costruzioni**, **Governo** e **Udienze**;
 la vista **Ricerche** e le finestre di campi ed edifici rimangono dedicate.
 Le assegnazioni iniziano sotto il controllo diretto del sovrano.
 

@@ -58,14 +58,17 @@ public static class DevelopmentPlayValidation
         var d = village.Development;
         var r = village.Resources;
         var j = village.Jobs;
+        var audiences = village.GetComponent<VillagePetitions>();
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
+            audiences.Outcome(Petition.Families), audiences.Outcome(Petition.Woodcutters), audiences.Outcome(Petition.Farmers),
+            village.Population.RequireArrivalReserve, r.WoodCapacity,
             village.GetComponent<VillageSteward>().Profile, village.GetComponent<VillageSteward>().ManagesFields,
             village.Population.Capacity, village.Population.PendingRations, village.Population.ArrivalsAllowed,
             r.StoredFood, r.StoredWood, r.StoredStone, r.CurrentFoodCapacity, r.TotalDeposited,
             r.TotalFoodDeposited, r.TotalExtractedStoneDeposited, d.Era, d.AgricultureUnlocked,
             j.Lumberjacks, j.Builders, j.Gatherers, j.StoneGatherers, j.Farmers, j.Researchers,
             string.Join(",", j.Constructions.Select(c => $"{c.Kind}/{c.transform.position}/{c.State}/{c.IsStone}/{c.Progress:F3}")),
-            string.Join(",", d.Fields.Select(f => $"{f.transform.position}/{f.Stage}/{f.Stock}/{f.WorkersAssigned}")));
+            string.Join(",", d.Fields.Select(f => $"{f.transform.position}/{f.Stage}/{f.Stock}/{f.WorkersAssigned}/{f.HarvestYield}")));
     }
 
     private static void CheckReload()
@@ -130,6 +133,13 @@ public static class DevelopmentPlayValidation
     }
 
     private static bool checkHarvestTutorial;
+    private static bool checkPetitions;
+    public static void RunPetitions()
+    {
+        PetitionValidation.Check();
+        checkPetitions = true;
+        Run();
+    }
     private static bool checkSteward, delegated, releasedDuringGrowth, earlyTravel;
 
     public static void RunFarmSteward()
@@ -271,6 +281,21 @@ public static class DevelopmentPlayValidation
             if (delivered == 0 || dev.Granary == null || !dev.Granary.IsComplete) return;
             guide.EvaluateProgress();
             if (!guide.IsCompleted || guide.WasSkipped) throw new Exception("Tutorial stalled at " + guide.Stage);
+            if (checkPetitions)
+            {
+                var audiences = village.GetComponent<VillagePetitions>();
+                if (audiences.Outcome(Petition.Farmers) != PetitionOutcome.Pending || village.Resources.StoredStone < 4) return;
+                var field = dev.Fields[0];
+                var beforeYield = field.HarvestYield;
+                var beforeStock = field.Stock;
+                if (!audiences.Decide(Petition.Farmers, PetitionOutcome.Sickles) ||
+                    field.HarvestYield != beforeYield + 3 || field.Stock != beforeStock ||
+                    audiences.Decide(Petition.Farmers, PetitionOutcome.Bins))
+                    throw new Exception("Harvest decision was not exclusive or changed existing stock");
+                Debug.Log("PETITIONS_PASS yield=" + field.HarvestYield);
+                SaveAndReload();
+                return;
+            }
             if (checkSteward)
             {
                 if (!releasedDuringGrowth) throw new Exception("Farmer never released during growth");

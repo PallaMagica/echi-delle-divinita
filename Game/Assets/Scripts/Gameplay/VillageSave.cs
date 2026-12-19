@@ -59,6 +59,9 @@ namespace Echi.Gameplay
                 data.fields == null || data.mandate == null || (uint)data.mandate.profile > (uint)StewardProfile.Mirto || data.campaign == null ||
                 data.trees == null || data.cleared == null || data.felled == null ||
                 data.stones == null || data.plants == null) throw new InvalidDataException();
+            if (data.petitions != null && data.petitions.Length > 0 &&
+                (data.petitions.Length != 3 || data.petitions.Any(p => (uint)p > (uint)PetitionOutcome.Sickles)))
+                throw new InvalidDataException();
             var houses = data.sites.Count(s => s.kind == VillageBuilding.House);
             if (data.campaign.Any(i => i < 0 || i >= houses) ||
                 data.fields.Any(f => f.width < 1 || f.height < 1 || f.width > 15 || f.height > 15 ||

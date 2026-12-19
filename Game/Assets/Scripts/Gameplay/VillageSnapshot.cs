@@ -23,6 +23,8 @@ namespace Echi.Gameplay
         public float researchWork;
         public int[] campaign;
         public Steward mandate;
+        public PetitionOutcome[] petitions;
+        public bool requireArrivalReserve;
         public Resident[] residents;
         public Site[] sites;
         public Plot[] fields;

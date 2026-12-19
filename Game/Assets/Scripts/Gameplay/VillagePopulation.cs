@@ -26,6 +26,10 @@ namespace Echi.Gameplay
         public int Capacity { get; private set; }
         public int PendingRations { get; private set; }
         public bool ArrivalsAllowed { get; private set; } = true;
+        public bool RequireArrivalReserve { get; internal set; }
+        public int ArrivalReserve => food == null ? 1 :
+            Mathf.Clamp(Mathf.CeilToInt(RequiredFoodPerMinute * .5f), 1, food.CurrentFoodCapacity);
+        private int RequiredForArrival => RequireArrivalReserve ? ArrivalReserve : 1;
         public void SetArrivalsAllowed(bool allowed) { ArrivalsAllowed = allowed; }
         public bool Hungry => PendingRations > 0;
         public int AvailableHousing => Mathf.Max(0, Capacity - Current);
@@ -41,7 +45,7 @@ namespace Echi.Gameplay
             (food == null ? 0f : Mathf.Max(0, food.StoredFood - PendingRations)) * foodConsumptionIntervalSeconds / Current;
         public FoodSupplyState FoodState => Hungry ? FoodSupplyState.Shortage :
             Current > 0 && FoodAutonomySeconds < lowStockAutonomySeconds ? FoodSupplyState.LowStocks : FoodSupplyState.Regular;
-        public bool CanWelcomeResident => ArrivalsAllowed && AvailableHousing > 0 && food != null && food.StoredFood > 0 &&
+        public bool CanWelcomeResident => ArrivalsAllowed && AvailableHousing > 0 && food != null && food.StoredFood >= RequiredForArrival &&
             !Hungry && recoveryRemaining <= .000001;
         public string FoodStatus => FoodState == FoodSupplyState.Shortage ? "Carenza alimentare" :
             FoodState == FoodSupplyState.LowStocks ? "Scorte basse" : "Regolare";
@@ -55,6 +59,8 @@ namespace Echi.Gameplay
                 if (recoveryRemaining > .000001)
                     return "Ripresa alimentare: " + Mathf.CeilToInt((float)recoveryRemaining) + " s di gioco";
                 if (food == null) return "Arrivi sospesi: deposito non disponibile";
+                if (RequireArrivalReserve && food.StoredFood < ArrivalReserve && arrivalTimer + .000001 >= ArrivalIntervalSeconds)
+                    return "Arrivo in attesa di scorte · " + food.StoredFood + "/" + ArrivalReserve + " razioni";
                 if (food.StoredFood == 0 && arrivalTimer + .000001 >= ArrivalIntervalSeconds)
                     return "Arrivo in attesa di una razione disponibile";
                 return "Prossimo arrivo fra " + Mathf.CeilToInt(Mathf.Max(0f,
@@ -71,6 +77,7 @@ namespace Echi.Gameplay
             data.arrivals = arrivalTimer;
             data.recovery = recoveryRemaining;
             data.allowArrivals = ArrivalsAllowed;
+            data.requireArrivalReserve = RequireArrivalReserve;
         }
 
         internal void Restore(VillageSnapshot data)
@@ -81,6 +88,7 @@ namespace Echi.Gameplay
             arrivalTimer = data.arrivals;
             recoveryRemaining = data.recovery;
             ArrivalsAllowed = data.allowArrivals;
+            RequireArrivalReserve = data.requireArrivalReserve;
         }
 
         public void SetFoodSupply(ResourceLedger supply)
@@ -92,6 +100,7 @@ namespace Echi.Gameplay
         public void Initialize(int initialResidents, int initialCapacity)
         {
             ArrivalsAllowed = true;
+            RequireArrivalReserve = false;
             Capacity = Mathf.Max(0, initialCapacity);
             Current = Mathf.Max(0, initialResidents);
             foodProgress = 0;
@@ -165,7 +174,7 @@ namespace Echi.Gameplay
             if (food == null || Hungry || recoveryRemaining > .000001) return;
             arrivalTimer = Math.Min(ArrivalIntervalSeconds, arrivalTimer + eligibleSeconds);
             if (arrivalTimer + .000001 < ArrivalIntervalSeconds) return;
-            if (food.StoredFood == 0) return;
+            if (food.StoredFood < RequiredForArrival) return;
             arrivalTimer = 0;
             Current++;
             ResidentArrived?.Invoke();

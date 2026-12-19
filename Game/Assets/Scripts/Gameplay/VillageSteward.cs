@@ -194,7 +194,7 @@ namespace Echi.Gameplay
             if (places > 0 && !shortage) gatherers = Mathf.Clamp(gatherers, 1, Mathf.Max(1, limit - (building ? 2 : 1)));
             var desired = new[] {
                 food ? gatherers : 0,
-                wood ? (ledger.StoredWood < 8 ? 2 : 1) : 0,
+                wood ? (ledger.FreeWoodSpace > 0 ? 2 : 1) : 0,
                 building ? 1 : 0,
                 stone && (ledger.StoredStone < 10 || supplyStone) ? 1 : 0,
                 places

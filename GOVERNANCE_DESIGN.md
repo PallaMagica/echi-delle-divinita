@@ -18,6 +18,14 @@ Le schermate si organizzano per responsabilità: comunità e lavori, economia,
 costruzioni, sapere e governo; mappa e finestre degli edifici restano contestuali.
 Nuovi ambiti compaiono quando le relative funzioni sono disponibili.
 
+## Udienze
+
+Nella seconda era le famiglie, i boscaioli e i contadini possono presentare
+una richiesta ciascuno in seguito a eventi della simulazione. Un messaggio
+ordinario segnala l'apertura dell'udienza. Solo il sovrano può decidere.
+Le richieste non scadono e il rifiuto non modifica scorte o consenso.
+Le alternative, i costi e gli effetti sono descritti nel [README](README.md).
+
 ## Nomina e competenze
 
 Nella seconda era il sovrano può scegliere tra tre persone. Clea anticipa

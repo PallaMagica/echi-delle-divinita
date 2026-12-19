@@ -19,7 +19,14 @@ namespace Echi.Gameplay
         public int UpgradeCost => upgradeStoneCost;
         public int GranaryBonus => granaryCapacity;
         public float ResearchWorkRequired => agricultureWorkSeconds;
-        public string FieldDescription => "Resa circa " + (fieldYield / 9f).ToString("0.#") + " cibi per tile, crescita " + fieldGrowthSeconds + " s";
+        private bool hasSickles;
+        public string FieldDescription => "Resa circa " + (fieldYield / 9f).ToString("0.#") + " cibi per tile, crescita " + fieldGrowthSeconds + " s" +
+            (hasSickles ? ". Falci: +1 cibo ogni 3 celle o frazione." : "");
+        internal void EquipSickles()
+        {
+            hasSickles = true;
+            foreach (var field in fields) field.HasSickles = true;
+        }
         [SerializeField, Min(4)] private int eraPopulation = 10;
         [SerializeField, Min(1)] private int upgradeStoneCost = 6;
         [SerializeField, Min(1)] private float agricultureWorkSeconds = 30;
@@ -425,6 +432,7 @@ namespace Echi.Gameplay
             obj.transform.position = center;
             var plot = obj.AddComponent<FieldPlot>();
             plot.Initialize(fieldYield, fieldGrowthSeconds, village.Reports, width, height);
+            plot.HasSickles = hasSickles;
             fields.Add(plot);
             return plot;
         }

@@ -11,6 +11,8 @@ namespace Echi.Gameplay
         public float RemainingGrowth => Mathf.Max(0, growthSeconds - progress);
         private float progress, growthSeconds;
         private int yield;
+        internal bool HasSickles { get; set; }
+        public int HarvestYield => yield + (HasSickles ? (CellCount + 2) / 3 : 0);
         private readonly System.Collections.Generic.HashSet<int> owners = new System.Collections.Generic.HashSet<int>();
         private readonly System.Collections.Generic.List<Vector3Int> footprint = new System.Collections.Generic.List<Vector3Int>();
         public System.Collections.Generic.IReadOnlyList<Vector3Int> Footprint => footprint;
@@ -24,7 +26,7 @@ namespace Echi.Gameplay
         public int Height { get; private set; } = 3;
         public int CellCount => Width * Height;
         public int WorkerLimit => Mathf.CeilToInt(CellCount / 6f);
-        public string Description => Width + " x " + Height + " | " + yield + " cibi | crescita " + growthSeconds + " s";
+        public string Description => Width + " x " + Height + " | " + HarvestYield + " cibi | crescita " + growthSeconds + " s";
         private float WorkScale => CellCount / 9f;
         private BalanceRecorder reports;
         private SpriteRenderer visual;
@@ -149,7 +151,7 @@ namespace Echi.Gameplay
             if (progress < duration * WorkScale) return;
             if (Stage == CropStage.Preparation) SetStage(CropStage.Sowing);
             else if (Stage == CropStage.Sowing) { SetStage(CropStage.Growing); owners.Clear(); }
-            else { Stock = yield; SetStage(CropStage.Ready); reports?.Record("crop_produced", name, "food", yield); }
+            else { Stock = HarvestYield; SetStage(CropStage.Ready); reports?.Record("crop_produced", name, "food", Stock); }
         }
         public int Take(int worker, int capacity)
         {

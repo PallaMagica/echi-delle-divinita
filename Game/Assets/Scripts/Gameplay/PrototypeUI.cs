@@ -17,7 +17,8 @@ namespace Echi.Gameplay
         private bool introductionDismissed;
         private bool researchOpen;
         private bool confirmStoneDiscard;
-        private enum VillageSection { Work, Supplies, Construction, Government }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences }
+        private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
         private Vector2 researchScroll;
@@ -317,6 +318,12 @@ namespace Echi.Gameplay
             if (Messenger != null || (village != null && village.Development != null && village.Development.Era >= 2))
                 DrawSectionButton("Governo", VillageSection.Government);
             GUILayout.EndHorizontal();
+            var petitions = Petitions;
+            if (petitions != null && village.Development != null && village.Development.Era >= 2)
+            {
+                var pending = petitions.PendingCount;
+                DrawSectionButton(pending > 0 ? "Udienze · " + pending + " in attesa" : "Udienze", VillageSection.Audiences);
+            }
             workScroll = GUILayout.BeginScrollView(workScroll);
             switch (section)
             {
@@ -324,6 +331,7 @@ namespace Echi.Gameplay
                 case VillageSection.Supplies: DrawSupplies(); break;
                 case VillageSection.Construction: DrawConstruction(); break;
                 case VillageSection.Government: DrawGovernment(); break;
+                case VillageSection.Audiences: petitions.DrawPanel(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
@@ -462,6 +470,12 @@ namespace Echi.Gameplay
             {
                 GUILayout.Label(population.ArrivalStatus, VillageUITheme.Body);
                 if (GUILayout.Button(population.ArrivalsAllowed ? "Sospendi arrivi" : "Consenti arrivi")) { dev.ToggleArrivals(); GUIUtility.ExitGUI(); }
+                if (Petitions != null && Petitions.Outcome(Petition.Families) == PetitionOutcome.Reserve)
+                {
+                    population.RequireArrivalReserve = GUILayout.Toggle(population.RequireArrivalReserve, "Riserva per gli arrivi");
+                    if (population.RequireArrivalReserve)
+                        GUILayout.Label("Scorta minima per accogliere un abitante: " + population.ArrivalReserve + " razioni.", VillageUITheme.Muted);
+                }
             }
             if (village != null)
             {

@@ -174,6 +174,7 @@ namespace Echi.Gameplay
             Development.Initialize(this, biomeWorld, developmentSettings);
             gameObject.AddComponent<VillageSteward>().Initialize(this, coordinator);
             gameObject.AddComponent<VillageMessenger>().Initialize(this);
+            gameObject.AddComponent<VillagePetitions>().Initialize(this);
         }
 
         private void Update()
@@ -265,6 +266,7 @@ namespace Echi.Gameplay
             tutorial.Capture(data);
             Development.Capture(data);
             GetComponent<VillageSteward>().Capture(data.mandate);
+            GetComponent<VillagePetitions>().Capture(data);
             biomeWorld.CaptureResources(data);
             return data;
         }
@@ -291,6 +293,7 @@ namespace Echi.Gameplay
                 Development.RegisterBuilding(site, s.upgrading);
             }
             Development.Restore(data);
+            GetComponent<VillagePetitions>().Restore(data);
             while (workers.Length < data.residents.Length) OnResidentArrived();
             for (var i = 0; i < workers.Length; i++) workers[i].Restore(data.residents[i]);
             coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);

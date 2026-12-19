@@ -22,7 +22,10 @@ governa una comunità umana attraverso lavori, priorità e decisioni.
   carenza mette in pausa il conteggio conservando il progresso. Riprende dopo
   aver pagato le razioni in attesa e mantenuto il rifornimento regolare per
   15 secondi di simulazione. Al momento dell'arrivo deve esserci una razione
-  disponibile; scorte basse senza razioni mancate non sospendono il conteggio.
+  disponibile. Se il sovrano accoglie la richiesta delle famiglie e tiene attiva
+  la riserva, servono invece 30 secondi di consumo della popolazione attuale,
+  arrotondati per eccesso e limitati alla capienza. Il conteggio completato
+  resta valido mentre si attende il rifornimento.
 - Il deposito iniziale conserva 40 cibi; il granaio aggiunge 120 posti. Un flusso sufficiente
   consente di nutrire più di 40 persone: la capienza non è un limite demografico.
 - L'interfaccia espone fabbisogno/minuto, consegne e consumo effettivi recenti,
@@ -128,8 +131,10 @@ di attribuire all'area un effetto dovuto al maggior personale. I rapporti includ
 superficie coltivata, posti agricoli, assegnazioni per campo, transizioni del
 ciclo e consegne di origine agricola.
 
-Il granaio è un edificio unico per il primo villaggio e porta la capienza del
-cibo da 40 a 160. Costa 6 legni e 4 pietre, senza richiedere lavoratori permanenti.
+Il granaio è un edificio unico per il primo villaggio e aggiunge 120 posti
+ai 40 iniziali. Costa 6 legni e 4 pietre, senza richiedere lavoratori permanenti.
+L'udienza dei contadini offre una scelta tra altre 20 razioni di capienza e
+una resa maggiore dei campi come descritto nel [README](README.md).
 
 ### Annullamento e rimozione dei campi
 
