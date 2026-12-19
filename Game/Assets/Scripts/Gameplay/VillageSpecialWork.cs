@@ -12,6 +12,7 @@ namespace Echi.Gameplay
         private bool hasFieldCell;
         public Vector2? FieldVisualTarget => plot != null && hasFieldCell && movement != null
             ? (Vector2?)movement.FieldCellCenter(fieldCell) : null;
+        internal const int GrainCapacity = 12;
         private int cargo;
         internal int CropCargo { get => cargo; set => cargo = value; }
         internal Vector2 ResumePosition => hallPresence == HallPresence.Outside ? (Vector2)transform.position : hallApproach;
@@ -130,7 +131,7 @@ namespace Echi.Gameplay
             if (plot.Stage == CropStage.Ready)
             {
                 if (storage.FreeFoodSpace == 0) { Activity = "storage_full"; return true; }
-                cargo = plot.Take(Owner, 12);
+                cargo = plot.Take(Owner, GrainCapacity);
                 ReleasePlot();
             }
             else plot.Work(Owner, Time.deltaTime);

@@ -129,6 +129,14 @@ public static class DevelopmentPlayValidation
     }
 
     private static bool checkHarvestTutorial;
+    private static bool checkSteward, delegated, releasedDuringGrowth;
+
+    public static void RunFarmSteward()
+    {
+        VillageStewardValidation.Check();
+        checkSteward = true;
+        Run();
+    }
     private static void KeepPlaying()
     {
         EditorApplication.QueuePlayerLoopUpdate();
@@ -213,7 +221,20 @@ public static class DevelopmentPlayValidation
             if (dev.Granary == null) dev.Build(VillageBuilding.Granary);
             if (!dev.AgricultureUnlocked) return;
             var targetFields = benchmarkAt > 0 ? 8 : 1;
-            foreach (var field in dev.Fields)
+            if (checkSteward)
+            {
+                var steward = village.GetComponent<VillageSteward>();
+                if (!delegated)
+                {
+                    VillageStewardValidation.DelegateOnlyFields(steward);
+                    delegated = true;
+                }
+                if (steward.IsPaused || village.Jobs.Farmers > 1 || dev.Fields.Sum(f => f.WorkersAssigned) != village.Jobs.Farmers)
+                    throw new Exception("Invalid delegated assignments");
+                if (dev.Fields.Count > 0 && dev.Fields[0].Stage == CropStage.Growing && village.Jobs.Farmers == 0)
+                    releasedDuringGrowth = true;
+            }
+            else foreach (var field in dev.Fields)
                 if (field.WorkersAssigned == 0) dev.SetFieldWorkers(field, 1);
             if (benchmarkAt > 0 && dev.Fields.Count > 0 && dev.Fields[0].WorkerLimit >= 2 &&
                 dev.Fields[0].WorkersAssigned < 2 && village.Jobs.Unassigned > 0)
@@ -244,6 +265,13 @@ public static class DevelopmentPlayValidation
             if (delivered == 0 || dev.Granary == null || !dev.Granary.IsComplete) return;
             guide.EvaluateProgress();
             if (!guide.IsCompleted || guide.WasSkipped) throw new Exception("Tutorial stalled at " + guide.Stage);
+            if (checkSteward)
+            {
+                if (!releasedDuringGrowth) throw new Exception("Farmer never released during growth");
+                Debug.Log("FARM_STEWARD_PASS grain=" + delivered);
+                EditorApplication.Exit(0);
+                return;
+            }
             if (checkHarvestTutorial)
             {
                 Debug.Log("HARVEST_TUTORIAL_PASS grain=" + delivered + " population=" + pop);

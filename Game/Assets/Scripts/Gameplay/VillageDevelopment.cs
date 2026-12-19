@@ -131,12 +131,15 @@ namespace Echi.Gameplay
                 var point = Camera.main.WorldToScreenPoint(selectedBuilding.transform.position);
                 VillageUITheme.Ensure();
                 var height = confirmFieldRemoval ? 380 : 310;
+                if (selectedBuilding is FieldPlot && FieldsDelegated) height += 40;
                 buildingWindow = new Rect(Mathf.Clamp(point.x - 140, 5, Mathf.Max(5, Screen.width - 285)),
                     Mathf.Clamp(Screen.height - point.y - height - 5, 5, Mathf.Max(5, Screen.height - height - 5)), 280, height);
                 buildingWindow = GUI.Window(GetInstanceID(), buildingWindow, DrawBuildingWindow, GUIContent.none, VillageUITheme.Panel);
             }
             finally { GUI.depth = previousDepth; }
         }
+        private bool FieldsDelegated => village.GetComponent<VillageSteward>() is VillageSteward steward && steward.ManagesFields;
+
         private void DrawBuildingWindow(int id)
         {
             GUI.Label(new Rect(12, 8, 226, 24), selectedBuilding.name, VillageUITheme.Title);
@@ -146,6 +149,8 @@ namespace Echi.Gameplay
             if (field != null)
             {
                 GUILayout.Label("Contadini " + field.WorkersAssigned + "/" + field.WorkerLimit, VillageUITheme.Body);
+                if (FieldsDelegated)
+                    GUILayout.Label("Gestione delegata. Modificare gli incarichi sospende il mandato.", VillageUITheme.Muted);
                 GUILayout.BeginHorizontal();
                 GUI.enabled = field.WorkersAssigned > 0;
                 if (GUILayout.Button("-", VillageUITheme.Button)) { SetFieldWorkers(field, field.WorkersAssigned - 1); GUIUtility.ExitGUI(); }
@@ -156,7 +161,10 @@ namespace Echi.Gameplay
                 GUILayout.Label(field.Description, VillageUITheme.Body);
                 GUILayout.Label("Fase: " + field.Status + (field.Stage == CropStage.Growing ? " - " + field.RemainingGrowth.ToString("0") + " s" : ""), VillageUITheme.Body);
                 GUILayout.Label("Raccolto in attesa: " + field.Stock, VillageUITheme.Body);
-                if (field.WorkersAssigned == 0) GUILayout.Label("Assegna almeno un contadino", VillageUITheme.Body);
+                if (field.Stage == CropStage.Growing)
+                    GUILayout.Label("Il grano cresce anche senza contadini.", VillageUITheme.Muted);
+                else if (field.WorkersAssigned == 0)
+                    GUILayout.Label(FieldsDelegated ? "In attesa dell’amministratore" : "Assegna almeno un contadino", VillageUITheme.Body);
                 if (village.Resources.FreeFoodSpace == 0) GUILayout.Label("Deposito pieno: il raccolto resta qui", VillageUITheme.Body);
                 if (!confirmFieldRemoval)
                 {

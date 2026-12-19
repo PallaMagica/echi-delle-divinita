@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Echi.Gameplay;
 using UnityEditor;
@@ -27,6 +28,8 @@ public static class VillageStewardValidation
                 jobs.RegisterWorker(worker.AddComponent<WorkerController>());
             }
             var development = root.AddComponent<VillageDevelopment>();
+            development.Initialize(village, null);
+            Set(village, "coordinator", jobs);
             Set(village, "ledger", ledger);
             Set(village, "population", population);
             Set(village, "<Development>k__BackingField", development);
@@ -59,9 +62,64 @@ public static class VillageStewardValidation
                 "existing assignments above mandate limit remain untouched");
             Require(jobs.TrySetAssignments(0, 1, 1, 1), "manual allocation");
             Require(steward.IsPaused, "manual change suspends delegated management");
+            CheckFields(root, development, jobs, steward);
             Debug.Log("Steward validation passed.");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
+    public static void DelegateOnlyFields(VillageSteward steward)
+    {
+        foreach (var role in new[] { "wood", "food", "building", "stone" }) Set(steward, role, false);
+        Set(steward, "limit", 1);
+        Set(steward, "farming", true);
+        Set(steward, "paused", false);
+        Set(steward, "nominated", true);
+    }
+
+    private static void CheckFields(GameObject root, VillageDevelopment dev, VillageJobCoordinator jobs, VillageSteward steward)
+    {
+        Set(dev, "<AgricultureUnlocked>k__BackingField", true);
+        var fields = (List<FieldPlot>)typeof(VillageDevelopment).GetField("fields", Hidden).GetValue(dev);
+        for (var i = 0; i < 2; i++)
+        {
+            var plot = new GameObject("Campo " + i);
+            plot.transform.SetParent(root.transform);
+            var field = plot.AddComponent<FieldPlot>();
+            field.Initialize(18, 70, null);
+            fields.Add(field);
+        }
+        Require(jobs.TrySetAssignments(1, 0, 0, 0, 0, 1), "protect one logger and one researcher");
+        DelegateOnlyFields(steward);
+        Set(steward, "farming", false);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 0, "fields require explicit delegation");
+        Set(steward, "farming", true);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 1 && fields[0].WorkersAssigned == 1 && !steward.IsPaused, "first field staffed");
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 1 && jobs.Researchers == 1 && jobs.Lumberjacks == 1, "shared cap and protected roles");
+        Set(fields[1], "<Stage>k__BackingField", CropStage.Harvesting);
+        Invoke(steward, "ManageOnce");
+        Require(fields[0].WorkersAssigned == 0 && fields[1].WorkersAssigned == 1 && jobs.Farmers == 1,
+            "reassign at the limit for harvest without changing the total");
+        foreach (var field in fields) Set(field, "<Stage>k__BackingField", CropStage.Growing);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 0 && fields[1].WorkersAssigned == 0 && !steward.IsPaused, "release during growth");
+        fields[0].AdvanceGrowth(71);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 1 && fields[0].WorkersAssigned == 1, "return after growth");
+        Require(jobs.TrySetAssignments(1, 0, 0, 0, 0, 1) && steward.IsPaused, "manual farmer change suspends mandate");
+        fields[0].WorkersAssigned = 0;
+        Set(steward, "wood", true);
+        Set(steward, "paused", false);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 1 && fields[0].WorkersAssigned == 1 && jobs.Lumberjacks == 0 &&
+            jobs.Researchers == 1 && !steward.IsPaused, "one shared slot can move from wood to harvest");
+        Set(fields[0], "<Stage>k__BackingField", CropStage.Growing);
+        Invoke(steward, "ManageOnce");
+        Require(jobs.Farmers == 0 && fields[0].WorkersAssigned == 0 && jobs.Lumberjacks == 1 &&
+            !steward.IsPaused, "return idle farm labour to an authorised job");
     }
 
     private static void Set(object target, string field, object value)

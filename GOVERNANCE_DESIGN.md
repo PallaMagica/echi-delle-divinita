@@ -18,6 +18,15 @@ Le schermate si organizzano per responsabilità: comunità e lavori, economia,
 costruzioni, sapere e governo; mappa e finestre degli edifici restano contestuali.
 Nuovi ambiti compaiono quando le relative funzioni sono disponibili.
 
+## Delega agricola disponibile
+
+Il sovrano traccia i campi e può affidarne il personale all'amministratore
+dopo la scoperta dell'agricoltura. L'autorizzazione vale per tutti i campi
+del villaggio e include quelli tracciati in seguito. Il limite di personale
+è condiviso fra le attività autorizzate. La finestra del campo avverte che
+una modifica manuale sospende il mandato. In Governo si possono leggere
+le decisioni recenti e riprendere la delega.
+
 ## Evoluzione prevista
 
 La gestione comincia manualmente. Un sottoposto può ricevere responsabilità

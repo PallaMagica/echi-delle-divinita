@@ -332,6 +332,9 @@ namespace Echi.Gameplay
                         if (village.Development.Fields.Count == 0)
                             return "In Costruzioni scegli Traccia campo. Trascina su terreno verde libero vicino al villaggio. " +
                                 "Un campo di 3 × 3 costa 2 legni. Poi cliccalo per assegnare i contadini.";
+                        if (village.GetComponent<VillageSteward>() is VillageSteward steward && steward.ManagesFields)
+                            return "L’amministratore gestisce i contadini. In Governo controlla il limite di lavoratori e le ultime decisioni. " +
+                                "Il primo grano deve arrivare al deposito.";
                         if (village.Jobs.Farmers == 0)
                             return "Clicca un campo e assegna un contadino con +. Se necessario, libera un abitante dalla casa del sapere.";
                         if (village.Resources.FreeFoodSpace == 0)
@@ -340,8 +343,8 @@ namespace Echi.Gameplay
                         return "I contadini preparano il terreno, seminano e raccolgono. Durante la crescita puoi dedicarli ad altro. " +
                             "Riassegnali per il raccolto. Segui i campi in Costruzioni fino alla prima consegna.";
                     default:
-                        return "Il villaggio produce il proprio grano. In Governo puoi nominare un amministratore per i lavori generici. " +
-                            "Campi e ricerca restano nelle tue mani. Ricorda di salvare il villaggio prima di uscire.";
+                        return "Il villaggio produce il proprio grano. In Governo puoi affidare all’amministratore anche i contadini dei campi esistenti. " +
+                            "Ricorda di salvare il villaggio prima di uscire.";
                 }
             }
         }

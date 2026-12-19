@@ -52,11 +52,22 @@ la vista **Ricerche** e le finestre di campi ed edifici rimangono dedicate.
 Le assegnazioni iniziano sotto il controllo diretto del sovrano.
 
 Dalla seconda era, in Governo, puoi nominare facoltativamente un amministratore
-prudente o pratico per il villaggio. Il mandato può includere i lavori generici,
-con un limite di lavoratori e un obiettivo di scorte alimentari. L'amministratore
-non assegna contadini o ricercatori, non spende materiali e non avvia costruzioni.
-Puoi sospendere o revocare la delega; una modifica manuale ai lavori generici
-sospende il mandato. Le decisioni recenti sono consultabili nello stesso pannello.
+prudente o pratico per il villaggio. Scegli i lavori autorizzati, il limite
+complessivo di lavoratori e l'obiettivo di scorte alimentari. L'amministratore
+non assegna ricercatori, non spende materiali e non avvia costruzioni.
+
+Dopo la scoperta dell'agricoltura puoi attivare **Contadini nei campi esistenti**.
+Ogni 10 secondi di gioco l'amministratore può cambiare un incarico. Tra i campi
+privilegia il trasporto del grano pronto e il raccolto. Distribuisce un primo
+contadino per campo attivo prima di assegnare aiutanti, libera chi attende la
+crescita e torna ad assegnare personale quando il grano matura. Se vuoi delegare
+solo i campi, deseleziona gli altri lavori. I contadini già assegnati contano
+nel limite. Se il totale lo supera, le decisioni si fermano finché rientra.
+
+Puoi sospendere o revocare la delega. Modificare a mano un lavoro generico
+o il numero di contadini in un campo delegato sospende l'intero mandato.
+Le decisioni recenti sono consultabili in **Governo**. Il salvataggio conserva
+le autorizzazioni. Nei vecchi salvataggi la delega agricola parte disattivata.
 
 I messaggi registrano le notizie della sessione. Una carenza alimentare effettiva
 produce un avviso urgente e, per impostazione iniziale, mette in pausa il gioco;
