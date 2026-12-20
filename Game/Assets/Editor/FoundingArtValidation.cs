@@ -16,6 +16,7 @@ public static class FoundingArtValidation
         for (var i = 0; i < 4; i++)
             CheckSprite("Assets/Art/Resources/Buildings/storage_cart_" + i + ".png", 24,
                 new[] { "E2BE88", "A08A72", "704B39", "282536" });
+        CheckFireIdle();
         IslandSceneValidation.CheckSavedScene();
         var root = new GameObject("Founding art validation");
         try
@@ -68,7 +69,7 @@ public static class FoundingArtValidation
                 "the delivery point, native scale and sorting stay fixed");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("Founding art PASS: PNG palettes/alpha, imports, campfire scene reference, cart fill boundaries, spending and capacity changes.");
+        Debug.Log("Founding art PASS: PNG palettes/alpha, imports, campfire scene reference, fixed flame base, idle loop/pause, cart fill boundaries, spending, capacity changes and ledger restoration.");
     }
 
     private static void CheckStage(Storage storage, SpriteRenderer renderer, int stage)
@@ -76,6 +77,67 @@ public static class FoundingArtValidation
         storage.SendMessage("LateUpdate");
         Require(renderer.sprite == Resources.Load<Sprite>("Buildings/storage_cart_" + stage) &&
             renderer.color == Color.white, "cart stage " + stage);
+    }
+
+    private static void CheckFireIdle()
+    {
+        var original = AssetDatabase.LoadAssetAtPath<Sprite>(Campfire);
+        var basePixels = new Texture2D(2, 2);
+        Require(basePixels.LoadImage(File.ReadAllBytes(Campfire)), "campfire base PNG");
+        try
+        {
+            for (var i = 1; i < 4; i++)
+            {
+                var path = "Assets/Art/Resources/Buildings/campfire_idle_" + i + ".png";
+                CheckSprite(path, 16, new[] { "E2BE88", "A08A72", "704B39", "282536", "E89A44", "C96735" });
+                var texture = new Texture2D(2, 2);
+                try
+                {
+                    Require(texture.LoadImage(File.ReadAllBytes(path)), "idle PNG decode");
+                    var changed = 0;
+                    for (var y = 0; y < 16; y++)
+                    for (var x = 0; x < 16; x++)
+                    {
+                        var before = (Color32)basePixels.GetPixel(x, y);
+                        var after = (Color32)texture.GetPixel(x, y);
+                        // Unity PNG coordinates start at the bottom. The lowest
+                        // six rows, and every non-flame solid pixel, remain fixed.
+                        var warm = before.r == 226 || before.r == 232 || before.r == 201;
+                        if (y < 6 || (before.a != 0 && !warm))
+                            Require(before.Equals(after), "idle keeps stones and logs fixed");
+                        if (!before.Equals(after)) changed++;
+                    }
+                    Require(changed > 0 && changed < 40, "idle changes a small part of the flame");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(texture); }
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(basePixels); }
+        var root = new GameObject("Campfire idle validation");
+        try
+        {
+            root.transform.position = new Vector3(3, 5, 0);
+            var renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 30;
+            var visual = root.AddComponent<CampfireVisual>();
+            visual.Initialize(original);
+            var advance = typeof(CampfireVisual).GetMethod("Advance",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Require(renderer.sprite == original, "idle starts from the approved sprite");
+            for (var i = 1; i < 4; i++)
+            {
+                advance.Invoke(visual, new object[] { .21f });
+                Require(renderer.sprite == Resources.Load<Sprite>("Buildings/campfire_idle_" + i), "idle frame " + i);
+            }
+            var pausedSprite = renderer.sprite;
+            advance.Invoke(visual, new object[] { 0f });
+            Require(renderer.sprite == pausedSprite, "idle pauses with simulation time");
+            advance.Invoke(visual, new object[] { .2f });
+            Require(renderer.sprite == original && root.transform.position == new Vector3(3, 5, 0) &&
+                root.transform.localScale == Vector3.one && renderer.sortingOrder == 30,
+                "idle loops without moving or scaling the campfire");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     private static void CheckSprite(string path, int size, string[] palette)

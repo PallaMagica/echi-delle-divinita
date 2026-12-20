@@ -4,8 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const root = path.resolve(__dirname, '../..');
-const input = path.join(root, 'Game/Assets/Art/Characters/Resources/VillagerPng');
-const output = path.join(root, 'ArtSources/Characters/Animations');
+const campfire = process.argv.includes('--campfire');
+const input = path.join(root, campfire ? 'Game/Assets/Art/Resources/Buildings' : 'Game/Assets/Art/Characters/Resources/VillagerPng');
+const output = path.join(root, campfire ? 'ArtSources/Founding' : 'ArtSources/Characters/Animations');
 const signature = Buffer.from([137,80,78,71,13,10,26,10]);
 function crc32(data) {
   let crc = 0xffffffff;
@@ -61,7 +62,10 @@ function animate(name, clip, frames, delay) {
   const chunks=[signature,chunk('IHDR',ihdr),chunk('acTL',actl)];
   let sequence=0;
   for(const [index,frame] of frames.entries()) {
-    const pixels=decode(path.join(input,`${clip}_${frame}.png`));
+    const file = campfire && frame === 0
+      ? path.join(root, 'Game/Assets/Art/Terrain/IslandBiomeSprites/sprites/buildings/campfire.png')
+      : path.join(input,`${clip}_${frame}.png`);
+    const pixels=decode(file);
     const scan=Buffer.alloc((size*4+1)*size);
     for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
       const src=(Math.floor(y/12)*16+Math.floor(x/12))*4;
@@ -81,6 +85,10 @@ function animate(name, clip, frames, delay) {
   chunks.push(chunk('IEND',Buffer.alloc(0)));
   fs.writeFileSync(path.join(output,`${name}-animated.png`),Buffer.concat(chunks));
 }
+if (campfire) {
+  animate('campfire-idle','campfire_idle',[0,1,2,3],20);
+  console.log('Exported campfire idle animated PNG.');
+} else {
 animate('walk','walk',[0,1,2,3],12);
 animate('idle','idle',[0,1,2,3,4,5],[45,35,30,35,25,70]);
 animate('wood','wood',[0,1,2,3],20);
@@ -88,3 +96,4 @@ animate('pebbles','stone',[0,1],20);
 animate('mining','stone',[2,3],20);
 animate('food','food',[0,1,2,3],20);
 console.log('Exported six animated PNG previews with transparent backgrounds.');
+}

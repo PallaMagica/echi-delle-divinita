@@ -243,6 +243,7 @@ namespace Echi.Gameplay
             var renderer = fire.AddComponent<SpriteRenderer>();
             renderer.sprite = campfireSprite;
             renderer.sortingOrder = 30;
+            fire.AddComponent<CampfireVisual>().Initialize(campfireSprite);
             if (campfirePreview != null) Destroy(campfirePreview.gameObject);
             campfirePreview = null;
             StartVillage(location);
@@ -591,6 +592,7 @@ namespace Echi.Gameplay
             var renderer = fire.AddComponent<SpriteRenderer>();
             renderer.sprite = campfireSprite;
             renderer.sortingOrder = 30;
+            fire.AddComponent<CampfireVisual>().Initialize(campfireSprite);
             Reports.MarkDebug("foundation");
             StartVillage(location);
             return true;

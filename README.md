@@ -199,7 +199,9 @@ Keep `IslandBiomeCatalog.cs` and its Unity-generated `.meta` file together.
 The art importer treats the campfire PNG as a single sprite. If its import
 mode changes, reassign the imported sprite in the scene before sharing it.
 
-The campfire uses a 16x16 pixel sprite. Founding also creates a temporary
+The campfire uses a 16x16 pixel sprite with a gentle four-frame flame idle;
+its stones and logs stay fixed, and the animation pauses with the simulation.
+Founding also creates a temporary
 storage cart with four visual load states, from empty to loaded, based on the
 combined wood, stone and food stocks relative to their current capacities.
 Deliveries, spending and loading a village update the displayed cargo.
