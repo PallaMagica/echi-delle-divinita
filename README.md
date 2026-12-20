@@ -199,6 +199,14 @@ Keep `IslandBiomeCatalog.cs` and its Unity-generated `.meta` file together.
 The art importer treats the campfire PNG as a single sprite. If its import
 mode changes, reassign the imported sprite in the scene before sharing it.
 
+The campfire uses a 16x16 pixel sprite. Founding also creates a temporary
+storage cart with four visual load states, from empty to loaded, based on the
+combined wood, stone and food stocks relative to their current capacities.
+Deliveries, spending and loading a village update the displayed cargo.
+Art sources, prompts and native pixel previews are in `ArtSources/Founding`;
+`Tools/Art/Export-FoundingSprites.ps1` reproduces the exports. Run
+**Echi → Check Founding Art** to check imports and load-state transitions.
+
 ## First village tutorial
 
 In IslandBiomeDemo, **La prima scintilla** guides the actual village through

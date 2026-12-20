@@ -143,11 +143,8 @@ namespace Echi.Gameplay
             population.ResidentArrived += OnResidentArrived;
             var storageObject = new GameObject("Storage");
             storageObject.transform.position = At(new Vector2(3.1f, -1.6f));
-            storageObject.AddComponent<SpriteRenderer>().sprite = square;
-            var storageRenderer = storageObject.GetComponent<SpriteRenderer>();
-            storageRenderer.color = Wood;
+            var storageRenderer = storageObject.AddComponent<SpriteRenderer>();
             storageRenderer.sortingOrder = 30;
-            storageObject.transform.localScale = new Vector3(1.3f, .8f, 1);
             storage = storageObject.AddComponent<Storage>();
             storage.Initialize(ledger);
 
