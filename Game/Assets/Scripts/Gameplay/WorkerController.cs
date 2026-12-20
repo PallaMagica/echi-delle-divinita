@@ -156,6 +156,12 @@ namespace Echi.Gameplay
         {
             if (Time.timeScale == 0f) return;
             var rest = Routine != null && Routine.ShouldRest;
+            if (Routine != null && Routine.IsChild)
+            {
+                if (rest) Routine.ReturnHome(movement);
+                else { Routine.Wake(); Routine.Play(movement); }
+                return;
+            }
             if (!rest) Routine?.Wake();
             else if (Routine.Resting || Routine.Returning)
             {

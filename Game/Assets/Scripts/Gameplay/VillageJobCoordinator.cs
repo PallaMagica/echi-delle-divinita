@@ -130,6 +130,12 @@ namespace Echi.Gameplay
             if (worker != null && !workers.Contains(worker)) workers.Add(worker);
         }
 
+        internal void RestoreWorkforce(IEnumerable<WorkerController> adults)
+        {
+            workers.Clear();
+            workers.AddRange(adults);
+        }
+
         public bool TryReserveTree(WorkerController worker, out TreeResource selectedTree, out Vector2 approachPoint)
         {
             selectedTree = null;

@@ -399,7 +399,7 @@ namespace Echi.Gameplay
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("−", VillageUITheme.QuietButton, GUILayout.Width(35))) limit = Mathf.Max(0, limit - 1);
             GUILayout.Label("Limite lavoratori nei lavori autorizzati: " + limit, VillageUITheme.Body);
-            if (GUILayout.Button("+", VillageUITheme.QuietButton, GUILayout.Width(35))) limit = Mathf.Min(village.Population.Current, limit + 1);
+            if (GUILayout.Button("+", VillageUITheme.QuietButton, GUILayout.Width(35))) limit = Mathf.Min(jobs.Workers.Count, limit + 1);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("−", VillageUITheme.QuietButton, GUILayout.Width(35))) foodTarget = Mathf.Max(0, foodTarget - 5);

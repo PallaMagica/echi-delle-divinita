@@ -118,6 +118,13 @@ namespace Echi.Gameplay
         /// <summary>Each small house shelters one resident; only spare beds permit arrivals.</summary>
         public void AddHouse() { Capacity++; }
 
+        internal void RecordBirth()
+        {
+            if (AvailableHousing <= 0) throw new InvalidOperationException("No bed for newborn");
+            Current++;
+            if (AvailableHousing == 0) arrivalTimer = 0;
+        }
+
         /// <summary>Play-mode debug only: adds a resident and matching temporary bed.</summary>
         public void DebugAddResident()
         {

@@ -17,6 +17,7 @@ namespace Echi.Gameplay
         private bool introductionDismissed;
         private bool researchOpen;
         private bool confirmStoneDiscard;
+        private bool familiesOnly;
         private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
@@ -346,8 +347,24 @@ namespace Echi.Gameplay
                 case VillageSection.Community: population.Morale.DrawPanel(); break;
                 case VillageSection.Residents:
                     GUILayout.Label("Registro degli abitanti", VillageUITheme.Title);
+                    GUILayout.Label($"Adulti {coordinator.Workers.Count} · Minori {village.Life.Children}", VillageUITheme.Body);
+                    GUILayout.Label(village.Life.FamilyStatus, VillageUITheme.Muted);
+                    GUILayout.Label("Ogni giorno vale un anno. Gli incarichi iniziano a 18 anni.", VillageUITheme.Muted);
                     GUILayout.Label("Rientro dalle 21 alle 22. Risveglio dalle 4 alle 5. Con scorte basse, chi procura cibo resta in servizio.", VillageUITheme.Muted);
-                    foreach (var worker in workers) worker.Routine.Draw();
+                    if (GUILayout.Button(familiesOnly ? "Tutti gli abitanti" : "Solo famiglie", VillageUITheme.QuietButton))
+                    {
+                        familiesOnly = !familiesOnly;
+                        workScroll = Vector2.zero;
+                        GUIUtility.ExitGUI();
+                    }
+                    var displayed = 0;
+                    foreach (var worker in workers)
+                    {
+                        if (familiesOnly && !worker.Routine.HasFamily) continue;
+                        worker.Routine.Draw();
+                        displayed++;
+                    }
+                    if (displayed == 0) GUILayout.Label("Nessuna famiglia formata finora.", VillageUITheme.Muted);
                     break;
             }
             GUILayout.EndScrollView();

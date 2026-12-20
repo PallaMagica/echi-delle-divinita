@@ -63,7 +63,9 @@ public static class DevelopmentPlayValidation
         var audiences = village.GetComponent<VillagePetitions>();
         var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
-            village.Life.Clock, string.Join(",", j.Workers.Select(w => $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}")),
+            village.Life.Clock, string.Join(",", village.Residents.Select(w =>
+                $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}/{w.Routine.Age}/{w.Routine.Parents}/{w.Routine.HasFamily}")),
+            string.Join(",", j.Workers.Select(w => w.Routine.Name)),
             morale.Active, morale.Trust.ToString("F4"), morale.Unrest.ToString("F4"), morale.Wellbeing,
             audiences.Outcome(Petition.Families), audiences.Outcome(Petition.Woodcutters), audiences.Outcome(Petition.Farmers),
             village.Population.RequireArrivalReserve, r.WoodCapacity,
@@ -103,6 +105,20 @@ public static class DevelopmentPlayValidation
             };
         }
         if (delivered <= 0) return;
+        if (checkFamilies)
+        {
+            var child = village.Residents.Single(w => w.Routine.IsChild);
+            var adults = village.Jobs.Workers.Count;
+            var advance = typeof(VillageLife).GetMethod("Advance", BindingFlags.Instance | BindingFlags.NonPublic);
+            var size = child.transform.localScale.x;
+            advance.Invoke(village.Life, new object[] { (17 - child.Routine.Age) * (float)VillageLife.DaySeconds });
+            if (child.Routine.Age != 17 || !child.Routine.IsChild || village.Jobs.Workers.Contains(child) ||
+                child.transform.localScale.x <= size) throw new Exception("Invalid adolescent");
+            advance.Invoke(village.Life, new object[] { (float)VillageLife.DaySeconds });
+            if (child.Routine.Age != 18 || child.Routine.IsChild || village.Jobs.Workers.Count != adults + 1 ||
+                !village.Jobs.Workers.Contains(child)) throw new Exception("Invalid coming of age");
+            Debug.Log("FAMILY_GROWTH_PASS " + child.Routine.Name);
+        }
         Debug.Log("VILLAGE_RELOAD_PASS restored fields=" + village.Development.Fields.Count + " grain=" + delivered);
         EditorApplication.Exit(0);
     }
@@ -138,6 +154,12 @@ public static class DevelopmentPlayValidation
     }
 
     private static bool checkHarvestTutorial;
+    private static bool checkFamilies;
+    public static void RunFamilies()
+    {
+        checkFamilies = true;
+        RunPetitions();
+    }
     private static bool checkPetitions;
     public static void RunPetitions()
     {
@@ -204,7 +226,7 @@ public static class DevelopmentPlayValidation
                 SaveAndReload();
                 return;
             }
-            var pop = village.Population.Current;
+            var pop = village.Jobs.Workers.Count;
             if (checkPetitions && !witnessedWake)
             {
                 if (sleeper == null)
@@ -302,11 +324,20 @@ public static class DevelopmentPlayValidation
             {
                 var audiences = village.GetComponent<VillagePetitions>();
                 if (audiences.Outcome(Petition.Farmers) != PetitionOutcome.Pending || village.Resources.StoredStone < 4) return;
+                if (checkFamilies && village.Life.Children == 0) return;
                 if (!village.Jobs.Workers.Any(w => w.Routine.Resting && !w.GetComponent<SpriteRenderer>().enabled)) return;
+                if (checkFamilies)
+                {
+                    var baby = village.Residents.Single(w => w.Routine.IsChild);
+                    if (!baby.Routine.BornHere || baby.Routine.HouseNumber == 0 || village.Jobs.Workers.Contains(baby) ||
+                        village.Population.Current != pop + 1 || village.Jobs.TrySetAssignments(pop + 1, 0, 0, 0, 0, 0))
+                        throw new Exception("Birth changed workforce or missing bed");
+                    Debug.Log("BIRTH_PASS " + baby.Routine.Name);
+                }
                 var field = dev.Fields[0];
                 if (!witnessedWake || village.Jobs.Workers.Select(w => w.Routine.Name).Distinct().Count() != pop ||
                     village.Jobs.Workers.Any(w => w.Routine.HouseNumber <= 0) ||
-                    village.Jobs.Workers.GroupBy(w => w.Routine.HouseNumber).Any(group =>
+                    village.Residents.GroupBy(w => w.Routine.HouseNumber).Any(group =>
                         group.Count() > (village.Houses[group.Key - 1].IsStone ? 2 : 1)))
                     throw new Exception("Invalid resident names, beds or sleep cycle");
                 var beforeYield = field.HarvestYield;

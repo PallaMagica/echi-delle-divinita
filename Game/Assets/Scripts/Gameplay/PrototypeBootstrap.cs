@@ -56,6 +56,7 @@ namespace Echi.Gameplay
         [SerializeField] private VillageDevelopment.Settings developmentSettings = new VillageDevelopment.Settings();
         public IReadOnlyList<ConstructionSite> Houses => houses;
         public VillageLife Life { get; private set; }
+        public IReadOnlyList<WorkerController> Residents => workers;
         private float nextHousingDecision;
         public string HousingStatus { get; private set; } = "In attesa del villaggio";
         private bool canPlaceCampfire;
@@ -255,6 +256,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot
             {
                 center = villageCenter, seed = biomeWorld.Seed, elapsedDaysSeconds = Life.Elapsed,
+                familyProgress = Life.FamilyProgress,
                 residents = workers.Select(w => w.Capture()).ToArray(),
                 sites = coordinator.Constructions.Select(s => s.Capture(biomeWorld.GroundTilemap)).ToArray(),
                 lumberjacks = coordinator.Lumberjacks, builders = coordinator.Builders,
@@ -297,10 +299,11 @@ namespace Echi.Gameplay
             }
             Development.Restore(data);
             GetComponent<VillagePetitions>().Restore(data);
-            while (workers.Length < data.residents.Length) OnResidentArrived();
+            while (workers.Length < data.residents.Length) AddResident(false);
             for (var i = 0; i < workers.Length; i++) workers[i].Restore(data.residents[i]);
+            Life.Restore(data.elapsedDaysSeconds, workers, data.familyProgress);
+            coordinator.RestoreWorkforce(workers.Where(w => !w.Routine.IsChild).OrderBy(w => w.Routine.WorkOrder));
             coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);
-            Life.Restore(data.elapsedDaysSeconds, workers);
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
             messenger.AutoPauseUrgent = data.autoPause;
@@ -531,16 +534,25 @@ namespace Echi.Gameplay
             Life.AssignHomes(workers);
         }
 
-        private void OnResidentArrived()
+        private void OnResidentArrived() => AddResident(true);
+
+        internal WorkerController AddNewborn()
+        {
+            population.RecordBirth();
+            return AddResident(false);
+        }
+
+        private WorkerController AddResident(bool adult)
         {
             var previousCount = workers.Length;
             System.Array.Resize(ref workers, previousCount + 1);
-            for (var i = previousCount; i < workers.Length; i++) workers[i] = CreateVillager(i);
+            var resident = workers[previousCount] = CreateVillager(previousCount, adult);
             if (ui != null) ui.SetWorkers(workers);
             Life.AssignHomes(workers);
+            return resident;
         }
 
-        private WorkerController CreateVillager(int index)
+        private WorkerController CreateVillager(int index, bool adult = true)
         {
             var angle = index * (Mathf.PI * 2f / 7f);
             var start = At(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * .65f + new Vector2(0, -1.6f));
@@ -558,7 +570,7 @@ namespace Echi.Gameplay
             var worker = villagerObject.AddComponent<WorkerController>();
             worker.Initialize(coordinator, storage, construction);
             worker.Routine = new ResidentRoutine(Life, index, worker);
-            coordinator.RegisterWorker(worker);
+            if (adult) coordinator.RegisterWorker(worker);
             return worker;
         }
 

@@ -62,6 +62,15 @@ namespace Echi.Gameplay
             if (data.petitions != null && data.petitions.Length > 0 &&
                 (data.petitions.Length != 3 || data.petitions.Any(p => (uint)p > (uint)PetitionOutcome.Sickles)))
                 throw new InvalidDataException();
+            for (var i = 0; i < data.residents.Length; i++)
+            {
+                var person = data.residents[i];
+                if (person == null || person.parentA < 0 || person.parentB < 0 ||
+                    (person.parentA == 0) != (person.parentB == 0) ||
+                    person.parentA > i || person.parentB > i ||
+                    (person.parentA != 0 && person.parentA == person.parentB))
+                    throw new InvalidDataException();
+            }
             var houses = data.sites.Count(s => s.kind == VillageBuilding.House);
             if (data.campaign.Any(i => i < 0 || i >= houses) ||
                 data.fields.Any(f => f.width < 1 || f.height < 1 || f.width > 15 || f.height > 15 ||

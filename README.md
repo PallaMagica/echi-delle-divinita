@@ -51,6 +51,27 @@ Il salvataggio conserva l'orario, i nomi, le dimore e il riposo. Caricando
 una partita precedente, il primo giorno parte alle 06:00 e vengono assegnati
 i posti già disponibili.
 
+### Famiglie e crescita
+
+Ogni giorno di gioco equivale a un anno di età. I fondatori e gli abitanti
+che arrivano dall'esterno sono adulti. In **Abitanti** trovi età, genitori,
+figli e il numero di persone abbastanza grandi per ricevere un incarico.
+Con **Solo famiglie** puoi limitare l'elenco ai genitori e ai loro figli.
+
+Un giorno dopo la prima consegna di grano, due abitanti alloggiati fra i
+18 e i 45 anni possono formare una famiglia. Serve un letto libero e cibo
+per almeno un minuto per tutti, incluso il nuovo nato. Una carestia o la
+successiva fase di ripresa sospendono le nascite. Il villaggio può avere
+al massimo una nascita al giorno e ogni coppia cresce un solo figlio.
+**Sospendi arrivi** riguarda solo chi viene da fuori.
+
+Ogni bambino occupa un posto normale e consuma una razione come gli adulti.
+Può abitare in una casa diversa da quella dei genitori. Fino a 5 anni resta
+vicino a casa, poi si sposta fra casa e falò. A 12 anni entra nell'adolescenza.
+A 18 anni si aggiunge agli adulti disponibili senza cambiare gli incarichi
+già assegnati. Il messaggero annuncia nascite e maggiore età.
+L'età continua ad aumentare senza pensionamento o morte per vecchiaia.
+
 ## Salvare e riprendere il villaggio
 
 Dopo la fondazione scegli **Governo → Salva villaggio**. Esiste un solo slot
