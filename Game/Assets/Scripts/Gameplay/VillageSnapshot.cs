@@ -10,6 +10,7 @@ namespace Echi.Gameplay
         public int version = 2;
         [NonSerialized] public bool fromBackup;
         public int seed;
+        public double elapsedDaysSeconds;
         public Vector2 center;
         public int wood, woodCapacity, stone, food, foodCapacity;
         public int deposited, consumed, pebbles, extracted, foodDelivered, grainDelivered;
@@ -43,6 +44,9 @@ namespace Echi.Gameplay
 
         [Serializable] internal sealed class Resident
         {
+            public string citizenName;
+            public int houseNumber;
+            public bool resting, sleepingInside;
             public Vector2 position;
             public int wood, food, stone, grain;
             public StoneSourceKind kind;

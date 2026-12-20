@@ -37,12 +37,13 @@ namespace Echi.Gameplay
 
         public void Initialize(Storage depot, WorkerMovement walker)
         { world = FindFirstObjectByType<InfiniteBiomeWorld>(); storage = depot; movement = walker; }
-        public bool Tick(bool assigned)
+        public bool Tick(bool assigned, bool resting = false)
         {
             if (storage == null || world == null) return false;
             if (!assigned && source != null) { source.Release(GetInstanceID()); source = null; timer = 0; }
             if (cargo > 0)
             {
+                if (resting && storage.FreeFoodSpace == 0) return false;
                 if (TravelTo(storage.transform.position)) cargo -= storage.DepositFood(cargo, cargoSource);
                 return true;
             }

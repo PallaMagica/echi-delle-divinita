@@ -31,6 +31,7 @@ namespace Echi.Gameplay
         private Storage storage;
         private ConstructionSite construction;
         private WorkerMovement movement;
+        public ResidentRoutine Routine { get; internal set; }
         private TreeResource target;
         private TreeResource unreachableTree;
         private float unreachableTreeUntil;
@@ -48,6 +49,8 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (Routine != null && Routine.Resting) return "Riposo";
+                if (Routine != null && Routine.Returning) return "Rientro";
                 if (specialWork != null && coordinator != null && (coordinator.IsFarmer(this) || coordinator.IsResearcher(this)))
                     return specialWork.Activity;
                 if (State != WorkerState.FindResource && State != WorkerState.Idle)
@@ -65,6 +68,7 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (Routine != null && (Routine.Resting || Routine.Returning)) return VillagerActivity.Idle;
                 if (IsFarmer && specialWork != null && specialWork.isActiveAndEnabled)
                 {
                     if (specialWork.Activity == "Preparation") return VillagerActivity.PrepareField;
@@ -119,6 +123,7 @@ namespace Echi.Gameplay
                 wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
             foodGathering.Capture(data);
+            Routine?.Capture(data);
             stoneGathering.Capture(data);
             return data;
         }
@@ -126,6 +131,7 @@ namespace Echi.Gameplay
         internal void Restore(VillageSnapshot.Resident data)
         {
             transform.position = data.position;
+            Routine?.Restore(data);
             carried = data.wood;
             foodGathering.Restore(data);
             stoneGathering.Restore(data);
@@ -149,17 +155,32 @@ namespace Echi.Gameplay
         private void Update()
         {
             if (Time.timeScale == 0f) return;
-            if (specialWork != null && specialWork.ExitHallIfNeeded(coordinator != null && coordinator.IsResearcher(this))) return;
+            var rest = Routine != null && Routine.ShouldRest;
+            if (!rest) Routine?.Wake();
+            else if (Routine.Resting || Routine.Returning)
+            {
+                Routine.ReturnHome(movement);
+                return;
+            }
+            if (specialWork != null && specialWork.ExitHallIfNeeded(!rest && coordinator != null && coordinator.IsResearcher(this))) return;
             // Finish a crop delivery even if the worker has been reassigned after a field was removed.
-            if (specialWork != null && specialWork.HasCargo && specialWork.Tick(false, false)) return;
-            if (foodGathering != null && foodGathering.Tick(coordinator.IsGatherer(this) && carried == 0 &&
-                (State == WorkerState.FindResource || State == WorkerState.Idle))) return;
-            if (stoneGathering != null && stoneGathering.Tick(coordinator.IsStoneGatherer(this) && carried == 0 &&
-                (State == WorkerState.FindResource || State == WorkerState.Idle))) return;
+            if (specialWork != null && specialWork.HasCargo && (!rest || storage.FreeFoodSpace > 0) &&
+                specialWork.Tick(false, false)) return;
+            if (foodGathering != null && foodGathering.Tick(!rest && coordinator.IsGatherer(this) && carried == 0 &&
+                (State == WorkerState.FindResource || State == WorkerState.Idle), rest)) return;
+            if (stoneGathering != null && stoneGathering.Tick(!rest && coordinator.IsStoneGatherer(this) && carried == 0 &&
+                (State == WorkerState.FindResource || State == WorkerState.Idle), rest)) return;
             if (specialWork == null && coordinator.GetComponent<VillageDevelopment>() is VillageDevelopment development)
             {
                 specialWork = gameObject.AddComponent<VillageSpecialWork>();
                 specialWork.Initialize(development, movement, storage);
+            }
+            if (rest && (State == WorkerState.FindResource || State == WorkerState.Idle))
+            {
+                if (specialWork != null && !specialWork.HasCargo) specialWork.Tick(false, false);
+                if (carried > 0 && storage.FreeWoodSpace > 0) GoToStorage();
+                else Routine.ReturnHome(movement);
+                return;
             }
             var available = carried == 0 && (State == WorkerState.FindResource || State == WorkerState.Idle);
             if (specialWork != null && specialWork.Tick(available && coordinator.IsFarmer(this),

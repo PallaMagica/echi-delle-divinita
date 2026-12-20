@@ -27,6 +27,8 @@ public static class DevelopmentPlayValidation
     private static string expectedVillage;
     private static int originalVillage;
     private static float loadedAt;
+    private static WorkerController sleeper;
+    private static bool witnessedWake;
 
     public static void RunSaveRegression()
     {
@@ -61,6 +63,7 @@ public static class DevelopmentPlayValidation
         var audiences = village.GetComponent<VillagePetitions>();
         var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
+            village.Life.Clock, string.Join(",", j.Workers.Select(w => $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}")),
             morale.Active, morale.Trust.ToString("F4"), morale.Unrest.ToString("F4"), morale.Wellbeing,
             audiences.Outcome(Petition.Families), audiences.Outcome(Petition.Woodcutters), audiences.Outcome(Petition.Farmers),
             village.Population.RequireArrivalReserve, r.WoodCapacity,
@@ -202,6 +205,17 @@ public static class DevelopmentPlayValidation
                 return;
             }
             var pop = village.Population.Current;
+            if (checkPetitions && !witnessedWake)
+            {
+                if (sleeper == null)
+                    sleeper = village.Jobs.Workers.FirstOrDefault(w => w.Routine.Resting && w.Routine.HouseNumber > 0 &&
+                        !w.GetComponent<SpriteRenderer>().enabled);
+                else if (!sleeper.Routine.ShouldRest && !sleeper.Routine.Resting && sleeper.GetComponent<SpriteRenderer>().enabled)
+                {
+                    witnessedWake = true;
+                    Debug.Log("HOME_WAKE_PASS " + sleeper.Routine.Name);
+                }
+            }
             var gatherers = Mathf.Min(Mathf.Max(1, Mathf.CeilToInt(pop * .5f)), pop - 2);
             var stone = village.Research.StoneHousesUnlocked && village.Resources.StoredStone >= 20 ? 0 : pop >= 4 ? 1 : 0;
             gatherers = Mathf.Min(gatherers, pop - 2 - stone);
@@ -288,7 +302,13 @@ public static class DevelopmentPlayValidation
             {
                 var audiences = village.GetComponent<VillagePetitions>();
                 if (audiences.Outcome(Petition.Farmers) != PetitionOutcome.Pending || village.Resources.StoredStone < 4) return;
+                if (!village.Jobs.Workers.Any(w => w.Routine.Resting && !w.GetComponent<SpriteRenderer>().enabled)) return;
                 var field = dev.Fields[0];
+                if (!witnessedWake || village.Jobs.Workers.Select(w => w.Routine.Name).Distinct().Count() != pop ||
+                    village.Jobs.Workers.Any(w => w.Routine.HouseNumber <= 0) ||
+                    village.Jobs.Workers.GroupBy(w => w.Routine.HouseNumber).Any(group =>
+                        group.Count() > (village.Houses[group.Key - 1].IsStone ? 2 : 1)))
+                    throw new Exception("Invalid resident names, beds or sleep cycle");
                 var beforeYield = field.HarvestYield;
                 var beforeStock = field.Stock;
                 var morale = village.Population.Morale;

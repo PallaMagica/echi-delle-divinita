@@ -198,7 +198,9 @@ namespace Echi.Gameplay
                         jobs.IsFarmer(worker) ? "farmer" : jobs.IsResearcher(worker) ? "researcher" : "unassigned";
                     var key = role + "/" + worker.State;
                     // Status labels can contain coordinates. Aggregate by stable activity instead.
-                    if (jobs.IsGatherer(worker)) key = role + "/" + worker.GetComponent<FoodGathering>().TelemetryActivity;
+                    if (worker.Routine != null && worker.Routine.Resting) key = role + "/resting";
+                    else if (worker.Routine != null && worker.Routine.Returning) key = role + "/return_home";
+                    else if (jobs.IsGatherer(worker)) key = role + "/" + worker.GetComponent<FoodGathering>().TelemetryActivity;
                     else if (jobs.IsStoneGatherer(worker)) key = role + "/" + worker.GetComponent<StoneGathering>().TelemetryActivity;
                     else if ((jobs.IsFarmer(worker) || jobs.IsResearcher(worker)) && worker.GetComponent<VillageSpecialWork>() is VillageSpecialWork special) key = role + "/" + special.Activity;
                     else key = role + "/" + worker.State;

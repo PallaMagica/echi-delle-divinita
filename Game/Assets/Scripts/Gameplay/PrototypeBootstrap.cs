@@ -55,6 +55,7 @@ namespace Echi.Gameplay
         public VillageDevelopment Development { get; private set; }
         [SerializeField] private VillageDevelopment.Settings developmentSettings = new VillageDevelopment.Settings();
         public IReadOnlyList<ConstructionSite> Houses => houses;
+        public VillageLife Life { get; private set; }
         private float nextHousingDecision;
         public string HousingStatus { get; private set; } = "In attesa del villaggio";
         private bool canPlaceCampfire;
@@ -162,6 +163,7 @@ namespace Echi.Gameplay
                 foreach (var tree in biomeWorld.HarvestableTrees) coordinator.RegisterTree(tree);
             }
 
+            Life = new VillageLife(this, biomeWorld == null ? 0 : biomeWorld.Seed);
             workers = new WorkerController[InitialResidents];
             for (var i = 0; i < workers.Length; i++) workers[i] = CreateVillager(i);
 
@@ -181,6 +183,7 @@ namespace Echi.Gameplay
         {
             if (villageStarted)
             {
+                Life.Advance(Time.deltaTime);
                 if (Time.timeScale > 0f && Time.time >= nextHousingDecision)
                 {
                     nextHousingDecision = Time.time + 1f;
@@ -251,7 +254,7 @@ namespace Echi.Gameplay
         {
             var data = new VillageSnapshot
             {
-                center = villageCenter, seed = biomeWorld.Seed,
+                center = villageCenter, seed = biomeWorld.Seed, elapsedDaysSeconds = Life.Elapsed,
                 residents = workers.Select(w => w.Capture()).ToArray(),
                 sites = coordinator.Constructions.Select(s => s.Capture(biomeWorld.GroundTilemap)).ToArray(),
                 lumberjacks = coordinator.Lumberjacks, builders = coordinator.Builders,
@@ -297,6 +300,7 @@ namespace Echi.Gameplay
             while (workers.Length < data.residents.Length) OnResidentArrived();
             for (var i = 0; i < workers.Length; i++) workers[i].Restore(data.residents[i]);
             coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);
+            Life.Restore(data.elapsedDaysSeconds, workers);
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
             messenger.AutoPauseUrgent = data.autoPause;
@@ -524,6 +528,7 @@ namespace Echi.Gameplay
         {
             // Housing raises capacity; migrants arrive at the population's pace.
             population.AddHouse();
+            Life.AssignHomes(workers);
         }
 
         private void OnResidentArrived()
@@ -532,6 +537,7 @@ namespace Echi.Gameplay
             System.Array.Resize(ref workers, previousCount + 1);
             for (var i = previousCount; i < workers.Length; i++) workers[i] = CreateVillager(i);
             if (ui != null) ui.SetWorkers(workers);
+            Life.AssignHomes(workers);
         }
 
         private WorkerController CreateVillager(int index)
@@ -551,6 +557,7 @@ namespace Echi.Gameplay
             villagerObject.AddComponent<VillagerVisual>().Initialize(index);
             var worker = villagerObject.AddComponent<WorkerController>();
             worker.Initialize(coordinator, storage, construction);
+            worker.Routine = new ResidentRoutine(Life, index, worker);
             coordinator.RegisterWorker(worker);
             return worker;
         }

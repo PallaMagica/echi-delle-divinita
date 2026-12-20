@@ -17,7 +17,7 @@ namespace Echi.Gameplay
         private bool introductionDismissed;
         private bool researchOpen;
         private bool confirmStoneDiscard;
-        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
@@ -87,6 +87,7 @@ namespace Echi.Gameplay
         private void OnGUI()
         {
             if (workers == null || ledger == null) return;
+            village?.Life?.DrawSky();
             DrawHud();
             if (GUI.Button(ResearchToggleRect, researchOpen ? "Chiudi ricerche" : "Ricerche", VillageUITheme.Button))
             {
@@ -319,6 +320,13 @@ namespace Echi.Gameplay
                 DrawSectionButton("Governo", VillageSection.Government);
             GUILayout.EndHorizontal();
             var petitions = Petitions;
+            if (village?.Life != null)
+            {
+                GUILayout.BeginHorizontal();
+                DrawSectionButton("Abitanti", VillageSection.Residents);
+                GUILayout.Label(village.Life.Clock, VillageUITheme.Muted);
+                GUILayout.EndHorizontal();
+            }
             if (petitions != null && village.Development != null && village.Development.Era >= 2)
             {
                 var pending = petitions.PendingCount;
@@ -336,6 +344,11 @@ namespace Echi.Gameplay
                 case VillageSection.Government: DrawGovernment(); break;
                 case VillageSection.Audiences: petitions.DrawPanel(); break;
                 case VillageSection.Community: population.Morale.DrawPanel(); break;
+                case VillageSection.Residents:
+                    GUILayout.Label("Registro degli abitanti", VillageUITheme.Title);
+                    GUILayout.Label("Rientro dalle 21 alle 22. Risveglio dalle 4 alle 5. Con scorte basse, chi procura cibo resta in servizio.", VillageUITheme.Muted);
+                    foreach (var worker in workers) worker.Routine.Draw();
+                    break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();

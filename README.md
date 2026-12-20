@@ -30,6 +30,27 @@ degli arrivi. Dalla seconda era gli abitanti possono presentare richieste al sov
 Le decisioni del sovrano influenzano la fiducia del villaggio e il ritmo degli arrivi.
 I rapporti fra gruppi restano uno sviluppo futuro.
 
+## Vita quotidiana
+
+Dalla fondazione, apri **Abitanti** per vedere il nome, l'alloggio,
+l'incarico e l'attività di ciascun cittadino. **Mostra** centra la visuale
+sulla persona o sulla casa in cui dorme. I nomi dipendono dal seme e
+dall'ordine di arrivo. La prima casa libera ospita chi aspetta da più tempo.
+Una casa in legno ha un posto. Il passaggio alla pietra ne aggiunge un altro
+e il primo abitante mantiene il proprio.
+
+La partita comincia alle 06:00. A velocità normale un giorno dura sei minuti.
+La luce cambia gradualmente e la mappa dei biomi mantiene i colori originali.
+Gli abitanti iniziano a rientrare fra le 21 e le 22 e si svegliano fra le
+4 e le 5. Chi è senza casa cerca posto vicino al falò. Le consegne in corso
+hanno precedenza sul riposo. Se il deposito è pieno, il carico rimane
+all'abitante. Con scorte basse o razioni in attesa, contadini e raccoglitori
+possono lavorare anche di notte. Consumi e crescita dei campi continuano.
+
+Il salvataggio conserva l'orario, i nomi, le dimore e il riposo. Caricando
+una partita precedente, il primo giorno parte alle 06:00 e vengono assegnati
+i posti già disponibili.
+
 ## Salvare e riprendere il villaggio
 
 Dopo la fondazione scegli **Governo → Salva villaggio**. Esiste un solo slot
