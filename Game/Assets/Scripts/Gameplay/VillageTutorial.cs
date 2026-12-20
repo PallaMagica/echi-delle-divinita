@@ -23,6 +23,9 @@ namespace Echi.Gameplay
         private Sprite blessingSprite;
         private Texture2D blessingTexture;
         private float blessingStarted;
+        private bool expanded;
+        public void Collapse() => expanded = false;
+        public bool IsExpanded => expanded && IsGuidanceVisible;
 
         public TutorialStage Stage { get; private set; }
         private const int StepCount = (int)TutorialStage.Completed;
@@ -35,7 +38,7 @@ namespace Echi.Gameplay
             get
             {
                 if (!CanShowGuide) return false;
-                if (village.Development != null && village.Development.CoversGuide(GuideRect)) return false;
+                if (village.Development != null && village.Development.PlacingField) return false;
                 var ui = village.GetComponent<PrototypeUI>();
                 var debug = village.GetComponent<DebugToolsUI>();
                 return (ui == null || (!ui.IsResearchOpen && ui.ShowTutorialPanel)) &&
@@ -43,18 +46,10 @@ namespace Echi.Gameplay
             }
         }
 
-        public static Rect GuideRect
-        {
-            get
-            {
-                var width = Mathf.Min(390f, Screen.width - 24f);
-                var top = Screen.width < 760 ? 126f : 106f;
-                var height = Mathf.Max(1f, Mathf.Min(310f, Screen.height - top - 60f));
-                return new Rect(12f, top, width, height);
-            }
-        }
+        public static Rect GuideRect => VillageUILayout.Tutorial(false);
+        private Rect CurrentGuideRect => VillageUILayout.Tutorial(expanded);
 
-        public bool BlocksWorldInput(Vector2 guiPoint) => IsGuidanceVisible && GuideRect.Contains(guiPoint);
+        public bool BlocksWorldInput(Vector2 guiPoint) => IsGuidanceVisible && CurrentGuideRect.Contains(guiPoint);
 
         public void Initialize(PrototypeBootstrap owner) { village = owner; }
 
@@ -291,7 +286,7 @@ namespace Echi.Gameplay
                         var research = village.Research;
                         return "Assegna un raccoglitore di Ciottoli e continua a raccogliere legno. Le consegne già fatte contano, anche se hai speso il legno.\nLegno: " + Mathf.Min(village.Resources.TotalDeposited, research.RequiredWood) + "/" + research.RequiredWood +
                             "  ·  Ciottoli: " + Mathf.Min(village.Resources.TotalPebblesDeposited, research.RequiredPebbles) + "/" + research.RequiredPebbles +
-                            "\nLa scoperta è automatica. Puoi seguirla in Ricerche.";
+                            "\nLa scoperta è automatica. Puoi seguirla in Sapere.";
                     case TutorialStage.Masonry:
                         var stone = village.Research;
                         if (village.Resources.FreeStoneSpace == 0)
@@ -300,7 +295,7 @@ namespace Echi.Gameplay
                         return "In Lavori, Ciottoli è diventato Pietra. Lascia un abitante a estrarre dalle rocce. " +
                             "Solo la pietra estratta e consegnata dopo gli utensili conta per la muratura.\n" +
                             "Pietra estratta: " + stone.MasonryStoneProgress + "/" + stone.RequiredExtractedStone +
-                            ". Segui la scoperta in Ricerche.";
+                            ". Segui la scoperta in Sapere.";
                     case TutorialStage.StoneHouse:
                         var dev = village.Development;
                         if (dev.UpgradeInProgress) return "Il miglioramento è in corso. Mantieni un Costruttore al lavoro fino al termine.";
@@ -371,9 +366,26 @@ namespace Echi.Gameplay
                 echoStyle = new GUIStyle(VillageUITheme.Body) { normal = { textColor = VillageUITheme.Gold } };
             var oldDepth = GUI.depth;
             GUI.depth = -20;
-            var panel = GuideRect;
-            GUILayout.BeginArea(panel, VillageUITheme.Panel);
-            GUILayout.Label("LA PRIMA SCINTILLA", VillageUITheme.Eyebrow);
+            var panel = CurrentGuideRect;
+            var s = VillageUILayout.Scale;
+            VillageUITheme.DrawPanel(panel);
+            var heading = new Rect(panel.x + 16 * s, panel.y + 6 * s, panel.width - 32 * s, 38 * s);
+            var headingStyle = new GUIStyle(VillageUITheme.Inline) { fontSize = VillageUITheme.Px(20) };
+            var caption = Stage == TutorialStage.Harvest || IsCompleted ? "il primo raccolto" :
+                Stage == TutorialStage.Food ? "la prima consegna" : Stage == TutorialStage.House ? "le prime tre case" :
+                Stage == TutorialStage.NewResident ? "il quarto abitante" : Stage == TutorialStage.Tools ? "utensili primitivi" :
+                Stage == TutorialStage.Masonry ? "la muratura" : Stage == TutorialStage.StoneHouse ? "la prima casa di pietra" :
+                Stage == TutorialStage.SecondEra ? "la seconda era" : Stage == TutorialStage.ResearchHall ? "la casa del sapere" :
+                Stage == TutorialStage.Agriculture ? "l'agricoltura" : "il primo fuoco";
+            if (GUI.Button(heading, "Obiettivo: " + caption, headingStyle))
+            {
+                expanded = !expanded;
+                if (expanded && village.GetComponent<PrototypeUI>() is PrototypeUI ui) ui.CloseOperation();
+                GUIUtility.ExitGUI();
+            }
+            GUI.Label(new Rect(panel.xMax - 35 * s, heading.y, 22 * s, heading.height), expanded ? "▴" : "▾", headingStyle);
+            if (!expanded) { GUI.depth = oldDepth; return; }
+            GUILayout.BeginArea(new Rect(panel.x + 16 * s, panel.y + 52 * s, panel.width - 32 * s, panel.height - 64 * s));
             GUILayout.Label(IsCompleted ? "Tutti i passi completati" : "Passo " + ((int)Stage + 1) + " di " + StepCount,
                 VillageUITheme.Muted);
             DrawSteps();

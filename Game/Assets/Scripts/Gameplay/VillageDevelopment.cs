@@ -72,9 +72,25 @@ namespace Echi.Gameplay
         private float researchWork;
         private Component selectedBuilding;
         private bool confirmFieldRemoval;
-        private Rect buildingWindow;
-        public bool BlocksWorldInput(Vector2 point) => selectedBuilding != null && buildingWindow.Contains(point);
-        internal bool CoversGuide(Rect guide) => PlacingField || (selectedBuilding != null && buildingWindow.Overlaps(guide));
+        private bool inspectorDetails;
+        private Vector2 inspectorScroll;
+        public bool HasSelection => selectedBuilding != null;
+        private PrototypeUI UI => village == null ? null : village.GetComponent<PrototypeUI>();
+        private float InspectorHeight => selectedBuilding is FieldPlot ?
+            249 + (FieldsDelegated ? 58 : 0) + (inspectorDetails || confirmFieldRemoval ? 265 : 0) :
+            selectedBuilding is WorkerController ? 380 : selectedBuilding == ResearchHall ? 400 : 280;
+        private Rect InspectorRect => VillageUILayout.Inspector(InspectorHeight);
+        public bool BlocksWorldInput(Vector2 point) => selectedBuilding != null && UI != null && UI.ShowInspector && InspectorRect.Contains(point);
+        public void ClearSelection() { selectedBuilding = null; confirmFieldRemoval = false; inspectorDetails = false; }
+        public void Inspect(Component target)
+        {
+            selectedBuilding = target;
+            confirmFieldRemoval = false;
+            inspectorDetails = false;
+            inspectorScroll = Vector2.zero;
+            UI?.InspectSelection();
+        }
+        internal bool CoversGuide(Rect guide) => PlacingField || (selectedBuilding != null && UI != null && UI.ShowInspector && InspectorRect.Overlaps(guide));
         public FieldPlot AssignedField(WorkerController worker)
         {
             var j = village.Jobs;
@@ -107,13 +123,21 @@ namespace Echi.Gameplay
         }
         private void SelectBuilding(Vector2 position)
         {
-            confirmFieldRemoval = false;
+            foreach (var resident in village.Residents)
+                if (resident != null && Vector2.Distance(position, resident.transform.position) <= .4f)
+                { Inspect(resident); return; }
             foreach (var field in fields)
                 if (Mathf.Abs(field.transform.position.x - position.x) <= field.Width * .5f && Mathf.Abs(field.transform.position.y - position.y) <= field.Height * .5f)
-                { selectedBuilding = field; return; }
-            if (ResearchHall != null && Vector2.Distance(position, ResearchHall.transform.position) <= 1.1f) selectedBuilding = ResearchHall;
-            else if (Granary != null && Vector2.Distance(position, Granary.transform.position) <= 1.1f) selectedBuilding = Granary;
-            else selectedBuilding = null;
+                { Inspect(field); return; }
+            if (ResearchHall != null && Vector2.Distance(position, ResearchHall.transform.position) <= 1.1f) Inspect(ResearchHall);
+            else if (Granary != null && Vector2.Distance(position, Granary.transform.position) <= 1.1f) Inspect(Granary);
+            else
+            {
+                foreach (var house in village.Houses)
+                    if (house != null && Vector2.Distance(position, house.transform.position + (Vector3)house.VisualOffset) <= 1.1f)
+                    { Inspect(house); return; }
+                ClearSelection();
+            }
         }
         private void OnGUI()
         {
@@ -134,54 +158,78 @@ namespace Echi.Gameplay
                     GUI.Label(new Rect(rect.x, Mathf.Max(5,rect.y-25), 350,25), "Costo " + Mathf.CeilToInt(2*area/9f) + " legni | Posti " + Mathf.CeilToInt(area/6f));
                     GUI.color = previous;
                 }
-                if (selectedBuilding == null || village.GetComponent<PrototypeUI>().IsResearchOpen) return;
-                var point = Camera.main.WorldToScreenPoint(selectedBuilding.transform.position);
+                if (selectedBuilding == null || UI == null || !UI.ShowInspector) return;
                 VillageUITheme.Ensure();
-                var height = confirmFieldRemoval ? 380 : 310;
-                if (selectedBuilding is FieldPlot && FieldsDelegated) height += 40;
-                buildingWindow = new Rect(Mathf.Clamp(point.x - 140, 5, Mathf.Max(5, Screen.width - 285)),
-                    Mathf.Clamp(Screen.height - point.y - height - 5, 5, Mathf.Max(5, Screen.height - height - 5)), 280, height);
-                buildingWindow = GUI.Window(GetInstanceID(), buildingWindow, DrawBuildingWindow, GUIContent.none, VillageUITheme.Panel);
+                var panel = InspectorRect;
+                var s = VillageUILayout.Scale;
+                VillageUITheme.DrawPanel(panel);
+                var title = selectedBuilding is FieldPlot ? "Campo di grano" : selectedBuilding is WorkerController resident ?
+                    resident.Routine.Name : selectedBuilding == ResearchHall ? "Casa del sapere" :
+                    selectedBuilding == Granary ? "Granaio" : "Abitazione";
+                GUI.Label(new Rect(panel.x + 24 * s, panel.y + 12 * s, panel.width - 54 * s, 33 * s), title,
+                    new GUIStyle(VillageUITheme.Title) { fontSize = VillageUITheme.Px(25) });
+                if (GUI.Button(new Rect(panel.xMax - 30 * s, panel.y + 10 * s, 22 * s, 28 * s), "×", VillageUITheme.Inline))
+                { ClearSelection(); GUIUtility.ExitGUI(); }
+                VillageUITheme.Rule(new Rect(panel.x + 24 * s, panel.y + 51 * s, panel.width - 48 * s, s));
+                GUILayout.BeginArea(new Rect(panel.x + 24 * s, panel.y + 61 * s, panel.width - 48 * s, panel.height - 74 * s));
+                inspectorScroll = GUILayout.BeginScrollView(inspectorScroll);
+                DrawInspector();
+                GUILayout.EndScrollView();
+                GUILayout.EndArea();
             }
             finally { GUI.depth = previousDepth; }
         }
         private bool FieldsDelegated => village.GetComponent<VillageSteward>() is VillageSteward steward && steward.ManagesFields;
 
-        private void DrawBuildingWindow(int id)
+        private void DrawInspector()
         {
-            GUI.Label(new Rect(12, 8, 226, 24), selectedBuilding.name, VillageUITheme.Title);
-            if (GUI.Button(new Rect(244, 8, 25, 24), "X", VillageUITheme.QuietButton)) { selectedBuilding = null; confirmFieldRemoval = false; GUIUtility.ExitGUI(); }
-            GUILayout.Space(26);
+            var s = VillageUILayout.Scale;
+            if (selectedBuilding is WorkerController resident)
+            {
+                resident.Routine.Draw();
+                return;
+            }
             var field = selectedBuilding as FieldPlot;
             if (field != null)
             {
-                GUILayout.Label("Contadini " + field.WorkersAssigned + "/" + field.WorkerLimit, VillageUITheme.Body);
-                if (FieldsDelegated)
-                    GUILayout.Label("Gestione delegata. Modificare gli incarichi sospende il mandato.", VillageUITheme.Muted);
+                GUILayout.Label(field.Stage == CropStage.Growing ? "Crescita in corso" : field.Status, VillageUITheme.Body);
+                var meter = GUILayoutUtility.GetRect(1, 21 * s, GUILayout.ExpandWidth(true));
+                VillageUITheme.Meter(meter, field.Stage == CropStage.Growing ? field.GrowthProgress : field.Stage == CropStage.Preparation ? 0 : 1);
+                GUILayout.Space(15 * s);
                 GUILayout.BeginHorizontal();
+                GUILayout.Label("Contadini", VillageUITheme.Body, GUILayout.ExpandWidth(true));
                 GUI.enabled = field.WorkersAssigned > 0;
-                if (GUILayout.Button("-", VillageUITheme.Button)) { SetFieldWorkers(field, field.WorkersAssigned - 1); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("−", VillageUITheme.Button, GUILayout.Width(34 * s))) { SetFieldWorkers(field, field.WorkersAssigned - 1); GUIUtility.ExitGUI(); }
+                GUI.enabled = true;
+                GUILayout.Label(field.WorkersAssigned.ToString(), VillageUITheme.Number, GUILayout.Width(24 * s));
                 GUI.enabled = field.WorkersAssigned < field.WorkerLimit && village.Jobs.Unassigned > 0;
-                if (GUILayout.Button("+", VillageUITheme.Button)) { SetFieldWorkers(field, field.WorkersAssigned + 1); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("+", VillageUITheme.Button, GUILayout.Width(34 * s))) { SetFieldWorkers(field, field.WorkersAssigned + 1); GUIUtility.ExitGUI(); }
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
-                GUILayout.Label(field.Description, VillageUITheme.Body);
-                GUILayout.Label("Fase: " + field.Status + (field.Stage == CropStage.Growing ? " - " + field.RemainingGrowth.ToString("0") + " s" : ""), VillageUITheme.Body);
+                if (FieldsDelegated) GUILayout.Label("Modificare gli incarichi sospende il mandato.", VillageUITheme.Muted);
+                GUILayout.Space(10 * s);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Mostra", VillageUITheme.Button)) FocusSelection();
+                if (GUILayout.Button(new GUIContent("⋯", "Dettagli del campo e rimozione"), VillageUITheme.QuietButton, GUILayout.Width(30 * s)))
+                { inspectorDetails = !inspectorDetails; GUIUtility.ExitGUI(); }
+                GUILayout.EndHorizontal();
+                if (!inspectorDetails && !confirmFieldRemoval) return;
+                GUILayout.Label(field.name + " · " + field.Description, VillageUITheme.Muted);
                 GUILayout.Label("Raccolto in attesa: " + field.Stock, VillageUITheme.Body);
                 if (field.Stage == CropStage.Growing)
-                    GUILayout.Label("Il grano cresce anche senza contadini.", VillageUITheme.Muted);
+                    GUILayout.Label("Crescita: " + field.RemainingGrowth.ToString("0") + " s. Il grano cresce anche senza contadini.", VillageUITheme.Muted);
                 else if (field.WorkersAssigned == 0)
-                    GUILayout.Label(FieldsDelegated ? "In attesa dell’amministratore" : "Assegna almeno un contadino", VillageUITheme.Body);
+                    GUILayout.Label(FieldsDelegated ? "In attesa dell'amministratore" : "Assegna almeno un contadino", VillageUITheme.Body);
                 if (village.Resources.FreeFoodSpace == 0) GUILayout.Label("Deposito pieno: il raccolto resta qui", VillageUITheme.Body);
                 if (!confirmFieldRemoval)
                 {
-                    if (GUILayout.Button("Rimuovi campo", VillageUITheme.Button)) { confirmFieldRemoval = true; GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button("Rimuovi campo", VillageUITheme.QuietButton)) { confirmFieldRemoval = true; GUIUtility.ExitGUI(); }
                 }
                 else
                 {
                     GUILayout.Label("Il raccolto nel campo andrà perso. Nessun rimborso del legno.", VillageUITheme.Body);
                     if (GUILayout.Button("Conferma rimozione", VillageUITheme.Button)) { RemoveField(field); GUIUtility.ExitGUI(); }
-                    if (GUILayout.Button("Annulla rimozione", VillageUITheme.Button)) { confirmFieldRemoval = false; GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button("Annulla rimozione", VillageUITheme.QuietButton)) { confirmFieldRemoval = false; GUIUtility.ExitGUI(); }
                 }
             }
             else if (selectedBuilding == ResearchHall)
@@ -189,18 +237,31 @@ namespace Echi.Gameplay
                 GUILayout.Label(ResearchHall.IsComplete ? "Ricercatori " + village.Jobs.Researchers + "/2" : "Costruzione in corso", VillageUITheme.Body);
                 GUILayout.BeginHorizontal();
                 GUI.enabled = village.Jobs.Researchers > 0;
-                if (GUILayout.Button("-", VillageUITheme.Button)) { SetResearchWorkers(village.Jobs.Researchers - 1); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("−", VillageUITheme.Button)) { SetResearchWorkers(village.Jobs.Researchers - 1); GUIUtility.ExitGUI(); }
                 GUI.enabled = ResearchHall.IsComplete && village.Jobs.Researchers < 2 && village.Jobs.Unassigned > 0;
                 if (GUILayout.Button("+", VillageUITheme.Button)) { SetResearchWorkers(village.Jobs.Researchers + 1); GUIUtility.ExitGUI(); }
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
                 GUILayout.Label("Agricoltura " + Mathf.Min(100, ResearchProgress * 100).ToString("0") + "%", VillageUITheme.Body);
-                if (!AgricultureUnlocked && GUILayout.Button(ResearchPaid ? "Riprendi ricerca" : "Avvia ricerca (4 legni, 2 pietre)", VillageUITheme.Button)) { StartAgriculture(); GUIUtility.ExitGUI(); }
-                if (ResearchPaid && !AgricultureUnlocked && GUILayout.Button("Sospendi ricerca", VillageUITheme.Button)) { PauseResearch(); GUIUtility.ExitGUI(); }
-                if (village.Jobs.Researchers == 0) GUILayout.Label("La ricerca attende ricercatori", VillageUITheme.Body);
+                if (!AgricultureUnlocked && GUILayout.Button(ResearchPaid ? "Riprendi ricerca" : "Avvia ricerca", VillageUITheme.Button)) { StartAgriculture(); GUIUtility.ExitGUI(); }
+                if (!ResearchPaid) GUILayout.Label("Costo: 4 legni e 2 pietre", VillageUITheme.Muted);
+                if (ResearchPaid && !AgricultureUnlocked && GUILayout.Button("Sospendi ricerca", VillageUITheme.QuietButton)) { PauseResearch(); GUIUtility.ExitGUI(); }
+                if (village.Jobs.Researchers == 0) GUILayout.Label("La ricerca attende ricercatori", VillageUITheme.Muted);
+                if (GUILayout.Button("Mostra", VillageUITheme.Button)) FocusSelection();
             }
-            else GUILayout.Label(Granary.IsComplete ? "Capienza alimentare totale: " + village.Resources.CurrentFoodCapacity : "Granaio in costruzione", VillageUITheme.Body);
-            GUILayout.Label("Abitanti disponibili: " + village.Jobs.Unassigned, VillageUITheme.Body);
+            else if (selectedBuilding is ConstructionSite site)
+            {
+                GUILayout.Label(site.IsComplete ? site == Granary ? "Capienza alimentare totale: " + village.Resources.CurrentFoodCapacity :
+                    site.IsStone ? "Casa di pietra · 2 posti" : "Casa di legno · 1 posto" : "Costruzione in corso", VillageUITheme.Body);
+                if (!site.IsComplete) VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * s), site.Progress);
+                if (GUILayout.Button("Mostra", VillageUITheme.Button)) FocusSelection();
+            }
+        }
+
+        private void FocusSelection()
+        {
+            if (selectedBuilding != null && Camera.main != null && Camera.main.TryGetComponent<WorldCameraController>(out var camera))
+                camera.FocusVillage(selectedBuilding.transform.position);
         }
 
         public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld map, Settings settings = null)
@@ -317,8 +378,7 @@ namespace Echi.Gameplay
                 draggingField = false;
                 return;
             }
-            if (PlacingField && ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
-                Mouse.current.rightButton.wasPressedThisFrame))
+            if (PlacingField && Mouse.current.rightButton.wasPressedThisFrame)
             { CancelFieldPlacement(); return; }
             var screen = Mouse.current.position.ReadValue();
             var point = new Vector2(screen.x, Screen.height - screen.y);
@@ -420,7 +480,7 @@ namespace Echi.Gameplay
             var plot = CreateField("Campo di grano " + nextFieldNumber++, center, FieldWidth, FieldHeight);
             plot.SetFootprint(footprint);
             PlacingField = false;
-            selectedBuilding = plot;
+            Inspect(plot);
             Message = "Clicca il campo per assegnare i contadini";
             village.Reports.Record("field_authorized", plot.name, FieldWidth + "x" + FieldHeight, plot.CellCount, plot.WorkerLimit);
             return true;

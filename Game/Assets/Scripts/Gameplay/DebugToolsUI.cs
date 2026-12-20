@@ -21,7 +21,7 @@ namespace Echi.Gameplay
         private Rect PanelRect => new Rect(12f, Screen.width < 760 ? 126f : 106f,
             Mathf.Min(345f, Screen.width - 24f),
             Mathf.Max(1f, Mathf.Min(420f, Screen.height - (Screen.width < 760 ? 126f : 106f) - 60f)));
-        public bool BlocksWorldInput(Vector2 point) => ToggleRect.Contains(point) || (open && PanelRect.Contains(point));
+        public bool BlocksWorldInput(Vector2 point) => open && (ToggleRect.Contains(point) || PanelRect.Contains(point));
 
         public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld biomeWorld)
         { village = owner; world = biomeWorld; }
@@ -67,6 +67,7 @@ namespace Echi.Gameplay
             if (village == null) return;
             var gameplayUi = village.GetComponent<PrototypeUI>();
             if (gameplayUi != null && gameplayUi.IsResearchOpen) return;
+            if (!open) return;
             var toggle = ToggleRect;
             if (GUI.Button(toggle, open ? "F3  Chiudi" : "F3  Debug"))
             {

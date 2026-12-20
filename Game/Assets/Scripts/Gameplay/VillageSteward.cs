@@ -383,13 +383,13 @@ namespace Echi.Gameplay
                 { nominated = false; paused = false; Log("Mandato revocato: le assegnazioni restano al loro posto."); GUIUtility.ExitGUI(); }
             }
             GUILayout.Label("Lavori autorizzati nel mandato", VillageUITheme.Body);
-            food = GUILayout.Toggle(food, "Raccolta di cibo");
-            wood = GUILayout.Toggle(wood, "Legno");
-            building = GUILayout.Toggle(building, "Costruzione dei cantieri già autorizzati");
-            stone = GUILayout.Toggle(stone, "Ciottoli / pietra");
+            food = GUILayout.Toggle(food, "Raccolta di cibo", VillageUITheme.Toggle);
+            wood = GUILayout.Toggle(wood, "Legno", VillageUITheme.Toggle);
+            building = GUILayout.Toggle(building, "Costruzione dei cantieri già autorizzati", VillageUITheme.Toggle);
+            stone = GUILayout.Toggle(stone, "Ciottoli / pietra", VillageUITheme.Toggle);
             if (village.Development.AgricultureUnlocked)
             {
-                farming = GUILayout.Toggle(farming, "Contadini nei campi esistenti");
+                farming = GUILayout.Toggle(farming, "Contadini nei campi esistenti", VillageUITheme.Toggle);
                 if (farming)
                 {
                     GUILayout.Label("Dà precedenza al raccolto e libera i contadini durante la crescita. Se cambi gli incarichi nei campi, il mandato si sospende.", VillageUITheme.Muted);

@@ -9,6 +9,7 @@ namespace Echi.Gameplay
         public string Status => Stage == CropStage.Preparation ? "Preparazione" : Stage == CropStage.Sowing ? "Semina" :
             Stage == CropStage.Growing ? "Crescita" : Stage == CropStage.Harvesting ? "Raccolta" : "Attesa di trasporto";
         public float RemainingGrowth => Mathf.Max(0, growthSeconds - progress);
+        public float GrowthProgress => growthSeconds <= 0 ? 0 : Mathf.Clamp01(progress / growthSeconds);
         private float progress, growthSeconds;
         private int yield;
         internal bool HasSickles { get; set; }

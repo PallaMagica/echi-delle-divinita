@@ -77,13 +77,12 @@ namespace Echi.Gameplay
             Time.timeScale = speedBeforePause;
         }
 
-        /// <summary>Draw inside the host interface's scrollable government panel.</summary>
-        public void DrawPanel()
+        /// <summary>Draw the session chronicle inside the host's scrollable panel.</summary>
+        public void DrawPanel(bool showSettings = true)
         {
             VillageUITheme.Ensure();
             GUILayout.Label("Messaggi del villaggio", VillageUITheme.Title);
-            var setting = GUILayout.Toggle(AutoPauseUrgent, "Metti in pausa per notizie urgenti");
-            AutoPauseUrgent = setting;
+            if (showSettings) AutoPauseUrgent = GUILayout.Toggle(AutoPauseUrgent, "Metti in pausa per notizie urgenti");
             if (PausedForMessage)
             {
                 GUILayout.Label("Partita in pausa per una notizia urgente.", VillageUITheme.Body);

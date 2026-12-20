@@ -74,10 +74,10 @@ L'età continua ad aumentare senza pensionamento o morte per vecchiaia.
 
 ## Salvare e riprendere il villaggio
 
-Dopo la fondazione scegli **Governo → Salva villaggio**. Esiste un solo slot
+Dopo la fondazione scegli **☰ → Salva villaggio**. Esiste un solo slot
 manuale. Per sostituirlo serve conferma. Prima di chiudere salva i progressi.
 Alla prossima apertura scegli **Riprendi villaggio** sulla mappa iniziale.
-Da una partita in corso puoi usare **Governo → Carica**. Il villaggio si riapre
+Da una partita in corso puoi usare **☰ → Carica**. Il villaggio si riapre
 in pausa sul falò. Premi **×1** per ripartire.
 
 Il salvataggio conserva il seme, le risorse raccolte, gli abitanti con i carichi,
@@ -133,8 +133,19 @@ manca la riserva richiesta, l'arrivo attende il rifornimento.
 
 ## Governo e interfaccia del villaggio
 
-Il pannello laterale separa **Lavori**, **Scorte**, **Costruzioni**, **Governo**,
-**Udienze** e **Comunità**. La vista **Ricerche** e le finestre di campi ed edifici rimangono dedicate.
+La fascia superiore mostra legno, pietra, cibo, abitanti e letti; giorno, ora,
+pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
+**Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere**.
+Una sola vista di gestione si apre a sinistra. **Abitanti** raccoglie registro,
+famiglie e **Comunità**; **Governo** separa politiche e **Udienze**.
+**Sapere** apre le ricerche. Selezionando una persona, una casa, un campo o un
+edificio, la sua scheda compare in una posizione fissa a destra. Sui piccoli
+schermi gestione e selezione si alternano. Il tutorial resta un obiettivo
+comprimibile in alto a sinistra. **Cronaca**, in basso a sinistra, apre i
+messaggi anche senza notizie non lette; l'avviso delle richieste apre le Udienze.
+Il menu **☰** ospita salvataggio, caricamento e pausa automatica per carenza
+alimentare. **Esc** chiude la vista visibile o annulla il tracciamento del campo.
+Disposizione e riferimento visivo sono in [Interfaccia](UI_LAYOUT_DESIGN.md).
 Le assegnazioni iniziano sotto il controllo diretto del sovrano.
 
 Dalla seconda era, in **Governo**, puoi confrontare tre candidati. Seleziona un
@@ -170,7 +181,7 @@ le autorizzazioni. Nei vecchi salvataggi la delega agricola parte disattivata.
 
 I messaggi registrano le notizie della sessione. Una carenza alimentare effettiva
 produce un avviso urgente e, per impostazione iniziale, mette in pausa il gioco;
-puoi disattivare la pausa automatica in Governo. Il pulsante messaggi apre il
+puoi disattivare la pausa automatica nel menu **☰**. **Cronaca** apre il
 registro e consente di riprendere alla velocità precedente. Gli attacchi, la
 difesa, i messaggeri fisici e l'amministrazione di più territori non sono ancora
 implementati. La direzione futura è in [Governo e identità](GOVERNANCE_DESIGN.md).

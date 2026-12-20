@@ -1,6 +1,10 @@
 # Proposta di organizzazione dell'interfaccia
 
-Stato: proposta da discutere, 20 dicembre 2026. Non implementata.
+Stato: disposizione implementata, 20 dicembre 2026, dal mockup approvato
+in [layout-concept.png](ArtSources/UI/LayoutProposal20261220/layout-concept.png).
+Le sezioni seguenti documentano la proposta che ha guidato l'implementazione.
+Le [schermate reali e la verifica](ArtSources/UI/LayoutImplementation20261220/README.md)
+registrano il confronto visivo effettuato dal revisionatore.
 Deriva dalla visione in README.md, dalla progressione in RESEARCH_DESIGN.md
 e dal confronto fra due agenti su gerarchia e flussi del prototipo.
 Il giocatore resta il sovrano umano: assegna lavori e prende decisioni di governo.
@@ -91,12 +95,12 @@ un'azione esplicita, senza spostamenti di camera causati da semplici avvisi.
 
 ## Dimensioni e comportamento
 
-Su desktop ampio possono convivere vista sinistra e scheda destra. Obiettivo
-iniziale: almeno il 60% della larghezza libero fra i due pannelli; da verificare
-con testi e font reali, senza ridurli per far entrare tutto.
-Su finestre strette le due viste si alternano in un unico spazio; tornare alla
-precedente conserva selezione e posizione di scorrimento. Le soglie esatte
-dipendono dalla larghezza minima leggibile, non dal breakpoint attuale di 760 px.
+Su desktop ampio possono convivere vista sinistra e scheda destra. Come nel
+mockup, fra i due pannelli resta circa il 59% della larghezza della mappa.
+Sotto 1254 px le due viste si alternano in un unico spazio. La selezione resta
+disponibile quando si chiude la gestione; riaprire una sezione riparte dall'alto.
+Sotto 720 px le risorse usano due righe. I caratteri mantengono una scala minima
+di 0,75 rispetto al riferimento, con scorrimento nelle viste più lunghe.
 Il tutorial si riduce a una riga quando compete con una vista di gestione.
 Esc chiude prima la vista in primo piano e annulla una modalità di piazzamento
 prima di aprire il menu. I comandi UI bloccano i clic sulla mappa sottostante.
