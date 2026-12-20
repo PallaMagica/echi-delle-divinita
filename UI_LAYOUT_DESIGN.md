@@ -1,0 +1,121 @@
+# Proposta di organizzazione dell'interfaccia
+
+Stato: proposta da discutere, 20 dicembre 2026. Non implementata.
+Deriva dalla visione in README.md, dalla progressione in RESEARCH_DESIGN.md
+e dal confronto fra due agenti su gerarchia e flussi del prototipo.
+Il giocatore resta il sovrano umano: assegna lavori e prende decisioni di governo.
+
+## Problema da risolvere
+
+PrototypeUI concentra sette sezioni in un pannello di 280 px sulla destra.
+Governo raccoglie salvataggio, messaggi, arrivi e amministratore; l'orologio
+compare accanto ad Abitanti. Le finestre degli edifici sono invece fluttuanti.
+Il problema è la classificazione dei contenuti oltre alla loro posizione.
+
+## Disposizione proposta
+
+| Zona | Contenuto | Quando compare |
+|---|---|---|
+| Fascia superiore sottile | Legno, pietra, cibo, abitanti e posti letto | Sempre dopo la fondazione |
+| Estremità superiore destra | Giorno, ora, pausa e velocità | Sempre |
+| Menu partita in alto a sinistra | Salva, carica, impostazioni | Su apertura |
+| Barra inferiore centrale | Lavori, Costruzioni, Scorte, Abitanti, Governo, Sapere | Sempre dopo la fondazione |
+| Sinistra, sopra la barra inferiore | Una vista operativa richiudibile | Quando si sceglie una funzione |
+| Destra, sotto la fascia superiore | Scheda della persona, casa, campo o edificio selezionato | Solo con selezione |
+| Angolo inferiore sinistro | Accesso permanente alla Cronaca, non letti e breve avviso recente | Accesso sempre; avviso quando serve |
+| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida; ridotto con una vista aperta |
+
+La mappa è lo spazio principale. A pannelli chiusi restano solo fascia, barra
+comandi e accessi compatti. La scheda destra non ospita più i registri globali.
+Cronaca e pannello operativo hanno aree riservate, senza sovrapporsi.
+Una sola vista di gestione può essere aperta; navigazione e risorse hanno
+posizioni stabili. I valori del mockup sono illustrativi.
+
+## Contenuti per funzione
+
+- **Lavori:** adulti disponibili e assegnazioni di raccoglitori, boscaioli,
+  costruttori e raccoglitori di pietra. Contadini e ricercatori hanno riepilogo
+  e accesso ai rispettivi luoghi: l'assegnazione locale resta nelle schede.
+  Prima di una modifica manuale si rende visibile che sospenderà la delega,
+  nei casi già previsti dalla simulazione.
+- **Costruzioni:** cantieri, priorità nuove case/miglioramenti, campagna di
+  miglioramenti, riserva di pietra, edifici e tracciamento campi disponibili.
+  Le case del prototipo sono automatiche: non si introduce il piazzamento manuale.
+  Ogni intervento mostra costo, requisito mancante e motivo dell'attesa.
+- **Scorte:** capienze, consumi, consegne, autonomia, razioni in attesa e
+  interventi sui depositi già disponibili. Cliccare Cibo nella fascia apre
+  direttamente l'alimentazione. La fascia dà la situazione; questa vista
+  ne spiega le cause. Le medie conservano l'indicazione del periodo osservato.
+- **Abitanti:** registro, famiglie, alloggi; sottovista Comunità con benessere,
+  fiducia, malcontento e cause. Il pulsante Mostra centra la visuale.
+- **Governo:** Udienze, accoglienza e amministratore con mandato,
+  autorizzazioni e decisioni recenti. Le richieste pendenti hanno un contatore
+  su Governo e un accesso diretto alle Udienze. Le notizie non diventano richieste.
+- **Sapere:** conoscenze, requisiti d'era e ricerca attiva. È il nome proposto
+  per l'accesso alla vista Ricerche esistente, non una nuova meccanica.
+  La progressione può usare una vista estesa, che sostituisce quella operativa
+  e nasconde temporaneamente la scheda contestuale.
+- **Cronaca:** notizie della sessione e storico degli avvisi. Le decisioni
+  sulle richieste restano nel registro Udienze, già persistente nel salvataggio.
+- **Menu partita:** salvataggio, caricamento e preferenze, compresa la pausa
+  automatica per carenza alimentare. Non sono decisioni politiche del sovrano.
+
+Scorte ha un ingresso esplicito nella barra, oltre agli indicatori cliccabili:
+aiuta a scoprire la diagnosi economica senza conoscere scorciatoie nascoste.
+Le icone eventuali accompagnano etichette leggibili.
+
+## Scheda contestuale
+
+Una sola sede stabile sostituisce le finestre fluttuanti: nome dell'elemento,
+stato, problema attuale, personale e azioni pertinenti. Campo ed edificio
+mostrano i propri incarichi; la persona mostra attività e alloggio.
+Chiudere la scheda non modifica gli incarichi. Mostra o centra visuale è
+un'azione esplicita, senza spostamenti di camera causati da semplici avvisi.
+
+## Flussi da provare nel prototipo
+
+1. **Redistribuire lavoro:** Lavori → disponibili e incarichi insieme → +/−.
+   Per un campo, il collegamento apre la scheda locale senza cercarlo sulla mappa.
+2. **Rispondere alla fame:** avviso persistente con razioni in attesa e pausa
+   evidente → dettaglio Cibo → collegamenti a Lavori, campi e accoglienza.
+   Scorte basse e razioni non pagate rimangono condizioni distinte.
+   Si conserva l'attuale preferenza per la pausa automatica; gli avvisi ordinari
+   non aprono viste né rubano il focus. La ripresa resta un comando esplicito.
+3. **Sviluppare il villaggio:** Costruzioni → costo e condizione → autorizzazione
+   o tracciamento solo dove già previsto → motivo dell'attesa e avanzamento.
+4. **Decidere su una richiesta:** Governo con contatore → Udienze → richiedente,
+   motivo, costo e conseguenze nello stesso spazio → decisione nello storico.
+   Non si aggiungono scadenze: le richieste attuali possono restare aperte.
+5. **Seguire la guida:** un solo obiettivo compatto → evidenzia il comando
+   pertinente nella sua posizione reale → riconosce i risultati della simulazione.
+
+## Dimensioni e comportamento
+
+Su desktop ampio possono convivere vista sinistra e scheda destra. Obiettivo
+iniziale: almeno il 60% della larghezza libero fra i due pannelli; da verificare
+con testi e font reali, senza ridurli per far entrare tutto.
+Su finestre strette le due viste si alternano in un unico spazio; tornare alla
+precedente conserva selezione e posizione di scorrimento. Le soglie esatte
+dipendono dalla larghezza minima leggibile, non dal breakpoint attuale di 760 px.
+Il tutorial si riduce a una riga quando compete con una vista di gestione.
+Esc chiude prima la vista in primo piano e annulla una modalità di piazzamento
+prima di aprire il menu. I comandi UI bloccano i clic sulla mappa sottostante.
+
+## Ordine di un'eventuale implementazione
+
+1. Introdurre una disposizione condivisa per barra, vista operativa e scheda;
+   aggiornare insieme disegno e aree che bloccano l'input sulla mappa.
+2. Spostare i contenuti esistenti nelle nuove destinazioni, senza cambiare
+   le regole della simulazione. Mantenere accessibili tutti i comandi attuali.
+3. Unificare le schede di edifici e campi nella sede contestuale.
+4. Collegare avvisi, indicatori e tutorial alle viste pertinenti.
+5. Provare i cinque flussi su finestre ampie e strette, anche con testi lunghi,
+   pausa per fame, conferma di sovrascrittura e caricamento del villaggio.
+
+Alternativa valutata: un unico pannello inferiore per gestione e selezione.
+Libera i lati ma copre il terreno e rende difficile confrontare incarichi
+globali e stato di un campo. Si preferiscono zone con ruoli stabili e apertura
+su richiesta; su schermi stretti la vista unica resta il ripiego previsto.
+
+Non sono previsti in questa proposta minimappa, combattimento, miracoli,
+nuove risorse, gruppi sociali o altre meccaniche non implementate.
