@@ -26,6 +26,7 @@ public static class VillageLayoutValidation
     public static void Check()
     {
         CheckAccessAndOffsets();
+        using (var fixture = new Fixture()) fixture.CheckFieldSpacing();
         using (var fixture = new Fixture())
         {
             Require(fixture.PlanSouth(out var hall), "research hall has a reachable south entrance");
@@ -161,6 +162,20 @@ public static class VillageLayoutValidation
         public bool PlanSouth(out AutomaticVillageLayout.Plan plan) => AutomaticVillageLayout.TryPlanHouse(
             new Vector3(.5f, .5f), new Vector3(10.5f, .5f), world, Ground, decorations,
             RoadMap, Array.Empty<TreeResource>(), Houses, Paths, out plan, southEntranceOnly: true);
+
+        public void CheckFieldSpacing()
+        {
+            Require(Plan(out var original), "initial residential lot");
+            var lot = original.FootprintCells[0];
+            var field = new[] { lot + new Vector3Int(1, 1, 0) };
+            world.ReserveFarmland(field);
+            Require(!AutomaticVillageLayout.HasHouseSpacing(lot, Houses, world), "diagonal field buffer");
+            Require(!AutomaticVillageLayout.HasHouseSpacing(lot + Vector3Int.up, Houses, world), "side field buffer");
+            Require(AutomaticVillageLayout.HasHouseSpacing(lot + Vector3Int.left, Houses, world), "one empty tile suffices");
+            Require(Plan(out var alternate) && alternate.FootprintCells[0] != lot, "house planner respects field buffer");
+            world.ReleaseFarmland(field);
+            Require(Plan(out var restored) && restored.FootprintCells[0] == lot, "removed field releases buffer");
+        }
 
         public bool TerrainValid(Vector3Int cell) => world.IsVillageTerrainCell(cell);
 

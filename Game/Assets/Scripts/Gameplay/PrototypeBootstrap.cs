@@ -402,7 +402,7 @@ namespace Echi.Gameplay
                     !AutomaticVillageLayout.TryPlanHouse(villageCenter, storage.transform.position, biomeWorld,
                         biomeWorld.GroundTilemap, biomeWorld.DecorationTilemap, villagePathMap,
                         biomeWorld.HarvestableTrees, reservedHouseCells, reservedPathCells, out plan,
-                        southEntranceOnly: kind == VillageBuilding.ResearchHall)) return false;
+                        southEntranceOnly: kind == VillageBuilding.ResearchHall, residential: kind == VillageBuilding.House)) return false;
                 housePosition = plan.HouseWorldPosition;
             }
             else if (!TryFindFallbackHousePosition(out housePosition)) return false;
@@ -625,7 +625,7 @@ namespace Echi.Gameplay
                 var cell = biomeWorld.GroundTilemap.WorldToCell(position);
                 if (!biomeWorld.IsVillageTerrainCell(cell) ||
                     biomeWorld.DecorationTilemap.HasTile(cell) ||
-                    !AutomaticVillageLayout.HasHouseSpacing(cell, reservedHouseCells) ||
+                    !AutomaticVillageLayout.HasHouseSpacing(cell, reservedHouseCells, biomeWorld) ||
                     reservedHouseCells.Contains(cell) || reservedPathCells.Contains(cell) || biomeWorld.IsFarmlandCell(cell)) return false;
                 foreach (var tree in biomeWorld.HarvestableTrees)
                     if (tree != null && biomeWorld.GroundTilemap.WorldToCell(tree.transform.position) == cell)

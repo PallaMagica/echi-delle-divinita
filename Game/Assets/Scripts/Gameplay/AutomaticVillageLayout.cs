@@ -36,13 +36,16 @@ namespace Echi.Gameplay
             };
         }
 
-        public static bool HasHouseSpacing(Vector3Int cell, IReadOnlyCollection<Vector3Int> houses)
+        public static bool HasHouseSpacing(Vector3Int cell, IReadOnlyCollection<Vector3Int> houses,
+            InfiniteBiomeWorld fieldWorld = null)
         {
-            if (houses == null) return true;
-            var occupied = houses as HashSet<Vector3Int> ?? new HashSet<Vector3Int>(houses);
+            var occupied = houses == null ? null : houses as HashSet<Vector3Int> ?? new HashSet<Vector3Int>(houses);
             for (var y = -1; y <= 1; y++)
             for (var x = -1; x <= 1; x++)
-                if (occupied.Contains(cell + new Vector3Int(x, y, 0))) return false;
+            {
+                var neighbor = cell + new Vector3Int(x, y, 0);
+                if (occupied?.Contains(neighbor) == true || fieldWorld?.IsFarmlandCell(neighbor) == true) return false;
+            }
             return true;
         }
 
@@ -125,12 +128,12 @@ namespace Echi.Gameplay
         public static bool TryPlanHouse(Vector3 campfireWorld, Vector3 storageWorld,
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
-            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan, bool southEntranceOnly = false)
+            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan, bool southEntranceOnly = false, bool residential = true)
         {
             var terrainCache = new Dictionary<Vector3Int, bool>();
             foreach (var radius in SearchRadii)
                 if (TryPlanHouseInRadius(campfireWorld, storageWorld, world, baseMap, decorMap, pathMap,
-                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan, southEntranceOnly)) return true;
+                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan, southEntranceOnly, residential)) return true;
             plan = null;
             return false;
         }
@@ -139,7 +142,7 @@ namespace Echi.Gameplay
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
             IReadOnlyCollection<Vector3Int> reservedPathCells, int searchRadius,
-            Dictionary<Vector3Int, bool> terrainCache, out Plan plan, bool southEntranceOnly)
+            Dictionary<Vector3Int, bool> terrainCache, out Plan plan, bool southEntranceOnly, bool residential)
         {
             plan = null;
             if (world == null || baseMap == null || pathMap == null) return false;
@@ -181,7 +184,7 @@ namespace Echi.Gameplay
                 foreach (var cell in footprint)
                 {
                     if (!IsTerrainCached(cell, world, baseMap, terrainCache) || IsReservedCore(cell, campfire, storage) ||
-                        !HasHouseSpacing(cell, reserved) ||
+                        !HasHouseSpacing(cell, reserved, residential ? world : null) ||
                         reserved.Contains(cell) || plannedPaths.Contains(cell) || protectedAccess.Contains(cell) ||
                         pathMap.HasTile(cell) || IsPermanentDecoration(cell, decorMap))
                     {
