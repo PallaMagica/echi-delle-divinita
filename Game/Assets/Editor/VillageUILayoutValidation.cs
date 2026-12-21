@@ -198,6 +198,30 @@ public sealed class VillageUICaptureRunner : MonoBehaviour
         yield return new WaitForEndOfFrame();
         Require(ui.ShowInspector && !ui.IsOperationOpen, "compact selection replaces operation");
         Save("compact-inspector");
+        var dev = GetComponent<VillageDevelopment>();
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        typeof(VillageDevelopment).GetField("<AgricultureUnlocked>k__BackingField", flags).SetValue(dev, true);
+        dev.BeginFieldPlacement();
+        yield return null;
+        var panel = (Rect)typeof(VillageDevelopment).GetProperty("FieldPanel", flags).GetValue(dev);
+        Require(dev.PlacingField && ui.BlocksWorldInput(panel.center), "field panel intercepts clicks");
+        Require(panel.yMin >= VillageUILayout.Header.yMax && panel.yMax < VillageUILayout.Navigation.yMin,
+            "field panel fits between header and navigation");
+        // Set the drag after Update so the fixture is independent of the desktop pointer.
+        var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+        var origin = map.WorldToCell(GetComponent<PrototypeBootstrap>().VillageCenter) + new Vector3Int(-7, -3, 0);
+        typeof(VillageDevelopment).GetField("showFieldPreview", flags).SetValue(dev, true);
+        typeof(VillageDevelopment).GetField("draggingField", flags).SetValue(dev, true);
+        var preview = typeof(VillageDevelopment).GetMethod("UpdateFieldPreview", flags);
+        var wood = GetComponent<PrototypeBootstrap>().Resources.StoredWood;
+        var count = dev.Fields.Count;
+        preview.Invoke(dev, new object[] { origin + new Vector3Int(4, 2, 0), origin });
+        Require(dev.FieldWidth == 5 && dev.FieldHeight == 3 && dev.Fields.Count == count &&
+            GetComponent<PrototypeBootstrap>().Resources.StoredWood == wood, "reverse drag previews without committing");
+        yield return new WaitForEndOfFrame();
+        Save("compact-field-placement");
+        escape.Invoke(ui, null);
+        Require(!dev.PlacingField && !ui.BlocksWorldInput(panel.center), "escape releases field panel input");
         File.WriteAllText(Path.Combine(output, "result.txt"), "UI_CAPTURE_PASS: desktop, 1280x720, 800x600, all management views and input regions");
         EditorApplication.Exit(File.Exists(Path.Combine(output, "errors.txt")) ? 1 : 0);
     }

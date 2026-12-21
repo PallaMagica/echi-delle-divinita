@@ -51,7 +51,19 @@ namespace Echi.Gameplay
         public int FieldWidth { get; private set; } = 3;
         public int FieldHeight { get; private set; } = 3;
         public const int MaximumFieldTiles = 15;
-        private bool draggingField;
+        private bool draggingField, showFieldPreview, terrainValid;
+        private float refreshTerrainAt;
+        private int FieldArea => FieldWidth * FieldHeight;
+        private int FieldCost => Mathf.CeilToInt(2 * FieldArea / 9f);
+        private Rect FieldPanel
+        {
+            get
+            {
+                var s = VillageUILayout.Scale;
+                var width = Mathf.Min(448 * s, Screen.width - 20 * s);
+                return new Rect(Screen.width - width - 10 * s, VillageUILayout.Top + 10 * s, width, 134 * s);
+            }
+        }
         private Vector3Int dragStart, dragEnd;
         public string Message { get; private set; } = "";
         public string CampaignStatus { get; private set; } = "Nessuna campagna";
@@ -80,7 +92,8 @@ namespace Echi.Gameplay
             249 + (FieldsDelegated ? 58 : 0) + (inspectorDetails || confirmFieldRemoval ? 265 : 0) :
             selectedBuilding is WorkerController ? 380 : selectedBuilding == ResearchHall ? 400 : 280;
         private Rect InspectorRect => VillageUILayout.Inspector(InspectorHeight);
-        public bool BlocksWorldInput(Vector2 point) => selectedBuilding != null && UI != null && UI.ShowInspector && InspectorRect.Contains(point);
+        public bool BlocksWorldInput(Vector2 point) => (PlacingField && FieldPanel.Contains(point)) ||
+            selectedBuilding != null && UI != null && UI.ShowInspector && InspectorRect.Contains(point);
         public void ClearSelection() { selectedBuilding = null; confirmFieldRemoval = false; inspectorDetails = false; }
         public void Inspect(Component target)
         {
@@ -139,6 +152,80 @@ namespace Echi.Gameplay
                 ClearSelection();
             }
         }
+        private Vector3 UpdateFieldPreview(Vector3Int start, Vector3Int cell)
+        {
+            var changed = start != dragStart || cell != dragEnd;
+            dragStart = start;
+            dragEnd = cell;
+            FieldWidth = Mathf.Abs(dragEnd.x - dragStart.x) + 1;
+            FieldHeight = Mathf.Abs(dragEnd.y - dragStart.y) + 1;
+            var position = world.GroundTilemap.GetCellCenterWorld(Vector3Int.Min(dragStart, dragEnd));
+            if (showFieldPreview && (changed || Time.unscaledTime >= refreshTerrainAt))
+            {
+                refreshTerrainAt = Time.unscaledTime + .25f;
+                terrainValid = FieldArea <= MaximumFieldTiles &&
+                    village.TryGetFieldFootprint(position, out _, out _, FieldWidth, FieldHeight);
+            }
+            return position;
+        }
+
+        private void DrawFieldPlacement()
+        {
+            var s = VillageUILayout.Scale;
+            var panel = FieldPanel;
+            var fits = FieldArea <= MaximumFieldTiles;
+            var valid = fits && terrainValid && village.Resources.StoredWood >= FieldCost;
+            var accent = valid ? VillageUITheme.Success : VillageUITheme.Warning;
+            if (showFieldPreview && Event.current.type == EventType.Repaint)
+            {
+                var map = world.GroundTilemap;
+                var camera = Camera.main;
+                var a = camera.WorldToScreenPoint(map.CellToWorld(Vector3Int.Min(dragStart, dragEnd)));
+                var b = camera.WorldToScreenPoint(map.CellToWorld(Vector3Int.Max(dragStart, dragEnd) + new Vector3Int(1, 1, 0)));
+                var rect = Rect.MinMaxRect(a.x, Screen.height - b.y, b.x, Screen.height - a.y);
+                var tint = accent;
+                tint.a = .32f;
+                VillageUITheme.Fill(rect, tint);
+                var edge = VillageUITheme.Px(3);
+                VillageUITheme.Fill(new Rect(rect.x, rect.y, rect.width, edge), accent);
+                VillageUITheme.Fill(new Rect(rect.x, rect.yMax - edge, rect.width, edge), accent);
+                VillageUITheme.Fill(new Rect(rect.x, rect.y, edge, rect.height), accent);
+                VillageUITheme.Fill(new Rect(rect.xMax - edge, rect.y, edge, rect.height), accent);
+                if (fits)
+                {
+                    for (int x = 1; x < FieldWidth; x++)
+                        VillageUITheme.Fill(new Rect(rect.x + rect.width * x / FieldWidth, rect.y, 1, rect.height), VillageUITheme.Plum);
+                    for (int y = 1; y < FieldHeight; y++)
+                        VillageUITheme.Fill(new Rect(rect.x, rect.y + rect.height * y / FieldHeight, rect.width, 1), VillageUITheme.Plum);
+                }
+            }
+
+            VillageUITheme.DrawPanel(panel);
+            var left = panel.x + 16 * s;
+            var width = panel.width - 32 * s;
+            Rect Row(float y, float height) => new Rect(left, panel.y + y * s, width, height * s);
+            VillageUITheme.Icon(new Rect(left, panel.y + 16 * s, 32 * s, 20 * s), 2);
+            GUI.Label(new Rect(left + 40 * s, panel.y + 10 * s, width - 144 * s, 30 * s), "Campo di grano", VillageUITheme.Inline);
+            if (GUI.Button(new Rect(panel.xMax - 114 * s, panel.y + 7 * s, 100 * s, 38 * s), "Annulla", VillageUITheme.ScreenQuietButton))
+            { CancelFieldPlacement(); GUIUtility.ExitGUI(); }
+            VillageUITheme.Rule(Row(48, 1));
+            if (!showFieldPreview)
+            {
+                GUI.Label(Row(56, 30), "Trascina sul terreno libero · Max 15 tile", VillageUITheme.Body);
+                GUI.Label(Row(93, 26), "Esc o tasto destro per annullare", VillageUITheme.Muted);
+                return;
+            }
+            var dimensions = $"{FieldWidth} × {FieldHeight}   ·   {FieldArea}/{MaximumFieldTiles} tile";
+            GUI.Label(Row(53, 26), fits ? $"{dimensions}   ·   Legno {FieldCost}" : dimensions, VillageUITheme.Body);
+            var harvest = FieldPlot.BaseYield(FieldArea, fieldYield) + FieldPlot.SickleBonus(FieldArea, hasSickles);
+            GUI.Label(Row(80, 22), fits ? $"Posti contadini {FieldPlot.WorkerSlots(FieldArea)}   ·   Resa {harvest} razioni" :
+                "Riduci il rettangolo per continuare", VillageUITheme.Muted);
+            var hint = !fits ? "Massimo 15 tile" : !terrainValid ? "Terreno occupato o non raggiungibile" :
+                !valid ? "Legno insufficiente" : draggingField ? "Rilascia per creare il campo" : "Trascina per scegliere le dimensioni";
+            VillageUITheme.Fill(new Rect(left, panel.y + 108 * s, 9 * s, 9 * s), accent);
+            GUI.Label(new Rect(left + 16 * s, panel.y + 101 * s, width - 16 * s, 26 * s), hint, VillageUITheme.Body);
+        }
+
         private void OnGUI()
         {
             var previousDepth = GUI.depth;
@@ -146,17 +233,10 @@ namespace Echi.Gameplay
             try
             {
                 if (Camera.main == null || village.GetComponent<DebugToolsUI>().IsOpen) return;
-                if (PlacingField && draggingField)
+                if (PlacingField)
                 {
-                    var a = Camera.main.WorldToScreenPoint(world.GroundTilemap.GetCellCenterWorld(Vector3Int.Min(dragStart, dragEnd)) - Vector3.one * .5f);
-                    var b = Camera.main.WorldToScreenPoint(world.GroundTilemap.GetCellCenterWorld(Vector3Int.Max(dragStart, dragEnd)) + Vector3.one * .5f);
-                    var rect = Rect.MinMaxRect(Mathf.Min(a.x,b.x), Screen.height - Mathf.Max(a.y,b.y), Mathf.Max(a.x,b.x), Screen.height - Mathf.Min(a.y,b.y));
-                    var area = FieldWidth * FieldHeight;
-                    var previous = GUI.color;
-                    GUI.color = area <= MaximumFieldTiles ? new Color(.6f,1f,.6f) : new Color(1f,.5f,.5f);
-                    GUI.Box(rect, FieldWidth + " x " + FieldHeight + " = " + area + "/15 tile");
-                    GUI.Label(new Rect(rect.x, Mathf.Max(5,rect.y-25), 350,25), "Costo " + Mathf.CeilToInt(2*area/9f) + " legni | Posti " + Mathf.CeilToInt(area/6f));
-                    GUI.color = previous;
+                    if (Camera.main.GetComponent<WorldCameraController>()?.IsMapView != true) DrawFieldPlacement();
+                    return;
                 }
                 if (selectedBuilding == null || UI == null || !UI.ShowInspector) return;
                 VillageUITheme.Ensure();
@@ -386,19 +466,19 @@ namespace Echi.Gameplay
             var overUi = village.GetComponent<PrototypeUI>().BlocksWorldInput(point) || village.GetComponent<DebugToolsUI>().BlocksWorldInput(point);
             if (PlacingField)
             {
+                showFieldPreview = world != null && !overUi;
+                if (!showFieldPreview) refreshTerrainAt = 0;
                 if (world == null) return;
-                if (Mouse.current.leftButton.wasPressedThisFrame && !overUi)
-                { dragStart = world.GroundTilemap.WorldToCell(worldPosition); draggingField = true; }
-                if (!draggingField) return;
-                dragEnd = world.GroundTilemap.WorldToCell(worldPosition);
-                FieldWidth = Mathf.Abs(dragEnd.x - dragStart.x) + 1;
-                FieldHeight = Mathf.Abs(dragEnd.y - dragStart.y) + 1;
-                if (Mouse.current.leftButton.wasReleasedThisFrame)
+                var mouse = Mouse.current.leftButton;
+                if (!mouse.isPressed && !mouse.wasReleasedThisFrame) draggingField = false;
+                if (mouse.wasPressedThisFrame && !overUi) draggingField = true;
+                var cell = world.GroundTilemap.WorldToCell(worldPosition);
+                var start = draggingField && !mouse.wasPressedThisFrame ? dragStart : cell;
+                var position = UpdateFieldPreview(start, cell);
+                if (draggingField && mouse.wasReleasedThisFrame)
                 {
                     draggingField = false;
-                    if (overUi || FieldWidth > 15 || FieldHeight > 15 || FieldWidth * FieldHeight > MaximumFieldTiles)
-                    { Message = "Il campo puo occupare al massimo 15 tile"; return; }
-                    TryPlaceField(world.GroundTilemap.GetCellCenterWorld(Vector3Int.Min(dragStart, dragEnd)));
+                    if (!overUi && FieldArea <= MaximumFieldTiles) TryPlaceField(position);
                 }
                 return;
             }
@@ -446,7 +526,8 @@ namespace Echi.Gameplay
         public void BeginFieldPlacement()
         {
             if (!AgricultureUnlocked) return;
-            PlacingField = true; draggingField = false; selectedBuilding = null;
+            PlacingField = true; draggingField = showFieldPreview = false; selectedBuilding = null;
+            refreshTerrainAt = 0;
             Message = "Trascina un rettangolo di terreno libero, massimo 15 tile. Tasto destro o Esc per annullare.";
         }
         public void CancelFieldPlacement()
@@ -473,7 +554,7 @@ namespace Echi.Gameplay
         public bool TryPlaceField(Vector2 position)
         {
             if (FieldWidth < 1 || FieldHeight < 1 || FieldWidth > 15 || FieldHeight > 15 || FieldWidth * FieldHeight > MaximumFieldTiles) return false;
-            var cost = Mathf.CeilToInt(2 * FieldWidth * FieldHeight / 9f);
+            var cost = FieldCost;
             if (!AgricultureUnlocked || village.Resources.StoredWood < cost) { Message = "Il campo richiede agricoltura e " + cost + " legni"; return false; }
             if (!village.TryReserveField(position, out var center, out var footprint, FieldWidth, FieldHeight)) { Message = "Serve terreno verde libero e raggiungibile per tutta l'area"; return false; }
             village.Resources.TryConsume(cost, "field_preparation");

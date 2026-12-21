@@ -13,7 +13,9 @@ namespace Echi.Gameplay
         private float progress, growthSeconds;
         private int yield;
         internal bool HasSickles { get; set; }
-        public int HarvestYield => yield + (HasSickles ? (CellCount + 2) / 3 : 0);
+        public int HarvestYield => yield + SickleBonus(CellCount, HasSickles);
+        internal static int SickleBonus(int area, bool sickles) => sickles ? (area + 2) / 3 : 0;
+        internal static int BaseYield(int area, int standardYield) => Mathf.Max(1, Mathf.RoundToInt(standardYield * (area / 9f)));
         private readonly System.Collections.Generic.HashSet<int> owners = new System.Collections.Generic.HashSet<int>();
         private readonly System.Collections.Generic.List<Vector3Int> footprint = new System.Collections.Generic.List<Vector3Int>();
         public System.Collections.Generic.IReadOnlyList<Vector3Int> Footprint => footprint;
@@ -26,7 +28,8 @@ namespace Echi.Gameplay
         public int Width { get; private set; } = 3;
         public int Height { get; private set; } = 3;
         public int CellCount => Width * Height;
-        public int WorkerLimit => Mathf.CeilToInt(CellCount / 6f);
+        public int WorkerLimit => WorkerSlots(CellCount);
+        internal static int WorkerSlots(int area) => Mathf.CeilToInt(area / 6f);
         public string Description => Width + " x " + Height + " | " + HarvestYield + " cibi | crescita " + growthSeconds + " s";
         private float WorkScale => CellCount / 9f;
         private BalanceRecorder reports;
@@ -42,7 +45,7 @@ namespace Echi.Gameplay
             if (width < 1 || height < 1 || width > 15 || height > 15 || width * height > 15)
                 throw new System.ArgumentOutOfRangeException(nameof(width), "A field supports up to 15 tiles");
             Width = width; Height = height;
-            yield = Mathf.Max(1, Mathf.RoundToInt(harvestYield * WorkScale)); growthSeconds = Mathf.Max(1, growth); reports = recorder;
+            yield = BaseYield(CellCount, harvestYield); growthSeconds = Mathf.Max(1, growth); reports = recorder;
             if (cropSprites == null)
             {
                 var names = new[] { "preparation", "sowing", "growing", "harvesting", "ready" };

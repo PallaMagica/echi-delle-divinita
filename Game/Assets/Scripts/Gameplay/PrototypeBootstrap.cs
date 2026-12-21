@@ -464,6 +464,13 @@ namespace Echi.Gameplay
 
         public bool TryReserveField(Vector2 position, out Vector2 center, out List<Vector3Int> footprint, int width = 3, int height = 0)
         {
+            if (!TryGetFieldFootprint(position, out center, out footprint, width, height)) return false;
+            biomeWorld.ReserveFarmland(footprint);
+            return true;
+        }
+
+        internal bool TryGetFieldFootprint(Vector2 position, out Vector2 center, out List<Vector3Int> footprint, int width, int height)
+        {
             center = position;
             footprint = null;
             if (height == 0) height = width;
@@ -484,7 +491,6 @@ namespace Echi.Gameplay
             var target = cell + new Vector3Int(width / 2, height / 2, 0);
             if (!WorkerMovement.TryFindPath(origin, target, next => biomeWorld.IsWalkableCell(next) &&
                 !reservedHouseCells.Contains(next) && !biomeWorld.DecorationTilemap.HasTile(next), route)) return false;
-            biomeWorld.ReserveFarmland(cells);
             footprint = cells;
             center = biomeWorld.GroundTilemap.GetCellCenterWorld(cell) + new Vector3((width - 1) * .5f, (height - 1) * .5f, 0);
             return true;

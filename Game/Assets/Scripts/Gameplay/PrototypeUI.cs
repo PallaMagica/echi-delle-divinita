@@ -77,6 +77,7 @@ namespace Echi.Gameplay
 
         private void OpenSection(VillageSection target)
         {
+            if (village?.Development != null && village.Development.PlacingField) village.Development.CancelFieldPlacement();
             section = target;
             operationOpen = true;
             researchOpen = false;
@@ -179,6 +180,7 @@ namespace Echi.Gameplay
                     i == 3 && section == VillageSection.Community || i == 4 && section == VillageSection.Audiences);
                 var buttonStyle = active ? VillageUITheme.ScreenButton : VillageUITheme.ScreenQuietButton;
                 if (!GUI.Button(button, label, buttonStyle)) continue;
+                if (i == 5 && village?.Development?.PlacingField == true) village.Development.CancelFieldPlacement();
                 if (i == 5) { researchOpen = !researchOpen; operationOpen = false; tutorial?.Collapse(); }
                 else if (active) operationOpen = false;
                 else OpenSection(targets[i]);
@@ -567,7 +569,7 @@ namespace Echi.Gameplay
             if (dev.Granary != null && !dev.Granary.IsComplete) GUILayout.Label("Granaio in costruzione", VillageUITheme.Muted);
             if (dev.AgricultureUnlocked)
             {
-                if (GUILayout.Button("Traccia campo (max 15 tile)", VillageUITheme.Button)) { dev.BeginFieldPlacement(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("Traccia campo (max 15 tile)", VillageUITheme.Button)) { dev.BeginFieldPlacement(); CloseOperation(); GUIUtility.ExitGUI(); }
                 GUILayout.Label(dev.FieldDescription, VillageUITheme.Muted);
                 foreach (var field in dev.Fields)
                     GUILayout.Label(field.name + " - " + field.Status + (field.Stage == CropStage.Growing ? " " + field.RemainingGrowth.ToString("0") + " s" : "") + " | raccolto " + field.Stock, VillageUITheme.Muted);

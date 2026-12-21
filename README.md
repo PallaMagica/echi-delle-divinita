@@ -343,7 +343,12 @@ quando attendono una ricerca; se riassegnati escono prima di iniziare altri lavo
 
 Dopo la scoperta scegli **Traccia campo** nella sezione Costruzioni. Trascina un
 rettangolo di terreno libero e raggiungibile, fino a **15 tile**. L'anteprima
-indica area, costo e posti. Premi il tasto destro o Esc per annullare il tracciamento.
+mostra la griglia, le dimensioni, il legno necessario, i posti per i contadini e
+la resa prevista. Il bordo verde indica che puoi rilasciare per creare il campo.
+Con il bordo arancione, il pannello spiega cosa impedisce il piazzamento.
+Per annullare usa **Annulla**, il tasto destro o Esc.
+Le nuove case lasciano una tile di distanza dal campo, anche in diagonale.
+Questa fascia resta percorribile e può ospitare strade.
 Clicca un campo piazzato e scegli **Rimuovi campo**, poi conferma. I contadini
 assegnati tornano disponibili e il terreno viene liberato. Il raccolto ancora nel
 campo viene perso e il legno non viene rimborsato; i carichi già prelevati
