@@ -14,10 +14,10 @@ namespace Echi.Gameplay
         public static readonly Color Warning = new Color(1f, .66f, .40f);
         private static GUIStyle badgeStyle;
         private static Font serif;
+        private static Font heading;
+        private static GUIStyle meterBorder;
         private static float currentScale;
         private static Texture2D[] icons;
-        private static readonly System.Collections.Generic.Dictionary<(Color, Color, int), Texture2D> frames =
-            new System.Collections.Generic.Dictionary<(Color, Color, int), Texture2D>();
         private static readonly string[] IconPixels = {
             "0000000000222000/0000000022111200/0000002211111120/0000221111311120/0022111131111200/0211113111122000/2111311112200000/2111111220000000/0211122000000000/0022200000000000",
             "0000002222000000/0000221111220000/0022111111112200/0211111331111120/2111133333111112/2111333333311112/2111133333311120/0211113333112200/0022111111220000/0000222222000000",
@@ -46,25 +46,29 @@ namespace Echi.Gameplay
             var scale = VillageUILayout.Scale;
             if (Panel != null && Mathf.Approximately(currentScale, scale)) return;
             currentScale = scale;
+            if (serif == null) serif = Resources.Load<Font>("VillageUI/Fonts/Alegreya-Regular");
             if (serif == null) serif = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Liberation Serif", "Times New Roman" }, 24);
+            if (heading == null) heading = Resources.Load<Font>("VillageUI/Fonts/Alegreya-SemiBold") ?? serif;
             var hover = Frame(new Color(.255f, .25f, .32f), Gold);
             Body = Label(20, Text);
             Muted = Label(16, MutedText);
             Eyebrow = Label(14, Gold, FontStyle.Bold);
             badgeStyle = Label(14, Color.white, FontStyle.Bold);
             Title = Label(28, Text);
+            Title.font = heading;
             Number = Label(24, Text);
             Number.alignment = TextAnchor.MiddleCenter;
             Inline = Label(24, Text);
             Inline.wordWrap = false;
             Inline.alignment = TextAnchor.MiddleLeft;
-            // Keep the corner bindings at native size, stretching only the center two pixels.
+            // Preserve painted corners; the long stroke retains its irregular texture.
             Panel = new GUIStyle
             {
                 normal = { background = Frame(Plum, Bronze, 2) },
-                border = new RectOffset(4, 4, 4, 4), padding = new RectOffset(Px(20), Px(20), Px(14), Px(14))
+                border = new RectOffset(VillageUIBrush.Border, VillageUIBrush.Border, VillageUIBrush.Border, VillageUIBrush.Border), padding = new RectOffset(Px(20), Px(20), Px(14), Px(14))
             };
             Panel.onNormal.background = Panel.normal.background; // Focused GUI.Window.
+            meterBorder = new GUIStyle(Panel) { normal = { background = Frame(Plum, Bronze) } };
             Card = new GUIStyle(Panel)
             {
                 normal = { background = Frame(new Color(.20f, .18f, .24f), Bronze) },
@@ -74,7 +78,7 @@ namespace Echi.Gameplay
             {
                 font = serif, fontSize = Px(22), fontStyle = FontStyle.Normal, fixedHeight = Px(38),
                 margin = new RectOffset(Px(2), Px(2), 0, 0),
-                border = new RectOffset(4, 4, 4, 4), padding = new RectOffset(8, 8, 4, 4),
+                border = new RectOffset(VillageUIBrush.Border, VillageUIBrush.Border, VillageUIBrush.Border, VillageUIBrush.Border), padding = new RectOffset(8, 8, 4, 4),
                 normal = { background = Frame(new Color(.255f, .25f, .32f), Gold), textColor = Text },
                 hover = { background = hover, textColor = Text },
                 active = { background = Frame(Plum, Gold), textColor = Gold },
@@ -96,22 +100,7 @@ namespace Echi.Gameplay
             };
         }
 
-        private static Texture2D Frame(Color fill, Color edge, int thickness = 1)
-        {
-            if (frames.TryGetValue((fill, edge, thickness), out var cached) && cached != null) return cached;
-            var texture = new Texture2D(12, 12, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
-            var pixels = new Color[144];
-            for (var y = 0; y < 12; y++)
-            for (var x = 0; x < 12; x++)
-            {
-                var distance = Mathf.Min(Mathf.Min(x, 11 - x), Mathf.Min(y, 11 - y));
-                pixels[y * 12 + x] = distance == 0 ? new Color(.10f, .09f, .12f) : distance <= thickness ? edge : fill;
-                if ((x == 0 || x == 11) && (y == 0 || y == 11)) pixels[y * 12 + x] = Color.clear;
-            }
-            texture.SetPixels(pixels); texture.Apply();
-            frames[(fill, edge, thickness)] = texture;
-            return texture;
-        }
+        private static Texture2D Frame(Color fill, Color edge, int thickness = 1) => VillageUIBrush.Frame(fill, edge, thickness);
 
         private static GUIStyle Label(int size, Color color, FontStyle weight = FontStyle.Normal)
         {
@@ -124,13 +113,13 @@ namespace Echi.Gameplay
 
         public static int Px(float value) => Mathf.RoundToInt(value * VillageUILayout.Scale);
 
-        public static void Rule(Rect rect) => Fill(rect, Bronze);
+        public static void Rule(Rect rect) => VillageUIBrush.Rule(rect, Bronze);
 
         public static void Meter(Rect rect, float progress)
         {
-            Fill(rect, Bronze);
-            var inner = new Rect(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4);
-            Fill(inner, Plum);
+            Ensure();
+            GUI.Box(rect, GUIContent.none, meterBorder);
+            var inner = new Rect(rect.x + 4, rect.y + 4, rect.width - 8, rect.height - 8);
             Fill(new Rect(inner.x + 1, inner.y + 1, Mathf.Max(0, (inner.width - 2) * Mathf.Clamp01(progress)), inner.height - 2), Gold);
         }
 

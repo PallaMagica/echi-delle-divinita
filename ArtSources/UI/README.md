@@ -1,5 +1,8 @@
 ﻿# Registri del villaggio
 
+L'interfaccia corrente usa le [cornici dipinte e la tipografia Alegreya](BrushTypography20261221/README.md).
+I PNG a 16 × 16 descritti sotto documentano il precedente set di registri.
+
 Il concept originale generato con image_gen è in [ledger_ai.png](ledger_ai.png).
 Il [prompt](prompt.txt) indica la griglia prevista per la bozza. Le placche,
 la greca e i rilievi sono stati ridisegnati a mano sulla griglia finale in
