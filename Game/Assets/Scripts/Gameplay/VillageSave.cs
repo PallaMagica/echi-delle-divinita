@@ -59,13 +59,18 @@ namespace Echi.Gameplay
                 data.fields == null || data.mandate == null || (uint)data.mandate.profile > (uint)StewardProfile.Mirto || data.campaign == null ||
                 data.trees == null || data.cleared == null || data.felled == null ||
                 data.stones == null || data.plants == null) throw new InvalidDataException();
+            if (data.grainStock < 0 || data.grainStock > data.food ||
+                data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.Porter)))
+                throw new InvalidDataException();
             if (data.petitions != null && data.petitions.Length > 0 &&
                 (data.petitions.Length != 3 || data.petitions.Any(p => (uint)p > (uint)PetitionOutcome.Sickles)))
                 throw new InvalidDataException();
             for (var i = 0; i < data.residents.Length; i++)
             {
                 var person = data.residents[i];
-                if (person == null || person.parentA < 0 || person.parentB < 0 ||
+                if (person == null || (uint)person.freight > (uint)Freight.Eggs || person.parcels < 0 ||
+                    (person.freight == Freight.None) != (person.parcels == 0) || person.parentA < 0 || person.parentB < 0 ||
                     (person.parentA == 0) != (person.parentB == 0) ||
                     person.parentA > i || person.parentB > i ||
                     (person.parentA != 0 && person.parentA == person.parentB))

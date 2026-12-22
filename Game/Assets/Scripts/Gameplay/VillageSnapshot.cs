@@ -17,6 +17,8 @@ namespace Echi.Gameplay
         public Vector2 center;
         public int wood, woodCapacity, stone, food, foodCapacity;
         public int deposited, consumed, pebbles, extracted, foodDelivered, grainDelivered;
+        public int grainStock;
+        public ProductionState production;
         public int capacity, pending;
         public double foodProgress, arrivals, recovery;
         public bool allowArrivals, tools, masonry, skipped, dismissed, autoPause;
@@ -58,6 +60,8 @@ namespace Echi.Gameplay
             public bool resting, sleepingInside;
             public Vector2 position;
             public int wood, food, stone, grain;
+            public Freight freight;
+            public int parcels;
             public StoneSourceKind kind;
             public string source;
         }

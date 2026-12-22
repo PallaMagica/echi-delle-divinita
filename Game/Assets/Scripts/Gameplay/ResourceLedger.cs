@@ -20,6 +20,7 @@ namespace Echi.Gameplay
                 data.extracted = TotalExtractedStoneDeposited;
                 data.foodDelivered = TotalFoodDeposited;
                 data.grainDelivered = TotalGrainDeposited;
+                data.grainStock = GrainStock;
             }
 
             internal void Restore(VillageSnapshot data)
@@ -35,6 +36,7 @@ namespace Echi.Gameplay
                 TotalExtractedStoneDeposited = data.extracted;
                 TotalFoodDeposited = data.foodDelivered;
                 TotalGrainDeposited = data.grainDelivered;
+                GrainStock = Mathf.Clamp(data.grainStock, 0, StoredFood);
             }
 
             public int TotalPebblesDeposited { get; private set; }
@@ -71,6 +73,15 @@ namespace Echi.Gameplay
             public int StoredFood { get; private set; } = 15;
             public int TotalFoodDeposited { get; private set; }
             public int TotalGrainDeposited { get; private set; }
+            public int GrainStock { get; private set; }
+            internal bool ProcessGrain(int amount, string cause)
+            {
+                if (amount <= 0 || amount > GrainStock) return false;
+                GrainStock -= amount;
+                StoredFood -= amount;
+                Flow?.Invoke("food", -amount, StoredFood, cause);
+                return true;
+            }
             public int CurrentFoodCapacity { get; private set; } = FoodCapacity;
             public void AddFoodCapacity(int amount) { CurrentFoodCapacity += Mathf.Max(0, amount); }
             public int FreeFoodSpace => CurrentFoodCapacity - StoredFood;
@@ -81,7 +92,7 @@ namespace Echi.Gameplay
                 if (deposited > 0)
                 {
                     TotalFoodDeposited += deposited;
-                    if (cause == "agriculture") TotalGrainDeposited += deposited;
+                    if (cause == "agriculture") { TotalGrainDeposited += deposited; GrainStock += deposited; }
                     Flow?.Invoke("food", deposited, StoredFood, cause);
                     ResourcesDelivered?.Invoke();
                 }
@@ -91,6 +102,7 @@ namespace Echi.Gameplay
             {
                 if (amount <= 0 || StoredFood < amount) return false;
                 StoredFood -= amount;
+                GrainStock = Mathf.Min(GrainStock, StoredFood);
                 Flow?.Invoke("food", -amount, StoredFood, "rations");
                 return true;
             }

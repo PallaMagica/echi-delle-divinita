@@ -47,6 +47,7 @@ namespace Echi.Gameplay
         public float ResearchProgress => researchWork / agricultureWorkSeconds;
         public ConstructionSite ResearchHall { get; private set; }
         public ConstructionSite Granary { get; private set; }
+        public VillageProduction Production { get; private set; }
         public bool PlacingField { get; private set; }
         public int FieldWidth { get; private set; } = 3;
         public int FieldHeight { get; private set; } = 3;
@@ -90,7 +91,8 @@ namespace Echi.Gameplay
         private PrototypeUI UI => village == null ? null : village.GetComponent<PrototypeUI>();
         private float InspectorHeight => selectedBuilding is FieldPlot ?
             249 + (FieldsDelegated ? 58 : 0) + (inspectorDetails || confirmFieldRemoval ? 265 : 0) :
-            selectedBuilding is WorkerController ? 380 : selectedBuilding == ResearchHall ? 400 : 280;
+            selectedBuilding is WorkerController ? 380 : selectedBuilding == ResearchHall ||
+            selectedBuilding is ConstructionSite tradeSite && VillageProduction.Job(tradeSite.Kind) != Trade.None ? 400 : 280;
         private Rect InspectorRect => VillageUILayout.Inspector(InspectorHeight);
         public bool BlocksWorldInput(Vector2 point) => (PlacingField && FieldPanel.Contains(point)) ||
             selectedBuilding != null && UI != null && UI.ShowInspector && InspectorRect.Contains(point);
@@ -142,6 +144,9 @@ namespace Echi.Gameplay
             foreach (var field in fields)
                 if (Mathf.Abs(field.transform.position.x - position.x) <= field.Width * .5f && Mathf.Abs(field.transform.position.y - position.y) <= field.Height * .5f)
                 { Inspect(field); return; }
+            foreach (var site in village.Jobs.Constructions)
+                if (VillageProduction.Job(site.Kind) != Trade.None && Vector2.Distance(position, site.transform.position) <= 1.1f)
+                { Inspect(site); return; }
             if (ResearchHall != null && Vector2.Distance(position, ResearchHall.transform.position) <= 1.1f) Inspect(ResearchHall);
             else if (Granary != null && Vector2.Distance(position, Granary.transform.position) <= 1.1f) Inspect(Granary);
             else
@@ -245,7 +250,7 @@ namespace Echi.Gameplay
                 VillageUITheme.DrawPanel(panel);
                 var title = selectedBuilding is FieldPlot ? "Campo di grano" : selectedBuilding is WorkerController resident ?
                     resident.Routine.Name : selectedBuilding == ResearchHall ? "Casa del sapere" :
-                    selectedBuilding == Granary ? "Granaio" : "Abitazione";
+                    selectedBuilding is ConstructionSite building ? VillageProduction.Title(building.Kind) : "Abitazione";
                 GUI.Label(new Rect(panel.x + 24 * s, panel.y + 12 * s, panel.width - 54 * s, 33 * s), title,
                     new GUIStyle(VillageUITheme.Title) { fontSize = VillageUITheme.Px(25) });
                 if (GUI.Button(new Rect(panel.xMax - 30 * s, panel.y + 10 * s, 22 * s, 28 * s), "×", VillageUITheme.Inline))
@@ -331,6 +336,12 @@ namespace Echi.Gameplay
             }
             else if (selectedBuilding is ConstructionSite site)
             {
+                if (VillageProduction.Job(site.Kind) != Trade.None)
+                {
+                    Production.DrawSite(site);
+                    if (GUILayout.Button("Mostra", VillageUITheme.QuietButton)) FocusSelection();
+                    return;
+                }
                 if (site.HasBaseHouse)
                 {
                     var number = village.Life.HouseNumber(site);
@@ -360,6 +371,7 @@ namespace Echi.Gameplay
         public void Initialize(PrototypeBootstrap owner, InfiniteBiomeWorld map, Settings settings = null)
         {
             village = owner; world = map;
+            Production = new VillageProduction(owner);
             if (settings == null) return;
             eraPopulation = Mathf.Max(4, settings.eraPopulation);
             upgradeStoneCost = Mathf.Clamp(settings.upgradeStoneCost, 1, 25);
@@ -372,6 +384,7 @@ namespace Echi.Gameplay
         internal void Capture(VillageSnapshot data)
         {
             data.era = Era;
+            Production.Capture(data);
             data.reserve = StoneReserve;
             data.upgradeFirst = WantsUpgradeFirst;
             data.campaignPaused = CampaignPaused;
@@ -387,6 +400,7 @@ namespace Echi.Gameplay
 
         internal void RegisterBuilding(ConstructionSite site, bool isUpgrade)
         {
+            Production.Register(site);
             if (isUpgrade) upgrading = site;
             if (site.Kind == VillageBuilding.ResearchHall) ResearchHall = site;
             if (site.Kind != VillageBuilding.Granary) return;
@@ -397,6 +411,7 @@ namespace Echi.Gameplay
         internal void Restore(VillageSnapshot data)
         {
             Era = data.era;
+            Production.Restore(data);
             StoneReserve = data.reserve;
             WantsUpgradeFirst = data.upgradeFirst;
             CampaignPaused = data.campaignPaused;
@@ -500,8 +515,13 @@ namespace Echi.Gameplay
 
         public bool Build(VillageBuilding kind)
         {
-            if (Era < 2 || kind == VillageBuilding.House ||
-                (kind == VillageBuilding.ResearchHall ? ResearchHall != null : Granary != null)) return false;
+            if (Era < 2 || kind == VillageBuilding.House) return false;
+            var job = VillageProduction.Job(kind);
+            if (job != Trade.None)
+            {
+                if (!Production.Unlocked || Production.Site(job) != null) return false;
+            }
+            else if (kind == VillageBuilding.ResearchHall ? ResearchHall != null : Granary != null) return false;
             if (!village.TryStartBuilding(kind, out var site)) { Message = "Servono costruttori, 4 legni per pianificare e un lotto libero"; return false; }
             RegisterBuilding(site, false);
             Log("player_decision", kind.ToString(), "authorized");

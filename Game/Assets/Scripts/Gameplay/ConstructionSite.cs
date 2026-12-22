@@ -5,7 +5,7 @@ using UnityEngine.Tilemaps;
 
 namespace Echi.Gameplay
 {
-    public enum VillageBuilding { House, ResearchHall, Granary }
+    public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop }
 
     public enum ConstructionState { NotStarted, Building, Complete }
 

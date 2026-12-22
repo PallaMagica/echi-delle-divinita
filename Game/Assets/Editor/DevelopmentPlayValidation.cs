@@ -30,6 +30,19 @@ public static class DevelopmentPlayValidation
     private static WorkerController sleeper;
     private static bool witnessedWake;
     private static bool checkingMemorial;
+    private static bool checkProduction;
+    private static int bread, eggs;
+    public static void RunProduction()
+    {
+        checkProduction = true;
+        Run();
+    }
+
+    private static void TrackProduction(string resource, int amount, int balance, string cause)
+    {
+        if (cause == "bread") bread += amount;
+        if (cause == "eggs") eggs += amount;
+    }
 
     public static void RunSaveRegression()
     {
@@ -64,6 +77,8 @@ public static class DevelopmentPlayValidation
         var audiences = village.GetComponent<VillagePetitions>();
         var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
+            r.GrainStock, d.Production.Inventory,
+            string.Join(",", j.Workers.Select(w => $"{j.TradeOf(w)}/{w.Cargo}/{w.Parcels}")),
             village.Life.Clock, village.Life.Retirees, village.Life.Deaths, string.Join(",", village.Life.Memorial),
             string.Join(",", village.Residents.Select(w =>
                 $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}/{w.Routine.Age}/{w.Routine.Parents}/{w.Routine.HasFamily}/{w.Routine.Retired}")),
@@ -119,10 +134,19 @@ public static class DevelopmentPlayValidation
                 foreach (var cell in field.Footprint)
                     if (!world.IsFarmlandCell(cell)) throw new Exception("Lost field reservation");
             loadedAt = Time.time;
+            if (checkProduction) village.Resources.Flow += TrackProduction;
             delivered = 0;
             village.Resources.Flow += (resource, amount, balance, cause) => {
                 if (resource == "food" && cause == "agriculture") delivered += amount;
             };
+        }
+        if (checkProduction)
+        {
+            if (bread < 5 || eggs < 2) return;
+            Debug.Log($"PRODUCTION_RELOAD_PASS bread={bread} eggs={eggs}");
+            CheckMealReserve();
+            EditorApplication.Exit(0);
+            return;
         }
         if (delivered <= 0) return;
         if (checkFamilies)
@@ -164,6 +188,31 @@ public static class DevelopmentPlayValidation
         Debug.Log("VILLAGE_RELOAD_PASS restored fields=" + village.Development.Fields.Count + " grain=" + delivered);
         EditorApplication.Exit(0);
     }
+    private static void CheckMealReserve()
+    {
+        // Use empty workshop buffers and a known stock only after the end-to-end run.
+        var stocks = village.Resources;
+        var production = new VillageProduction(village);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var register = typeof(VillageProduction).GetMethod("Register", flags);
+        foreach (var site in village.Jobs.Constructions) register.Invoke(production, new object[] { site });
+        var work = typeof(VillageProduction).GetMethod("Work", flags);
+        var reserve = village.Population.ArrivalReserve;
+        stocks.ConsumeFood(stocks.StoredFood);
+        if (stocks.GrainStock != 0) throw new Exception("Consumed grain counted twice");
+        stocks.DepositFood(reserve, "agriculture");
+        work.Invoke(production, new object[] { Trade.Miller, 12f });
+        work.Invoke(production, new object[] { Trade.Breeder, 30f });
+        if (stocks.StoredFood != reserve || stocks.GrainStock != reserve) throw new Exception("Meal reserve spent");
+        stocks.DepositFood(2, "berries");
+        work.Invoke(production, new object[] { Trade.Miller, 12f });
+        if (stocks.StoredFood != reserve || stocks.GrainStock != reserve - 2)
+            throw new Exception("Milling did not consume exactly two grain");
+        stocks.ConsumeFood(2);
+        if (stocks.GrainStock != reserve - 2) throw new Exception("Meals should use other food first");
+        Debug.Log("PRODUCTION_RESERVE_PASS");
+    }
+
     private static void SetAge(WorkerController resident, int years)
     {
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -270,6 +319,33 @@ public static class DevelopmentPlayValidation
             }
             var dev = village.Development;
             var guide = village.GetComponent<VillageTutorial>();
+            if (checkProduction && delivered > 0 && dev.Granary != null && dev.Granary.IsComplete)
+            {
+                var p = dev.Production;
+                var j = village.Jobs;
+                if (!j.TrySetAssignments(1,1,2,1,1,0)) throw new Exception("Invalid production workforce");
+                if (p.Mill == null) { dev.Build(VillageBuilding.Mill); return; }
+                if (!p.Mill.IsComplete) return;
+                if (p.Bakery == null) { dev.Build(VillageBuilding.Bakery); return; }
+                if (!p.Bakery.IsComplete) return;
+                if (p.Coop == null) { dev.Build(VillageBuilding.Coop); return; }
+                if (!p.Coop.IsComplete) return;
+                if (!j.Staffed(Trade.Porter))
+                {
+                    foreach (var job in new[] { Trade.Miller, Trade.Baker, Trade.Breeder, Trade.Porter })
+                        if (!p.Assign(job, true) || p.Assign(job, true)) throw new Exception("Trade assignment " + job);
+                    if (j.Unassigned != 0 || j.TrySetAssignments(2,1,2,1,1,0))
+                        throw new Exception("Trade workers double counted");
+                    if (dev.Build(VillageBuilding.Mill)) throw new Exception("Duplicate mill");
+                    foreach (var building in new[] { p.Mill, p.Bakery, p.Coop })
+                        CheckBuildingVisual(building, building.Kind.ToString().ToLowerInvariant());
+                    Debug.Log("PRODUCTION_STAFF_PASS");
+                }
+                if (!j.Workers.Any(w => w.Cargo == Freight.Flour && w.Parcels == 2)) return;
+                Debug.Log("PRODUCTION_FREIGHT_PASS");
+                SaveAndReload();
+                return;
+            }
             if (guide.IsCompleted && delivered == 0)
                 throw new Exception("Tutorial completed before the first grain delivery");
             if (checkBackup && village.Houses.Any(h => h.State == ConstructionState.Building && h.Progress > .1f))

@@ -302,6 +302,7 @@ namespace Echi.Gameplay
             Life.Restore(data, workers);
             coordinator.RestoreWorkforce(workers.Where(w => !w.Routine.IsChild && !w.Routine.Retired).OrderBy(w => w.Routine.WorkOrder));
             coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);
+            Development.Production.RestoreStaff();
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
             messenger.AutoPauseUrgent = data.autoPause;
@@ -413,7 +414,7 @@ namespace Echi.Gameplay
         private ConstructionSite CreateSite(VillageBuilding kind, Vector3 housePosition, AutomaticVillageLayout.Plan plan)
         {
             var siteObject = new GameObject(kind == VillageBuilding.House ? "House Construction Site " + (houses.Count + 1) :
-                kind == VillageBuilding.ResearchHall ? "Casa del sapere" : "Granaio");
+                VillageProduction.Title(kind));
             siteObject.transform.position = housePosition;
             var siteVisual = CreateBuildingVisual(siteObject);
             siteVisual.sprite = square;
@@ -431,7 +432,10 @@ namespace Echi.Gameplay
             else
             {
                 site.Initialize(ledger, siteVisual, population);
-                site.ConfigureBuilding(kind, 6, 4, kind == VillageBuilding.ResearchHall ? researchHallSprite : granarySprite);
+                var art = kind == VillageBuilding.ResearchHall ? researchHallSprite :
+                    kind == VillageBuilding.Granary ? granarySprite :
+                    UnityEngine.Resources.Load<Sprite>("Buildings/" + kind.ToString().ToLowerInvariant());
+                site.ConfigureBuilding(kind, 6, 4, art);
             }
             if (plan != null)
             {

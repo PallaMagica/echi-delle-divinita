@@ -139,15 +139,16 @@ liberando lavoro per costruzione, ricerca e altri mestieri.
 - L'agricoltura richiede attesa iniziale e lavoro, ma deve offrire una resa media
   per lavoratore superiore alla raccolta spontanea in condizioni confrontabili.
   I raccoglitori restano utili per sostenere l'avvio e integrare i raccolti.
-- Il granaio aumenta la capacità alimentare condivisa: non introduce ancora
-  depositi locali o trasportatori. Deve permettere scorte adeguate all'intervallo
+- Il granaio aumenta la capacità alimentare condivisa. La prima consegna
+  di grano sblocca mulino, forno, pollaio e trasporto dei prodotti.
+  Il granaio deve permettere scorte adeguate all'intervallo
   tra i raccolti; dimensionamento e gestione delle eccedenze sono descritti in
   [Food design](FOOD_DESIGN.md#agricoltura-e-scorte-nella-seconda-era).
 - La politica di accoglienza permette di stabilizzare popolazione e scorte
   durante l'investimento in campi e ricerca.
 
 Il primo sviluppo esclude stagioni, siccità, irrigazione obbligatoria,
-fertilità che si esaurisce, semi come risorsa, mulini, farina e pane. Colture
+fertilità che si esaurisce e semi come risorsa. Colture
 diverse e trasformazioni alimentari potranno ampliare il sistema dopo aver
 verificato il ciclo essenziale. Non si aggiungono nuovi bisogni al solo cambio d'era.
 

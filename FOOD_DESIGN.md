@@ -110,6 +110,19 @@ bloccare i rifornimenti; quella a 40 abitanti deve lasciare una quota sostanzial
 di lavoratori libera per altri mestieri. Il rapporto preciso resta da tarare.
 Non vengono introdotti ora deperimento, stagioni o penalità per scarsa varietà.
 
+### Trasformazione del grano
+
+Il grano è un sottoinsieme del cibo disponibile. I pasti consumano prima gli
+altri alimenti. Una lavorazione terminata sottrae il grano e il relativo
+cibo una sola volta. Le uscite per il mulino e il pollaio sono identificate
+da `mill` e `coop`. Il consumo alimentare mostrato nelle statistiche riguarda
+i pasti. Le consegne sono lorde e includono anche pane e uova. Per il saldo
+netto delle trasformazioni vanno sottratti i prelievi di grano.
+
+Il trasportatore alterna i ritiri disponibili fra i tre edifici. Se manca
+spazio al deposito, la consegna parziale lascia il resto al trasportatore.
+Per costi, rese e tempi vedi [Dal grano alla tavola](README.md#dal-grano-alla-tavola).
+
 ### Campi disegnati e capienza
 
 Il giocatore traccia un rettangolo sulla mappa. Il limite massimo è **15 tile**.

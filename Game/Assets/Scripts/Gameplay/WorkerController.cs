@@ -31,6 +31,11 @@ namespace Echi.Gameplay
         private Storage storage;
         private ConstructionSite construction;
         private WorkerMovement movement;
+        private ConstructionSite workplace;
+        private Vector2 entrance;
+        private float retryEntrance;
+        public Freight Cargo { get; private set; }
+        public int Parcels { get; private set; }
         public ResidentRoutine Routine { get; internal set; }
         private TreeResource target;
         private TreeResource unreachableTree;
@@ -123,6 +128,8 @@ namespace Echi.Gameplay
                 wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
             foodGathering.Capture(data);
+            data.freight = Cargo;
+            data.parcels = Parcels;
             Routine?.Capture(data);
             stoneGathering.Capture(data);
             return data;
@@ -133,6 +140,8 @@ namespace Echi.Gameplay
             transform.position = data.position;
             Routine?.Restore(data);
             carried = data.wood;
+            Cargo = data.freight;
+            Parcels = data.parcels;
             foodGathering.Restore(data);
             stoneGathering.Restore(data);
             if (data.grain == 0) return;
@@ -164,6 +173,35 @@ namespace Echi.Gameplay
             if (specialWork != null) specialWork.enabled = false;
         }
 
+        private bool AtWorkshop(ConstructionSite site)
+        {
+            if (site == null || !site.IsComplete || Time.time < retryEntrance) return false;
+            if (workplace != site)
+            {
+                if (!movement.TryGetConstructionApproach(site.transform.position, out entrance))
+                { retryEntrance = Time.time + 1; return false; }
+                workplace = site;
+                movement.ClearRoute();
+            }
+            if (movement.MoveTo(entrance, Speed)) return true;
+            if (movement.Unreachable) { workplace = null; retryEntrance = Time.time + 1; }
+            return false;
+        }
+
+        private void WorkTrade(Trade job)
+        {
+            var production = coordinator.GetComponent<VillageDevelopment>().Production;
+            if (job != Trade.Porter)
+            {
+                if (AtWorkshop(production.Site(job))) production.Work(job, Time.deltaTime);
+                return;
+            }
+            var next = production.NextPickup();
+            if (next == Freight.None || !AtWorkshop(production.Source(next))) return;
+            Parcels = production.Collect(next);
+            Cargo = next;
+        }
+
         private void Update()
         {
             if (Time.timeScale == 0f) return;
@@ -181,6 +219,16 @@ namespace Echi.Gameplay
                 return;
             }
             if (specialWork != null && specialWork.ExitHallIfNeeded(!rest && coordinator != null && coordinator.IsResearcher(this))) return;
+            if (Parcels > 0 && (!rest || Cargo == Freight.Flour || storage.FreeFoodSpace > 0))
+            {
+                var production = coordinator.GetComponent<VillageDevelopment>().Production;
+                if (Cargo == Freight.Flour ? AtWorkshop(production.Bakery) : movement.MoveTo(storage.transform.position, Speed))
+                {
+                    Parcels -= production.Deliver(Cargo, Parcels);
+                    if (Parcels == 0) Cargo = Freight.None;
+                }
+                return;
+            }
             // Finish a crop delivery even if the worker has been reassigned after a field was removed.
             if (specialWork != null && specialWork.HasCargo && (!rest || storage.FreeFoodSpace > 0) &&
                 specialWork.Tick(false, false)) return;
@@ -213,6 +261,13 @@ namespace Echi.Gameplay
             var available = carried == 0 && (State == WorkerState.FindResource || State == WorkerState.Idle);
             if (specialWork != null && specialWork.Tick(available && coordinator.IsFarmer(this),
                 available && coordinator.IsResearcher(this))) return;
+            var trade = coordinator.TradeOf(this);
+            if (available && trade != Trade.None)
+            {
+                coordinator.CancelWaiting(this);
+                WorkTrade(trade);
+                return;
+            }
             switch (State)
             {
                 case WorkerState.Idle:

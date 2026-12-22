@@ -30,6 +30,32 @@ degli arrivi. Dalla seconda era gli abitanti possono presentare richieste al sov
 Le decisioni del sovrano influenzano la fiducia del villaggio e il ritmo degli arrivi.
 I rapporti fra gruppi restano uno sviluppo futuro.
 
+## Dal grano alla tavola
+
+Dopo la prima consegna di grano, apri **Costruzioni** per autorizzare
+mulino, forno e pollaio. Ogni edificio richiede 6 legni, 4 pietre e un
+costruttore. Puoi realizzarne uno per tipo. In **Lavori → Mestieri del grano**
+apri l'edificio e assegna un adulto. Un solo trasportatore serve tutte e tre
+le strutture. I nuovi mestieri sono gestiti manualmente.
+
+| Incarico | Materiali per ciclo | Risultato | Tempo di lavoro |
+|---|---|---|---|
+| Mugnaio | 2 grani | 2 farine | 12 s |
+| Fornaio | 2 farine e 1 legno | 5 pani | 16 s |
+| Allevatore | 1 grano | 2 uova | 30 s |
+| Trasportatore | Un carico per viaggio | Farina al forno, pane e uova al deposito | Dipende dalla distanza |
+
+Per produrre uova bastano pollaio, allevatore e trasportatore. Per il pane
+servono entrambi gli edifici e tre lavoratori. I contadini continuano a
+consegnare il raccolto. In **Scorte** il grano è già incluso nel cibo.
+I pasti usano prima gli altri alimenti. Mulino e pollaio sospendono il
+prelievo se resterebbero meno di 30 secondi di cibo o durante la ripresa
+dalla fame. Pane e uova valgono una razione ciascuno solo alla consegna.
+
+I salvataggi conservano incarichi, lavorazioni, prodotti e carichi in viaggio.
+Il cibo dei vecchi salvataggi resta commestibile. Il conteggio del grano
+disponibile per le lavorazioni parte dalla prima nuova consegna.
+
 ## Vita quotidiana
 
 Dalla fondazione, apri **Abitanti** per vedere il nome, l'alloggio,

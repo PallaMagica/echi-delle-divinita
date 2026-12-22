@@ -460,7 +460,7 @@ namespace Echi.Gameplay
             var role = Retired ? "In pensione" : IsChild ? (Age < 12 ? "Infanzia" : "Adolescenza") :
                 Jobs.IsLumberjack(worker) ? "Boschi" : Jobs.IsBuilder(worker) ? "Costruzioni" :
                 Jobs.IsGatherer(worker) ? "Raccolta" : Jobs.IsStoneGatherer(worker) ? "Pietra" :
-                Jobs.IsFarmer(worker) ? "Campi" : Jobs.IsResearcher(worker) ? "Ricerca" : "Nessun incarico";
+                Jobs.IsFarmer(worker) ? "Campi" : Jobs.IsResearcher(worker) ? "Ricerca" : VillageProduction.Role(Jobs.TradeOf(worker));
             var home = Home == null ? "Senza alloggio" : $"Casa {HouseNumber} · {(Home.IsStone ? "pietra" : "legno")}";
             var action = Resting ? (indoors ? "Dorme in casa" : "Riposa all’aperto") :
                 walking ? (indoors ? "Rientra a casa" : "Va al falò") :
@@ -468,6 +468,7 @@ namespace Echi.Gameplay
                 worker.State == WorkerState.Clearing ? "Sgombera" : worker.VisualWork != VillagerActivity.Idle ? "Al lavoro" :
                 worker.GetComponent<VillagerVisual>().Activity == VillagerActivity.Walk ? "In cammino" :
                 Retired ? "Tempo libero" : IsChild ? (Age < 5 ? "Vicino a casa" : "Gioca") :
+                life.Village.Development.Production.Activity(worker) is string task ? task :
                 Jobs.IsResearcher(worker) && !sprite.enabled ? "Nella casa del sapere" : "In attesa";
             GUILayout.BeginVertical(VillageUITheme.Card);
             GUILayout.Label(Name + " · " + (Age == 0 ? "Meno di un anno" : Age == 1 ? "1 anno" : Age + " anni"), VillageUITheme.Body);

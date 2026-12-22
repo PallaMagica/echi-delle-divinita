@@ -196,7 +196,8 @@ namespace Echi.Gameplay
                     var jobs = village.Jobs;
                     var role = jobs.IsGatherer(worker) ? "food" : jobs.IsStoneGatherer(worker) ? "stone" :
                         jobs.IsLumberjack(worker) ? "wood" : jobs.IsBuilder(worker) ? "builder" :
-                        jobs.IsFarmer(worker) ? "farmer" : jobs.IsResearcher(worker) ? "researcher" : "unassigned";
+                        jobs.IsFarmer(worker) ? "farmer" : jobs.IsResearcher(worker) ? "researcher" :
+                        jobs.TradeOf(worker) != Trade.None ? jobs.TradeOf(worker).ToString() : "unassigned";
                     var key = role + "/" + worker.State;
                     // Status labels can contain coordinates. Aggregate by stable activity instead.
                     if (worker.Routine != null && worker.Routine.Resting) key = role + "/resting";

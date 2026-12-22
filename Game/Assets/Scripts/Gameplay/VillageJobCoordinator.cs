@@ -38,7 +38,25 @@ namespace Echi.Gameplay
         }
         public bool IsFarmer(WorkerController worker) => InRole(worker, Lumberjacks + Builders + Gatherers + StoneGatherers, Farmers);
         public bool IsResearcher(WorkerController worker) => InRole(worker, Lumberjacks + Builders + Gatherers + StoneGatherers + Farmers, Researchers);
-        public int Unassigned { get { return Mathf.Max(0, workers.Count - Lumberjacks - Builders - Gatherers - StoneGatherers - Farmers - Researchers); } }
+        private int RegularJobs => Lumberjacks + Builders + Gatherers + StoneGatherers + Farmers + Researchers;
+        private readonly List<Trade> trades = new List<Trade>();
+        public int Unassigned => Mathf.Max(0, workers.Count - RegularJobs - trades.Count);
+        public Trade TradeOf(WorkerController worker)
+        {
+            if (trades.Count == 0) return Trade.None;
+            var slot = workers.IndexOf(worker) - RegularJobs;
+            return slot >= 0 && slot < trades.Count ? trades[slot] : Trade.None;
+        }
+        public bool Staffed(Trade trade) => trades.Contains(trade);
+        internal Trade[] CaptureTrades() => trades.ToArray();
+        internal bool SetTrade(Trade trade, bool enable)
+        {
+            if (trade == Trade.None || enable == Staffed(trade) || (enable && Unassigned == 0)) return false;
+            if (enable) trades.Add(trade);
+            else trades.Remove(trade);
+            AssignmentsChanged?.Invoke();
+            return true;
+        }
 
         public bool TrySetAssignments(int lumberjacks, int builders)
         {
@@ -55,7 +73,7 @@ namespace Echi.Gameplay
         public bool TrySetAssignments(int lumberjacks, int builders, int gatherers, int stoneGatherers, int farmers, int researchers)
         {
             if (farmers < 0 || researchers < 0 || lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
-                lumberjacks + builders + gatherers + stoneGatherers + farmers + researchers > workers.Count) return false;
+                lumberjacks + builders + gatherers + stoneGatherers + farmers + researchers + trades.Count > workers.Count) return false;
             var changed = Lumberjacks != lumberjacks || Builders != builders || Gatherers != gatherers || StoneGatherers != stoneGatherers || Farmers != farmers || Researchers != researchers;
             Farmers = farmers;
             Researchers = researchers;
@@ -168,7 +186,13 @@ namespace Echi.Gameplay
                 Farmers--;
                 role = "campi";
             }
-            else { Researchers--; role = "ricerca"; }
+            else if (IsResearcher(worker)) { Researchers--; role = "ricerca"; }
+            else
+            {
+                var trade = TradeOf(worker);
+                role = VillageProduction.Role(trade);
+                trades.Remove(trade);
+            }
             workers.RemoveAt(slot);
             ChangingWorkforce = true;
             try { AssignmentsChanged?.Invoke(); }

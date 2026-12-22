@@ -1,0 +1,198 @@
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    public enum Trade { None, Miller, Baker, Breeder, Porter }
+    public enum Freight { None, Flour, Bread, Eggs }
+
+    [System.Serializable]
+    internal sealed class ProductionState
+    {
+        public Trade[] staff;
+        public int flour, ovenFlour, bread, eggs, nextPickup;
+        public float milling, baking, feeding;
+    }
+
+    public sealed class VillageProduction
+    {
+        private readonly PrototypeBootstrap village;
+        private ProductionState state = new ProductionState();
+        public ConstructionSite Mill { get; private set; }
+        public ConstructionSite Bakery { get; private set; }
+        public ConstructionSite Coop { get; private set; }
+        private ResourceLedger Stock => village.Resources;
+        private VillageJobCoordinator Jobs => village.Jobs;
+        public bool Unlocked => village.Development.Era >= 2 && Stock.TotalGrainDeposited > 0;
+        public string Inventory => $"Farina al mulino {state.flour} · Al forno {state.ovenFlour}\nPane {state.bread} · Uova {state.eggs} da ritirare";
+        public VillageProduction(PrototypeBootstrap owner) => village = owner;
+
+        public static string Role(Trade trade) => trade switch
+        {
+            Trade.Miller => "Mugnaio", Trade.Baker => "Fornaio", Trade.Breeder => "Allevatore",
+            Trade.Porter => "Trasportatore", _ => "Nessun incarico"
+        };
+        public static string Title(VillageBuilding kind) => kind switch
+        {
+            VillageBuilding.Mill => "Mulino", VillageBuilding.Bakery => "Forno",
+            VillageBuilding.Coop => "Pollaio", VillageBuilding.ResearchHall => "Casa del sapere",
+            VillageBuilding.Granary => "Granaio", _ => "Abitazione"
+        };
+        internal static Trade Job(VillageBuilding kind) => kind switch
+        {
+            VillageBuilding.Mill => Trade.Miller, VillageBuilding.Bakery => Trade.Baker,
+            VillageBuilding.Coop => Trade.Breeder, _ => Trade.None
+        };
+        public ConstructionSite Site(Trade job) => job switch
+        {
+            Trade.Miller => Mill, Trade.Baker => Bakery, Trade.Breeder => Coop, _ => null
+        };
+        internal void Register(ConstructionSite site)
+        {
+            if (site.Kind == VillageBuilding.Mill) Mill = site;
+            if (site.Kind == VillageBuilding.Bakery) Bakery = site;
+            if (site.Kind == VillageBuilding.Coop) Coop = site;
+        }
+        internal void Capture(VillageSnapshot data)
+        {
+            state.staff = Jobs.CaptureTrades();
+            data.production = state;
+        }
+        internal void Restore(VillageSnapshot data)
+        {
+            state = data.production ?? new ProductionState();
+        }
+        internal void RestoreStaff()
+        {
+            if (state.staff != null)
+                foreach (var job in state.staff) Assign(job, true);
+        }
+
+        private bool Ready(Trade job) => Site(job) != null && Site(job).IsComplete;
+        public bool Assign(Trade job, bool enable)
+        {
+            if (enable && (!Unlocked || !(job == Trade.Porter ?
+                Ready(Trade.Miller) || Ready(Trade.Breeder) : Ready(job)))) return false;
+            return Jobs.SetTrade(job, enable);
+        }
+
+        internal string Blocked(Trade job)
+        {
+            if (job == Trade.Baker)
+            {
+                if (state.bread > 0) return "Pane in attesa di ritiro";
+                if (state.ovenFlour < 2) return "Attende farina dal mulino";
+                return Stock.StoredWood < 1 ? "Serve 1 legno" : null;
+            }
+            if (job == Trade.Miller && !Ready(Trade.Baker)) return "Completa il forno";
+            if (job == Trade.Miller && state.flour > 0) return "Farina in attesa di ritiro";
+            if (job == Trade.Breeder && state.eggs > 0) return "Uova in attesa di ritiro";
+            int cost = job == Trade.Miller ? 2 : 1;
+            if (Stock.GrainStock < cost) return "Attende grano";
+            var pop = village.Population;
+            return pop.Hungry || pop.RecoverySecondsRemaining > 0 ||
+                Stock.StoredFood - cost < Mathf.CeilToInt(pop.RequiredFoodPerMinute * .5f)
+                ? "Scorte protette per i pasti" : null;
+        }
+
+        // Inputs are checked and paid at completion. Interrupted work stays at the building.
+        internal void Work(Trade job, float seconds)
+        {
+            if (!Ready(job) || !Jobs.Staffed(job) || Blocked(job) != null) return;
+            switch (job)
+            {
+                case Trade.Miller:
+                    state.milling += seconds;
+                    if (state.milling < 12 || !Stock.ProcessGrain(2, "mill")) return;
+                    state.milling = 0;
+                    state.flour = 2;
+                    break;
+                case Trade.Baker:
+                    state.baking += seconds;
+                    if (state.baking < 16 || !Stock.TryConsume(1, "bakery")) return;
+                    state.baking = 0;
+                    state.ovenFlour -= 2;
+                    state.bread = 5;
+                    break;
+                case Trade.Breeder:
+                    state.feeding += seconds;
+                    if (state.feeding < 30 || !Stock.ProcessGrain(1, "coop")) return;
+                    state.feeding = 0;
+                    state.eggs = 2;
+                    break;
+            }
+        }
+
+        internal Freight NextPickup()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var type = (Freight)(1 + (state.nextPickup + i) % 3);
+                if (type == Freight.Flour && state.flour > 0 && state.ovenFlour == 0 && Ready(Trade.Baker)) return type;
+                if (Stock.FreeFoodSpace == 0) continue;
+                if (type == Freight.Bread && state.bread > 0 || type == Freight.Eggs && state.eggs > 0) return type;
+            }
+            return Freight.None;
+        }
+        internal ConstructionSite Source(Freight type) => type == Freight.Flour ? Mill : type == Freight.Bread ? Bakery : Coop;
+        internal int Collect(Freight type)
+        {
+            state.nextPickup = (int)type % 3;
+            int count;
+            if (type == Freight.Flour) { count = state.flour; state.flour = 0; }
+            else if (type == Freight.Bread) { count = state.bread; state.bread = 0; }
+            else { count = state.eggs; state.eggs = 0; }
+            return count;
+        }
+        internal int Deliver(Freight type, int amount)
+        {
+            if (type != Freight.Flour) return Stock.DepositFood(amount, type == Freight.Bread ? "bread" : "eggs");
+            state.ovenFlour += amount;
+            return amount;
+        }
+
+        internal void DrawAssignment(Trade job)
+        {
+            bool assigned = Jobs.Staffed(job);
+            var previous = GUI.enabled;
+            GUI.enabled = previous && (assigned || Jobs.Unassigned > 0);
+            if (GUILayout.Button((assigned ? "Libera · " : "Assegna · ") + Role(job),
+                assigned ? VillageUITheme.QuietButton : VillageUITheme.Button))
+            {
+                Assign(job, !assigned);
+                GUIUtility.ExitGUI();
+            }
+            GUI.enabled = previous;
+        }
+
+        internal string Activity(WorkerController worker)
+        {
+            if (worker.Cargo == Freight.Flour) return "Porta farina al forno";
+            if (worker.Cargo == Freight.Bread) return "Consegna pane";
+            if (worker.Cargo == Freight.Eggs) return "Consegna uova";
+            var role = Jobs.TradeOf(worker);
+            if (role == Trade.None) return null;
+            if (role == Trade.Porter) return NextPickup() == Freight.None ? "Attende un carico" : "Va al ritiro";
+            return Blocked(role) ?? (role == Trade.Miller ? "Macina il grano" :
+                role == Trade.Baker ? "Cuoce il pane" : "Accudisce le galline");
+        }
+
+        internal void DrawSite(ConstructionSite site)
+        {
+            var job = Job(site.Kind);
+            GUILayout.Label(job == Trade.Miller ? "2 grani → 2 farine · 12 s" :
+                job == Trade.Baker ? "2 farine e 1 legno → 5 pani · 16 s" : "1 grano → 2 uova · 30 s", VillageUITheme.Body);
+            if (!site.IsComplete)
+            {
+                GUILayout.Label("Cantiere · 6 legni e 4 pietre", VillageUITheme.Muted);
+                VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale), site.Progress);
+                return;
+            }
+            GUILayout.Label(Inventory, VillageUITheme.Muted);
+            GUILayout.Label(Blocked(job) ?? (Jobs.Staffed(job) ? "Turno assegnato" : "Serve personale"), VillageUITheme.Body);
+            VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale),
+                job == Trade.Miller ? state.milling / 12 : job == Trade.Baker ? state.baking / 16 : state.feeding / 30);
+            DrawAssignment(job);
+            if (Ready(Trade.Miller) || Ready(Trade.Breeder)) DrawAssignment(Trade.Porter);
+        }
+    }
+}

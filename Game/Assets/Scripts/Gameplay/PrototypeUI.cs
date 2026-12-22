@@ -473,6 +473,22 @@ namespace Echi.Gameplay
             if (village != null && village.Development != null && village.Development.Era >= 2)
             {
                 var locationStyle = new GUIStyle(VillageUITheme.QuietButton) { fontSize = VillageUITheme.Px(20) };
+                var production = village.Development.Production;
+                if (production.Unlocked)
+                {
+                    GUILayout.Label("Mestieri del grano", VillageUITheme.Title);
+                    foreach (var site in coordinator.Constructions)
+                    {
+                        var role = VillageProduction.Job(site.Kind);
+                        if (role == Trade.None) continue;
+                        if (GUILayout.Button(VillageProduction.Title(site.Kind) + " · " +
+                            (site.IsComplete ? VillageProduction.Role(role) + (coordinator.Staffed(role) ? " 1/1" : " 0/1") : "Cantiere"), locationStyle))
+                        { village.Development.Inspect(site); GUIUtility.ExitGUI(); }
+                    }
+                    if (production.Mill != null && production.Mill.IsComplete || production.Coop != null && production.Coop.IsComplete)
+                        production.DrawAssignment(Trade.Porter);
+                    else GUILayout.Label("Costruisci un mulino o un pollaio per iniziare.", VillageUITheme.Muted);
+                }
                 if (GUILayout.Button("Contadini e ricercatori → edifici", locationStyle, GUILayout.MaxWidth(WorkContentWidth)))
                 { locationsOpen = !locationsOpen; GUIUtility.ExitGUI(); }
                 if (locationsOpen)
@@ -496,6 +512,12 @@ namespace Echi.Gameplay
             GUILayout.Label("Legno " + ledger.StoredWood + " / " + ledger.WoodCapacity +
                 "   |   Pietra " + ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, VillageUITheme.Body);
             GUILayout.Label("Cibo " + ledger.StoredFood + " / " + ledger.CurrentFoodCapacity, VillageUITheme.Body);
+            if (village?.Development?.Production != null && village.Development.Production.Unlocked)
+            {
+                GUILayout.Label("Di cui grano " + ledger.GrainStock, VillageUITheme.Body);
+                GUILayout.Label(village.Development.Production.Inventory, VillageUITheme.Muted);
+                GUILayout.Label("Il trasportatore porta la farina al forno e consegna pane e uova al deposito.", VillageUITheme.Muted);
+            }
             if (population != null)
             {
                 GUILayout.Space(6f);
@@ -573,6 +595,22 @@ namespace Echi.Gameplay
             if (dev.Granary == null && GUILayout.Button("Costruisci granaio (+" + dev.GranaryBonus + " cibo)", VillageUITheme.Button)) { dev.Build(VillageBuilding.Granary); GUIUtility.ExitGUI(); }
             if (dev.ResearchHall != null && !dev.ResearchHall.IsComplete) GUILayout.Label("Casa del sapere in costruzione", VillageUITheme.Muted);
             if (dev.Granary != null && !dev.Granary.IsComplete) GUILayout.Label("Granaio in costruzione", VillageUITheme.Muted);
+            if (dev.Production.Unlocked)
+            {
+                GUILayout.Label("Dal grano alla tavola", VillageUITheme.Title);
+                GUILayout.Label("Mulino e forno producono pane. Il pollaio produce uova. Riserva per i pasti · 30 s.", VillageUITheme.Muted);
+                foreach (var kind in new[] { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop })
+                {
+                    var site = dev.Production.Site(VillageProduction.Job(kind));
+                    if (GUILayout.Button((site == null ? "Costruisci · " : "Apri · ") + VillageProduction.Title(kind), VillageUITheme.Button))
+                    {
+                        if (site == null) dev.Build(kind);
+                        else dev.Inspect(site);
+                        GUIUtility.ExitGUI();
+                    }
+                }
+            }
+            else GUILayout.Label("Mulino, forno e pollaio si sbloccano alla prima consegna di grano.", VillageUITheme.Muted);
             if (dev.AgricultureUnlocked)
             {
                 if (GUILayout.Button("Traccia campo (max 15 tile)", VillageUITheme.Button)) { dev.BeginFieldPlacement(); CloseOperation(); GUIUtility.ExitGUI(); }
