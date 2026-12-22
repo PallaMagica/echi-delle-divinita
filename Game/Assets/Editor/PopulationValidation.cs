@@ -36,6 +36,7 @@ public static class PopulationValidation
         CheckLowStockArrival();
         CheckCapacityIsNotPopulationLimit();
         CheckStatistics();
+        CheckNutrition();
         CheckSimulationSpeeds();
         Debug.Log("Population PASS: founder shelters, distributed rations, bounded hunger, paused arrivals, recovery, rolling statistics and growth beyond 21.");
     }
@@ -202,6 +203,37 @@ public static class PopulationValidation
             }
         }
         finally { Time.timeScale = previousSpeed; }
+    }
+
+    private static void CheckNutrition()
+    {
+        using (var fixture = new Fixture(1, 1))
+        {
+            var stock = fixture.Ledger;
+            stock.ConsumeFood(15);
+            stock.DepositFood(3, "agriculture");
+            stock.DepositFood(1, "berries");
+            stock.DepositFood(1, "mushrooms");
+            stock.DepositFood(1, "bread");
+            stock.DepositFood(1, "eggs");
+            Require(stock.FoodUnits == 7 && stock.StoredFood == 5 && stock.FreeFoodSpace == 33,
+                "physical capacity and full meals are independent");
+            fixture.Population.AdvanceSimulation(30);
+            Require(Mathf.Abs(fixture.Population.DeliveredFoodPerMinute - 11f) < .001f,
+                "nutrition statistics retain half rations");
+            Require(stock.ConsumeFood(4) && stock.GrainStock == 3 && stock.Supplies == 0 &&
+                stock.Berries + stock.Mushrooms + stock.Bread + stock.Eggs == 0,
+                "use prepared foods before grain");
+            fixture.Population.AdvanceSimulation(30);
+            Require(stock.GrainStock == 1 && stock.StoredFood == 0 && !fixture.Population.Hungry,
+                "two grain pay exactly one meal");
+            fixture.Population.AdvanceSimulation(60);
+            Require(fixture.Population.Hungry && stock.GrainStock == 1, "one grain cannot pay a meal");
+            stock.DepositFood(1, "agriculture");
+            fixture.Population.AdvanceSimulation(1);
+            Require(stock.FoodUnits == 0 && fixture.Population.PendingRations == 0,
+                "a second grain completes the outstanding meal");
+        }
     }
 
     private sealed class Fixture : IDisposable

@@ -18,7 +18,7 @@ public static class DevelopmentPlayValidation
     private static double benchmarkAt;
     private static int benchmarkDeliveries;
     private static int seed;
-    private static float berryRegrowth = 30;
+    private static float berryRegrowth = 60;
     private static WorkerController researcherSeenInside;
     private static bool researcherSeenOutsideAfterReassignment;
     private static bool farmersSeenOnDifferentCells;
@@ -77,7 +77,7 @@ public static class DevelopmentPlayValidation
         var audiences = village.GetComponent<VillagePetitions>();
         var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
-            r.GrainStock, d.Production.Inventory,
+            r.GrainStock, r.Berries, r.Mushrooms, r.Bread, r.Eggs, d.Production.Inventory,
             string.Join(",", j.Workers.Select(w => $"{j.TradeOf(w)}/{w.Cargo}/{w.Parcels}")),
             village.Life.Clock, village.Life.Retirees, village.Life.Deaths, string.Join(",", village.Life.Memorial),
             string.Join(",", village.Residents.Select(w =>
@@ -199,17 +199,22 @@ public static class DevelopmentPlayValidation
         var work = typeof(VillageProduction).GetMethod("Work", flags);
         var reserve = village.Population.ArrivalReserve;
         stocks.ConsumeFood(stocks.StoredFood);
-        if (stocks.GrainStock != 0) throw new Exception("Consumed grain counted twice");
-        stocks.DepositFood(reserve, "agriculture");
+        if (stocks.GrainStock > 1 || stocks.StoredFood != 0) throw new Exception("Consumed grain counted twice");
+        stocks.DepositFood(2 * reserve - stocks.GrainStock, "agriculture");
         work.Invoke(production, new object[] { Trade.Miller, 12f });
         work.Invoke(production, new object[] { Trade.Breeder, 30f });
-        if (stocks.StoredFood != reserve || stocks.GrainStock != reserve) throw new Exception("Meal reserve spent");
-        stocks.DepositFood(2, "berries");
+        if (stocks.StoredFood != reserve || stocks.GrainStock != 2 * reserve) throw new Exception("Meal reserve spent");
+        stocks.DepositFood(1, "berries");
         work.Invoke(production, new object[] { Trade.Miller, 12f });
-        if (stocks.StoredFood != reserve || stocks.GrainStock != reserve - 2)
+        if (stocks.StoredFood != reserve || stocks.GrainStock != 2 * reserve - 2)
             throw new Exception("Milling did not consume exactly two grain");
-        stocks.ConsumeFood(2);
-        if (stocks.GrainStock != reserve - 2) throw new Exception("Meals should use other food first");
+        stocks.ConsumeFood(1);
+        if (stocks.GrainStock != 2 * reserve - 2) throw new Exception("Meals should use other food first");
+        stocks.ConsumeFood(stocks.StoredFood);
+        stocks.DepositFood(3, "agriculture");
+        if (stocks.StoredFood != 1 || stocks.ConsumeFood(2) || !stocks.ConsumeFood(1) ||
+            stocks.FoodUnits != 1 || stocks.StoredFood != 0 || stocks.GrainStock != 1)
+            throw new Exception("Odd grain stock did not retain the last half ration");
         Debug.Log("PRODUCTION_RESERVE_PASS");
     }
 
@@ -247,6 +252,7 @@ public static class DevelopmentPlayValidation
 
     public static void RunHarvestTutorial()
     {
+        PopulationValidation.Check();
         TutorialValidation.Check();
         checkHarvestTutorial = true;
         Run();
@@ -366,6 +372,9 @@ public static class DevelopmentPlayValidation
                 }
             }
             var gatherers = Mathf.Min(Mathf.Max(1, Mathf.CeilToInt(pop * .5f)), pop - 2);
+            // Use the same discard action as Scorte when pebbles fill the depot before masonry.
+            if (!village.Research.StoneHousesUnlocked && village.Resources.FreeStoneSpace == 0)
+                village.Resources.TryConsumeStone(5);
             var stone = village.Research.StoneHousesUnlocked && village.Resources.StoredStone >= 20 ? 0 : pop >= 4 ? 1 : 0;
             gatherers = Mathf.Min(gatherers, pop - 2 - stone);
             var researchers = village.Jobs.Researchers;

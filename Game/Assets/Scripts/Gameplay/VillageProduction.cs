@@ -90,7 +90,7 @@ namespace Echi.Gameplay
             if (Stock.GrainStock < cost) return "Attende grano";
             var pop = village.Population;
             return pop.Hungry || pop.RecoverySecondsRemaining > 0 ||
-                Stock.StoredFood - cost < Mathf.CeilToInt(pop.RequiredFoodPerMinute * .5f)
+                Stock.MealsAfterProcessing(cost) < Mathf.CeilToInt(pop.RequiredFoodPerMinute * .5f)
                 ? "Scorte protette per i pasti" : null;
         }
 

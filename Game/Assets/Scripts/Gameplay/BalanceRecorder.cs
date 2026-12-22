@@ -97,7 +97,7 @@ namespace Echi.Gameplay
             Directory.CreateDirectory(DirectoryPath);
             events = new StreamWriter(Path.Combine(DirectoryPath, "events.jsonl"), false, new UTF8Encoding(false));
             series = new StreamWriter(Path.Combine(DirectoryPath, "timeseries.csv"), false, new UTF8Encoding(false));
-            series.WriteLine("simulation_seconds,real_seconds,population,beds,wood,stone,food,lumberjacks,builders,gatherers,stone_workers,unassigned,food_demand_per_minute,pending_rations,houses,known_food_sources,loaded_food_stock,free_loaded_sources,food_stock_within_32_units,harvested,regrown,search_attempts,search_misses,food_travel_distance,food_unreachable_trips,loaded_food_sources,known_regrowing_bushes,nearby_food_sources,food_observation_radius,farmers,researchers,era,food_capacity,crop_in_fields,cultivated_cells,field_worker_slots");
+            series.WriteLine("simulation_seconds,real_seconds,population,beds,wood,stone,food,lumberjacks,builders,gatherers,stone_workers,unassigned,food_demand_per_minute,pending_rations,houses,known_food_sources,loaded_food_stock,free_loaded_sources,food_stock_within_32_units,harvested,regrown,search_attempts,search_misses,food_travel_distance,food_unreachable_trips,loaded_food_sources,known_regrowing_bushes,nearby_food_sources,food_observation_radius,farmers,researchers,era,food_capacity,crop_in_fields,cultivated_cells,field_worker_slots,food_units,berries,mushrooms,grain,bread,eggs,supplies");
             WriteAtomic("metric_dictionary.json", "{\"schema_version\":1,\"time_unit\":\"seconds\",\"worker_time_unit\":\"worker_seconds\",\"flows\":\"signed accepted stock changes by resource and cause\",\"unavailable\":[\"option_exposure\",\"travel_distance_other_jobs\"]}");
         }
 
@@ -240,7 +240,8 @@ namespace Echi.Gameplay
                 foodAvailability.loadedStock, foodAvailability.freeLoadedSources, foodAvailability.nearbyStock,
                 harvested, regrown, searchAttempts, searchMisses, Number(foodTravelDistance), foodUnreachableTrips, foodAvailability.loadedSources,
                 foodAvailability.knownRegrowingBushes, foodAvailability.nearbySources, Number(foodAvailability.radius), j.Farmers, j.Researchers,
-                village.Development == null ? 1 : village.Development.Era, r.CurrentFoodCapacity, CropStock(), CultivatedCells(), FieldWorkerSlots());
+                village.Development == null ? 1 : village.Development.Era, r.CurrentFoodCapacity, CropStock(), CultivatedCells(), FieldWorkerSlots(),
+                r.FoodUnits, r.Berries, r.Mushrooms, r.GrainStock, r.Bread, r.Eggs, r.Supplies);
             // Cache both clocks before Unity resets its play-mode state during teardown.
             _ = SimulationSeconds;
             _ = RealSeconds;

@@ -49,7 +49,7 @@ considerando anche l'esplorazione che carica nuove sorgenti.
 
 Quantit? dei cespugli e dei funghi, intervallo di rigenerazione e durata del
 prelievo sono configurabili sul mondo prima del Play mode, con valori iniziali
-6, 3, 30 secondi e 0,8 secondi. Ogni sorgente conserva capacit? e intervallo
+4, 2, 60 secondi e 0,8 secondi. Ogni sorgente conserva capacit? e intervallo
 scelti alla creazione, anche durante lo streaming. La telemetria distingue cibo
 prelevato e ricresciuto e registra disponibilit? caricata, tentativi di ricerca,
 distanze effettive percorse dai raccoglitori e viaggi falliti verso le fonti.
@@ -77,8 +77,8 @@ attuale: distanze, disponibilità delle sorgenti e tempi di trasporto.
 
 - Dopo il progetto Agricoltura, il sovrano destina un'area adatta a campo e assegna
   contadini; gli abitanti preparano, seminano e raccolgono autonomamente.
-- Il primo ciclo usa una sola coltura, senza semi acquistabili o filiere di
-  trasformazione. Il prodotto alimenta la risorsa **cibo** esistente; consumo,
+- Il primo ciclo usa il grano, senza semi acquistabili. Dal primo raccolto
+  si possono costruire mulino, forno e pollaio. Consumo,
   arretrati e regole della fame restano quelli del villaggio.
 - La crescita delle colture usa il tempo di simulazione; preparazione, semina,
   raccolta e trasporto richiedono lavoro effettivo. Senza contadini le attività
@@ -99,8 +99,8 @@ attuale: distanze, disponibilità delle sorgenti e tempi di trasporto.
 
 La capacità necessaria va dimensionata sul consumo durante l'intervallo senza
 consegne, aggiungendo un margine per ritardi e crescita. Con i valori attuali,
-40 abitanti consumano 40 cibi al minuto di simulazione: la capienza iniziale
-copre un solo minuto senza rifornimenti. Il valore del granaio deve quindi essere
+40 abitanti consumano 40 razioni al minuto di simulazione. Il deposito iniziale
+pieno copre un minuto con alimenti pronti o mezzo minuto con solo grano. Il valore del granaio deve quindi essere
 scelto insieme a resa e durata dei cicli, non come aumento arbitrario della capienza.
 
 Il bilanciamento misura cibo consegnato per lavoratore e per minuto sull'intero
@@ -112,12 +112,14 @@ Non vengono introdotti ora deperimento, stagioni o penalità per scarsa varietà
 
 ### Trasformazione del grano
 
-Il grano è un sottoinsieme del cibo disponibile. I pasti consumano prima gli
-altri alimenti. Una lavorazione terminata sottrae il grano e il relativo
-cibo una sola volta. Le uscite per il mulino e il pollaio sono identificate
-da `mill` e `coop`. Il consumo alimentare mostrato nelle statistiche riguarda
-i pasti. Le consegne sono lorde e includono anche pane e uova. Per il saldo
-netto delle trasformazioni vanno sottratti i prelievi di grano.
+Ogni unità occupa un posto. Bacche, funghi, pane, uova e provviste valgono
+una razione intera. Il grano si usa per ultimo, due unità per pasto. I grani
+spaiati restano disponibili. La farina non è commestibile. Le provviste
+includono le scorte iniziali e il cibo senza origine dei vecchi salvataggi.
+La produzione netta misura le consegne in razioni, meno il grano prelevato
+da mulino e pollaio. Il consumo misura solo i pasti. Gli eventi di magazzino
+contano pezzi fisici. Nella serie temporale food indica le razioni intere
+e food_units lo spazio occupato.
 
 Il trasportatore alterna i ritiri disponibili fra i tre edifici. Se manca
 spazio al deposito, la consegna parziale lascia il resto al trasportatore.
@@ -131,9 +133,9 @@ fase, raccolto in attesa, posti e contadini assegnati. I lavoratori sono dedicat
 a quel campo; i totali nel pannello lavori sono informativi.
 
 Con A tile, il limite iniziale dei contadini è `ceil(A / 6)`, quindi da 1 a 3.
-Il costo iniziale è `ceil(2 * A / 9)` legni. Il raccolto è `round(18 * A / 9)`
-cibi. Preparazione, semina e raccolta richiedono rispettivamente `8 * A / 9`,
-`4 * A / 9` e `8 * A / 9` secondi-lavoratore. La crescita richiede 70 secondi
+Il costo iniziale è `ceil(2 * A / 9)` legni. Il raccolto è `round(12 * A / 9)`
+grani. Preparazione, semina e raccolta richiedono rispettivamente `8 * A / 9`,
+`4 * A / 9` e `8 * A / 9` secondi-lavoratore. La crescita richiede 90 secondi
 simulati. Il trasporto avviene con carichi di massimo 12 cibi; i tempi effettivi
 dipendono dal percorso. I contadini condividono il lavoro sullo stesso campo.
 La semina avvia la crescita e le fasi lavorate attendono quando manca personale.
@@ -147,7 +149,7 @@ ciclo e consegne di origine agricola.
 
 Il granaio è un edificio unico per il primo villaggio e aggiunge 120 posti
 ai 40 iniziali. Costa 6 legni e 4 pietre, senza richiedere lavoratori permanenti.
-L'udienza dei contadini offre una scelta tra altre 20 razioni di capienza e
+L'udienza dei contadini offre una scelta tra altri 20 posti e
 una resa maggiore dei campi come descritto nel [README](README.md).
 
 ### Annullamento e rimozione dei campi

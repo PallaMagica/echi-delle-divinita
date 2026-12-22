@@ -27,14 +27,14 @@ public static class VillageResourceValidation
         var berries = new FoodSource(Vector3Int.zero, Vector2.zero, 2, true) { Loaded = true };
         Require(berries.Reserve(1) && berries.Harvest(1), "first berry harvested");
         Require(berries.Reserve(1) && berries.Harvest(1), "berry depleted");
-        Require(!berries.AdvanceRegrowth(29) && berries.Remaining == 0, "no instant regrowth");
+        Require(!berries.AdvanceRegrowth(59) && berries.Remaining == 0, "no instant regrowth");
         berries.Loaded = false;
         Require(berries.AdvanceRegrowth(1) && berries.Remaining == 1, "unloaded berry grows gradually");
         Require(!berries.Reserve(1), "unloaded berries cannot be reserved");
         Require(berries.AdvanceRegrowth(90) && berries.Remaining == 2, "regrowth capped at initial capacity");
         berries.Loaded = true;
         Require(berries.Reserve(1) && berries.Harvest(1), "reloaded stock harvestable");
-        Require(!berries.AdvanceRegrowth(29), "no banked growth at full capacity");
+        Require(!berries.AdvanceRegrowth(59), "no banked growth at full capacity");
         berries.ClearPermanently();
         Require(!berries.AdvanceRegrowth(1000) && berries.Remaining == 0 && berries.Owner == 0,
             "construction permanently prevents regrowth and releases owner");
@@ -102,12 +102,12 @@ public static class VillageResourceValidation
             Require(!map.HasTile(source.Cell) && source.Loaded && source.Regrows, "harvest hides berry without clearing it");
             var update = typeof(InfiniteBiomeWorld).GetMethod("UpdateBerryRegrowth", Hidden);
             source.Loaded = false;
-            update.Invoke(world, new object[] { 30f });
+            update.Invoke(world, new object[] { 60f });
             Require(world.FoodRegrown == 1, "unloaded regrowth counted");
             Require(source.Remaining == 1 && !map.HasTile(source.Cell), "offscreen growth never paints unloaded chunks");
             source.Loaded = true;
             Require(source.Reserve(1) && source.Harvest(1), "retained offscreen berry stock");
-            update.Invoke(world, new object[] { 30f });
+            update.Invoke(world, new object[] { 60f });
             Require(map.GetTile(source.Cell) == tile, "loaded berry sprite returns with growth");
             Require(source.Reserve(1) && world.HarvestFood(source, 1), "deplete before building");
             world.ReserveFarmland(new[] { source.Cell });

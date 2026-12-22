@@ -105,7 +105,7 @@ namespace Echi.Gameplay
         {
             PetitionOutcome.Reserve => "Riserva approvata. Puoi disattivarla in Governo.",
             PetitionOutcome.Woodshed => "Spese 3 pietre. Il deposito contiene 4 legni in più.",
-            PetitionOutcome.Bins => "Spesi 4 legni. Il deposito contiene 20 razioni in più.",
+            PetitionOutcome.Bins => "Spesi 4 legni. Il deposito contiene 20 posti in più.",
             PetitionOutcome.Sickles => "Spese 4 pietre. Falci distribuite a tutti i campi.",
             _ => "Richiesta respinta. Nessuna spesa."
         };
@@ -141,9 +141,9 @@ namespace Echi.Gameplay
                 case Petition.Farmers:
                     GUILayout.Label("I contadini · «Il primo grano è al sicuro. Prepariamo nuove casse o affiliamo le falci per il prossimo raccolto?»", VillageUITheme.Body);
                     GUILayout.Label("Scegli un solo investimento. Hai " + ledger.StoredWood + " legni e " + ledger.StoredStone + " pietre.", VillageUITheme.Muted);
-                    GUILayout.Label("Casse per altre 20 razioni.", VillageUITheme.Body);
+                    GUILayout.Label("Casse per altre 20 posti.", VillageUITheme.Body);
                     Option(petition, PetitionOutcome.Bins, "Casse · 4 legni", ledger.StoredWood >= 4);
-                    GUILayout.Label("Falci per tutti i campi, anche futuri. Ogni raccolto rende 1 razione in più ogni 3 celle o frazione.", VillageUITheme.Body);
+                    GUILayout.Label("Falci per tutti i campi, anche futuri. Ogni raccolto rende 1 grano in più ogni 3 celle o frazione.", VillageUITheme.Body);
                     Option(petition, PetitionOutcome.Sickles, "Falci · 4 pietre", ledger.StoredStone >= 4);
                     break;
             }

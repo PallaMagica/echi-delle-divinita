@@ -332,7 +332,7 @@ namespace Echi.Gameplay
             var resourceWidth = (Screen.width - 100 * s) / (VillageUILayout.VeryCompact ? 2 : 4);
             var labels = new[] { "Legno " + ledger.StoredWood + "/" + ledger.WoodCapacity,
                 "Pietra " + ledger.StoredStone + "/" + ResourceLedger.StoneCapacity,
-                "Cibo " + ledger.StoredFood + "/" + ledger.CurrentFoodCapacity,
+                "Razioni " + ledger.StoredFood,
                 "Abitanti " + (population == null ? 0 : population.Current) + " · Letti " + (population == null ? 0 : population.Capacity) };
             for (var i = 0; i < 4; i++)
             {
@@ -511,10 +511,15 @@ namespace Echi.Gameplay
             GUILayout.Label("Economia e provviste", VillageUITheme.Title);
             GUILayout.Label("Legno " + ledger.StoredWood + " / " + ledger.WoodCapacity +
                 "   |   Pietra " + ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, VillageUITheme.Body);
-            GUILayout.Label("Cibo " + ledger.StoredFood + " / " + ledger.CurrentFoodCapacity, VillageUITheme.Body);
+            GUILayout.Label($"Razioni intere {ledger.StoredFood}   |   Deposito {ledger.FoodUnits} / {ledger.CurrentFoodCapacity}", VillageUITheme.Body);
+            GUILayout.Label($"Bacche {ledger.Berries}   ·   Funghi {ledger.Mushrooms}   ·   Provviste {ledger.Supplies}", VillageUITheme.Muted);
+            if (ledger.GrainStock > 0 || ledger.Bread > 0 || ledger.Eggs > 0 || village?.Development?.Production?.Unlocked == true)
+            {
+                GUILayout.Label($"Pane {ledger.Bread}   ·   Uova {ledger.Eggs}   ·   Grano {ledger.GrainStock}", VillageUITheme.Body);
+                GUILayout.Label("Due grani valgono una razione. Si usano per ultimi.", VillageUITheme.Muted);
+            }
             if (village?.Development?.Production != null && village.Development.Production.Unlocked)
             {
-                GUILayout.Label("Di cui grano " + ledger.GrainStock, VillageUITheme.Body);
                 GUILayout.Label(village.Development.Production.Inventory, VillageUITheme.Muted);
                 GUILayout.Label("Il trasportatore porta la farina al forno e consegna pane e uova al deposito.", VillageUITheme.Muted);
             }
@@ -524,7 +529,7 @@ namespace Echi.Gameplay
                 GUILayout.Label("Alimentazione: " + population.FoodStatus, VillageUITheme.Body);
                 GUILayout.Label("Fabbisogno " + population.RequiredFoodPerMinute.ToString("0.#") +
                     " /min di gioco", VillageUITheme.Muted);
-                GUILayout.Label("Consegne " + population.DeliveredFoodPerMinute.ToString("0.#") +
+                GUILayout.Label("Produzione netta " + population.DeliveredFoodPerMinute.ToString("0.#") +
                     " /min  ·  Consumo " + population.ConsumedFoodPerMinute.ToString("0.#") + " /min", VillageUITheme.Muted);
                 GUILayout.Label("Media su " + population.StatisticsDurationSeconds.ToString("0") + " s di gioco (max 120)",
                     VillageUITheme.Muted);

@@ -17,7 +17,7 @@ namespace Echi.Gameplay
         private double foodProgress;
         private double arrivalTimer;
         private double recoveryRemaining;
-        private int lastFoodDelivered;
+        private int lastNetHalfRations;
         private readonly FoodHistory history = new FoodHistory();
         public VillageMorale Morale { get; private set; }
 
@@ -97,7 +97,7 @@ namespace Echi.Gameplay
         public void SetFoodSupply(ResourceLedger supply)
         {
             food = supply;
-            lastFoodDelivered = food == null ? 0 : food.TotalFoodDeposited;
+            lastNetHalfRations = food == null ? 0 : food.NetHalfRations;
         }
 
         public void Initialize(int initialResidents, int initialCapacity)
@@ -111,7 +111,7 @@ namespace Echi.Gameplay
             arrivalTimer = 0;
             recoveryRemaining = 0;
             PendingRations = 0;
-            lastFoodDelivered = food == null ? 0 : food.TotalFoodDeposited;
+            lastNetHalfRations = food == null ? 0 : food.NetHalfRations;
             history.Reset();
         }
 
@@ -159,8 +159,8 @@ namespace Echi.Gameplay
         private void AdvanceStep(double seconds)
         {
             history.Advance(seconds);
-            var delivered = food == null ? 0 : Math.Max(0, food.TotalFoodDeposited - lastFoodDelivered);
-            lastFoodDelivered = food == null ? 0 : food.TotalFoodDeposited;
+            var delivered = food == null ? 0 : food.NetHalfRations - lastNetHalfRations;
+            lastNetHalfRations = food == null ? 0 : food.NetHalfRations;
             var consumed = PayRations(PendingRations);
             PendingRations -= consumed;
 
@@ -217,7 +217,7 @@ namespace Echi.Gameplay
             public long Missed { get; private set; }
             public double Elapsed { get; private set; }
             private double Duration => Math.Max(1d, Math.Min(FoodStatisticsWindowSeconds, Elapsed));
-            public float DeliveredPerMinute => (float)(delivered * 60d / Duration);
+            public float DeliveredPerMinute => (float)(delivered * 30d / Duration);
             public float ConsumedPerMinute => (float)(consumed * 60d / Duration);
 
             public void Reset()

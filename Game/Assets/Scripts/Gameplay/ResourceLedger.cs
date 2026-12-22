@@ -12,7 +12,11 @@ namespace Echi.Gameplay
                 data.wood = StoredWood;
                 data.woodCapacity = WoodCapacity;
                 data.stone = StoredStone;
-                data.food = StoredFood;
+                data.food = FoodUnits;
+                data.berries = Berries;
+                data.mushrooms = Mushrooms;
+                data.bread = Bread;
+                data.eggs = Eggs;
                 data.foodCapacity = CurrentFoodCapacity;
                 data.deposited = TotalDeposited;
                 data.consumed = TotalConsumed;
@@ -28,7 +32,12 @@ namespace Echi.Gameplay
                 StoredWood = data.wood;
                 WoodCapacity = data.woodCapacity;
                 StoredStone = data.stone;
-                StoredFood = data.food;
+                FoodUnits = data.food;
+                berries = data.berries;
+                mushrooms = data.mushrooms;
+                bread = data.bread;
+                eggs = data.eggs;
+                NetHalfRations = 0;
                 CurrentFoodCapacity = data.foodCapacity;
                 TotalDeposited = data.deposited;
                 TotalConsumed = data.consumed;
@@ -36,7 +45,7 @@ namespace Echi.Gameplay
                 TotalExtractedStoneDeposited = data.extracted;
                 TotalFoodDeposited = data.foodDelivered;
                 TotalGrainDeposited = data.grainDelivered;
-                GrainStock = Mathf.Clamp(data.grainStock, 0, StoredFood);
+                GrainStock = data.grainStock;
             }
 
             public int TotalPebblesDeposited { get; private set; }
@@ -70,7 +79,17 @@ namespace Echi.Gameplay
                 return deposited;
             }
             public const int FoodCapacity = 40;
-            public int StoredFood { get; private set; } = 15;
+            private int berries, mushrooms, bread, eggs;
+            public int Berries => berries;
+            public int Mushrooms => mushrooms;
+            public int Bread => bread;
+            public int Eggs => eggs;
+            public int Supplies => FoodUnits - GrainStock - berries - mushrooms - bread - eggs;
+            public int FoodUnits { get; private set; } = 15;
+            public int StoredFood => MealsAfterProcessing(0);
+            public int MealsAfterProcessing(int grain) => FoodUnits - GrainStock + (GrainStock - grain) / 2;
+            // Deliveries minus workshop inputs, in half rations. Meals are tracked separately.
+            internal int NetHalfRations { get; private set; }
             public int TotalFoodDeposited { get; private set; }
             public int TotalGrainDeposited { get; private set; }
             public int GrainStock { get; private set; }
@@ -78,22 +97,31 @@ namespace Echi.Gameplay
             {
                 if (amount <= 0 || amount > GrainStock) return false;
                 GrainStock -= amount;
-                StoredFood -= amount;
-                Flow?.Invoke("food", -amount, StoredFood, cause);
+                FoodUnits -= amount;
+                NetHalfRations -= amount;
+                Flow?.Invoke("food", -amount, FoodUnits, cause);
                 return true;
             }
             public int CurrentFoodCapacity { get; private set; } = FoodCapacity;
             public void AddFoodCapacity(int amount) { CurrentFoodCapacity += Mathf.Max(0, amount); }
-            public int FreeFoodSpace => CurrentFoodCapacity - StoredFood;
+            public int FreeFoodSpace => CurrentFoodCapacity - FoodUnits;
             public int DepositFood(int amount, string cause = "supply")
             {
                 var deposited = Mathf.Clamp(amount, 0, FreeFoodSpace);
-                StoredFood += deposited;
+                FoodUnits += deposited;
                 if (deposited > 0)
                 {
                     TotalFoodDeposited += deposited;
-                    if (cause == "agriculture") { TotalGrainDeposited += deposited; GrainStock += deposited; }
-                    Flow?.Invoke("food", deposited, StoredFood, cause);
+                    NetHalfRations += cause == "agriculture" ? deposited : deposited * 2;
+                    switch (cause)
+                    {
+                        case "agriculture": TotalGrainDeposited += deposited; GrainStock += deposited; break;
+                        case "berries": berries += deposited; break;
+                        case "mushrooms": mushrooms += deposited; break;
+                        case "bread": bread += deposited; break;
+                        case "eggs": eggs += deposited; break;
+                    }
+                    Flow?.Invoke("food", deposited, FoodUnits, cause);
                     ResourcesDelivered?.Invoke();
                 }
                 return deposited;
@@ -101,10 +129,23 @@ namespace Echi.Gameplay
             public bool ConsumeFood(int amount)
             {
                 if (amount <= 0 || StoredFood < amount) return false;
-                StoredFood -= amount;
-                GrainStock = Mathf.Min(GrainStock, StoredFood);
-                Flow?.Invoke("food", -amount, StoredFood, "rations");
+                var supplies = Supplies;
+                var remaining = amount;
+                Serve(ref mushrooms, ref remaining);
+                Serve(ref berries, ref remaining);
+                Serve(ref eggs, ref remaining);
+                Serve(ref bread, ref remaining);
+                var grainMeals = Mathf.Max(0, remaining - supplies);
+                GrainStock -= grainMeals * 2;
+                FoodUnits -= amount + grainMeals;
+                Flow?.Invoke("food", -amount - grainMeals, FoodUnits, "rations");
                 return true;
+            }
+            private static void Serve(ref int stock, ref int remaining)
+            {
+                var used = Mathf.Min(stock, remaining);
+                stock -= used;
+                remaining -= used;
             }
             public const int InitialWoodCapacity = 8;
             public int StoredWood { get; private set; }

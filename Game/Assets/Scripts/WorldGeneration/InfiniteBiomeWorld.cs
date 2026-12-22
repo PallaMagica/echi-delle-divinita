@@ -28,9 +28,9 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private bool seedChosen;
 
     [Header("Food gathering balance")]
-    [SerializeField, Min(.1f)] private float berryRegrowthSeconds = 30f;
-    [SerializeField, Min(1)] private int berryFoodCapacity = 6;
-    [SerializeField, Min(1)] private int mushroomFoodCapacity = 3;
+    [SerializeField, Min(.1f)] private float berryRegrowthSeconds = FoodSource.BerryRegrowthSeconds;
+    [SerializeField, Min(1)] private int berryFoodCapacity = 4;
+    [SerializeField, Min(1)] private int mushroomFoodCapacity = 2;
     [SerializeField, Min(.1f)] private float foodGatherSeconds = .8f;
     public float FoodGatherSeconds => Mathf.Max(.1f, foodGatherSeconds);
     public float BerryRegrowthInterval => Mathf.Max(.1f, berryRegrowthSeconds);

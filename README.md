@@ -47,7 +47,11 @@ le strutture. I nuovi mestieri sono gestiti manualmente.
 
 Per produrre uova bastano pollaio, allevatore e trasportatore. Per il pane
 servono entrambi gli edifici e tre lavoratori. I contadini continuano a
-consegnare il raccolto. In **Scorte** il grano è già incluso nel cibo.
+consegnare il raccolto. In **Scorte** sono distinti i posti occupati e
+le razioni intere. Ogni alimento occupa un posto. Bacche, funghi, pane, uova e
+provviste valgono una razione ciascuno. Servono due grani per un pasto.
+Un grano spaiato resta disponibile per il pollaio o per il prossimo raccolto.
+La farina in lavorazione non alimenta il villaggio.
 I pasti usano prima gli altri alimenti. Mulino e pollaio sospendono il
 prelievo se resterebbero meno di 30 secondi di cibo o durante la ripresa
 dalla fame. Pane e uova valgono una razione ciascuno solo alla consegna.
@@ -156,11 +160,11 @@ Il registro conserva anche le decisioni prese e viene salvato con il villaggio.
 |---|---|---|
 | Boscaioli | Deposito del legno pieno con boscaioli assegnati | Spendere 3 pietre per 4 posti in più nella legnaia |
 | Famiglie | Almeno una razione in attesa | Richiedere una scorta di 30 secondi di cibo prima di accogliere nuovi abitanti. La regola si può disattivare in Governo |
-| Contadini | Prima consegna di grano | Scegliere fra casse per altre 20 razioni al costo di 4 legni e falci per tutti i campi al costo di 4 pietre |
+| Contadini | Prima consegna di grano | Scegliere fra casse per altri 20 posti al costo di 4 legni e falci per tutti i campi al costo di 4 pietre |
 
-Con le falci, il raccolto successivo rende una razione aggiuntiva per ogni
+Con le falci, il raccolto successivo rende un grano aggiuntivo per ogni
 gruppo di tre celle, arrotondando il numero di gruppi per eccesso. Un campo
-3 × 3 passa da 18 a 21 razioni con le impostazioni iniziali. Il grano già
+3 × 3 passa da 12 a 15 grani con le impostazioni iniziali. Il grano già
 raccolto resta invariato. La scelta vale anche per i nuovi campi.
 
 ## Comunità
@@ -309,10 +313,10 @@ checks the full progression through the first grain delivery.
 
 In IslandBiomeDemo, place the campfire and assign **Raccoglitori** with the work
 panel. Workers gather the existing mushroom and berry-bush props and carry food
-to the shared depot. Mushrooms provide 3 food and berry bushes 6; sources are
+to the shared depot. Mushrooms provide 2 food and berry bushes 4; sources are
 exclusive to one gatherer at a time and disappear when depleted. Partial stocks
 survive chunk unloading/reloading within the current world session. Berry bushes
-regrow one food every 30 simulation seconds, up to six, including while unloaded.
+regrow one food every 60 simulation seconds, up to four, including while unloaded.
 Mushrooms remain finite. Clearing a source for construction permanently cancels
 its regrowth, including when the depleted bush is temporarily invisible.
 
@@ -324,7 +328,7 @@ Shortages pause arrivals without discarding their progress; after arrears are pa
 15 stable simulation seconds allow the timer to resume. A spare bed and one stored
 ration are required at arrival. Low stocks alone do not pause the timer, and depot
 capacity does not impose a population limit. Hunger does not kill residents.
-The work panel shows demand, recent deliveries and consumption, reserve autonomy,
+The stock panel shows demand, recent net production and consumption, reserve autonomy,
 pending rations and arrival status. All rates use simulation minutes, including
 at accelerated speeds. These are initial prototype balance values; current rules
 and deferred extensions are documented in [Food design](FOOD_DESIGN.md).
@@ -364,8 +368,8 @@ on InfiniteBiomeWorld and enter the recorded **Seed** before Play mode. Founding
 position and camera exploration also affect which sources are available to workers.
 
 The same component exposes **Berry Regrowth Seconds**, **Berry Food Capacity**,
-**Mushroom Food Capacity** and **Food Gather Seconds**. Defaults are one regrown berry every 30 simulation seconds, six food per bush,
-three per mushroom source and 0.8 simulation seconds per harvest. Set them before Play mode.
+**Mushroom Food Capacity** and **Food Gather Seconds**. Defaults are one regrown berry every 60 simulation seconds, four food per bush,
+two per mushroom source and 0.8 simulation seconds per harvest. Set them before Play mode.
 
 Telemetry includes harvested and regrown food, search attempts without an available
 source, loaded food stock, food stock within 32 world units of founding, food-worker

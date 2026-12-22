@@ -35,7 +35,7 @@ namespace Echi.Gameplay
                 if (ledger == null || artwork == null || loadStages == null) return;
                 // Poll the ledger so spending, capacity upgrades and save restoration
                 // are reflected as well as deliveries. No extra saved visual state.
-                var stored = ledger.StoredWood + ledger.StoredStone + ledger.StoredFood;
+                var stored = ledger.StoredWood + ledger.StoredStone + ledger.FoodUnits;
                 var capacity = ledger.WoodCapacity + ResourceLedger.StoneCapacity + ledger.CurrentFoodCapacity;
                 var stage = stored <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(3f * stored / Mathf.Max(1, capacity)), 1, 3);
                 if (stage == displayedStage) return;

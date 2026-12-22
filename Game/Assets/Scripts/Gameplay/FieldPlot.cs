@@ -30,7 +30,7 @@ namespace Echi.Gameplay
         public int CellCount => Width * Height;
         public int WorkerLimit => WorkerSlots(CellCount);
         internal static int WorkerSlots(int area) => Mathf.CeilToInt(area / 6f);
-        public string Description => Width + " x " + Height + " | " + HarvestYield + " cibi | crescita " + growthSeconds + " s";
+        public string Description => Width + " x " + Height + " | " + HarvestYield + " grani | crescita " + growthSeconds + " s";
         private float WorkScale => CellCount / 9f;
         private BalanceRecorder reports;
         private SpriteRenderer visual;

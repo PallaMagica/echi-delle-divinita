@@ -13,15 +13,15 @@ namespace Echi.Gameplay
             [Range(1, 25)] public int upgradeStoneCost = 6;
             [Min(1)] public float agricultureWorkSeconds = 30;
             [Min(1)] public int granaryCapacity = 120;
-            [Min(1)] public int fieldYield = 18;
-            [Min(1)] public float fieldGrowthSeconds = 70;
+            [Min(1)] public int fieldYield = 12;
+            [Min(1)] public float fieldGrowthSeconds = 90;
         }
         public int UpgradeCost => upgradeStoneCost;
         public int GranaryBonus => granaryCapacity;
         public float ResearchWorkRequired => agricultureWorkSeconds;
         private bool hasSickles;
-        public string FieldDescription => "Resa circa " + (fieldYield / 9f).ToString("0.#") + " cibi per tile, crescita " + fieldGrowthSeconds + " s" +
-            (hasSickles ? ". Falci: +1 cibo ogni 3 celle o frazione." : "");
+        public string FieldDescription => "Resa circa " + (fieldYield / 9f).ToString("0.#") + " grani per tile, crescita " + fieldGrowthSeconds + " s" +
+            (hasSickles ? ". Falci: +1 grano ogni 3 celle o frazione." : "");
         internal void EquipSickles()
         {
             hasSickles = true;
@@ -31,8 +31,8 @@ namespace Echi.Gameplay
         [SerializeField, Min(1)] private int upgradeStoneCost = 6;
         [SerializeField, Min(1)] private float agricultureWorkSeconds = 30;
         [SerializeField, Min(1)] private int granaryCapacity = 120;
-        [SerializeField, Min(1)] private int fieldYield = 18;
-        [SerializeField, Min(1)] private float fieldGrowthSeconds = 70;
+        [SerializeField, Min(1)] private int fieldYield = 12;
+        [SerializeField, Min(1)] private float fieldGrowthSeconds = 90;
         public int StoneReserve { get; set; } = 4;
         public bool WantsUpgradeFirst { get; set; } = true;
         public bool CampaignPaused { get; private set; }
@@ -223,7 +223,7 @@ namespace Echi.Gameplay
             var dimensions = $"{FieldWidth} × {FieldHeight}   ·   {FieldArea}/{MaximumFieldTiles} tile";
             GUI.Label(Row(53, 26), fits ? $"{dimensions}   ·   Legno {FieldCost}" : dimensions, VillageUITheme.Body);
             var harvest = FieldPlot.BaseYield(FieldArea, fieldYield) + FieldPlot.SickleBonus(FieldArea, hasSickles);
-            GUI.Label(Row(80, 22), fits ? $"Posti contadini {FieldPlot.WorkerSlots(FieldArea)}   ·   Resa {harvest} razioni" :
+            GUI.Label(Row(80, 22), fits ? $"Posti contadini {FieldPlot.WorkerSlots(FieldArea)}   ·   Resa {harvest} grani" :
                 "Riduci il rettangolo per continuare", VillageUITheme.Muted);
             var hint = !fits ? "Massimo 15 tile" : !terrainValid ? "Terreno occupato o non raggiungibile" :
                 !valid ? "Legno insufficiente" : draggingField ? "Rilascia per creare il campo" : "Trascina per scegliere le dimensioni";
