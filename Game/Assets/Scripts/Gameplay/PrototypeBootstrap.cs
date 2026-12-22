@@ -536,6 +536,7 @@ namespace Echi.Gameplay
             // Housing raises capacity; migrants arrive at the population's pace.
             population.AddHouse();
             Life.AssignHomes(workers);
+            Life.SettleFamilies();
         }
 
         private void OnResidentArrived() => AddResident(true);
@@ -548,6 +549,7 @@ namespace Echi.Gameplay
             resident.gameObject.SetActive(false);
             Destroy(resident.gameObject);
             Life.AssignHomes(workers);
+            Life.SettleFamilies();
         }
 
         internal WorkerController AddNewborn()

@@ -23,6 +23,7 @@ namespace Echi.Gameplay
             public VillageBuilding Kind { get; private set; }
             public bool IsStone { get; private set; }
             public bool HasBaseHouse { get; private set; }
+            public int Beds => IsStone ? 2 : HasBaseHouse ? 1 : 0;
             private bool upgrading;
             private int woodCost = WoodCost;
             private int stoneCost;

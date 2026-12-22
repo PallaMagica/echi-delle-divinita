@@ -383,6 +383,18 @@ public static class DevelopmentPlayValidation
                     if (!baby.Routine.BornHere || baby.Routine.HouseNumber == 0 || village.Jobs.Workers.Contains(baby) ||
                         village.Population.Current != pop + 1 || village.Jobs.TrySetAssignments(pop + 1, 0, 0, 0, 0, 0))
                         throw new Exception("Birth changed workforce or missing bed");
+                    var house = baby.Routine.HouseNumber;
+                    var parents = village.Residents.Where(w => baby.Routine.Parents.Split(new[] { " e " },
+                        StringSplitOptions.None).Contains(w.Routine.Name)).ToArray();
+                    var together = parents.Single(w => w.Routine.HouseNumber == house);
+                    var other = parents.Single(w => w != together);
+                    var oldHome = other.Routine.HouseNumber;
+                    if (!village.Houses[house - 1].IsStone || !baby.Routine.ShareWith(other.Routine) ||
+                        baby.Routine.ShareWith(other.Routine) || together.Routine.HouseNumber != oldHome ||
+                        other.Routine.HouseNumber != house || baby.Routine.HouseNumber != house ||
+                        village.Population.Capacity != village.Houses.Sum(h => h.IsStone ? 2 : h.HasBaseHouse ? 1 : 0))
+                        throw new Exception("Family swap changed capacity or lost a bed");
+                    Debug.Log("FAMILY_HOME_PASS " + house);
                     Debug.Log("BIRTH_PASS " + baby.Routine.Name);
                 }
                 var field = dev.Fields[0];

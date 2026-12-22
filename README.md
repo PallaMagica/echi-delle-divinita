@@ -36,8 +36,8 @@ Dalla fondazione, apri **Abitanti** per vedere il nome, l'alloggio,
 l'incarico e l'attività di ciascun cittadino. **Mostra** centra la visuale
 sulla persona o sulla casa in cui dorme. I nomi dipendono dal seme e
 dall'ordine di arrivo. La prima casa libera ospita chi aspetta da più tempo.
-Una casa in legno ha un posto. Il passaggio alla pietra ne aggiunge un altro
-e il primo abitante mantiene il proprio.
+Una casa in legno ha un posto e una casa di pietra ne ha due.
+Seleziona una casa per vedere chi ci abita e quanti letti sono liberi.
 
 La partita comincia alle 06:00. A velocità normale un giorno dura sei minuti.
 La luce cambia gradualmente e la mappa dei biomi mantiene i colori originali.
@@ -65,8 +65,20 @@ successiva fase di ripresa sospendono le nascite. Il villaggio può avere
 al massimo una nascita al giorno e ogni coppia cresce un solo figlio.
 **Sospendi arrivi** riguarda solo chi viene da fuori.
 
-Ogni bambino occupa un posto normale e consuma una razione come gli adulti.
-Può abitare in una casa diversa da quella dei genitori. Fino a 5 anni resta
+Ogni bambino occupa un letto normale e consuma una razione come gli adulti.
+Alla nascita il villaggio cerca una casa di pietra dove il figlio possa
+vivere con uno dei genitori. Gli altri abitanti coinvolti ricevono i letti
+liberati dal trasferimento. Le coppie di genitore e minore già conviventi
+mantengono la loro casa. Se mancano case adatte, il bambino conserva
+il proprio letto e il villaggio riprova al completamento di una casa
+o quando si libera un alloggio per un decesso.
+
+In **Abitanti → Registro → Solo famiglie**, apri la scheda del minore.
+Con **Scambia i letti dei genitori** scegli quale dei due vive con il figlio.
+Il figlio rimane nella stessa casa. La scelta viene salvata con il villaggio.
+Anche i vecchi salvataggi riuniscono i minori con un genitore dove possibile.
+
+Fino a 5 anni il bambino resta
 vicino a casa, poi si sposta fra casa e falò. A 12 anni entra nell'adolescenza.
 A 18 anni si aggiunge agli adulti disponibili senza cambiare gli incarichi
 già assegnati. Il messaggero annuncia nascite e maggiore età.

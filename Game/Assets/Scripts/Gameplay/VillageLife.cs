@@ -66,7 +66,7 @@ namespace Echi.Gameplay
             residents = Village.Residents;
             if (FamilyProgress < DaySeconds || !EnoughFood || Village.Population.AvailableHousing == 0) return;
             var beds = 0;
-            foreach (var house in Village.Houses) beds += house.IsStone ? 2 : house.HasBaseHouse ? 1 : 0;
+            foreach (var house in Village.Houses) beds += house.Beds;
             if (beds <= residents.Count) return;
             for (var i = 0; i < residents.Count; i++)
             {
@@ -117,6 +117,7 @@ namespace Echi.Gameplay
                 worker.Routine.Resume();
                 if (worker.Routine.Retired) Retirees++;
             }
+            SettleFamilies();
         }
 
         internal void AssignHomes(WorkerController[] workers)
@@ -124,7 +125,7 @@ namespace Echi.Gameplay
             var houses = Village.Houses;
             var beds = new int[houses.Count];
             for (var i = 0; i < beds.Length; i++)
-                beds[i] = houses[i].IsStone ? 2 : houses[i].HasBaseHouse ? 1 : 0;
+                beds[i] = houses[i].Beds;
             foreach (var worker in workers)
             {
                 var room = worker.Routine.HouseNumber - 1;
@@ -139,6 +140,84 @@ namespace Echi.Gameplay
                 if (next == beds.Length) break;
                 worker.Routine.HouseNumber = next + 1;
                 beds[next]--;
+            }
+        }
+
+        internal int HouseNumber(ConstructionSite site)
+        {
+            for (var i = 0; i < Village.Houses.Count; i++)
+                if (Village.Houses[i] == site) return i + 1;
+            return 0;
+        }
+
+        internal ResidentRoutine CoResidentParent(ResidentRoutine minor)
+        {
+            if (!minor.IsChild || minor.HouseNumber == 0) return null;
+            foreach (var resident in Village.Residents)
+                if (resident.Routine.ChildName == minor.Name && resident.Routine.HouseNumber == minor.HouseNumber)
+                    return resident.Routine;
+            return null;
+        }
+
+        internal void SettleFamilies()
+        {
+            // A stone house has exactly two beds. Keep existing parent-child pairs intact.
+            var houses = Village.Houses;
+            var occupants = new List<ResidentRoutine>[houses.Count + 1];
+            for (var i = 0; i < occupants.Length; i++) occupants[i] = new List<ResidentRoutine>(2);
+            var parents = new Dictionary<string, List<ResidentRoutine>>();
+            foreach (var resident in Village.Residents)
+            {
+                var person = resident.Routine;
+                occupants[person.HouseNumber].Add(person);
+                if (string.IsNullOrEmpty(person.ChildName)) continue;
+                if (!parents.TryGetValue(person.ChildName, out var pair))
+                    parents[person.ChildName] = pair = new List<ResidentRoutine>(2);
+                pair.Add(person);
+            }
+            foreach (var resident in Village.Residents)
+            {
+                var minor = resident.Routine;
+                if (!minor.IsChild || minor.HouseNumber == 0 || !parents.TryGetValue(minor.Name, out var pair) ||
+                    pair.Exists(p => p.HouseNumber == minor.HouseNumber)) continue;
+                var best = 0;
+                var score = -1;
+                ResidentRoutine parent = null;
+                for (var i = 1; i < occupants.Length; i++)
+                {
+                    if (houses[i - 1].Beds != 2) continue;
+                    var room = occupants[i];
+                    if (room.Count == 2 && ((room[0].IsChild && room[1].ChildName == room[0].Name) ||
+                        (room[1].IsChild && room[0].ChildName == room[1].Name))) continue;
+                    foreach (var adult in pair)
+                    {
+                        if (adult.HouseNumber == 0) continue;
+                        var present = minor.HouseNumber == i || adult.HouseNumber == i;
+                        var priority = (present ? 3 : 0) - room.Count + 2;
+                        if (priority <= score) continue;
+                        best = i;
+                        score = priority;
+                        parent = adult;
+                    }
+                }
+                if (best == 0) continue;
+                // Every incoming occupant offers their old bed to a displaced resident.
+                var destination = occupants[best];
+                foreach (var incoming in new[] { minor, parent })
+                {
+                    var from = incoming.HouseNumber;
+                    if (from == best) continue;
+                    occupants[from].Remove(incoming);
+                    if (destination.Count == 2)
+                    {
+                        var other = destination[0] == minor || destination[0] == parent ? destination[1] : destination[0];
+                        destination.Remove(other);
+                        occupants[from].Add(other);
+                        other.Relocate(from);
+                    }
+                    destination.Add(incoming);
+                    incoming.Relocate(best);
+                }
             }
         }
 
@@ -175,6 +254,7 @@ namespace Echi.Gameplay
         internal int WorkOrder { get; private set; }
         public bool BornHere => !string.IsNullOrEmpty(Parents);
         public bool HasFamily => BornHere || !string.IsNullOrEmpty(child);
+        internal string ChildName => child;
         public string Parents { get; private set; } = "";
         public int Age => Math.Max(0, (int)Math.Floor((life.Elapsed - birthTime) / VillageLife.DaySeconds));
         public bool IsChild { get; private set; }
@@ -213,6 +293,8 @@ namespace Echi.Gameplay
         {
             LinkFamily(first, second);
             birthTime = life.Elapsed;
+            Grow();
+            life.SettleFamilies();
             var movement = worker.GetComponent<WorkerMovement>();
             if (movement.TryGetSouthEntranceApproach(Home.transform.position, out var entrance) ||
                 movement.TryGetConstructionApproach(Home.transform.position, out entrance))
@@ -238,7 +320,18 @@ namespace Echi.Gameplay
 
         internal void Play(WorkerMovement movement)
         {
-            if (Age < 5 || Home == null) return;
+            if (Home == null) return;
+            if (Age < 5)
+            {
+                if (lastTrip < 0)
+                {
+                    if (!movement.TryGetSouthEntranceApproach(Home.transform.position, out destination) &&
+                        !movement.TryGetConstructionApproach(Home.transform.position, out destination)) return;
+                    lastTrip = 0;
+                }
+                movement.MoveTo(destination, 1.65f);
+                return;
+            }
             var trip = (int)(life.Elapsed / 30);
             if (lastTrip != trip)
             {
@@ -307,6 +400,28 @@ namespace Echi.Gameplay
             sprite.enabled = !indoors;
         }
 
+        public bool ShareWith(ResidentRoutine parent)
+        {
+            if (parent == null || parent.HouseNumber == 0 || parent.ChildName != Name || parent.life != life) return false;
+            var current = life.CoResidentParent(this);
+            if (current == null || current == parent) return false;
+            current.Relocate(parent.HouseNumber);
+            parent.Relocate(HouseNumber);
+            return true;
+        }
+
+        internal void Relocate(int number)
+        {
+            if (HouseNumber == number) return;
+            HouseNumber = number;
+            lastTrip = -1;
+            if (walking || Resting)
+            {
+                Wake();
+                worker.GetComponent<WorkerMovement>().ClearRoute();
+            }
+        }
+
         internal void Wake()
         {
             if (indoors) sprite.enabled = true;
@@ -357,6 +472,19 @@ namespace Echi.Gameplay
             GUILayout.BeginVertical(VillageUITheme.Card);
             GUILayout.Label(Name + " · " + (Age == 0 ? "Meno di un anno" : Age == 1 ? "1 anno" : Age + " anni"), VillageUITheme.Body);
             if (BornHere) GUILayout.Label("Genitori · " + Parents, VillageUITheme.Muted);
+            if (IsChild)
+            {
+                var current = life.CoResidentParent(this);
+                GUILayout.Label(current == null ? "Nessun genitore in casa" : "Vive con " + current.Name, VillageUITheme.Muted);
+                if (current != null)
+                    foreach (var resident in life.Village.Residents)
+                    {
+                        var other = resident.Routine;
+                        if (other == current || other.ChildName != Name || other.HouseNumber == 0) continue;
+                        if (GUILayout.Button("Scambia i letti dei genitori", VillageUITheme.QuietButton) && ShareWith(other))
+                            GUIUtility.ExitGUI();
+                    }
+            }
             if (!string.IsNullOrEmpty(child)) GUILayout.Label($"Famiglia · {partner} e {child}", VillageUITheme.Muted);
             GUILayout.Label(home + "\n" + role + " · " + action, VillageUITheme.Muted);
             if (GUILayout.Button("Mostra", VillageUITheme.QuietButton) && Camera.main != null &&

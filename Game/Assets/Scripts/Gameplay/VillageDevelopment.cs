@@ -331,8 +331,21 @@ namespace Echi.Gameplay
             }
             else if (selectedBuilding is ConstructionSite site)
             {
-                GUILayout.Label(site.IsComplete ? site == Granary ? "Capienza alimentare totale: " + village.Resources.CurrentFoodCapacity :
-                    site.IsStone ? "Casa di pietra · 2 posti" : "Casa di legno · 1 posto" : "Costruzione in corso", VillageUITheme.Body);
+                if (site.HasBaseHouse)
+                {
+                    var number = village.Life.HouseNumber(site);
+                    GUILayout.Label($"Casa {number} · " + (site.IsStone ? "Pietra · 2 posti" : "Legno · 1 posto"), VillageUITheme.Body);
+                    var free = site.Beds;
+                    foreach (var inhabitant in village.Residents)
+                        if (inhabitant.Routine.HouseNumber == number)
+                        {
+                            GUILayout.Label(inhabitant.Routine.Name, VillageUITheme.Muted);
+                            free--;
+                        }
+                    if (free > 0) GUILayout.Label("Posti liberi · " + free, VillageUITheme.Muted);
+                }
+                else GUILayout.Label(site.IsComplete ? "Capienza alimentare totale: " + village.Resources.CurrentFoodCapacity :
+                    "Costruzione in corso", VillageUITheme.Body);
                 if (!site.IsComplete) VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * s), site.Progress);
                 if (GUILayout.Button("Mostra", VillageUITheme.Button)) FocusSelection();
             }

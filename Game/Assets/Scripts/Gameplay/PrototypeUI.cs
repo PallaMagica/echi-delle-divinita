@@ -596,6 +596,7 @@ namespace Echi.Gameplay
             {
                 GUILayout.Label(population.ArrivalStatus, VillageUITheme.Body);
                 if (GUILayout.Button(population.ArrivalsAllowed ? "Sospendi arrivi" : "Consenti arrivi", VillageUITheme.Button)) { dev.ToggleArrivals(); GUIUtility.ExitGUI(); }
+                GUILayout.Label("La sospensione ferma solo gli arrivi dall’esterno. Le nascite richiedono un letto libero.", VillageUITheme.Muted);
                 if (Petitions != null && Petitions.Outcome(Petition.Families) == PetitionOutcome.Reserve)
                 {
                     population.RequireArrivalReserve = GUILayout.Toggle(population.RequireArrivalReserve, "Riserva per gli arrivi", VillageUITheme.Toggle);
