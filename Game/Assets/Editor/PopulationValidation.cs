@@ -37,6 +37,7 @@ public static class PopulationValidation
         CheckCapacityIsNotPopulationLimit();
         CheckStatistics();
         CheckNutrition();
+        CheckFoodPolicies();
         CheckSimulationSpeeds();
         Debug.Log("Population PASS: founder shelters, distributed rations, bounded hunger, paused arrivals, recovery, rolling statistics and growth beyond 21.");
     }
@@ -203,6 +204,57 @@ public static class PopulationValidation
             }
         }
         finally { Time.timeScale = previousSpeed; }
+    }
+
+    private static void CheckFoodPolicies()
+    {
+        using (var fixture = new Fixture(4, 4))
+        {
+            var population = fixture.Population;
+            var stock = fixture.Ledger;
+            population.SetFoodPolicy(FoodPolicy.Feast);
+            Require(population.Policy == FoodPolicy.Ordinary, "policies wait for the second era");
+            typeof(VillageMorale).GetMethod("Activate", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).Invoke(population.Morale, null);
+            stock.DepositFood(5, "berries");
+            stock.DepositFood(1, "mushrooms");
+            stock.DepositFood(1, "eggs");
+            stock.DepositFood(1, "bread");
+            Require(population.Variety == 0, "inventory alone gives no bonus");
+            population.SetFoodPolicy(FoodPolicy.Rationing);
+            Require(population.RequiredFoodPerMinute == 3 && population.FoodAutonomySeconds == 460 &&
+                population.Morale.Trust == 40, "rationing changes demand, autonomy and confidence");
+            population.AdvanceSimulation(60);
+            Require(stock.StoredFood == 20 && population.Variety == 3 && population.Morale.Trust == 50,
+                "three distinct meals offset rationing");
+            population.SetFoodPolicy(FoodPolicy.Feast);
+            Require(population.RequiredFoodPerMinute == 5 && population.ArrivalReserve == 3,
+                "abundance increases the half-minute reserve");
+            population.AdvanceSimulation(12);
+            Require(population.Variety == 4 && population.RecentMenu == "bacche, funghi, uova, pane" &&
+                population.Morale.Trust == 70 &&
+                population.Morale.ArrivalRate == 1.2, "variety and abundance affect arrivals");
+            population.SetFoodPolicy(FoodPolicy.Ordinary);
+            population.AdvanceSimulation(120);
+            Require(population.Variety == 1 && population.Morale.Trust == 50, "expired variety is removed");
+            stock.ConsumeFood(stock.StoredFood);
+            population.AdvanceSimulation(15);
+            population.SetFoodPolicy(FoodPolicy.Feast);
+            Require(population.Hungry && population.FoodTrust == -20, "shortage overrides meal bonuses");
+        }
+        using (var fixture = new Fixture(1, 1))
+        {
+            var population = fixture.Population;
+            typeof(VillageMorale).GetMethod("Activate", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).Invoke(population.Morale, null);
+            population.AdvanceSimulation(30);
+            population.SetFoodPolicy(FoodPolicy.Rationing);
+            population.AdvanceSimulation(39);
+            Require(fixture.Ledger.StoredFood == 15, "policy changes preserve partial progress");
+            population.AdvanceSimulation(1);
+            Require(fixture.Ledger.StoredFood == 14 && population.Variety == 0,
+                "half a ration at each rate pays one meal and generic supplies give no bonus");
+        }
     }
 
     private static void CheckNutrition()

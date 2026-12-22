@@ -13,6 +13,7 @@ namespace Echi.Gameplay
                 data.woodCapacity = WoodCapacity;
                 data.stone = StoredStone;
                 data.food = FoodUnits;
+                data.nextFood = nextFood;
                 data.berries = Berries;
                 data.mushrooms = Mushrooms;
                 data.bread = Bread;
@@ -33,6 +34,7 @@ namespace Echi.Gameplay
                 WoodCapacity = data.woodCapacity;
                 StoredStone = data.stone;
                 FoodUnits = data.food;
+                nextFood = data.nextFood;
                 berries = data.berries;
                 mushrooms = data.mushrooms;
                 bread = data.bread;
@@ -79,7 +81,7 @@ namespace Echi.Gameplay
                 return deposited;
             }
             public const int FoodCapacity = 40;
-            private int berries, mushrooms, bread, eggs;
+            private int berries, mushrooms, bread, eggs, nextFood;
             public int Berries => berries;
             public int Mushrooms => mushrooms;
             public int Bread => bread;
@@ -126,26 +128,36 @@ namespace Echi.Gameplay
                 }
                 return deposited;
             }
-            public bool ConsumeFood(int amount)
+            public bool ConsumeFood(int amount) => ConsumeFood(amount, null);
+            internal bool ConsumeFood(int amount, double[] recentMeals)
             {
                 if (amount <= 0 || StoredFood < amount) return false;
                 var supplies = Supplies;
-                var remaining = amount;
-                Serve(ref mushrooms, ref remaining);
-                Serve(ref berries, ref remaining);
-                Serve(ref eggs, ref remaining);
-                Serve(ref bread, ref remaining);
-                var grainMeals = Mathf.Max(0, remaining - supplies);
+                var prepared = Mathf.Min(amount, berries + mushrooms + eggs + bread);
+                // Alternate available foods even when a single source can cover every meal.
+                for (var served = 0; served < prepared;)
+                {
+                    int available;
+                    switch (nextFood)
+                    {
+                        case 0: available = berries; if (available > 0) berries--; break;
+                        case 1: available = mushrooms; if (available > 0) mushrooms--; break;
+                        case 2: available = eggs; if (available > 0) eggs--; break;
+                        default: available = bread; if (available > 0) bread--; break;
+                    }
+                    if (available > 0)
+                    {
+                        served++;
+                        if (recentMeals != null) recentMeals[nextFood] = VillagePopulation.FoodStatisticsWindowSeconds;
+                    }
+                    nextFood = (nextFood + 1) % 4;
+                }
+                var grainMeals = Mathf.Max(0, amount - prepared - supplies);
+                if (grainMeals > 0 && recentMeals != null) recentMeals[4] = VillagePopulation.FoodStatisticsWindowSeconds;
                 GrainStock -= grainMeals * 2;
                 FoodUnits -= amount + grainMeals;
                 Flow?.Invoke("food", -amount - grainMeals, FoodUnits, "rations");
                 return true;
-            }
-            private static void Serve(ref int stock, ref int remaining)
-            {
-                var used = Mathf.Min(stock, remaining);
-                stock -= used;
-                remaining -= used;
             }
             public const int InitialWoodCapacity = 8;
             public int StoredWood { get; private set; }

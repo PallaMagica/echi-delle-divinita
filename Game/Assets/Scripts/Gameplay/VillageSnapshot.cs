@@ -21,6 +21,9 @@ namespace Echi.Gameplay
         public int berries, mushrooms, bread, eggs;
         public ProductionState production;
         public int capacity, pending;
+        public FoodPolicy foodPolicy;
+        public double[] recentMeals;
+        public int nextFood;
         public double foodProgress, arrivals, recovery;
         public bool allowArrivals, tools, masonry, skipped, dismissed, autoPause;
         public TutorialStage tutorial;

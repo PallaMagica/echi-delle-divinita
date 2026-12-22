@@ -506,6 +506,16 @@ namespace Echi.Gameplay
                 GUILayout.Label("Modificare gli incarichi sospende il mandato.", VillageUITheme.Muted);
         }
 
+        private void DrawFoodPolicy(FoodPolicy policy, string label)
+        {
+            var selected = population.Policy == policy;
+            if (GUILayout.Button(label, selected ? VillageUITheme.Button : VillageUITheme.QuietButton) && !selected)
+            {
+                population.SetFoodPolicy(policy);
+                GUIUtility.ExitGUI();
+            }
+        }
+
         private void DrawSupplies()
         {
             GUILayout.Label("Economia e provviste", VillageUITheme.Title);
@@ -541,6 +551,18 @@ namespace Echi.Gameplay
                 if (ledger.FreeFoodSpace == 0)
                     GUILayout.Label("Deposito pieno: le consegne non indicano la capacità massima di raccolta.", VillageUITheme.Muted);
                 GUILayout.Label(population.ArrivalStatus, VillageUITheme.Muted);
+                if (population.Morale.Active)
+                {
+                    GUILayout.Space(8f);
+                    GUILayout.Label("Politiche alimentari", VillageUITheme.Title);
+                    DrawFoodPolicy(FoodPolicy.Rationing, "Razionamento   ·   −25% consumo   ·   −10 fiducia");
+                    DrawFoodPolicy(FoodPolicy.Ordinary, "Ordinaria   ·   consumo e fiducia invariati");
+                    DrawFoodPolicy(FoodPolicy.Feast, "Abbondanza   ·   +25% consumo   ·   +5 fiducia");
+                    GUILayout.Label($"Alimenti consumati in 120 s  {population.Variety}   ·   Fiducia a tavola {population.FoodTrust:+0;-0;0}", VillageUITheme.Body);
+                    GUILayout.Label("Ultimi pasti · " + population.RecentMenu, VillageUITheme.Muted);
+                    GUILayout.Label(population.Hungry ? "Carenza in corso. La penalità di 20 punti sostituisce gli altri effetti della tavola." :
+                        "Dal secondo alimento diverso, ogni tipo aggiunge 5 punti fino a 15. Le provviste generiche sono escluse.", VillageUITheme.Muted);
+                }
             }
             if (ledger.FreeStoneSpace == 0 && village != null && village.Research != null &&
                 !village.Research.StoneHousesUnlocked)

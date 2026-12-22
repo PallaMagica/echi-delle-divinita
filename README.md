@@ -60,6 +60,29 @@ I salvataggi conservano incarichi, lavorazioni, prodotti e carichi in viaggio.
 Il cibo dei vecchi salvataggi resta commestibile. Il conteggio del grano
 disponibile per le lavorazioni parte dalla prima nuova consegna.
 
+## Politiche alimentari
+
+Dalla seconda era apri **Scorte → Politiche alimentari**. La scelta vale per
+tutto il villaggio, anche con gli incarichi delegati. Il fabbisogno, l'autonomia
+e le riserve si aggiornano subito. Resta invariata la frazione di pasto maturata.
+
+| Politica | Razioni per abitante al minuto | Fiducia |
+|---|---:|---:|
+| Razionamento | 0,75 | −10 |
+| Ordinaria | 1 | 0 |
+| Abbondanza | 1,25 | +5 |
+
+Gli abitanti alternano bacche, funghi, uova e pane disponibili. Poi usano le
+provviste generiche e infine il grano. **Comunità** mostra quanti alimenti
+diversi hanno mangiato negli ultimi 120 secondi di gioco. Dal secondo tipo
+ogni alimento aggiunge 5 punti di fiducia fino a 15. Il grano conta, le
+provviste generiche sono escluse. Durante la fame una penalità di 20 punti
+sostituisce sia il bonus di varietà sia l'effetto della politica sulla fiducia.
+
+La fiducia effettiva determina il ritmo degli arrivi. I modificatori della
+tavola sono temporanei e non si accumulano cambiando politica. I salvataggi
+precedenti ripartono dalla politica ordinaria e senza memoria dei pasti.
+
 ## Vita quotidiana
 
 Dalla fondazione, apri **Abitanti** per vedere il nome, l'alloggio,
@@ -174,12 +197,12 @@ Il benessere dipende dal riparo (fino a 50 punti in proporzione agli abitanti
 alloggiati) e dal cibo (50 punti con scorte regolari, 35 con scorte basse,
 15 durante la ripresa e 0 con razioni in attesa).
 
-La fiducia parte da 50 e il malcontento da 0. Accogliere una richiesta dà
+La fiducia di base parte da 50 e il malcontento da 0. Accogliere una richiesta dà
 8 punti di fiducia e toglie 6 di malcontento. Respingerla toglie 8 punti
 di fiducia e aggiunge 12 di malcontento. Rimandare lascia invariati i valori.
 La fame e la mancanza di alloggi peggiorano entrambi gli indicatori nel tempo.
 Dopo la ripresa, con pasti e ripari garantiti, il malcontento scende e la
-fiducia persa risale fino a 50. I vecchi salvataggi partono dai valori iniziali.
+fiducia di base risale fino a 50. I vecchi salvataggi partono dai valori iniziali.
 
 | Condizioni | Tempo per un nuovo arrivo a condizioni costanti |
 |---|---|
@@ -321,7 +344,7 @@ Mushrooms remain finite. Clearing a source for construction permanently cancels
 its regrowth, including when the depleted bush is temporarily invisible.
 
 The village starts with 15 food and stores up to 40. Consumption is distributed
-over simulation time, averaging one food per resident every 60 seconds. An empty
+over simulation time, averaging one ration per resident every 60 seconds under the ordinary policy. An empty
 depot signals low stocks; only an unpaid due ration creates a shortage. Deliveries
 pay pending rations first, with arrears capped at one ration per resident.
 Shortages pause arrivals without discarding their progress; after arrears are paid,

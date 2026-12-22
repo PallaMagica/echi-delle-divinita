@@ -83,6 +83,7 @@ public static class DevelopmentPlayValidation
             string.Join(",", village.Residents.Select(w =>
                 $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}/{w.Routine.Age}/{w.Routine.Parents}/{w.Routine.HasFamily}/{w.Routine.Retired}")),
             string.Join(",", j.Workers.Select(w => w.Routine.Name)),
+            village.Population.Policy, village.Population.Variety,
             morale.Active, morale.Trust.ToString("F4"), morale.Unrest.ToString("F4"), morale.Wellbeing,
             audiences.Outcome(Petition.Families), audiences.Outcome(Petition.Woodcutters), audiences.Outcome(Petition.Farmers),
             village.Population.RequireArrivalReserve, r.WoodCapacity,
@@ -348,6 +349,7 @@ public static class DevelopmentPlayValidation
                     Debug.Log("PRODUCTION_STAFF_PASS");
                 }
                 if (!j.Workers.Any(w => w.Cargo == Freight.Flour && w.Parcels == 2)) return;
+                village.Population.SetFoodPolicy(FoodPolicy.Feast);
                 Debug.Log("PRODUCTION_FREIGHT_PASS");
                 SaveAndReload();
                 return;

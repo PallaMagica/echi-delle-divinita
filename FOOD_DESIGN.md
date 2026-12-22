@@ -7,7 +7,7 @@ governa una comunità umana attraverso lavori, priorità e decisioni.
 
 ## Sistema attuale
 
-- Ogni abitante richiede un cibo ogni 60 secondi di simulazione. Un contatore
+- In regime ordinario ogni abitante richiede una razione ogni 60 secondi. Un contatore
   condiviso accumula le frazioni e preleva razioni intere progressivamente.
 - Un deposito vuoto è una scorta bassa; diventa carenza solo quando una razione
   dovuta non può essere pagata. Le scorte non devono uguagliare la popolazione.
@@ -110,6 +110,22 @@ bloccare i rifornimenti; quella a 40 abitanti deve lasciare una quota sostanzial
 di lavoratori libera per altri mestieri. Il rapporto preciso resta da tarare.
 Non vengono introdotti ora deperimento, stagioni o penalità per scarsa varietà.
 
+### Varietà e politiche alimentari
+
+Dalla seconda era la fiducia effettiva è la fiducia di base più il contributo
+della tavola, limitata fra 0 e 100. Il contributo dipende dalla politica e
+dai tipi realmente serviti nei 120 secondi precedenti, anche per saldare
+arretrati. Si conserva l'ultimo pasto per ciascun tipo, senza cronologie
+individuali. Le consegne e i prelievi per le lavorazioni non danno bonus.
+Una carenza sostituisce il contributo con −20 fino al saldo degli arretrati.
+Le modifiche nel tempo dovute a fame e riparo agiscono sulla fiducia di base.
+
+La politica modifica del 25% il consumo futuro e lascia intatti gli arretrati.
+Con l'intervallo base di 60 secondi, un abitante consuma una razione ogni
+80 secondi in razionamento e ogni 48 in abbondanza. Il salvataggio conserva
+politica, rotazione e tempo residuo di ciascun alimento.
+Vedi [Politiche alimentari](README.md#politiche-alimentari) per i valori.
+
 ### Trasformazione del grano
 
 Ogni unità occupa un posto. Bacche, funghi, pane, uova e provviste valgono
@@ -190,14 +206,6 @@ le catene alimentari avranno sufficiente profondità. La perdita di scorte deve
 essere prevedibile e visibile; produzione, consumo e deterioramento dovranno
 avere contatori separati. Non vengono introdotti ora deperimento, ratti,
 stagioni o nuovi edifici di stoccaggio.
-
-### Varietà e qualità dell'alimentazione
-
-Quando esisteranno coltivazioni e cucina, differenziare alimenti e benefici
-di una dieta varia. Definire allora eventuali razioni, ricette e requisiti.
-I nuovi bisogni dovranno accompagnare contenuti usati dal giocatore, senza
-imporre consumi aggiuntivi immediati soltanto per un passaggio d'era.
-Il prototipo continua a usare un'unica risorsa cibo.
 
 ### Consenso, richieste e crisi alimentari
 

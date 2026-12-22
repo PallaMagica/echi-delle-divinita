@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
+    public enum FoodPolicy { Ordinary, Rationing, Feast }
     public enum FoodSupplyState { Regular, LowStocks, Shortage }
 
     /// <summary>Housing, distributed food demand and arrivals, all measured in simulation time.</summary>
@@ -21,7 +22,37 @@ namespace Echi.Gameplay
         private readonly FoodHistory history = new FoodHistory();
         public VillageMorale Morale { get; private set; }
 
-        public float FoodConsumptionIntervalSeconds => foodConsumptionIntervalSeconds;
+        internal const int FoodKinds = 5;
+        private readonly double[] recentMeals = new double[FoodKinds];
+        public FoodPolicy Policy { get; private set; }
+        public void SetFoodPolicy(FoodPolicy policy)
+        {
+            if (Morale.Active && (uint)policy <= (uint)FoodPolicy.Feast) Policy = policy;
+        }
+        public int Variety
+        {
+            get
+            {
+                var count = 0;
+                foreach (var time in recentMeals) if (time > 0) count++;
+                return count;
+            }
+        }
+        private static readonly string[] FoodNames = { "bacche", "funghi", "uova", "pane", "grano" };
+        public string RecentMenu
+        {
+            get
+            {
+                var menu = "";
+                for (int i = 0; i < recentMeals.Length; i++)
+                    if (recentMeals[i] > 0) menu += (menu.Length == 0 ? "" : ", ") + FoodNames[i];
+                return menu.Length == 0 ? "nessun alimento identificato" : menu;
+            }
+        }
+        public int FoodTrust => !Morale.Active ? 0 : Hungry ? -20 :
+            Mathf.Clamp(Variety - 1, 0, 3) * 5 + (Policy == FoodPolicy.Rationing ? -10 : Policy == FoodPolicy.Feast ? 5 : 0);
+        public float FoodConsumptionIntervalSeconds => Mathf.Max(1f, foodConsumptionIntervalSeconds) /
+            (Policy == FoodPolicy.Rationing ? .75f : Policy == FoodPolicy.Feast ? 1.25f : 1f);
         public float FoodRecoverySeconds => foodRecoverySeconds;
         public int Current { get; private set; }
         public int Capacity { get; private set; }
@@ -37,13 +68,13 @@ namespace Echi.Gameplay
         public int UnhousedResidents => Mathf.Max(0, Current - Capacity);
         public float ArrivalProgressSeconds => (float)arrivalTimer;
         public float RecoverySecondsRemaining => (float)recoveryRemaining;
-        public float RequiredFoodPerMinute => Current * 60f / Mathf.Max(1f, foodConsumptionIntervalSeconds);
+        public float RequiredFoodPerMinute => Current * 60f / FoodConsumptionIntervalSeconds;
         public float DeliveredFoodPerMinute => history.DeliveredPerMinute;
         public float ConsumedFoodPerMinute => history.ConsumedPerMinute;
         public long MissedRationsRecently => history.Missed;
         public float StatisticsDurationSeconds => (float)Math.Min(history.Elapsed, FoodStatisticsWindowSeconds);
         public float FoodAutonomySeconds => Current <= 0 ? 0f :
-            (food == null ? 0f : Mathf.Max(0, food.StoredFood - PendingRations)) * foodConsumptionIntervalSeconds / Current;
+            (food == null ? 0f : Mathf.Max(0, food.StoredFood - PendingRations)) * FoodConsumptionIntervalSeconds / Current;
         public FoodSupplyState FoodState => Hungry ? FoodSupplyState.Shortage :
             Current > 0 && FoodAutonomySeconds < lowStockAutonomySeconds ? FoodSupplyState.LowStocks : FoodSupplyState.Regular;
         public bool CanWelcomeResident => ArrivalsAllowed && AvailableHousing > 0 && food != null && food.StoredFood >= RequiredForArrival &&
@@ -72,6 +103,8 @@ namespace Echi.Gameplay
 
         internal void Capture(VillageSnapshot data)
         {
+            data.foodPolicy = Policy;
+            data.recentMeals = (double[])recentMeals.Clone();
             data.capacity = Capacity;
             data.pending = PendingRations;
             data.foodProgress = foodProgress;
@@ -92,6 +125,8 @@ namespace Echi.Gameplay
             ArrivalsAllowed = data.allowArrivals;
             RequireArrivalReserve = data.requireArrivalReserve;
             Morale.Restore(data);
+            SetFoodPolicy(data.foodPolicy);
+            if (data.recentMeals != null) data.recentMeals.CopyTo(recentMeals, 0);
         }
 
         public void SetFoodSupply(ResourceLedger supply)
@@ -102,6 +137,8 @@ namespace Echi.Gameplay
 
         public void Initialize(int initialResidents, int initialCapacity)
         {
+            Policy = FoodPolicy.Ordinary;
+            Array.Clear(recentMeals, 0, recentMeals.Length);
             Morale = new VillageMorale(this);
             ArrivalsAllowed = true;
             RequireArrivalReserve = false;
@@ -159,12 +196,14 @@ namespace Echi.Gameplay
         private void AdvanceStep(double seconds)
         {
             history.Advance(seconds);
+            for (int i = 0; i < recentMeals.Length; i++)
+                recentMeals[i] = Math.Max(0, recentMeals[i] - seconds);
             var delivered = food == null ? 0 : food.NetHalfRations - lastNetHalfRations;
             lastNetHalfRations = food == null ? 0 : food.NetHalfRations;
             var consumed = PayRations(PendingRations);
             PendingRations -= consumed;
 
-            foodProgress += Current * seconds / Math.Max(1d, foodConsumptionIntervalSeconds);
+            foodProgress += Current * seconds / FoodConsumptionIntervalSeconds;
             var due = (int)Math.Floor(foodProgress + .00000001);
             foodProgress = Math.Max(0d, foodProgress - due);
             var paid = PayRations(due);
@@ -203,7 +242,7 @@ namespace Echi.Gameplay
         {
             if (food == null || requested <= 0) return 0;
             var paid = Math.Min(requested, food.StoredFood);
-            return paid > 0 && food.ConsumeFood(paid) ? paid : 0;
+            return paid > 0 && food.ConsumeFood(paid, recentMeals) ? paid : 0;
         }
 
         /// <summary>Fixed one-second buckets: bounded memory and constant work on ordinary frames.</summary>

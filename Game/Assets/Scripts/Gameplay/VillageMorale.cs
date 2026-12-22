@@ -11,7 +11,7 @@ namespace Echi.Gameplay
         private double unrest;
         private bool warned;
         public bool Active { get; private set; }
-        public double Trust => trust;
+        public double Trust => Math.Clamp(trust + population.FoodTrust, 0, 100);
         public double Unrest => unrest;
         public int Shelter => population.Current == 0 ? 50 :
             Mathf.RoundToInt(50f * Mathf.Min(population.Capacity, population.Current) / population.Current);
@@ -19,8 +19,8 @@ namespace Echi.Gameplay
             population.FoodState == FoodSupplyState.LowStocks ? 35 : 50;
         public int Wellbeing => Shelter + Nutrition;
         public double ArrivalRate => !Active ? 1 :
-            unrest >= 60 || trust <= 35 ? .75 :
-            trust >= 65 && unrest < 25 && Wellbeing == 100 ? 1.2 : 1;
+            unrest >= 60 || Trust <= 35 ? .75 :
+            Trust >= 65 && unrest < 25 && Wellbeing == 100 ? 1.2 : 1;
 
         public VillageMorale(VillagePopulation owner) { population = owner; }
         internal void Activate() => Active = true;
@@ -53,7 +53,7 @@ namespace Echi.Gameplay
 
         private void CheckWarning()
         {
-            if (warned && unrest < 40 && trust > 40) warned = false;
+            if (warned && unrest < 40 && Trust > 40) warned = false;
             if (warned || ArrivalRate >= 1) return;
             warned = true;
             var village = population.GetComponent<PrototypeBootstrap>();
@@ -91,12 +91,13 @@ namespace Echi.Gameplay
                 population.RecoverySecondsRemaining > 0 ? "La comunità si sta riprendendo dalla fame." :
                 population.FoodStatus, VillageUITheme.Body);
             GUILayout.Space(6);
-            VillageUITheme.ProgressBar("Fiducia", trust < 50 ? (int)Math.Ceiling(trust) : (int)trust, 100);
+            VillageUITheme.ProgressBar("Fiducia", Trust < 50 ? (int)Math.Ceiling(Trust) : (int)Trust, 100);
+            GUILayout.Label($"Fiducia di base {trust:0} · Tavola {population.FoodTrust:+0;-0;0} · {population.Variety} alimenti negli ultimi 120 s", VillageUITheme.Muted);
             VillageUITheme.ProgressBar("Malcontento", (int)unrest, 100, true);
             GUILayout.Label(population.Hungry || population.UnhousedResidents > 0 ?
                 "La fiducia cala e il malcontento cresce finché mancano pasti o ripari." :
                 population.RecoverySecondsRemaining > 0 ? "Gli abitanti attendono forniture regolari." :
-                "Con pasti e ripari garantiti il malcontento si attenua e la fiducia persa risale fino a 50.", VillageUITheme.Muted);
+                "Con pasti e ripari garantiti il malcontento si attenua e la fiducia di base risale fino a 50.", VillageUITheme.Muted);
             GUILayout.BeginVertical(VillageUITheme.Card);
             GUILayout.Label(ArrivalRate < 1 ? "Arrivi rallentati · −25%" : ArrivalRate > 1 ?
                 "Arrivi accelerati · +20%" : "Arrivi a ritmo normale", VillageUITheme.Body);
