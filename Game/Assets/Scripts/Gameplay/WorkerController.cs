@@ -152,6 +152,18 @@ namespace Echi.Gameplay
         private VillageSpecialWork specialWork;
         private StoneGathering stoneGathering;
         private FoodGathering foodGathering;
+        internal void EndCareer()
+        {
+            target = preparationTree = null;
+            construction = null;
+            State = WorkerState.Idle;
+            movement.ClearRoute();
+            // Their disable hooks release gatherable, field and hall claims, preserving cargo.
+            foodGathering.enabled = false;
+            stoneGathering.enabled = false;
+            if (specialWork != null) specialWork.enabled = false;
+        }
+
         private void Update()
         {
             if (Time.timeScale == 0f) return;
@@ -176,6 +188,16 @@ namespace Echi.Gameplay
                 (State == WorkerState.FindResource || State == WorkerState.Idle), rest)) return;
             if (stoneGathering != null && stoneGathering.Tick(!rest && coordinator.IsStoneGatherer(this) && carried == 0 &&
                 (State == WorkerState.FindResource || State == WorkerState.Idle), rest)) return;
+            if (Routine != null && Routine.Retired)
+            {
+                if (carried > 0 && storage.FreeWoodSpace > 0)
+                {
+                    if (movement.MoveTo(storage.transform.position, Speed)) storage.Deposit(ref carried);
+                }
+                else if (rest) Routine.ReturnHome(movement);
+                else Routine.Play(movement);
+                return;
+            }
             if (specialWork == null && coordinator.GetComponent<VillageDevelopment>() is VillageDevelopment development)
             {
                 specialWork = gameObject.AddComponent<VillageSpecialWork>();

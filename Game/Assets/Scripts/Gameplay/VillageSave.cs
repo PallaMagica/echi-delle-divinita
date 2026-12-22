@@ -55,7 +55,7 @@ namespace Echi.Gameplay
                 data.version = 2;
             }
             if (data == null || data.version != 2 || (uint)data.tutorial > (uint)TutorialStage.Completed || data.residents == null ||
-                data.residents.Length < PrototypeBootstrap.InitialResidents || data.sites == null ||
+                data.deaths < 0 || data.residents.Length + data.deaths < PrototypeBootstrap.InitialResidents || data.sites == null ||
                 data.fields == null || data.mandate == null || (uint)data.mandate.profile > (uint)StewardProfile.Mirto || data.campaign == null ||
                 data.trees == null || data.cleared == null || data.felled == null ||
                 data.stones == null || data.plants == null) throw new InvalidDataException();

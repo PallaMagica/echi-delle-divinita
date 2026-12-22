@@ -134,7 +134,8 @@ namespace Echi.Gameplay
         private void AssignmentsChanged()
         {
             var jobs = village.Jobs;
-            Record("player_decision", "assignments", jobs.Lumberjacks + "/" + jobs.Builders + "/" + jobs.Gatherers + "/" + jobs.StoneGatherers + "/" + jobs.Farmers + "/" + jobs.Researchers);
+            Record(jobs.ChangingWorkforce ? "workforce_changed" : "player_decision", "assignments",
+                jobs.Lumberjacks + "/" + jobs.Builders + "/" + jobs.Gatherers + "/" + jobs.StoneGatherers + "/" + jobs.Farmers + "/" + jobs.Researchers);
         }
         public void MarkDebug(string action)
         {

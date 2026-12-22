@@ -20,6 +20,7 @@ namespace Echi.Gameplay
                 index < Lumberjacks + Builders + Gatherers + StoneGatherers;
         }
         public event System.Action AssignmentsChanged;
+        internal bool ChangingWorkforce { get; private set; }
         public int Gatherers { get; private set; }
         public bool IsGatherer(WorkerController worker)
         {
@@ -134,6 +135,45 @@ namespace Echi.Gameplay
         {
             workers.Clear();
             workers.AddRange(adults);
+        }
+
+        internal string Retire(WorkerController worker, VillageDevelopment development)
+        {
+            var slot = workers.IndexOf(worker);
+            if (slot < 0) return "";
+            ReleaseWorker(worker);
+            worker.EndCareer();
+            if (slot >= workers.Count - Unassigned)
+            {
+                workers.RemoveAt(slot);
+                return "";
+            }
+            // Roles are contiguous ranges. Fill the precise vacancy without moving other crews.
+            if (Unassigned > 0)
+            {
+                var substitute = workers[workers.Count - 1];
+                workers[slot] = substitute;
+                workers.RemoveAt(workers.Count - 1);
+                return " Subentra " + substitute.Routine.Name + ".";
+            }
+            string role;
+            if (IsLumberjack(worker)) { Lumberjacks--; role = "boschi"; }
+            else if (IsBuilder(worker)) { Builders--; role = "costruzioni"; }
+            else if (IsGatherer(worker)) { Gatherers--; role = "raccolta"; }
+            else if (IsStoneGatherer(worker)) { StoneGatherers--; role = "pietra"; }
+            else if (IsFarmer(worker))
+            {
+                var field = development.AssignedField(worker);
+                if (field != null) field.WorkersAssigned--;
+                Farmers--;
+                role = "campi";
+            }
+            else { Researchers--; role = "ricerca"; }
+            workers.RemoveAt(slot);
+            ChangingWorkforce = true;
+            try { AssignmentsChanged?.Invoke(); }
+            finally { ChangingWorkforce = false; }
+            return " Manca una persona per il settore " + role + ".";
         }
 
         public bool TryReserveTree(WorkerController worker, out TreeResource selectedTree, out Vector2 approachPoint)

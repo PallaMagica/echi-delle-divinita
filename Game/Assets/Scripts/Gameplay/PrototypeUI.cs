@@ -431,7 +431,8 @@ namespace Echi.Gameplay
         private void DrawResidents()
         {
             if (village?.Life == null) return;
-            GUILayout.Label($"Adulti {coordinator.Workers.Count} · Minori {village.Life.Children}", VillageUITheme.Body);
+            GUILayout.Label($"In età lavorativa {coordinator.Workers.Count} · Minori {village.Life.Children} · In pensione {village.Life.Retirees}", VillageUITheme.Body);
+            GUILayout.Label("A 65 anni si lascia il lavoro. Un adulto libero subentra se disponibile.", VillageUITheme.Muted);
             GUILayout.Label(village.Life.FamilyStatus, VillageUITheme.Muted);
             if (GUILayout.Button(familiesOnly ? "Tutti gli abitanti" : "Solo famiglie", VillageUITheme.QuietButton))
             { familiesOnly = !familiesOnly; workScroll = Vector2.zero; GUIUtility.ExitGUI(); }
@@ -443,6 +444,11 @@ namespace Echi.Gameplay
                 displayed++;
             }
             if (displayed == 0) GUILayout.Label("Nessuna famiglia formata finora.", VillageUITheme.Muted);
+            if (!familiesOnly && village.Life.Deaths > 0)
+            {
+                GUILayout.Label("In memoria · " + village.Life.Deaths, VillageUITheme.Title);
+                foreach (var entry in village.Life.Memorial) GUILayout.Label(entry, VillageUITheme.Muted);
+            }
         }
 
         private void DrawSectionButton(string label, VillageSection target)

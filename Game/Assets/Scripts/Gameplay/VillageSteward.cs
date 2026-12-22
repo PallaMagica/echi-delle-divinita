@@ -79,7 +79,7 @@ namespace Echi.Gameplay
         private void AssignmentsChanged()
         {
             var now = Counts();
-            if (nominated && !paused && !applying &&
+            if (nominated && !paused && !applying && !jobs.ChangingWorkforce &&
                 (now[0] != previous[0] || now[1] != previous[1] || now[2] != previous[2] || now[3] != previous[3] ||
                  (ManagesFields && now[Farm] != previous[Farm])))
             {

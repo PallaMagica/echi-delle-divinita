@@ -12,6 +12,8 @@ namespace Echi.Gameplay
         public int seed;
         public double elapsedDaysSeconds;
         public double familyProgress;
+        public int deaths;
+        public string[] memorial;
         public Vector2 center;
         public int wood, woodCapacity, stone, food, foodCapacity;
         public int deposited, consumed, pebbles, extracted, foodDelivered, grainDelivered;
@@ -49,6 +51,9 @@ namespace Echi.Gameplay
             public bool hasAge;
             public double birthTime;
             public int parentA, parentB, workOrder;
+            public string parents, partner, child;
+            public int identity;
+            public bool retired;
             public int houseNumber;
             public bool resting, sleepingInside;
             public Vector2 position;

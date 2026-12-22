@@ -29,6 +29,7 @@ public static class DevelopmentPlayValidation
     private static float loadedAt;
     private static WorkerController sleeper;
     private static bool witnessedWake;
+    private static bool checkingMemorial;
 
     public static void RunSaveRegression()
     {
@@ -63,8 +64,9 @@ public static class DevelopmentPlayValidation
         var audiences = village.GetComponent<VillagePetitions>();
         var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
-            village.Life.Clock, string.Join(",", village.Residents.Select(w =>
-                $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}/{w.Routine.Age}/{w.Routine.Parents}/{w.Routine.HasFamily}")),
+            village.Life.Clock, village.Life.Retirees, village.Life.Deaths, string.Join(",", village.Life.Memorial),
+            string.Join(",", village.Residents.Select(w =>
+                $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}/{w.Routine.Age}/{w.Routine.Parents}/{w.Routine.HasFamily}/{w.Routine.Retired}")),
             string.Join(",", j.Workers.Select(w => w.Routine.Name)),
             morale.Active, morale.Trust.ToString("F4"), morale.Unrest.ToString("F4"), morale.Wellbeing,
             audiences.Outcome(Petition.Families), audiences.Outcome(Petition.Woodcutters), audiences.Outcome(Petition.Farmers),
@@ -86,6 +88,24 @@ public static class DevelopmentPlayValidation
             if (Time.timeScale != 0f) throw new Exception("Loaded village should be paused");
             if (VillageState() != expectedVillage)
                 throw new Exception("Save mismatch: " + expectedVillage + " vs " + VillageState());
+            if (checkingMemorial)
+            {
+                var jobs = village.Jobs;
+                var field = village.Development.Fields.First(f => f.WorkersAssigned > 0);
+                var farmer = jobs.Workers.First(w => village.Development.AssignedField(w) == field);
+                var count = field.WorkersAssigned;
+                jobs.TrySetAssignments(jobs.Lumberjacks, jobs.Builders, jobs.Gatherers, jobs.StoneGatherers,
+                    jobs.Farmers, jobs.Researchers + jobs.Unassigned);
+                var steward = village.GetComponent<VillageSteward>();
+                VillageStewardValidation.DelegateOnlyFields(steward);
+                SetAge(farmer, 65);
+                if (steward.IsPaused || !farmer.Routine.Retired || field.WorkersAssigned != count - 1 ||
+                    jobs.Farmers != village.Development.Fields.Sum(f => f.WorkersAssigned))
+                    throw new Exception("Retirement left an invalid field assignment");
+                Debug.Log("RETIREMENT_RELOAD_PASS");
+                EditorApplication.Exit(0);
+                return;
+            }
             if (checkBackup)
             {
                 if (!village.GetComponent<VillageMessenger>().Messages.Any(m => m.Title.Contains("riserva")))
@@ -118,10 +138,38 @@ public static class DevelopmentPlayValidation
             if (child.Routine.Age != 18 || child.Routine.IsChild || village.Jobs.Workers.Count != adults + 1 ||
                 !village.Jobs.Workers.Contains(child)) throw new Exception("Invalid coming of age");
             Debug.Log("FAMILY_GROWTH_PASS " + child.Routine.Name);
+            var parent = village.Residents.First(w => child.Routine.Parents.StartsWith(w.Routine.Name + " e "));
+            var names = child.Routine.Parents;
+            var total = village.Population.Current;
+            var beds = village.Population.AvailableHousing;
+            var loggers = village.Jobs.Lumberjacks;
+            SetAge(parent, 65);
+            if (!parent.Routine.Retired || village.Jobs.Workers.Contains(parent) ||
+                village.Jobs.Lumberjacks != loggers || village.Population.Current != total)
+                throw new Exception("Invalid retirement or missing replacement");
+            // Keep a second birth from claiming the released bed during this isolated check.
+            village.Resources.ConsumeFood(village.Resources.StoredFood);
+            SetAge(parent, 91);
+            if (village.Population.Current != total - 1 || village.Population.AvailableHousing != beds + 1 ||
+                village.Life.Deaths != 1 || child.Routine.Parents != names)
+                throw new Exception("Invalid death or family data");
+            SetAge(village.Jobs.Workers.Last(), 65);
+            checkingMemorial = true;
+            loadedAt = 0;
+            SaveAndReload();
+            return;
         }
         Debug.Log("VILLAGE_RELOAD_PASS restored fields=" + village.Development.Fields.Count + " grain=" + delivered);
         EditorApplication.Exit(0);
     }
+    private static void SetAge(WorkerController resident, int years)
+    {
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(ResidentRoutine).GetField("birthTime", flags).SetValue(resident.Routine,
+            village.Life.Elapsed - years * VillageLife.DaySeconds);
+        typeof(VillageLife).GetMethod("Advance", flags).Invoke(village.Life, new object[] { 1f });
+    }
+
     public static void Run()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run this check in Unity batch mode on a validation copy.");

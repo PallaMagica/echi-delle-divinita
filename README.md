@@ -70,7 +70,21 @@ Può abitare in una casa diversa da quella dei genitori. Fino a 5 anni resta
 vicino a casa, poi si sposta fra casa e falò. A 12 anni entra nell'adolescenza.
 A 18 anni si aggiunge agli adulti disponibili senza cambiare gli incarichi
 già assegnati. Il messaggero annuncia nascite e maggiore età.
-L'età continua ad aumentare senza pensionamento o morte per vecchiaia.
+
+### Pensionamento e memoria
+
+A 65 anni gli abitanti vanno in pensione. Conservano il posto letto e
+consumano cibo. Di giorno passeggiano fra casa e falò. Se un adulto è
+libero, subentra nel posto lasciato vacante. Altrimenti la squadra perde
+un addetto e il messaggero segnala il settore interessato. I mandati
+restano attivi. Per i contadini si aggiorna anche il campo di appartenenza.
+
+La morte naturale avviene fra 78 e 90 anni. Il posto letto torna disponibile
+e i familiari conservano i nomi dei parenti scomparsi. In **Abitanti → Registro**,
+in fondo all'elenco completo, **In memoria** riporta il totale dei decessi
+e i nomi e le età degli ultimi venti abitanti scomparsi.
+Nelle partite precedenti gli abitanti che hanno già superato una soglia
+di età la applicano alla ripresa della simulazione.
 
 ## Salvare e riprendere il villaggio
 

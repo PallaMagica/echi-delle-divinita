@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Echi.Gameplay
@@ -23,7 +24,11 @@ namespace Echi.Gameplay
         }
 
         public double FamilyProgress { get; private set; }
-        public int Children => Village.Population.Current - Village.Jobs.Workers.Count;
+        public int Deaths { get; private set; }
+        public int Retirees { get; private set; }
+        public int Children => Village.Population.Current - Village.Jobs.Workers.Count - Retirees;
+        private readonly List<string> memorial = new List<string>();
+        public IReadOnlyList<string> Memorial => memorial;
         private bool Harvested => Village.Development.Era >= 2 && Village.Resources.TotalGrainDeposited > 0;
         private bool EnoughFood => Village.Population.RecoverySecondsRemaining <= 0 && !Village.Population.Hungry &&
             Village.Resources.StoredFood >= Math.Ceiling(Village.Population.RequiredFoodPerMinute +
@@ -38,6 +43,27 @@ namespace Echi.Gameplay
             if ((long)Elapsed == before) return;
             var residents = Village.Residents;
             for (var i = 0; i < residents.Count; i++) residents[i].Routine.Grow();
+            foreach (var resident in residents)
+            {
+                var person = resident.Routine;
+                if (!person.Retired && person.Age >= ResidentRoutine.RetirementAge)
+                {
+                    person.Retired = true;
+                    Retirees++;
+                    var change = Village.Jobs.Retire(resident, Village.Development);
+                    if (person.Age < person.Lifespan)
+                        Announce(resident, "Pensionamento", person.Name + " lascia il lavoro." + change);
+                }
+                if (person.Age < person.Lifespan) continue;
+                var entry = $"{person.Name} · {person.Age} anni";
+                memorial.Insert(0, entry);
+                if (memorial.Count > 20) memorial.RemoveAt(20);
+                Deaths++;
+                Retirees--;
+                Announce(resident, "In ricordo di " + person.Name, $"Il villaggio dà l’ultimo saluto a {person.Name}. Aveva {person.Age} anni.");
+                Village.LoseResident(resident);
+            }
+            residents = Village.Residents;
             if (FamilyProgress < DaySeconds || !EnoughFood || Village.Population.AvailableHousing == 0) return;
             var beds = 0;
             foreach (var house in Village.Houses) beds += house.IsStone ? 2 : house.HasBaseHouse ? 1 : 0;
@@ -79,12 +105,18 @@ namespace Echi.Gameplay
             return first + " " + origin + (generation == 0 ? "" : " " + (generation + 1));
         }
 
-        internal void Restore(double seconds, WorkerController[] workers, double familyProgress)
+        internal void Restore(VillageSnapshot data, WorkerController[] workers)
         {
-            Elapsed = seconds;
-            FamilyProgress = familyProgress;
+            Elapsed = data.elapsedDaysSeconds;
+            FamilyProgress = data.familyProgress;
+            Deaths = data.deaths;
+            if (data.memorial != null) memorial.AddRange(data.memorial);
             AssignHomes(workers);
-            foreach (var worker in workers) worker.Routine.Resume();
+            foreach (var worker in workers)
+            {
+                worker.Routine.Resume();
+                if (worker.Routine.Retired) Retirees++;
+            }
         }
 
         internal void AssignHomes(WorkerController[] workers)
@@ -129,21 +161,24 @@ namespace Echi.Gameplay
     {
         private readonly VillageLife life;
         private readonly WorkerController worker;
-        private readonly int index;
+        private int index;
         private readonly SpriteRenderer sprite;
         private Vector2 destination;
         private bool walking, indoors;
         public string Name { get; private set; }
         private double birthTime;
         private int parentA, parentB;
-        private ResidentRoutine partner, child;
+        private string partner, child;
+        public const int RetirementAge = 65;
+        public bool Retired { get; internal set; }
+        internal int Lifespan => 78 + index * 7 % 13;
         internal int WorkOrder { get; private set; }
-        public bool BornHere => parentA > 0;
-        public bool HasFamily => BornHere || child != null;
-        public string Parents => BornHere ? $"{Parent(parentA).Name} e {Parent(parentB).Name}" : "";
+        public bool BornHere => !string.IsNullOrEmpty(Parents);
+        public bool HasFamily => BornHere || !string.IsNullOrEmpty(child);
+        public string Parents { get; private set; } = "";
         public int Age => Math.Max(0, (int)Math.Floor((life.Elapsed - birthTime) / VillageLife.DaySeconds));
         public bool IsChild { get; private set; }
-        internal bool CanStartFamily => !IsChild && Age <= 45 && HouseNumber > 0 && child == null;
+        internal bool CanStartFamily => !IsChild && Age <= 45 && HouseNumber > 0 && string.IsNullOrEmpty(child);
         private ResidentRoutine Parent(int number) => life.Village.Residents[number - 1].Routine;
         private int lastAge = -1;
         private int lastTrip = -1;
@@ -176,8 +211,7 @@ namespace Echi.Gameplay
 
         internal void BornTo(ResidentRoutine first, ResidentRoutine second)
         {
-            parentA = first.index + 1;
-            parentB = second.index + 1;
+            LinkFamily(first, second);
             birthTime = life.Elapsed;
             var movement = worker.GetComponent<WorkerMovement>();
             if (movement.TryGetSouthEntranceApproach(Home.transform.position, out var entrance) ||
@@ -224,8 +258,11 @@ namespace Echi.Gameplay
             data.citizenName = Name;
             data.hasAge = true;
             data.birthTime = birthTime;
-            data.parentA = parentA;
-            data.parentB = parentB;
+            data.identity = index + 1;
+            data.retired = Retired;
+            data.parents = Parents;
+            data.partner = partner;
+            data.child = child;
             data.workOrder = Jobs.Workers.IndexOf(worker);
             data.houseNumber = HouseNumber;
             data.resting = Resting;
@@ -236,6 +273,11 @@ namespace Echi.Gameplay
         {
             if (!string.IsNullOrEmpty(data.citizenName)) Name = data.citizenName;
             if (data.hasAge) birthTime = data.birthTime;
+            if (data.identity > 0) index = data.identity - 1;
+            Retired = data.retired;
+            Parents = data.parents ?? "";
+            partner = data.partner;
+            child = data.child;
             parentA = data.parentA;
             parentB = data.parentB;
             WorkOrder = data.workOrder;
@@ -244,17 +286,19 @@ namespace Echi.Gameplay
             indoors = data.sleepingInside;
         }
 
+        private void LinkFamily(ResidentRoutine a, ResidentRoutine b)
+        {
+            Parents = $"{a.Name} e {b.Name}";
+            a.partner = b.Name;
+            b.partner = a.Name;
+            a.child = b.child = Name;
+        }
+
         internal void Resume()
         {
-            if (BornHere)
-            {
-                var a = Parent(parentA);
-                var b = Parent(parentB);
-                a.partner = b;
-                b.partner = a;
-                a.child = b.child = this;
-            }
-            else if (birthTime > life.Elapsed - 18 * VillageLife.DaySeconds)
+            // Older saves stored one-based array positions. Resolve once before anyone can leave.
+            if (parentA > 0) LinkFamily(Parent(parentA), Parent(parentB));
+            if (!BornHere && birthTime > life.Elapsed - 18 * VillageLife.DaySeconds)
                 birthTime = life.Elapsed - 20 * VillageLife.DaySeconds;
             Grow();
             if (!Resting) return;
@@ -297,7 +341,7 @@ namespace Echi.Gameplay
 
         internal void Draw()
         {
-            var role = IsChild ? (Age < 12 ? "Infanzia" : "Adolescenza") :
+            var role = Retired ? "In pensione" : IsChild ? (Age < 12 ? "Infanzia" : "Adolescenza") :
                 Jobs.IsLumberjack(worker) ? "Boschi" : Jobs.IsBuilder(worker) ? "Costruzioni" :
                 Jobs.IsGatherer(worker) ? "Raccolta" : Jobs.IsStoneGatherer(worker) ? "Pietra" :
                 Jobs.IsFarmer(worker) ? "Campi" : Jobs.IsResearcher(worker) ? "Ricerca" : "Nessun incarico";
@@ -307,12 +351,12 @@ namespace Echi.Gameplay
                 ShouldRest ? "Conclude il turno" : worker.State == WorkerState.Building ? "Costruisce" :
                 worker.State == WorkerState.Clearing ? "Sgombera" : worker.VisualWork != VillagerActivity.Idle ? "Al lavoro" :
                 worker.GetComponent<VillagerVisual>().Activity == VillagerActivity.Walk ? "In cammino" :
-                IsChild ? (Age < 5 ? "Vicino a casa" : "Gioca") :
+                Retired ? "Tempo libero" : IsChild ? (Age < 5 ? "Vicino a casa" : "Gioca") :
                 Jobs.IsResearcher(worker) && !sprite.enabled ? "Nella casa del sapere" : "In attesa";
             GUILayout.BeginVertical(VillageUITheme.Card);
             GUILayout.Label(Name + " · " + (Age == 0 ? "Meno di un anno" : Age == 1 ? "1 anno" : Age + " anni"), VillageUITheme.Body);
             if (BornHere) GUILayout.Label("Genitori · " + Parents, VillageUITheme.Muted);
-            if (child != null) GUILayout.Label($"Con {partner.Name} cresce {child.Name}", VillageUITheme.Muted);
+            if (!string.IsNullOrEmpty(child)) GUILayout.Label($"Famiglia · {partner} e {child}", VillageUITheme.Muted);
             GUILayout.Label(home + "\n" + role + " · " + action, VillageUITheme.Muted);
             if (GUILayout.Button("Mostra", VillageUITheme.QuietButton) && Camera.main != null &&
                 Camera.main.TryGetComponent<WorldCameraController>(out var camera))

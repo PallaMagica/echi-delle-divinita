@@ -118,6 +118,13 @@ namespace Echi.Gameplay
         /// <summary>Each small house shelters one resident; only spare beds permit arrivals.</summary>
         public void AddHouse() { Capacity++; }
 
+        internal void RecordDeath()
+        {
+            Current--;
+            PendingRations = Math.Min(PendingRations, Current);
+            if (Current == 0) foodProgress = 0;
+        }
+
         internal void RecordBirth()
         {
             if (AvailableHousing <= 0) throw new InvalidOperationException("No bed for newborn");
