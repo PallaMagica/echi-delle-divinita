@@ -108,7 +108,20 @@ ciclo, inclusi preparazione e trasporto, con terreno e distanze confrontabili.
 La prova dalla fondazione deve consentire l'avvio con un solo ricercatore senza
 bloccare i rifornimenti; quella a 40 abitanti deve lasciare una quota sostanziale
 di lavoratori libera per altri mestieri. Il rapporto preciso resta da tarare.
-Non vengono introdotti ora deperimento, stagioni o penalità per scarsa varietà.
+### Deterioramento e conservazione
+
+Le scadenze decorrono dal deposito e sono indipendenti per ogni consegna.
+I pasti e le lavorazioni prelevano le unità più vecchie di ciascun tipo.
+Il granaio completato dimezza la velocità di invecchiamento senza azzerare
+il tempo passato in deposito. In pausa o fuori partita il tempo si ferma.
+I salvataggi conservano la durata residua di ogni unità e le perdite totali.
+Per le durate vedi [Conservazione delle scorte](README.md#conservazione-delle-scorte).
+
+La scadenza libera posti prima dei pasti. Il flusso di magazzino usa la
+causale `spoilage` e la serie temporale registra le unità fisiche perse in
+`spoiled_units`. Produzione netta e consumo dei pasti restano separati dalle
+perdite. L'autonomia stima la durata ai consumi attuali senza nuove consegne
+o perdite future. Le provviste generiche non scadono.
 
 ### Varietà e politiche alimentari
 
@@ -198,14 +211,6 @@ posizione e distanza dei depositi potranno diventare scelte di governo.
 Serviranno regole per distinguere cibo prodotto, trasportato e raggiungibile,
 senza dichiarare la comunità nutrita soltanto perché esistono scorte lontane.
 Per ora i pasti usano il deposito condiviso già esistente.
-
-### Deterioramento e conservazione
-
-Valutare durata del cibo, magazzini più adatti e metodi di conservazione quando
-le catene alimentari avranno sufficiente profondità. La perdita di scorte deve
-essere prevedibile e visibile; produzione, consumo e deterioramento dovranno
-avere contatori separati. Non vengono introdotti ora deperimento, ratti,
-stagioni o nuovi edifici di stoccaggio.
 
 ### Consenso, richieste e crisi alimentari
 

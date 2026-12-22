@@ -37,7 +37,8 @@ namespace Echi.Gameplay
         private float PanelsTop => VillageUILayout.Top + 12 * VillageUILayout.Scale;
         private Rect MessageToggleRect => VillageUILayout.Chronicle;
         private VillageMessenger Messenger => village == null ? null : village.GetComponent<VillageMessenger>();
-        private bool HasNotice => (population != null && population.Hungry) || (Petitions != null && Petitions.PendingCount > 0) ||
+        private bool ExpiringSoon => ledger != null && ledger.NextExpirySeconds <= 30;
+        private bool HasNotice => ExpiringSoon || (population != null && population.Hungry) || (Petitions != null && Petitions.PendingCount > 0) ||
             (Messenger != null && Messenger.UnreadCount > 0);
         private Rect WorkPanelRect => VillageUILayout.Operation(section == VillageSection.Work && !locationsOpen);
         private bool WorkNeedsScroll => section != VillageSection.Work || locationsOpen || HasMandateWarning || WorkPanelRect.height < 330 * VillageUILayout.Scale;
@@ -149,13 +150,15 @@ namespace Echi.Gameplay
             if (!HasNotice) return;
             var hungry = population != null && population.Hungry;
             var pending = Petitions == null ? 0 : Petitions.PendingCount;
-            var message = hungry ? "!  Razioni in attesa: " + population.PendingRations + " → Cibo" :
+            var expiryNotice = !hungry && pending == 0 && (Messenger == null || Messenger.UnreadCount == 0);
+            var message = expiryNotice ? "Cibo in scadenza fra " + ledger.NextExpirySeconds + " s → Scorte" :
+                hungry ? "!  Razioni in attesa: " + population.PendingRations + " → Cibo" :
                 pending > 0 ? "!  " + pending + (pending == 1 ? " richiesta attende risposta → Udienze" : " richieste attendono risposta → Udienze") :
                 Messenger.Messages[Messenger.Messages.Count - 1].Title + " → Cronaca";
             var noticeStyle = new GUIStyle(VillageUITheme.ScreenQuietButton) { fontSize = VillageUITheme.Px(20) };
             if (GUI.Button(VillageUILayout.Notice, message, noticeStyle))
             {
-                OpenSection(hungry ? VillageSection.Supplies : pending > 0 ? VillageSection.Audiences : VillageSection.Chronicle);
+                OpenSection(hungry || expiryNotice ? VillageSection.Supplies : pending > 0 ? VillageSection.Audiences : VillageSection.Chronicle);
                 GUIUtility.ExitGUI();
             }
         }
@@ -332,7 +335,7 @@ namespace Echi.Gameplay
             var resourceWidth = (Screen.width - 100 * s) / (VillageUILayout.VeryCompact ? 2 : 4);
             var labels = new[] { "Legno " + ledger.StoredWood + "/" + ledger.WoodCapacity,
                 "Pietra " + ledger.StoredStone + "/" + ResourceLedger.StoneCapacity,
-                "Razioni " + ledger.StoredFood,
+                "Razioni " + ledger.StoredFood + (ExpiringSoon ? " !" : ""),
                 "Abitanti " + (population == null ? 0 : population.Current) + " · Letti " + (population == null ? 0 : population.Capacity) };
             for (var i = 0; i < 4; i++)
             {
@@ -523,6 +526,9 @@ namespace Echi.Gameplay
                 "   |   Pietra " + ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, VillageUITheme.Body);
             GUILayout.Label($"Razioni intere {ledger.StoredFood}   |   Deposito {ledger.FoodUnits} / {ledger.CurrentFoodCapacity}", VillageUITheme.Body);
             GUILayout.Label($"Bacche {ledger.Berries}   ·   Funghi {ledger.Mushrooms}   ·   Provviste {ledger.Supplies}", VillageUITheme.Muted);
+            GUILayout.Label(ledger.ExpiryStatus, ExpiringSoon ? VillageUITheme.Body : VillageUITheme.Muted);
+            GUILayout.Label((ledger.GranaryActive ? "Granaio · durata doppia" : "Deposito ordinario") +
+                $"   |   Unità deteriorate {ledger.Spoiled}", VillageUITheme.Muted);
             if (ledger.GrainStock > 0 || ledger.Bread > 0 || ledger.Eggs > 0 || village?.Development?.Production?.Unlocked == true)
             {
                 GUILayout.Label($"Pane {ledger.Bread}   ·   Uova {ledger.Eggs}   ·   Grano {ledger.GrainStock}", VillageUITheme.Body);
@@ -544,7 +550,7 @@ namespace Echi.Gameplay
                 GUILayout.Label("Media su " + population.StatisticsDurationSeconds.ToString("0") + " s di gioco (max 120)",
                     VillageUITheme.Muted);
                 GUILayout.Label("Autonomia: " + population.FoodAutonomySeconds.ToString("0") +
-                    " s senza rifornimenti", VillageUITheme.Muted);
+                    " s senza consegne o perdite", VillageUITheme.Muted);
                 if (population.PendingRations > 0 || population.MissedRationsRecently > 0)
                     GUILayout.Label("Razioni in attesa: " + population.PendingRations + "  ·  Mancate: " +
                         population.MissedRationsRecently, VillageUITheme.Muted);
@@ -619,7 +625,7 @@ namespace Echi.Gameplay
             if (dev.Era < 2) return;
             GUILayout.Label("Edifici: 6 legni e 4 pietre ciascuno", VillageUITheme.Muted);
             if (dev.ResearchHall == null && GUILayout.Button("Costruisci casa del sapere", VillageUITheme.Button)) { dev.Build(VillageBuilding.ResearchHall); GUIUtility.ExitGUI(); }
-            if (dev.Granary == null && GUILayout.Button("Costruisci granaio (+" + dev.GranaryBonus + " cibo)", VillageUITheme.Button)) { dev.Build(VillageBuilding.Granary); GUIUtility.ExitGUI(); }
+            if (dev.Granary == null && GUILayout.Button("Costruisci granaio (+" + dev.GranaryBonus + " posti, durata doppia)", VillageUITheme.Button)) { dev.Build(VillageBuilding.Granary); GUIUtility.ExitGUI(); }
             if (dev.ResearchHall != null && !dev.ResearchHall.IsComplete) GUILayout.Label("Casa del sapere in costruzione", VillageUITheme.Muted);
             if (dev.Granary != null && !dev.Granary.IsComplete) GUILayout.Label("Granaio in costruzione", VillageUITheme.Muted);
             if (dev.Production.Unlocked)

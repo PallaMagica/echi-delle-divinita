@@ -38,14 +38,13 @@ namespace Echi.Gameplay
                 return count;
             }
         }
-        private static readonly string[] FoodNames = { "bacche", "funghi", "uova", "pane", "grano" };
         public string RecentMenu
         {
             get
             {
                 var menu = "";
                 for (int i = 0; i < recentMeals.Length; i++)
-                    if (recentMeals[i] > 0) menu += (menu.Length == 0 ? "" : ", ") + FoodNames[i];
+                    if (recentMeals[i] > 0) menu += (menu.Length == 0 ? "" : ", ") + FoodPantry.Names[i];
                 return menu.Length == 0 ? "nessun alimento identificato" : menu;
             }
         }
@@ -196,6 +195,7 @@ namespace Echi.Gameplay
         private void AdvanceStep(double seconds)
         {
             history.Advance(seconds);
+            food?.AdvanceStorage(seconds);
             for (int i = 0; i < recentMeals.Length; i++)
                 recentMeals[i] = Math.Max(0, recentMeals[i] - seconds);
             var delivered = food == null ? 0 : food.NetHalfRations - lastNetHalfRations;

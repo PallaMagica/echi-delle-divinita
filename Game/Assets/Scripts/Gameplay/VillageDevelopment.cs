@@ -355,7 +355,7 @@ namespace Echi.Gameplay
                         }
                     if (free > 0) GUILayout.Label("Posti liberi · " + free, VillageUITheme.Muted);
                 }
-                else GUILayout.Label(site.IsComplete ? "Capienza alimentare totale: " + village.Resources.CurrentFoodCapacity :
+                else GUILayout.Label(site.IsComplete ? "Posti totali " + village.Resources.CurrentFoodCapacity + " · Durata delle scorte raddoppiata" :
                     "Costruzione in corso", VillageUITheme.Body);
                 if (!site.IsComplete) VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * s), site.Progress);
                 if (GUILayout.Button("Mostra", VillageUITheme.Button)) FocusSelection();
@@ -405,13 +405,18 @@ namespace Echi.Gameplay
             if (site.Kind == VillageBuilding.ResearchHall) ResearchHall = site;
             if (site.Kind != VillageBuilding.Granary) return;
             Granary = site;
-            site.Completed += () => village.Resources.AddFoodCapacity(granaryCapacity);
+            site.Completed += () =>
+            {
+                village.Resources.AddFoodCapacity(granaryCapacity);
+                village.Resources.GranaryActive = true;
+            };
         }
 
         internal void Restore(VillageSnapshot data)
         {
             Era = data.era;
             Production.Restore(data);
+            village.Resources.GranaryActive = Granary != null && Granary.IsComplete;
             StoneReserve = data.reserve;
             WantsUpgradeFirst = data.upgradeFirst;
             CampaignPaused = data.campaignPaused;

@@ -17,7 +17,8 @@ namespace Echi.Gameplay
         public Vector2 center;
         public int wood, woodCapacity, stone, food, foodCapacity;
         public int deposited, consumed, pebbles, extracted, foodDelivered, grainDelivered;
-        public int grainStock;
+        public int grainStock, spoiled;
+        public double[] shelfLife;
         public int berries, mushrooms, bread, eggs;
         public ProductionState production;
         public int capacity, pending;

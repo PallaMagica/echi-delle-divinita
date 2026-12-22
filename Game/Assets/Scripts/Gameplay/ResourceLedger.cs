@@ -26,6 +26,8 @@ namespace Echi.Gameplay
                 data.foodDelivered = TotalFoodDeposited;
                 data.grainDelivered = TotalGrainDeposited;
                 data.grainStock = GrainStock;
+                data.spoiled = Spoiled;
+                pantry.Capture(data);
             }
 
             internal void Restore(VillageSnapshot data)
@@ -35,10 +37,8 @@ namespace Echi.Gameplay
                 StoredStone = data.stone;
                 FoodUnits = data.food;
                 nextFood = data.nextFood;
-                berries = data.berries;
-                mushrooms = data.mushrooms;
-                bread = data.bread;
-                eggs = data.eggs;
+                pantry.Restore(data);
+                Spoiled = data.spoiled;
                 NetHalfRations = 0;
                 CurrentFoodCapacity = data.foodCapacity;
                 TotalDeposited = data.deposited;
@@ -47,7 +47,6 @@ namespace Echi.Gameplay
                 TotalExtractedStoneDeposited = data.extracted;
                 TotalFoodDeposited = data.foodDelivered;
                 TotalGrainDeposited = data.grainDelivered;
-                GrainStock = data.grainStock;
             }
 
             public int TotalPebblesDeposited { get; private set; }
@@ -81,12 +80,38 @@ namespace Echi.Gameplay
                 return deposited;
             }
             public const int FoodCapacity = 40;
-            private int berries, mushrooms, bread, eggs, nextFood;
-            public int Berries => berries;
-            public int Mushrooms => mushrooms;
-            public int Bread => bread;
-            public int Eggs => eggs;
-            public int Supplies => FoodUnits - GrainStock - berries - mushrooms - bread - eggs;
+            private readonly FoodPantry pantry = new FoodPantry();
+            private int nextFood;
+            public int Berries => pantry.Count(0);
+            public int Mushrooms => pantry.Count(1);
+            public int Eggs => pantry.Count(2);
+            public int Bread => pantry.Count(3);
+            public int GrainStock => pantry.Count(FoodPantry.Grain);
+            public int Supplies => FoodUnits - GrainStock - Berries - Mushrooms - Bread - Eggs;
+            public int Spoiled { get; private set; }
+            public bool GranaryActive { get => pantry.Protected; internal set => pantry.Protected = value; }
+            public int NextExpirySeconds => pantry.NextExpiry(out _, out _);
+            public string ExpiryStatus
+            {
+                get
+                {
+                    int seconds = pantry.NextExpiry(out int kind, out int units);
+                    return kind < 0 ? "Nessuna scorta deperibile" :
+                        $"Prima scadenza · {FoodPantry.Names[kind]} ×{units} fra {seconds} s";
+                }
+            }
+            internal void AdvanceStorage(double seconds)
+            {
+                pantry.Advance(seconds);
+                for (int kind = 0; kind < VillagePopulation.FoodKinds; kind++)
+                {
+                    int lost = pantry.Expire(kind);
+                    if (lost == 0) continue;
+                    FoodUnits -= lost;
+                    Spoiled += lost;
+                    Flow?.Invoke("food", -lost, FoodUnits, "spoilage");
+                }
+            }
             public int FoodUnits { get; private set; } = 15;
             public int StoredFood => MealsAfterProcessing(0);
             public int MealsAfterProcessing(int grain) => FoodUnits - GrainStock + (GrainStock - grain) / 2;
@@ -94,11 +119,10 @@ namespace Echi.Gameplay
             internal int NetHalfRations { get; private set; }
             public int TotalFoodDeposited { get; private set; }
             public int TotalGrainDeposited { get; private set; }
-            public int GrainStock { get; private set; }
             internal bool ProcessGrain(int amount, string cause)
             {
                 if (amount <= 0 || amount > GrainStock) return false;
-                GrainStock -= amount;
+                pantry.Take(FoodPantry.Grain, amount);
                 FoodUnits -= amount;
                 NetHalfRations -= amount;
                 Flow?.Invoke("food", -amount, FoodUnits, cause);
@@ -117,11 +141,11 @@ namespace Echi.Gameplay
                     NetHalfRations += cause == "agriculture" ? deposited : deposited * 2;
                     switch (cause)
                     {
-                        case "agriculture": TotalGrainDeposited += deposited; GrainStock += deposited; break;
-                        case "berries": berries += deposited; break;
-                        case "mushrooms": mushrooms += deposited; break;
-                        case "bread": bread += deposited; break;
-                        case "eggs": eggs += deposited; break;
+                        case "agriculture": TotalGrainDeposited += deposited; pantry.Deposit(FoodPantry.Grain, deposited); break;
+                        case "berries": pantry.Deposit(0, deposited); break;
+                        case "mushrooms": pantry.Deposit(1, deposited); break;
+                        case "bread": pantry.Deposit(3, deposited); break;
+                        case "eggs": pantry.Deposit(2, deposited); break;
                     }
                     Flow?.Invoke("food", deposited, FoodUnits, cause);
                     ResourcesDelivered?.Invoke();
@@ -133,20 +157,13 @@ namespace Echi.Gameplay
             {
                 if (amount <= 0 || StoredFood < amount) return false;
                 var supplies = Supplies;
-                var prepared = Mathf.Min(amount, berries + mushrooms + eggs + bread);
+                var prepared = Mathf.Min(amount, Berries + Mushrooms + Eggs + Bread);
                 // Alternate available foods even when a single source can cover every meal.
                 for (var served = 0; served < prepared;)
                 {
-                    int available;
-                    switch (nextFood)
+                    if (pantry.Count(nextFood) > 0)
                     {
-                        case 0: available = berries; if (available > 0) berries--; break;
-                        case 1: available = mushrooms; if (available > 0) mushrooms--; break;
-                        case 2: available = eggs; if (available > 0) eggs--; break;
-                        default: available = bread; if (available > 0) bread--; break;
-                    }
-                    if (available > 0)
-                    {
+                        pantry.Take(nextFood, 1);
                         served++;
                         if (recentMeals != null) recentMeals[nextFood] = VillagePopulation.FoodStatisticsWindowSeconds;
                     }
@@ -154,7 +171,7 @@ namespace Echi.Gameplay
                 }
                 var grainMeals = Mathf.Max(0, amount - prepared - supplies);
                 if (grainMeals > 0 && recentMeals != null) recentMeals[4] = VillagePopulation.FoodStatisticsWindowSeconds;
-                GrainStock -= grainMeals * 2;
+                pantry.Take(FoodPantry.Grain, grainMeals * 2);
                 FoodUnits -= amount + grainMeals;
                 Flow?.Invoke("food", -amount - grainMeals, FoodUnits, "rations");
                 return true;

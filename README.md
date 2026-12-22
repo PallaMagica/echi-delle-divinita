@@ -60,6 +60,26 @@ I salvataggi conservano incarichi, lavorazioni, prodotti e carichi in viaggio.
 Il cibo dei vecchi salvataggi resta commestibile. Il conteggio del grano
 disponibile per le lavorazioni parte dalla prima nuova consegna.
 
+## Conservazione delle scorte
+
+La durata parte dalla consegna al deposito. In **Scorte** trovi la prima
+scadenza, la quantità coinvolta e il totale delle unità deteriorate. Negli
+ultimi 30 secondi compare un avviso. Il tempo è quello della simulazione.
+
+| Alimento | Deposito | Granaio completato |
+|---|---:|---:|
+| Funghi | 2 min | 4 min |
+| Bacche | 3 min | 6 min |
+| Pane | 4 min | 8 min |
+| Uova | 5 min | 10 min |
+| Grano | 12 min | 24 min |
+
+Il granaio dimezza la velocità di deterioramento anche per le scorte già
+presenti. Per ogni alimento si prelevano prima le unità più vecchie.
+Le provviste generiche restano stabili. Raccolti in campo, carichi e prodotti
+nei laboratori iniziano a invecchiare solo quando entrano nel deposito.
+Nei vecchi salvataggi gli alimenti privi di scadenza partono freschi.
+
 ## Politiche alimentari
 
 Dalla seconda era apri **Scorte → Politiche alimentari**. La scelta vale per
@@ -416,7 +436,7 @@ un posto al termine dei lavori. La sospensione lascia terminare il lavoro avviat
 La schermata Ricerche mostra i requisiti della seconda era. Dalla nuova era,
 puoi sospendere gli arrivi, autorizzare la casa del sapere e il granaio. Entrambi
 costano 6 legni e 4 pietre e vengono realizzati dai costruttori sui lotti collegati.
-Il granaio aggiunge 120 posti al deposito alimentare condiviso.
+Il granaio aggiunge 120 posti al deposito alimentare condiviso e dimezza la velocità di deterioramento.
 
 Clicca la casa del sapere per aprire la finestra sopra l'edificio. Da lì assegni
 fino a 2 ricercatori e avvii o sospendi Agricoltura. L'avvio costa 4 legni e 2 pietre,

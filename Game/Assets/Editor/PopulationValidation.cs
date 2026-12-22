@@ -38,6 +38,7 @@ public static class PopulationValidation
         CheckStatistics();
         CheckNutrition();
         CheckFoodPolicies();
+        CheckStorage();
         CheckSimulationSpeeds();
         Debug.Log("Population PASS: founder shelters, distributed rations, bounded hunger, paused arrivals, recovery, rolling statistics and growth beyond 21.");
     }
@@ -204,6 +205,47 @@ public static class PopulationValidation
             }
         }
         finally { Time.timeScale = previousSpeed; }
+    }
+
+    private static void CheckStorage()
+    {
+        using (var fixture = new Fixture(0, 0))
+        {
+            var stock = fixture.Ledger;
+            stock.DepositFood(2, "mushrooms");
+            stock.DepositFood(1, "berries");
+            stock.DepositFood(1, "bread");
+            stock.DepositFood(1, "eggs");
+            stock.DepositFood(3, "agriculture");
+            fixture.Population.AdvanceSimulation(90);
+            Require(stock.NextExpirySeconds == 30 && stock.Spoiled == 0, "expiry warning precedes losses");
+            stock.DepositFood(1, "mushrooms");
+            fixture.Population.AdvanceSimulation(30);
+            Require(stock.Mushrooms == 1 && stock.Spoiled == 2 && stock.NextExpirySeconds == 60,
+                "fresh delivery retains its own lifetime");
+            typeof(ResourceLedger).GetProperty("GranaryActive").SetValue(stock, true);
+            Require(stock.NextExpirySeconds == 120, "granary doubles only the remaining time");
+            fixture.Population.AdvanceSimulation(119);
+            Require(stock.Berries == 1, "protected food remains available");
+            fixture.Population.AdvanceSimulation(1);
+            Require(stock.Berries == 0 && stock.Spoiled == 3 && stock.NextExpirySeconds == 60,
+                "protected food still expires");
+            fixture.Population.AdvanceSimulation(1080);
+            Require(stock.FoodUnits == 15 && stock.Supplies == 15 && stock.Spoiled == 9 &&
+                fixture.Population.ConsumedFoodPerMinute == 0 && stock.GrainStock == 0,
+                "spoiled food is distinct from meals and generic supplies survive");
+        }
+        using (var fixture = new Fixture(0, 0))
+        {
+            var stock = fixture.Ledger;
+            stock.DepositFood(1, "berries");
+            fixture.Population.AdvanceSimulation(90);
+            stock.DepositFood(1, "berries");
+            stock.ConsumeFood(1);
+            fixture.Population.AdvanceSimulation(90);
+            Require(stock.Berries == 1 && stock.NextExpirySeconds == 90 && stock.Spoiled == 0,
+                "oldest food of each kind is served first");
+        }
     }
 
     private static void CheckFoodPolicies()

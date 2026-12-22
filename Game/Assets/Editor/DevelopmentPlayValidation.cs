@@ -77,7 +77,7 @@ public static class DevelopmentPlayValidation
         var audiences = village.GetComponent<VillagePetitions>();
         var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
-            r.GrainStock, r.Berries, r.Mushrooms, r.Bread, r.Eggs, d.Production.Inventory,
+            r.GranaryActive, r.Spoiled, r.NextExpirySeconds, r.GrainStock, r.Berries, r.Mushrooms, r.Bread, r.Eggs, d.Production.Inventory,
             string.Join(",", j.Workers.Select(w => $"{j.TradeOf(w)}/{w.Cargo}/{w.Parcels}")),
             village.Life.Clock, village.Life.Retirees, village.Life.Deaths, string.Join(",", village.Life.Memorial),
             string.Join(",", village.Residents.Select(w =>
@@ -346,6 +346,7 @@ public static class DevelopmentPlayValidation
                     if (dev.Build(VillageBuilding.Mill)) throw new Exception("Duplicate mill");
                     foreach (var building in new[] { p.Mill, p.Bakery, p.Coop })
                         CheckBuildingVisual(building, building.Kind.ToString().ToLowerInvariant());
+                    if (!village.Resources.GranaryActive) throw new Exception("Completed granary not preserving food");
                     Debug.Log("PRODUCTION_STAFF_PASS");
                 }
                 if (!j.Workers.Any(w => w.Cargo == Freight.Flour && w.Parcels == 2)) return;

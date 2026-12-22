@@ -65,7 +65,7 @@ namespace Echi.Gameplay
                 throw new InvalidDataException();
             if (data.grainStock < 0 || data.berries < 0 || data.mushrooms < 0 || data.bread < 0 || data.eggs < 0 ||
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
-                data.food > data.foodCapacity ||
+                data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
                 data.production.staff.Any(job => job <= Trade.None || job > Trade.Porter)))
                 throw new InvalidDataException();
