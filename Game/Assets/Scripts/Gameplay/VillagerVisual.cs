@@ -12,6 +12,7 @@ namespace Echi.Gameplay
         private static Dictionary<VillagerActivity, Sprite[]> clips;
         private static Dictionary<VillagerActivity, Sprite[]> eraClips;
         private static Dictionary<VillagerActivity, Sprite[]> farmerClips;
+        private static readonly Dictionary<(string stage, bool era, bool walk), Sprite[]> ageClips = new();
         private static readonly float[] IdleFrameDurations = { .45f, .35f, .30f, .35f, .25f, .70f };
         private const float IdleLoopSeconds = 2.4f;
         private SpriteRenderer spriteRenderer;
@@ -25,7 +26,7 @@ namespace Echi.Gameplay
         public bool HasArtwork => clips != null && clips[VillagerActivity.Idle].Length > 0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCache() { clips = null; eraClips = null; farmerClips = null; }
+        private static void ResetCache() { clips = null; eraClips = null; farmerClips = null; ageClips.Clear(); }
 
         private void Awake()
         {
@@ -99,14 +100,48 @@ namespace Echi.Gameplay
             RenderFrame();
         }
 
+        // Loading a village leaves time paused. Apply the saved age before the first simulation tick.
+        internal void RefreshAppearance()
+        {
+            worker = GetComponent<WorkerController>();
+            previousPosition = transform.position;
+            Activity = VillagerActivity.Idle;
+            animationTime = idleOffset;
+            RenderFrame();
+        }
+
+        private static string Stage(int age)
+        {
+            if (age < 5) return "toddler";
+            if (age < 12) return "child";
+            if (age < 18) return "teen";
+            return age >= ResidentRoutine.RetirementAge ? "elder" : null;
+        }
+
+        private static Sprite[] AgeFrames(string stage, bool era, bool walk)
+        {
+            var key = (stage, era, walk);
+            if (!ageClips.TryGetValue(key, out var frames))
+            {
+                var name = (era ? "era_" : "") + stage + (walk ? "_walk" : "_idle");
+                frames = LoadFrames(name, 0, walk ? 4 : 6);
+                ageClips.Add(key, frames);
+            }
+            return frames;
+        }
+
         private void RenderFrame()
         {
             if (development == null) development = FindFirstObjectByType<VillageDevelopment>();
             var farmer = worker != null && worker.IsFarmer;
             var era = development != null && development.Era >= 2;
-            var frames = ResolveFrames(Activity, farmer, era);
+            var routine = worker == null ? null : worker.Routine;
+            var stage = routine == null ? null : Stage(routine.Age);
+            var frames = stage != null && (Activity == VillagerActivity.Idle || Activity == VillagerActivity.Walk)
+                ? AgeFrames(stage, era, Activity == VillagerActivity.Walk) : ResolveFrames(Activity, farmer, era);
             if (frames.Length == 0) frames = clips[VillagerActivity.Idle];
-            var secondsPerFrame = Activity == VillagerActivity.Walk ? .12f : .2f;
+            var secondsPerFrame = Activity != VillagerActivity.Walk ? .2f :
+                stage == "elder" ? .18f : stage == "child" || stage == "toddler" ? .105f : .12f;
             var index = Activity == VillagerActivity.Idle ? IdleFrameIndex(animationTime) :
                 Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length;
             spriteRenderer.flipX = !facingRight;

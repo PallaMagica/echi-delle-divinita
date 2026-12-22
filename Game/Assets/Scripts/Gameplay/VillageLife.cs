@@ -224,10 +224,11 @@ namespace Echi.Gameplay
         {
             var age = Age;
             if (lastAge == age) return;
+            var refresh = lastAge < 0 || age == 5 || age == 12 || age == 18 || age == RetirementAge || age > lastAge + 1;
             lastAge = age;
             var wasChild = IsChild;
             IsChild = age < 18;
-            worker.transform.localScale = Vector3.one * (age < 5 ? .4f : age < 12 ? .52f : age < 18 ? .66f : .8f);
+            if (refresh) worker.GetComponent<VillagerVisual>()?.RefreshAppearance();
             if (wasChild && !IsChild)
             {
                 Jobs.RegisterWorker(worker);

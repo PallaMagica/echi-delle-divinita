@@ -71,6 +71,10 @@ vicino a casa, poi si sposta fra casa e falò. A 12 anni entra nell'adolescenza.
 A 18 anni si aggiunge agli adulti disponibili senza cambiare gli incarichi
 già assegnati. Il messaggero annuncia nascite e maggiore età.
 
+Le pose cambiano a 5, 12, 18 e 65 anni. I più piccoli, i bambini, gli
+adolescenti e gli anziani hanno animazioni dedicate per la camminata e il
+riposo. Gli anziani si riconoscono dai capelli chiari e dal bastone.
+
 ### Pensionamento e memoria
 
 A 65 anni gli abitanti vanno in pensione. Conservano il posto letto e
@@ -482,6 +486,12 @@ The Aseprite sources are retained and are no longer required by `VillagerVisual`
 ImageGen masters, exact prompts, sheets and animated PNG previews are in
 `ArtSources/Characters/Animations`. Run **Echi → Check Villager Animations** for
 asset and state-selection checks.
+
+The age variants use hand-authored pixel rows in `Tools/Art/Export-VillagerAges.ps1`.
+Run the script in PowerShell to export the 80 transparent 16 × 16 PNGs and
+`ArtSources/Characters/Animations/villager-ages-preview.png`. Each era has
+four rows (under 5, 5–11, 12–17, 65+). The first six columns show idle
+poses and the last four show walking. All ages use the same world scale.
 
 ## Automatic housing
 

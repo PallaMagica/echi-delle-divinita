@@ -67,6 +67,7 @@ public static class VillagerAnimationValidation
             var renderer = root.AddComponent<SpriteRenderer>();
             var visual = root.AddComponent<VillagerVisual>();
             Invoke(visual, "Awake"); // Editor checks do not run MonoBehaviour lifecycle callbacks.
+            CheckAgeClips();
             var resolve = typeof(VillagerVisual).GetMethod("ResolveFrames", BindingFlags.Static | BindingFlags.NonPublic);
             foreach (var item in new[] {
                 new { Activity = VillagerActivity.PrepareField, Clip = "farmer_prepare" },
@@ -170,6 +171,35 @@ public static class VillagerAnimationValidation
         finally { UnityEngine.Object.DestroyImmediate(root); }
         Debug.Log("Villager animation validation PASS: PNG frames, feet pivots, actual work, timing and mirroring.");
     }
+    private static void CheckAgeClips()
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var stage = typeof(VillagerVisual).GetMethod("Stage", flags);
+        var clips = typeof(VillagerVisual).GetMethod("AgeFrames", flags);
+        foreach (var (age, expected) in new (int, string)[] {
+            (0,"toddler"), (4,"toddler"), (5,"child"), (11,"child"), (12,"teen"),
+            (17,"teen"), (18,null), (64,null), (65,"elder"), (90,"elder") })
+        {
+            Require((string)stage.Invoke(null, new object[] { age }) == expected, "age boundary " + age);
+        }
+        foreach (var band in new[] { "toddler", "child", "teen", "elder" })
+        foreach (var era in new[] { false, true })
+        foreach (var walk in new[] { false, true })
+        {
+            var frames = (Sprite[])clips.Invoke(null, new object[] { band, era, walk });
+            var prefix = (era ? "era_" : "") + band + (walk ? "_walk_" : "_idle_");
+            Require(frames.Length == (walk ? 4 : 6), prefix + "length");
+            for (var i = 0; i < frames.Length; i++)
+            {
+                var frame = frames[i];
+                Require(frame == Resources.Load<Sprite>("VillagerPng/" + prefix + i) &&
+                    frame.pivot == new Vector2(8, 1) && frame.pixelsPerUnit == 16 &&
+                    frame.rect.size == new Vector2(16, 16) && frame.texture.filterMode == FilterMode.Point &&
+                    frame.texture.mipmapCount == 1, prefix + i);
+            }
+        }
+    }
+
     private static void Set(object target, string field, object value) =>
         target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
     private static void Invoke(object target, string method) =>

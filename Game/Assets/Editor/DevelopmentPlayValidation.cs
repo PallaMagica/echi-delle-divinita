@@ -133,7 +133,8 @@ public static class DevelopmentPlayValidation
             var size = child.transform.localScale.x;
             advance.Invoke(village.Life, new object[] { (17 - child.Routine.Age) * (float)VillageLife.DaySeconds });
             if (child.Routine.Age != 17 || !child.Routine.IsChild || village.Jobs.Workers.Contains(child) ||
-                child.transform.localScale.x <= size) throw new Exception("Invalid adolescent");
+                child.transform.localScale.x != size || !child.GetComponent<SpriteRenderer>().sprite.name.StartsWith("era_teen_idle_"))
+                throw new Exception("Invalid adolescent");
             advance.Invoke(village.Life, new object[] { (float)VillageLife.DaySeconds });
             if (child.Routine.Age != 18 || child.Routine.IsChild || village.Jobs.Workers.Count != adults + 1 ||
                 !village.Jobs.Workers.Contains(child)) throw new Exception("Invalid coming of age");
@@ -144,7 +145,8 @@ public static class DevelopmentPlayValidation
             var beds = village.Population.AvailableHousing;
             var loggers = village.Jobs.Lumberjacks;
             SetAge(parent, 65);
-            if (!parent.Routine.Retired || village.Jobs.Workers.Contains(parent) ||
+            if (!parent.Routine.Retired || !parent.GetComponent<SpriteRenderer>().sprite.name.StartsWith("era_elder_idle_") ||
+                village.Jobs.Workers.Contains(parent) ||
                 village.Jobs.Lumberjacks != loggers || village.Population.Current != total)
                 throw new Exception("Invalid retirement or missing replacement");
             // Keep a second birth from claiming the released bed during this isolated check.
@@ -205,6 +207,7 @@ public static class DevelopmentPlayValidation
     private static bool checkFamilies;
     public static void RunFamilies()
     {
+        VillagerAnimationValidation.Check();
         checkFamilies = true;
         RunPetitions();
     }
