@@ -18,7 +18,7 @@ namespace Echi.Gameplay
         public int deaths;
         public string[] memorial;
         public Vector2 center;
-        public int wood, woodCapacity, stone, food, foodCapacity;
+        public int wood, woodCapacity, stone, copper, iron, food, foodCapacity;
         public int deposited, consumed, pebbles, extracted, foodDelivered, grainDelivered;
         public int grainStock, spoiled;
         public int[] foodLimits;
@@ -58,6 +58,7 @@ namespace Echi.Gameplay
 
         [Serializable] internal sealed class Resident
         {
+            public Ore ore;
             public string citizenName;
             public bool hasAge;
             public double birthTime;

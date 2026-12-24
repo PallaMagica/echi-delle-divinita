@@ -44,6 +44,8 @@ namespace Echi.Gameplay
                 village.Research.Restore(setup);
                 village.Development.Restore(setup);
                 village.Population.SetArrivalsAllowed(false);
+                village.Resources.TryDeposit(village.Resources.FreeWoodSpace);
+                village.Resources.DepositStone(village.Resources.FreeStoneSpace);
                 village.Resources.DepositFood(village.Resources.FreeFoodSpace);
                 village.Jobs.TrySetAssignments(0, 0, 0, 0, 0, 0);
                 map.Expedition.SetDirection(ScoutDirection.East);

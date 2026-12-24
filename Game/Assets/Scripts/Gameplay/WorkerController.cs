@@ -32,6 +32,9 @@ namespace Echi.Gameplay
         private ConstructionSite construction;
         private WorkerMovement movement;
         private VillageExpedition expedition;
+        private Ore ore;
+        private bool mining;
+        public bool CarryingOre => ore != Ore.None;
         private ConstructionSite workplace;
         private Vector2 entrance;
         private float retryEntrance;
@@ -75,6 +78,7 @@ namespace Echi.Gameplay
             get
             {
                 if (Routine != null && (Routine.Resting || Routine.Returning)) return VillagerActivity.Idle;
+                if (mining) return VillagerActivity.MineStone;
                 if (IsFarmer && specialWork != null && specialWork.isActiveAndEnabled)
                 {
                     if (specialWork.Activity == "Preparation") return VillagerActivity.PrepareField;
@@ -102,6 +106,7 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (CarryingOre) return CargoKind.Stone;
                 if (Parcels > 0) return ParcelKind;
                 var grain = specialWork != null && specialWork.HasCargo;
                 if (grain && storage != null && storage.FoodSpaceFor("agriculture") > 0) return CargoKind.Grain;
@@ -151,7 +156,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot.Resident
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
-                wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
+                ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
             foodGathering.Capture(data);
             data.freight = Cargo;
@@ -165,6 +170,7 @@ namespace Echi.Gameplay
         {
             transform.position = data.position;
             Routine?.Restore(data);
+            ore = data.ore;
             carried = data.wood;
             Cargo = data.freight;
             Parcels = data.parcels;
@@ -216,6 +222,11 @@ namespace Echi.Gameplay
 
         private void WorkTrade(Trade job)
         {
+            if (job == Trade.Miner)
+            {
+                ore = coordinator.GetComponent<VillageExploration>().Mining.Work(movement, Speed, out mining);
+                return;
+            }
             if (job == Trade.Explorer)
             {
                 expedition?.Prepare(this, movement, Speed);
@@ -236,6 +247,18 @@ namespace Echi.Gameplay
         private void Update()
         {
             if (Time.timeScale == 0f) return;
+            mining = false;
+            // Deliver before changing jobs or resting. The load belongs to this resident.
+            if (CarryingOre)
+            {
+                if (movement.MoveTo(storage.transform.position, Speed))
+                {
+                    coordinator.GetComponent<PrototypeBootstrap>().Resources.DeliverOre(ore);
+                    GetComponent<VillagerVisual>()?.Unload(CargoKind.Stone);
+                    ore = Ore.None;
+                }
+                return;
+            }
             var rest = Routine != null && Routine.ShouldRest;
             if (expedition != null && expedition.Traveller == this)
             {

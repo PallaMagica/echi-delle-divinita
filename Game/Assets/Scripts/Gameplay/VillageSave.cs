@@ -71,15 +71,23 @@ namespace Echi.Gameplay
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
-                data.production.staff.Any(job => job <= Trade.None || job > Trade.Explorer ||
-                    job == Trade.Explorer && data.era < 2)) ||
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.Miner ||
+                    job >= Trade.Explorer && data.era < 2)) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
+                throw new InvalidDataException();
+            if (data.copper < 0 || data.iron < 0 ||
+                (data.discoveries?.Count(s => s != null && s.selected) ?? 0) > 1 ||
+                data.production?.staff?.Contains(Trade.Miner) == true &&
+                data.discoveries?.Any(s => s != null && s.selected) != true)
                 throw new InvalidDataException();
             if (data.discoveries != null && data.discoveries.Length > 0)
             {
                 var known = data.explored?.ToHashSet();
                 if (known == null || data.discoveries.Any(site => site == null ||
                     (uint)site.kind > (uint)SiteKind.Monument || !known.Remove(site.cell) ||
+                    site.open && (data.era < 2 || !site.IsDeposit || site.pending) ||
+                    !site.open && (site.selected || site.work != 0) ||
+                    !(site.work >= 0 && site.work < VillageMining.Cycle) ||
                     site.pending && (data.expedition == null || data.expedition.resident == 0)))
                     throw new InvalidDataException();
             }
@@ -89,7 +97,7 @@ namespace Echi.Gameplay
             for (var i = 0; i < data.residents.Length; i++)
             {
                 var person = data.residents[i];
-                if (person == null || (uint)person.freight > (uint)Freight.Eggs || person.parcels < 0 ||
+                if (person == null || (uint)person.ore > (uint)Ore.Iron || (uint)person.freight > (uint)Freight.Eggs || person.parcels < 0 ||
                     (!string.IsNullOrEmpty(person.heldFood) && person.heldFood != "berries" && person.heldFood != "mushrooms") ||
                     (person.freight == Freight.None) != (person.parcels == 0) || person.parentA < 0 || person.parentB < 0 ||
                     (person.parentA == 0) != (person.parentB == 0) ||

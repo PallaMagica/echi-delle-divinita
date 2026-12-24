@@ -319,8 +319,9 @@ namespace Echi.Gameplay
             Life.Restore(data, workers);
             coordinator.RestoreWorkforce(workers.Where(w => !w.Routine.IsChild && !w.Routine.Retired).OrderBy(w => w.Routine.WorkOrder));
             coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);
-            Development.Production.RestoreStaff();
             Exploration.Expedition.Restore(data);
+            Exploration.Mining.Restore();
+            Development.Production.RestoreStaff();
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
             messenger.AutoPauseUrgent = data.autoPause;

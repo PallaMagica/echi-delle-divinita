@@ -478,6 +478,7 @@ namespace Echi.Gameplay
             {
                 var locationStyle = new GUIStyle(VillageUITheme.QuietButton) { fontSize = VillageUITheme.Px(20) };
                 village.Exploration?.Expedition.Draw();
+                village.Exploration?.Mining.Draw();
                 var production = village.Development.Production;
                 if (production.Unlocked)
                 {
@@ -558,6 +559,8 @@ namespace Echi.Gameplay
             GUILayout.Label("Economia e provviste", VillageUITheme.Title);
             GUILayout.Label("Legno " + ledger.StoredWood + " / " + ledger.WoodCapacity +
                 "   |   Pietra " + ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, VillageUITheme.Body);
+            if (village.Development.Era >= 2)
+                GUILayout.Label($"Minerale grezzo · Rame {ledger.Copper}   |   Ferro {ledger.Iron}", VillageUITheme.Body);
             GUILayout.Label($"Razioni intere {ledger.StoredFood}   |   Deposito {ledger.FoodUnits} / {ledger.CurrentFoodCapacity}", VillageUITheme.Body);
             GUILayout.Label($"Bacche {ledger.Berries}   ·   Funghi {ledger.Mushrooms}   ·   Provviste {ledger.Supplies}", VillageUITheme.Muted);
             GUILayout.Label(ledger.ExpiryStatus, ExpiringSoon ? VillageUITheme.Body : VillageUITheme.Muted);

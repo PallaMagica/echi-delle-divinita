@@ -12,6 +12,8 @@ namespace Echi.Gameplay
                 data.wood = StoredWood;
                 data.woodCapacity = WoodCapacity;
                 data.stone = StoredStone;
+                data.copper = Copper;
+                data.iron = Iron;
                 data.food = FoodUnits;
                 data.nextFood = nextFood;
                 data.berries = Berries;
@@ -36,6 +38,8 @@ namespace Echi.Gameplay
                 StoredWood = data.wood;
                 WoodCapacity = data.woodCapacity;
                 StoredStone = data.stone;
+                Copper = data.copper;
+                Iron = data.iron;
                 FoodUnits = data.food;
                 nextFood = data.nextFood;
                 pantry.Restore(data);
@@ -54,6 +58,17 @@ namespace Echi.Gameplay
 
             public int TotalPebblesDeposited { get; private set; }
             public int TotalExtractedStoneDeposited { get; private set; }
+            public int Copper { get; private set; }
+            public int Iron { get; private set; }
+            internal void DeliverOre(Ore ore)
+            {
+                if (ore == Ore.Copper) Copper += 2;
+                else if (ore == Ore.Iron) Iron += 2;
+                else return;
+                Flow?.Invoke(ore == Ore.Copper ? "copper" : "iron", 2, ore == Ore.Copper ? Copper : Iron, "mine");
+                ResourcesDelivered?.Invoke();
+            }
+
             public const int StoneCapacity = 30;
             public int StoredStone { get; private set; }
             public int FreeStoneSpace => StoneCapacity - StoredStone;

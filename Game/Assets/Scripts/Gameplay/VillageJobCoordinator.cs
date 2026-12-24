@@ -49,30 +49,32 @@ namespace Echi.Gameplay
         }
         public bool Staffed(Trade trade) => trades.Contains(trade);
         internal Trade[] CaptureTrades() => trades.ToArray();
-        // Jobs occupy contiguous slots. Keep the same explorer when the steward
-        // changes field crews or the player releases a different specialist.
-        private int ExplorerSlot
+        // Keep long journeys with the same resident when adjacent job slots change.
+        private WorkerController Specialist(Trade trade)
         {
-            get
-            {
-                int index = trades.IndexOf(Trade.Explorer);
-                return index < 0 ? -1 : RegularJobs + index;
-            }
+            int index = trades.IndexOf(trade);
+            return index < 0 ? null : workers[RegularJobs + index];
         }
-        private void KeepExplorer(int previous)
+
+        private void KeepSpecialist(Trade trade, WorkerController previous)
         {
-            if (previous < 0) return;
-            int current = ExplorerSlot;
-            if (current < 0 || current == previous) return;
-            (workers[previous], workers[current]) = (workers[current], workers[previous]);
+            if (previous == null) return;
+            int index = trades.IndexOf(trade);
+            if (index < 0) return;
+            int current = RegularJobs + index;
+            int old = workers.IndexOf(previous);
+            (workers[old], workers[current]) = (workers[current], workers[old]);
         }
+
         internal bool SetTrade(Trade trade, bool enable)
         {
             if (trade == Trade.None || enable == Staffed(trade) || (enable && Unassigned == 0)) return false;
-            int explorer = ExplorerSlot;
+            var explorer = Specialist(Trade.Explorer);
+            var miner = Specialist(Trade.Miner);
             if (enable) trades.Add(trade);
             else trades.Remove(trade);
-            KeepExplorer(explorer);
+            KeepSpecialist(Trade.Explorer, explorer);
+            KeepSpecialist(Trade.Miner, miner);
             AssignmentsChanged?.Invoke();
             return true;
         }
@@ -94,14 +96,16 @@ namespace Echi.Gameplay
             if (farmers < 0 || researchers < 0 || lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
                 lumberjacks + builders + gatherers + stoneGatherers + farmers + researchers + trades.Count > workers.Count) return false;
             var changed = Lumberjacks != lumberjacks || Builders != builders || Gatherers != gatherers || StoneGatherers != stoneGatherers || Farmers != farmers || Researchers != researchers;
-            int explorer = ExplorerSlot;
+            var explorer = Specialist(Trade.Explorer);
+            var miner = Specialist(Trade.Miner);
             Farmers = farmers;
             Researchers = researchers;
             StoneGatherers = stoneGatherers;
             Gatherers = gatherers;
             Lumberjacks = lumberjacks;
             Builders = builders;
-            KeepExplorer(explorer);
+            KeepSpecialist(Trade.Explorer, explorer);
+            KeepSpecialist(Trade.Miner, miner);
             waitingWorkers.Clear();
             if (changed) AssignmentsChanged?.Invoke();
             return true;

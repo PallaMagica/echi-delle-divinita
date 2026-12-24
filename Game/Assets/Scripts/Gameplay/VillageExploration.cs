@@ -16,6 +16,7 @@ namespace Echi.Gameplay
         private int candidate;
         private readonly HashSet<Vector2Int> known = new();
         private readonly HashSet<Vector2Int> visited = new();
+        public VillageMining Mining { get; private set; }
         public VillageExpedition Expedition { get; private set; }
         internal ExpeditionSites Sites { get; private set; }
         public int DiscoveryCount => Sites.Count;
@@ -49,6 +50,7 @@ namespace Echi.Gameplay
             village = owner;
             world = terrain;
             Sites = new ExpeditionSites(owner, terrain);
+            Mining = new VillageMining(owner, Sites);
             Expedition = new VillageExpedition(owner, this);
         }
 

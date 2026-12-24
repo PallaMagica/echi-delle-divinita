@@ -440,6 +440,8 @@ sono disposti lungo il primo tragitto, sul terreno del seme 1234.
   **Segui esploratore** lo riattiva.
 - Al primo rientro l'incarico termina. Apri **Cronaca** per leggere i rapporti
   e premi **Mostra luogo** più volte per rivedere le cinque sprite sul terreno.
+- Apri **Lavori → Miniere** dopo il primo rientro. Le scorte iniziali
+  bastano per aprire un giacimento e assegnare un minatore.
 - Per provare il caricamento, salva dal menu durante il tragitto e scegli
   **Carica**. Riparti con **×1**. La scena usa uno slot di prova separato.
   Esci e rientra in Play per ricominciare da zero.
@@ -477,8 +479,21 @@ dell'esploratore, la direzione e la distanza dal falò. Il salvataggio conserva
 i luoghi e i rapporti ancora da consegnare. Nelle partite precedenti si possono
 scoprire luoghi anche attraversando zone già note.
 
-In questa fase i luoghi sono punti di riferimento. Estrazione dei metalli,
-studio delle rovine e rapporti con altri villaggi restano sviluppi futuri.
+### Miniere di rame e ferro
+
+Dalla seconda era, dopo il rapporto dell’esploratore, apri **Lavori → Miniere**.
+**Mostra** centra la visuale sul giacimento. Per autorizzare l’apertura
+servono 6 legni, 4 pietre e un percorso dal deposito. L’ingresso appare
+subito. Puoi aprire più miniere e assegnare un solo adulto alla volta.
+
+Il minatore raggiunge il sito, estrae 2 unità in 12 secondi di simulazione
+e le porta al deposito. In **Scorte** il rame e il ferro grezzi aumentano
+alla consegna. Il tempo dei viaggi dipende dal percorso. Se cambi miniera
+o liberi il minatore, il lavoro parziale resta sul sito e l’abitante completa
+la consegna di un eventuale carico. Il salvataggio conserva questi progressi.
+
+Per ora i giacimenti non si esauriscono e le scorte di minerale non hanno
+un limite. La fusione dei metalli e lo studio delle rovine restano sviluppi futuri.
 
 ## Food balance and world seeds
 

@@ -10,7 +10,10 @@ namespace Echi.Gameplay
     {
         public Vector2Int cell;
         public SiteKind kind;
-        public bool pending;
+        public bool pending, open, selected;
+        public float work;
+        [System.NonSerialized] internal Transform marker;
+        internal bool IsDeposit => kind == SiteKind.Copper || kind == SiteKind.Iron;
     }
 
     internal sealed class ExpeditionSites
@@ -86,7 +89,9 @@ namespace Echi.Gameplay
             Add(new ExpeditionSite { cell = (Vector2Int)cell, kind = kind, pending = true });
         }
 
-        private Vector3 Position(ExpeditionSite site) => world.GroundTilemap.GetCellCenterWorld((Vector3Int)site.cell);
+        internal IEnumerable<ExpeditionSite> Found => found.Values;
+        internal ExpeditionSite At(Vector2Int cell) => found.TryGetValue(cell, out var site) ? site : null;
+        internal Vector3 Position(ExpeditionSite site) => world.GroundTilemap.GetCellCenterWorld((Vector3Int)site.cell);
 
         private void Add(ExpeditionSite site)
         {
@@ -100,6 +105,17 @@ namespace Echi.Gameplay
             var renderer = marker.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.sortingOrder = 29;
+            site.marker = marker.transform;
+            if (site.open) ShowMine(site);
+        }
+
+        internal static void ShowMine(ExpeditionSite site)
+        {
+            var entry = new GameObject("Ingresso miniera");
+            entry.transform.SetParent(site.marker, false);
+            var renderer = entry.AddComponent<SpriteRenderer>();
+            renderer.sprite = Resources.Load<Sprite>("Buildings/mine_entry");
+            renderer.sortingOrder = 30;
         }
 
         internal void DrawChart(Vector2 center, float scale)
