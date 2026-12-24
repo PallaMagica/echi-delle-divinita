@@ -145,6 +145,10 @@ public static class VillagerAnimationValidation
                 Invoke(visual, "RenderFrame");
                 Require(renderer.sprite != null && renderer.sprite != first,
                     "timed animation advances frames: " + activity);
+                var impact = root.transform.Find("Work impact")?.GetComponent<SpriteRenderer>();
+                var row = activity == VillagerActivity.ChopWood ? 2 :
+                    activity == VillagerActivity.MineStone ? 1 : activity == VillagerActivity.PrepareField ? 0 : -1;
+                Require((impact != null && impact.enabled) == (row >= 0), "impact only on tool contact: " + activity);
                 if (activity == VillagerActivity.Idle)
                 {
                     Set(visual, "animationTime", 2.41f); Invoke(visual, "RenderFrame");
@@ -153,6 +157,18 @@ public static class VillagerAnimationValidation
                 Set(visual, "facingRight", false); Invoke(visual, "RenderFrame");
                 Require(renderer.flipX && root.transform.position == originalPosition,
                     "mirroring changes artwork without moving the worker");
+                if (row >= 0)
+                {
+                    for (var frame = 0; frame < 4; frame++)
+                    {
+                        Set(visual, "animationTime", .21f + frame * .05f); Invoke(visual, "RenderFrame");
+                        Require(impact.enabled && impact.flipX && impact.sprite.rect == new Rect(frame * 24, row * 12, 24, 12) &&
+                            impact.sprite.pivot == new Vector2(8, 1) && impact.sprite.pixelsPerUnit == 16 &&
+                            impact.sprite.texture.filterMode == FilterMode.Point, "mirrored pixel impact: " + activity);
+                    }
+                    Set(visual, "animationTime", .41f); Invoke(visual, "RenderFrame");
+                    Require(!impact.enabled, "impact clears after contact: " + activity);
+                }
             }
             Set(visual, "<Activity>k__BackingField", VillagerActivity.Idle);
             var phases = new[] { 0f, .449f, .451f, .799f, .801f, 1.099f, 1.101f, 1.449f, 1.451f, 1.699f, 1.701f, 2.399f, 2.401f };

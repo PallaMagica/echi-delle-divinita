@@ -16,6 +16,8 @@ namespace Echi.Gameplay
         private static readonly float[] IdleFrameDurations = { .45f, .35f, .30f, .35f, .25f, .70f };
         private const float IdleLoopSeconds = 2.4f;
         private SpriteRenderer spriteRenderer;
+        private SpriteRenderer impact;
+        private static Sprite[,] impactFrames;
         private WorkerController worker;
         private VillageDevelopment development;
         private Vector3 previousPosition;
@@ -146,6 +148,52 @@ namespace Echi.Gameplay
                 Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length;
             spriteRenderer.flipX = !facingRight;
             spriteRenderer.sprite = frames[index];
+            RenderImpact(index, secondsPerFrame);
+        }
+
+        private void RenderImpact(int index, float frameSeconds)
+        {
+            // The axe, pick and hoe all make contact on the second pose.
+            var row = Activity switch
+            {
+                VillagerActivity.ChopWood => 0,
+                VillagerActivity.MineStone => 1,
+                VillagerActivity.PrepareField => 2,
+                _ => -1
+            };
+            if (row < 0 || index != 1 || !spriteRenderer.enabled)
+            {
+                if (impact != null) impact.enabled = false;
+                return;
+            }
+
+            if (impact == null)
+            {
+                impact = new GameObject("Work impact").AddComponent<SpriteRenderer>();
+                impact.transform.SetParent(transform, false);
+                impact.sortingLayerID = spriteRenderer.sortingLayerID;
+                impact.sortingOrder = spriteRenderer.sortingOrder + 1;
+            }
+            // Subdivide the current pose so pause, speed changes and interruptions follow the tool.
+            var phase = Mathf.Repeat(animationTime / frameSeconds, 1f);
+            impact.enabled = true;
+            impact.flipX = spriteRenderer.flipX;
+            impact.sprite = ImpactFrame(row, Mathf.FloorToInt(phase * 4));
+        }
+
+        private static Sprite ImpactFrame(int row, int column)
+        {
+            if (impactFrames == null || impactFrames[0, 0] == null)
+            {
+                var sheet = Resources.Load<Texture2D>("work_impacts");
+                impactFrames = new Sprite[3, 4];
+                // Each cell extends past the tool, keeping the villager's (8, 1) foot pivot.
+                for (var y = 0; y < 3; y++)
+                for (var x = 0; x < 4; x++)
+                    impactFrames[y, x] = Sprite.Create(sheet, new Rect(x * 24, (2 - y) * 12, 24, 12),
+                        new Vector2(8f / 24, 1f / 12), 16, 0, SpriteMeshType.FullRect);
+            }
+            return impactFrames[row, column];
         }
 
         private static int IdleFrameIndex(float time)
