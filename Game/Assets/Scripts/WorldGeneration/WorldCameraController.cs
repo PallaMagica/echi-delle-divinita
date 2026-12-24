@@ -19,6 +19,7 @@ public sealed class WorldCameraController : MonoBehaviour
 
     [SerializeField, Min(40f)] private float maximumMapSize = 256f;
     private InfiniteBiomeWorld biomeWorld;
+    private Echi.Gameplay.PrototypeBootstrap village;
     private BiomeMapView mapView;
     private Vector2 mapCenter;
     public bool IsMapView { get; private set; }
@@ -48,6 +49,7 @@ public sealed class WorldCameraController : MonoBehaviour
 
     internal void FocusVillage(Vector2 center)
     {
+        ResetPan();
         transform.position = new Vector3(center.x, center.y, transform.position.z);
         IsMapView = false;
         controlledCamera.orthographicSize = Mathf.Clamp(9f, minimumOrthographicSize, maximumOrthographicSize);
@@ -59,12 +61,24 @@ public sealed class WorldCameraController : MonoBehaviour
         // Bootstrap positions the camera in Awake. Begin with a regional overview
         // only when the biome village is still waiting for its founding location.
         biomeWorld = FindFirstObjectByType<InfiniteBiomeWorld>();
-        var village = FindFirstObjectByType<Echi.Gameplay.PrototypeBootstrap>();
+        village = FindFirstObjectByType<Echi.Gameplay.PrototypeBootstrap>();
         if (biomeWorld == null || village == null || village.VillageStarted) return;
         mapCenter = transform.position;
         targetZoom = Mathf.Max(maximumOrthographicSize + 1f, maximumMapSize);
         IsMapView = true;
+        EnsureMap();
     }
+
+    private void EnsureMap()
+    {
+        if (biomeWorld == null || mapView != null) return;
+        mapView = gameObject.GetComponent<BiomeMapView>();
+        if (mapView == null) mapView = gameObject.AddComponent<BiomeMapView>();
+        mapView.Initialize(this, biomeWorld);
+    }
+
+    public Vector2 MapPosition(Vector2 guiPoint) => mapCenter +
+        new Vector2(guiPoint.x - Screen.width * .5f, Screen.height * .5f - guiPoint.y) * (2f * MapSize / Screen.height);
 
     private void Update()
     {
@@ -76,17 +90,20 @@ public sealed class WorldCameraController : MonoBehaviour
             return;
         }
         if (biomeWorld == null) biomeWorld = FindFirstObjectByType<InfiniteBiomeWorld>();
-        if (biomeWorld != null && mapView == null)
-        {
-            mapView = gameObject.GetComponent<BiomeMapView>();
-            if (mapView == null) mapView = gameObject.AddComponent<BiomeMapView>();
-            mapView.Initialize(this, biomeWorld);
-        }
+        EnsureMap();
+        bool founding = village != null && !village.VillageStarted;
+        if (founding && village.Exploration != null && village.Exploration.Checking) { ResetPan(); return; }
         var direction = ReadMovement();
         if (direction.sqrMagnitude > 1f)
             direction.Normalize();
 
         AdvancePan(direction, Time.unscaledDeltaTime);
+        if (founding && !IsMapView && village.Exploration != null)
+        {
+            var origin = village.Exploration.Arrival;
+            Vector2 point = origin + Vector2.ClampMagnitude((Vector2)transform.position - origin, 8f);
+            transform.position = new Vector3(point.x, point.y, transform.position.z);
+        }
 
         // Input System scroll units vary by device and platform (often 1 or 120).
         // Treat each reported scroll event as a step so a wheel works at either scale.
@@ -108,8 +125,9 @@ public sealed class WorldCameraController : MonoBehaviour
             // step skip straight to the closest view.
             if (previousMap && scroll > 0f && nextZoom <= maximumOrthographicSize)
                 nextZoom = maximumOrthographicSize;
-            targetZoom = Mathf.Clamp(nextZoom,
-                minimumOrthographicSize, biomeWorld != null ? maximumMapSize : maximumOrthographicSize);
+            float min = founding && previousMap ? Mathf.Min(64f, maximumMapSize) : minimumOrthographicSize;
+            float max = biomeWorld == null || (founding && !previousMap) ? maximumOrthographicSize : maximumMapSize;
+            targetZoom = Mathf.Clamp(nextZoom, min, max);
             IsMapView = targetZoom > maximumOrthographicSize;
             if (!previousMap && IsMapView)
             {
@@ -206,7 +224,6 @@ public sealed class BiomeMapView : MonoBehaviour
     private InfiniteBiomeWorld world;
     private Echi.Gameplay.PrototypeBootstrap village;
     private Texture2D backdrop;
-    private GUIStyle labelStyle;
 
     public void Initialize(WorldCameraController cameraController, InfiniteBiomeWorld biomeWorld)
     {
@@ -308,12 +325,14 @@ public sealed class BiomeMapView : MonoBehaviour
             if (GUI.Button(new Rect((Screen.width - 150) * .5f, Screen.height - 100, 150, 30), "H: centra villaggio"))
                 controller.CenterMapOn(pos);
         }
-        if (labelStyle == null)
-        {
-            labelStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleLeft, wordWrap = true, padding = new RectOffset(10, 10, 5, 5) };
-        }
-        GUI.Box(new Rect(12, Screen.height - 65, Mathf.Min(700, Screen.width - 24), 53),
-            "MAPPA DEI BIOMI · WASD: sposta · Rotellina: zoom\nBlu: acqua  •  beige: coste e terre aride  •  verde: pianure e foreste  •  grigio: montagne", labelStyle);
+        Echi.Gameplay.VillageUITheme.Ensure();
+        float width = Mathf.Min(Screen.width - 24, 780 * Echi.Gameplay.VillageUILayout.Scale);
+        var legend = new Rect((Screen.width - width) / 2, Screen.height - 68, width, 60);
+        var style = new GUIStyle(Echi.Gameplay.VillageUITheme.ScreenQuietButton)
+            { fontSize = Mathf.Clamp(Mathf.RoundToInt(width / 40), 11, 18) };
+        GUI.Box(legend, "Carta dei biomi   ·   WASD per spostarti   ·   Rotellina per la scala\n" +
+            "Blu  Acqua     Beige  Coste e terre aride     Verde  Pianure e foreste     Grigio  Montagne", style);
+        GUI.depth = previousDepth;
     }
 
     private void OnDestroy()

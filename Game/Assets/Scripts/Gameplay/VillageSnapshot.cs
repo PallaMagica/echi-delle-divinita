@@ -10,6 +10,7 @@ namespace Echi.Gameplay
         public int version = 2;
         [NonSerialized] public bool fromBackup;
         public int seed;
+        public Vector2Int[] explored;
         public double elapsedDaysSeconds;
         public double familyProgress;
         public int deaths;

@@ -405,20 +405,10 @@ public static class DevelopmentPlayValidation
             if (expectedVillage != null) { CheckReload(); return; }
             if (!village.VillageStarted)
             {
-                var center = (Vector2)Camera.main.transform.position;
-                for (var t = 0; t < 16; t++)
-                {
-                    var i = candidate++;
-                    var offset = i == 0 ? Vector2.zero : new Vector2((i - 1) % 65 - 32, (i - 1) / 65 - 32);
-                    if (!world.TryGetCampfireLocation(center + offset, out var location)) continue;
-                    if (village.TryFoundVillage(location))
-                    {
-                        village.Resources.Flow += (resource, amount, balance, cause) => {
-                            if (resource == "food" && cause == "agriculture") delivered += amount;
-                        };
-                        break;
-                    }
-                }
+                if (TryLanding(village, Camera.main.transform.position, ref candidate))
+                    village.Resources.Flow += (resource, amount, balance, cause) => {
+                        if (resource == "food" && cause == "agriculture") delivered += amount;
+                    };
                 return;
             }
             var dev = village.Development;
@@ -662,6 +652,29 @@ public static class DevelopmentPlayValidation
             EditorApplication.Exit(0);
         }
         catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    public static bool TryLanding(PrototypeBootstrap owner, Vector2 center, ref int attempts)
+    {
+        var exploration = owner.Exploration;
+        var camera = Camera.main.GetComponent<WorldCameraController>();
+        if (camera == null || exploration == null || exploration.Checking) return false;
+        if (!exploration.Arrived)
+        {
+            if (!camera.IsMapView) return false;
+            if (owner.TryFoundVillage(center)) throw new Exception("Founding before arrival");
+            if (attempts++ > 0) throw new Exception("No viable landing near " + center);
+            if (!exploration.ChooseRegion(center)) throw new Exception("Cannot choose region");
+            return false;
+        }
+        var arrival = exploration.Arrival;
+        var distant = arrival + Vector2.right * 64;
+        if (camera.IsMapView || exploration.ChooseRegion(distant) || owner.TryFoundVillage(distant) ||
+            exploration.Known(Vector3Int.FloorToInt(distant)) || !owner.TryFoundVillage(arrival) ||
+            owner.Population.Current != 3 || !exploration.Known(Vector3Int.FloorToInt(arrival)))
+            throw new Exception("Invalid landing or founding visibility");
+        Debug.Log("LANDING_PASS " + arrival);
+        return true;
     }
 
     private static void CheckBuildingVisual(ConstructionSite site, string resourceName)

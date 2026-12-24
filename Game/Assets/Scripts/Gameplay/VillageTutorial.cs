@@ -250,7 +250,7 @@ namespace Echi.Gameplay
             {
                 switch (Stage)
                 {
-                    case TutorialStage.Campfire: return "Accendi il primo fuoco";
+                    case TutorialStage.Campfire: return village.Exploration?.Arrived == true ? "Accendi il primo fuoco" : "Scegli il territorio";
                     case TutorialStage.Food: return "Prenditi cura di loro";
                     case TutorialStage.House: return "Dai forma al villaggio";
                     case TutorialStage.NewResident: return "Fai spazio a una nuova vita";
@@ -273,7 +273,9 @@ namespace Echi.Gameplay
                 switch (Stage)
                 {
                     case TutorialStage.Campfire:
-                        return "Tre viandanti cercano una casa. Esplora la mappa con WASD o le frecce e avvicinati con la rotella.\nClicca sul terreno quando il falò è verde: sarà il cuore del tuo villaggio.";
+                        return village.Exploration?.Arrived == true
+                            ? "I tre coloni sono arrivati. Scegli un punto vicino a loro e clicca quando il falò è verde. Il fuoco rivelerà i dintorni."
+                            : "Spostati con WASD o le frecce. Clicca vicino a un bosco e conferma la zona. Vedrai il terreno solo dopo l'arrivo dei coloni.";
                     case TutorialStage.Food:
                         return "Premi + accanto a Raccoglitori: gli abitanti portano funghi e bacche al deposito. Ognuno consuma 1 cibo ogni " +
                             village.Population.FoodConsumptionIntervalSeconds.ToString("0.#") +
@@ -376,7 +378,8 @@ namespace Echi.Gameplay
                 Stage == TutorialStage.NewResident ? "il quarto abitante" : Stage == TutorialStage.Tools ? "utensili primitivi" :
                 Stage == TutorialStage.Masonry ? "la muratura" : Stage == TutorialStage.StoneHouse ? "la prima casa di pietra" :
                 Stage == TutorialStage.SecondEra ? "la seconda era" : Stage == TutorialStage.ResearchHall ? "la casa del sapere" :
-                Stage == TutorialStage.Agriculture ? "l'agricoltura" : "il primo fuoco";
+                Stage == TutorialStage.Agriculture ? "l'agricoltura" :
+                village.Exploration?.Arrived == true ? "il primo fuoco" : "il territorio";
             if (GUI.Button(heading, "Obiettivo: " + caption, headingStyle))
             {
                 expanded = !expanded;

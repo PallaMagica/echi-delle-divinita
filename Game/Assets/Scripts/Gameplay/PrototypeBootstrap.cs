@@ -53,6 +53,7 @@ namespace Echi.Gameplay
         private VillageTutorial tutorial;
         public BalanceRecorder Reports { get; private set; }
         public VillageDevelopment Development { get; private set; }
+        public VillageExploration Exploration { get; private set; }
         [SerializeField] private VillageDevelopment.Settings developmentSettings = new VillageDevelopment.Settings();
         public IReadOnlyList<ConstructionSite> Houses => houses;
         public VillageLife Life { get; private set; }
@@ -83,6 +84,8 @@ namespace Echi.Gameplay
                 tutorial = gameObject.AddComponent<VillageTutorial>();
                 tutorial.Initialize(this);
                 biomeWorld.ConfigureVillageStart(primitiveToolsPebblesRequired);
+                Exploration = gameObject.AddComponent<VillageExploration>();
+                Exploration.Initialize(this, biomeWorld);
             }
             villageCenter = Camera.main == null ? Vector2.zero : Camera.main.transform.position;
             if (biomeWorld != null && VillageSave.Pending != null)
@@ -198,8 +201,12 @@ namespace Echi.Gameplay
             }
             var screen = Mouse.current.position.ReadValue();
             var world = Camera.main.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
-            canPlaceCampfire = biomeWorld != null && biomeWorld.TryGetCampfireLocation(world, out campfireLocation);
-            campfirePreview.enabled = campfireSprite != null && screen.y < Screen.height - 92f;
+            var guiPoint = new Vector2(screen.x, Screen.height - screen.y);
+            bool visible = Exploration != null && Exploration.CanFound(world) &&
+                !Exploration.ArrivalHint.Contains(guiPoint) && !tutorial.BlocksWorldInput(guiPoint);
+            canPlaceCampfire = visible && biomeWorld.TryGetCampfireLocation(world, out campfireLocation) &&
+                Exploration.CanFound(campfireLocation);
+            campfirePreview.enabled = visible && campfireSprite != null && screen.y < Screen.height - 92f;
             campfirePreview.transform.position = canPlaceCampfire ? campfireLocation : world;
             campfirePreview.color = canPlaceCampfire
                 ? new Color(.55f, 1f, .55f, .72f) : new Color(1f, .35f, .35f, .62f);
@@ -210,13 +217,15 @@ namespace Echi.Gameplay
             if (villageStarted || biomeWorld == null) return;
             if (tutorial == null || !tutorial.IsGuidanceVisible)
                 GUI.Box(new Rect(12f, 12f, Mathf.Min(620f, Screen.width - 24f), 75f),
-                    "SCEGLI DOVE INIZIARE LA PARTITA\nWASD per esplorare la mappa, rotella per avvicinarti. Clicca su un terreno verde per il fal\u00f2.");
+                    Exploration.Arrived ? "Scegli il punto del falò vicino ai coloni. Clicca quando il falò è verde." :
+                        "Scegli una zona sulla carta e conferma l'arrivo dei coloni.");
             if (GetComponent<VillageSave>() is VillageSave saves && saves.BlocksPlacement(Event.current.mousePosition)) return;
 
             var click = Event.current;
             if (Camera.main != null && Camera.main.GetComponent<WorldCameraController>() is WorldCameraController cameraController &&
                 cameraController.IsMapView) return;
-            if ((tutorial != null && tutorial.BlocksWorldInput(click.mousePosition)) ||
+            if (Exploration.ArrivalHint.Contains(click.mousePosition) ||
+                (tutorial != null && tutorial.BlocksWorldInput(click.mousePosition)) ||
                 new Rect(12f, Screen.height - 38f, 105f, 28f).Contains(click.mousePosition) ||
                 (GetComponent<DebugToolsUI>() is DebugToolsUI tools && tools.IsOpen)) return;
             if (click.type != EventType.MouseDown || click.button != 0 || click.mousePosition.y <= 92f ||
@@ -230,14 +239,17 @@ namespace Echi.Gameplay
         public bool TryFoundVillage(Vector2 position)
         {
             if (villageStarted || biomeWorld == null || campfireSprite == null ||
+                Exploration == null || !Exploration.CanFound(position) ||
                 !biomeWorld.TryGetCampfireLocation(position, out var location) ||
+                !Exploration.CanFound(location) ||
                 !biomeWorld.PrepareVillageStart(location)) return false;
             FoundAt(location);
             return true;
         }
 
-        private void FoundAt(Vector3 location, int initialCount = InitialResidents)
+        private void FoundAt(Vector3 location, int initialCount = InitialResidents, Vector2Int[] explored = null)
         {
+            Exploration.Found(location, explored);
             var fire = new GameObject("Falo iniziale");
             fire.transform.position = location;
             var renderer = fire.AddComponent<SpriteRenderer>();
@@ -254,6 +266,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot
             {
                 center = villageCenter, seed = biomeWorld.Seed, elapsedDaysSeconds = Life.Elapsed,
+                explored = Exploration.Capture(),
                 familyProgress = Life.FamilyProgress,
                 deaths = Life.Deaths, memorial = Life.Memorial.ToArray(),
                 residents = workers.Select(w => w.Capture()).ToArray(),
@@ -277,7 +290,7 @@ namespace Echi.Gameplay
 
         internal void RestoreVillage(VillageSnapshot data)
         {
-            FoundAt(data.center, data.residents.Length);
+            FoundAt(data.center, data.residents.Length, data.explored);
             ledger.Restore(data);
             population.Restore(data);
             Research.Restore(data);
@@ -485,7 +498,7 @@ namespace Echi.Gameplay
             for (var x = 0; x < width; x++)
             {
                 var next = cell + new Vector3Int(x, y, 0);
-                if (!biomeWorld.GroundTilemap.HasTile(next) || !biomeWorld.IsVillageTerrainCell(next) ||
+                if (!Exploration.Known(next) || !biomeWorld.GroundTilemap.HasTile(next) || !biomeWorld.IsVillageTerrainCell(next) ||
                     reservedHouseCells.Contains(next) || reservedPathCells.Contains(next) || biomeWorld.IsFarmlandCell(next) ||
                     biomeWorld.DecorationTilemap.HasTile(next)) return false;
                 cells.Add(next);
@@ -616,6 +629,7 @@ namespace Echi.Gameplay
             renderer.sortingOrder = 30;
             fire.AddComponent<CampfireVisual>().Initialize(campfireSprite);
             Reports.MarkDebug("foundation");
+            Exploration.Found(location, null);
             StartVillage(location);
             return true;
         }

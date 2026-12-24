@@ -447,6 +447,18 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         treeCells.UnionWith(starterResourceCells);
         reachable = ReachableStarterCells(start, origin, treeCells);
         if (!reachable.Contains(storageCell)) return false;
+        bool wood = false, food = false;
+        foreach (var cell in reachable)
+        {
+            foreach (var direction in StarterDirections)
+            {
+                var nearby = cell + direction;
+                if (treeCells.Contains(nearby) && !starterResourceCells.Contains(nearby)) wood = true;
+                if (foodSources.TryGetValue(nearby, out var source) && source.Loaded && source.Remaining > 0) food = true;
+            }
+            if (wood && food) break;
+        }
+        if (!wood || !food) return false;
         foreach (var resource in starterResourceCells)
         {
             var accessible = true;
@@ -496,6 +508,16 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         preparedVillageCell = baseTilemap.WorldToCell(center);
         villageStartPrepared = true;
         placementRevision++;
+        return true;
+    }
+
+    public bool LandingAreaLoaded(Vector2 position)
+    {
+        if (generateFiniteMap) return baseTilemap.HasTile(baseTilemap.WorldToCell(position));
+        var center = GetChunkAt(position);
+        for (int y = -viewDistanceInChunks; y <= viewDistanceInChunks; y++)
+        for (int x = -viewDistanceInChunks; x <= viewDistanceInChunks; x++)
+            if (!loadedChunks.Contains(center + new Vector2Int(x, y))) return false;
         return true;
     }
 

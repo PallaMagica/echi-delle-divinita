@@ -104,12 +104,7 @@ public static class VillageUILayoutValidation
             Time.timeScale = 0;
             if (!village.VillageStarted)
             {
-                for (var n = 0; n < 32; n++)
-                {
-                    var i = candidate++;
-                    var offset = i == 0 ? Vector2.zero : new Vector2((i - 1) % 65 - 32, (i - 1) / 65 - 32);
-                    if (world.TryGetCampfireLocation((Vector2)Camera.main.transform.position + offset, out var location) && village.TryFoundVillage(location)) break;
-                }
+                DevelopmentPlayValidation.TryLanding(village, Camera.main.transform.position, ref candidate);
                 return;
             }
             configured = true;

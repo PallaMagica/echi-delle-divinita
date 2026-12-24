@@ -14,7 +14,8 @@ namespace Echi.Gameplay
         private PrototypeBootstrap village;
         private string path, status, caption;
         private bool confirmLoad, confirmSave;
-        private static Rect ResumeRect => new Rect(Screen.width - 236, 12, 224, 52);
+        private static Rect ResumeRect => new Rect(Screen.width - 12 - 264 * VillageUILayout.Scale, 8,
+            264 * VillageUILayout.Scale, 70 * VillageUILayout.Scale);
         internal bool BlocksPlacement(Vector2 point) => caption != null && ResumeRect.Contains(point);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -156,7 +157,7 @@ namespace Echi.Gameplay
             if (village == null || village.VillageStarted || caption == null || Pending != null ||
                 GetComponent<DebugToolsUI>().IsOpen) return;
             VillageUITheme.Ensure();
-            if (GUI.Button(ResumeRect, "Riprendi villaggio\n" + (status ?? caption), VillageUITheme.Button))
+            if (GUI.Button(ResumeRect, "Riprendi villaggio\n" + (status ?? caption), VillageUITheme.ScreenButton))
                 LoadVillage();
         }
 

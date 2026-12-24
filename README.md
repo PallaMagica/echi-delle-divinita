@@ -402,14 +402,25 @@ depletion, retained stock, depot capacity, workforce assignments and hunger.
 
 ## Mappa dei biomi
 
-In IslandBiomeDemo la partita comincia con una mappa approssimativa dei biomi.
-Dopo la fondazione puoi tornarvi allontanando la visuale con la rotellina.
-Spostati con WASD o le frecce e riavvicinati con la rotellina per
-esaminare il terreno e scegliere dove piazzare il falò. Le zone della mappa vengono
-calcolate progressivamente; i dettagli e la validità della posizione si verificano
-solo nella visuale ravvicinata. Dopo la fondazione, **H: centra villaggio** riporta
-la mappa sul falò. La mappa usa lo stesso seed del mondo, che resta generato
-proceduralmente e navigabile per regioni.
+In IslandBiomeDemo la partita comincia sulla carta dei biomi. Spostati con
+WASD o le frecce e cambia scala con la rotellina. Prima dell'arrivo la carta
+mostra la geografia generale, senza svelare singole risorse o terreno dettagliato.
+
+1. Clicca vicino a un bosco. Puoi spostare il segno con un altro clic.
+2. Premi **Porta qui i tre coloni**. Il gioco cerca una radura entro 12 celle
+   per asse, con spazio per falò, deposito e prima casa, ciottoli iniziali,
+   un albero e una fonte di cibo raggiungibili. Se non la trova, resta sulla
+   carta e consente di riprovare senza mostrare il terreno.
+3. All'arrivo la zona diventa definitiva. I tre coloni vedono 11 celle intorno
+   alla radura. Piazza il falò entro 8 celle dal centro quando è verde.
+   Il centro stesso è un punto valido.
+
+Il falò rivela un raggio di 26 celle e ogni abitante scopre altre 4 celle
+di raggio lungo il proprio percorso. Le zone conosciute restano visibili
+anche dopo il caricamento. La telecamera non sposta le nuvole. I campi
+richiedono un'area già scoperta. Dopo la fondazione la rotellina permette
+di tornare alla carta e **H** la ricentra sul villaggio.
+Il mestiere di esploratore e i monumenti restano sviluppi futuri.
 
 La fondazione conserva i requisiti di terreno libero e risorse iniziali. Quando
 si esplora lontano, i chunk intorno al villaggio restano caricati per consentire

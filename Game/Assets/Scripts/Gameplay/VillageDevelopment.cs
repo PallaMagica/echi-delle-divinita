@@ -498,6 +498,11 @@ namespace Echi.Gameplay
             var screen = Mouse.current.position.ReadValue();
             var point = new Vector2(screen.x, Screen.height - screen.y);
             var worldPosition = Camera.main.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -Camera.main.transform.position.z));
+            if (world != null && !village.Exploration.Known(world.GroundTilemap.WorldToCell(worldPosition)))
+            {
+                draggingField = showFieldPreview = false;
+                return;
+            }
             var overUi = village.GetComponent<PrototypeUI>().BlocksWorldInput(point) || village.GetComponent<DebugToolsUI>().BlocksWorldInput(point);
             if (PlacingField)
             {

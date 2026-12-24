@@ -166,27 +166,13 @@ public static class TutorialPlayValidation
         }
         if (!founded)
         {
-            // Test ordinary placement, not DebugStartVillage or debug supplies. Spread searches over frames.
-            const int diameter = 65;
-            for (var trial = 0; trial < 16; trial++)
-            {
-                if (candidateIndex >= diameter * diameter)
-                    throw new InvalidOperationException("No valid campfire location within 32 cells of the initial camera.");
-                var index = candidateIndex++;
-                // First try the suggested center, then scan nearby land.
-                var offset = index == 0 ? Vector2.zero :
-                    new Vector2((index - 1) % diameter - 32, (index - 1) / diameter - 32);
-                if (!world.TryGetCampfireLocation(center + offset, out var location)) continue;
-                if (!village.TryFoundVillage(location))
-                    throw new InvalidOperationException("A validated ordinary campfire could not found the village.");
-                CheckFoundingPebbles(location);
-                ledger = village.Resources;
-                population = village.Population;
-                if (population.Current != 3 || population.Capacity != 0 || !village.Jobs.TrySetAssignments(1, 1, 1, 0))
-                    throw new InvalidOperationException("The village must start with three unhoused residents able to accept three jobs.");
-                founded = true;
-                break;
-            }
+            if (!DevelopmentPlayValidation.TryLanding(village, center, ref candidateIndex)) return;
+            CheckFoundingPebbles(village.VillageCenter);
+            ledger = village.Resources;
+            population = village.Population;
+            if (population.Current != 3 || population.Capacity != 0 || !village.Jobs.TrySetAssignments(1, 1, 1, 0))
+                throw new InvalidOperationException("The village must start with three unhoused residents able to accept three jobs.");
+            founded = true;
             return;
         }
         if (village.CompletedHouseCount <= 3 && population.Current != 3)
