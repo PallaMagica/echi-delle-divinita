@@ -172,7 +172,7 @@ namespace Echi.Gameplay
                 return deposited;
             }
             public bool ConsumeFood(int amount) => ConsumeFood(amount, null);
-            internal bool ConsumeFood(int amount, double[] recentMeals)
+            internal bool ConsumeFood(int amount, double[] recentMeals, string cause = "rations")
             {
                 if (amount <= 0 || StoredFood < amount) return false;
                 var supplies = Supplies;
@@ -192,7 +192,7 @@ namespace Echi.Gameplay
                 if (grainMeals > 0 && recentMeals != null) recentMeals[4] = VillagePopulation.FoodStatisticsWindowSeconds;
                 pantry.Take(FoodPantry.Grain, grainMeals * 2);
                 FoodUnits -= amount + grainMeals;
-                Flow?.Invoke("food", -amount - grainMeals, FoodUnits, "rations");
+                Flow?.Invoke("food", -amount - grainMeals, FoodUnits, cause);
                 return true;
             }
             public const int InitialWoodCapacity = 8;

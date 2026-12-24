@@ -70,7 +70,9 @@ namespace Echi.Gameplay
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
-                data.production.staff.Any(job => job <= Trade.None || job > Trade.Porter)))
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.Explorer ||
+                    job == Trade.Explorer && data.era < 2)) ||
+                data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
             if (data.petitions != null && data.petitions.Length > 0 &&
                 (data.petitions.Length != 3 || data.petitions.Any(p => (uint)p > (uint)PetitionOutcome.Sickles)))

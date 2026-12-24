@@ -49,11 +49,30 @@ namespace Echi.Gameplay
         }
         public bool Staffed(Trade trade) => trades.Contains(trade);
         internal Trade[] CaptureTrades() => trades.ToArray();
+        // Jobs occupy contiguous slots. Keep the same explorer when the steward
+        // changes field crews or the player releases a different specialist.
+        private int ExplorerSlot
+        {
+            get
+            {
+                int index = trades.IndexOf(Trade.Explorer);
+                return index < 0 ? -1 : RegularJobs + index;
+            }
+        }
+        private void KeepExplorer(int previous)
+        {
+            if (previous < 0) return;
+            int current = ExplorerSlot;
+            if (current < 0 || current == previous) return;
+            (workers[previous], workers[current]) = (workers[current], workers[previous]);
+        }
         internal bool SetTrade(Trade trade, bool enable)
         {
             if (trade == Trade.None || enable == Staffed(trade) || (enable && Unassigned == 0)) return false;
+            int explorer = ExplorerSlot;
             if (enable) trades.Add(trade);
             else trades.Remove(trade);
+            KeepExplorer(explorer);
             AssignmentsChanged?.Invoke();
             return true;
         }
@@ -75,12 +94,14 @@ namespace Echi.Gameplay
             if (farmers < 0 || researchers < 0 || lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
                 lumberjacks + builders + gatherers + stoneGatherers + farmers + researchers + trades.Count > workers.Count) return false;
             var changed = Lumberjacks != lumberjacks || Builders != builders || Gatherers != gatherers || StoneGatherers != stoneGatherers || Farmers != farmers || Researchers != researchers;
+            int explorer = ExplorerSlot;
             Farmers = farmers;
             Researchers = researchers;
             StoneGatherers = stoneGatherers;
             Gatherers = gatherers;
             Lumberjacks = lumberjacks;
             Builders = builders;
+            KeepExplorer(explorer);
             waitingWorkers.Clear();
             if (changed) AssignmentsChanged?.Invoke();
             return true;

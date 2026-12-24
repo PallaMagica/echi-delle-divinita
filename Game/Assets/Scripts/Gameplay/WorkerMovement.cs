@@ -146,6 +146,44 @@ namespace Echi.Gameplay
             routeIndex = 0;
         }
 
+        // Search from the depot using the same obstacles as movement. Stay in the
+        // village's streamed neighbourhood even when the camera is elsewhere.
+        internal bool TrySurveyTarget(VillageExploration exploration, Vector3Int direction, out Vector2 target)
+        {
+            var start = CurrentGroundCell;
+            target = default;
+            if (world == null || world.GroundTilemap == null) return false;
+            ground = world.GroundTilemap;
+            RefreshStructures();
+            var seen = new HashSet<Vector3Int> { start };
+            var frontier = new Queue<Vector3Int>();
+            frontier.Enqueue(start);
+            int best = 0;
+            for (int steps = 0; steps <= 56 && frontier.Count > 0; steps++)
+            {
+                for (int left = frontier.Count; left > 0; left--)
+                {
+                    var cell = frontier.Dequeue();
+                    var offset = cell - start;
+                    int forward = offset.x * direction.x + offset.y * direction.y;
+                    int lateral = Mathf.Abs(offset.x * direction.y - offset.y * direction.x);
+                    int score = offset.sqrMagnitude + forward * 16;
+                    if (score > best && forward >= lateral && !exploration.Known(cell))
+                    {
+                        best = score;
+                        target = ground.GetCellCenterWorld(cell);
+                    }
+                    if (steps == 56) continue;
+                    foreach (var delta in Neighbors)
+                    {
+                        var next = cell + delta;
+                        if (seen.Add(next) && IsPassable(next, start)) frontier.Enqueue(next);
+                    }
+                }
+            }
+            return best > 0;
+        }
+
         private bool TryFindRoute(Vector3Int start, Vector3Int goal)
         {
             routeIndex = 0;

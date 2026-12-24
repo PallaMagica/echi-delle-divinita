@@ -31,6 +31,7 @@ namespace Echi.Gameplay
         private Storage storage;
         private ConstructionSite construction;
         private WorkerMovement movement;
+        private VillageExpedition expedition;
         private ConstructionSite workplace;
         private Vector2 entrance;
         private float retryEntrance;
@@ -109,6 +110,7 @@ namespace Echi.Gameplay
         public void Initialize(VillageJobCoordinator jobCoordinator, Storage sharedStorage, ConstructionSite site)
         {
             coordinator = jobCoordinator;
+            expedition = coordinator.GetComponent<VillageExploration>()?.Expedition;
             storage = sharedStorage;
             construction = site;
             movement = gameObject.AddComponent<WorkerMovement>();
@@ -190,6 +192,11 @@ namespace Echi.Gameplay
 
         private void WorkTrade(Trade job)
         {
+            if (job == Trade.Explorer)
+            {
+                expedition?.Prepare(this, movement, Speed);
+                return;
+            }
             var production = coordinator.GetComponent<VillageDevelopment>().Production;
             if (job != Trade.Porter)
             {
@@ -206,6 +213,11 @@ namespace Echi.Gameplay
         {
             if (Time.timeScale == 0f) return;
             var rest = Routine != null && Routine.ShouldRest;
+            if (expedition != null && expedition.Traveller == this)
+            {
+                expedition.Travel(this, movement, Speed, rest || coordinator.TradeOf(this) != Trade.Explorer);
+                return;
+            }
             if (Routine != null && Routine.IsChild)
             {
                 if (rest) Routine.ReturnHome(movement);

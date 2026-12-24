@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum Trade { None, Miller, Baker, Breeder, Porter }
+    public enum Trade { None, Miller, Baker, Breeder, Porter, Explorer }
     public enum Freight { None, Flour, Bread, Eggs }
 
     [System.Serializable]
@@ -29,7 +29,7 @@ namespace Echi.Gameplay
         public static string Role(Trade trade) => trade switch
         {
             Trade.Miller => "Mugnaio", Trade.Baker => "Fornaio", Trade.Breeder => "Allevatore",
-            Trade.Porter => "Trasportatore", _ => "Nessun incarico"
+            Trade.Porter => "Trasportatore", Trade.Explorer => "Esploratore", _ => "Nessun incarico"
         };
         public static string Title(VillageBuilding kind) => kind switch
         {
@@ -70,6 +70,8 @@ namespace Echi.Gameplay
         private bool Ready(Trade job) => Site(job) != null && Site(job).IsComplete;
         public bool Assign(Trade job, bool enable)
         {
+            if (job == Trade.Explorer)
+                return village.Exploration != null && village.Exploration.Expedition.Assign(enable);
             if (enable && (!Unlocked || !(job == Trade.Porter ?
                 Ready(Trade.Miller) || Ready(Trade.Breeder) : Ready(job)))) return false;
             return Jobs.SetTrade(job, enable);
@@ -178,6 +180,7 @@ namespace Echi.Gameplay
             if (worker.Cargo == Freight.Bread) return "Consegna pane";
             if (worker.Cargo == Freight.Eggs) return "Consegna uova";
             var role = Jobs.TradeOf(worker);
+            if (role == Trade.Explorer) return village.Exploration.Expedition.Status;
             if (role == Trade.None) return null;
             if (role == Trade.Porter) return NextPickup() == Freight.None ? "Attende un carico" : "Va al ritiro";
             return Blocked(role) ?? (role == Trade.Miller ? "Macina il grano" :

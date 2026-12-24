@@ -11,6 +11,7 @@ namespace Echi.Gameplay
         [NonSerialized] public bool fromBackup;
         public int seed;
         public Vector2Int[] explored;
+        public ExpeditionState expedition;
         public double elapsedDaysSeconds;
         public double familyProgress;
         public int deaths;

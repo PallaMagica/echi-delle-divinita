@@ -31,6 +31,72 @@ public static class DevelopmentPlayValidation
     private static bool witnessedWake;
     private static bool checkingMemorial;
     private static bool checkProduction;
+    private static bool checkExplorer, recalled;
+    private static int tripCharges, knownBefore;
+
+    public static void RunExplorer()
+    {
+        checkExplorer = true;
+        Run();
+    }
+
+    private static void TrackExpedition(string resource, int amount, int balance, string cause)
+    {
+        if (cause == "expedition") tripCharges++;
+    }
+
+    private static void CheckExplorer()
+    {
+        var expedition = village.Exploration.Expedition;
+        var jobs = village.Jobs;
+        if (!jobs.Staffed(Trade.Explorer))
+        {
+            village.Population.SetArrivalsAllowed(false);
+            if (!jobs.TrySetAssignments(1, 1, 4, 1, 0, 0)) throw new Exception("Invalid explorer workforce");
+            int free = jobs.Unassigned;
+            if (!expedition.Assign(true) || expedition.Assign(true) || jobs.Unassigned != free - 1)
+                throw new Exception("Explorer must occupy exactly one adult slot");
+            expedition.SetDirection(ScoutDirection.East);
+            knownBefore = village.Exploration.KnownCells;
+            village.Resources.Flow += TrackExpedition;
+        }
+        if (expedition.Traveller == null || expedition.Discovered == 0 || expedition.Returning) return;
+        if (tripCharges != 1 || expedition.Target.x <= jobs.SharedStorage.transform.position.x ||
+            village.Exploration.KnownCells <= knownBefore) throw new Exception("Invalid expedition cost, direction or visibility");
+        Debug.Log("EXPLORER_OUTBOUND_PASS " + expedition.Target);
+        if (!jobs.TrySetAssignments(1, 1, 3, 1, 0, 0) || jobs.TradeOf(expedition.Traveller) != Trade.Explorer)
+            throw new Exception("Changing gatherers replaced the explorer");
+        SaveAndReload();
+    }
+
+    private static void CheckExplorerReturn()
+    {
+        var expedition = village.Exploration.Expedition;
+        if (expedition.Completed == 0)
+        {
+            if (tripCharges != 1) throw new Exception("Reload charged the trip twice");
+            return;
+        }
+        if (!recalled)
+        {
+            expedition.SetDirection(ScoutDirection.Automatic);
+            if (expedition.Traveller == null || expedition.Discovered == 0) return;
+            if (!expedition.Assign(false) || !expedition.Returning) throw new Exception("Recall failed");
+            recalled = true;
+            return;
+        }
+        if (expedition.Traveller != null) return;
+        if (expedition.Completed != 1 || tripCharges != 2 || village.Jobs.Staffed(Trade.Explorer))
+            throw new Exception("Incorrect expedition count or food cost");
+        var stocks = village.Resources;
+        int reserve = village.Population.ArrivalReserve;
+        if (!stocks.ConsumeFood(stocks.StoredFood - reserve) || expedition.CanPack)
+            throw new Exception("Explorer can spend the protected meal reserve");
+        stocks.DepositFood(1, "berries");
+        if (!expedition.CanPack) throw new Exception("Explorer cannot use surplus food");
+        Debug.Log($"EXPLORER_RETURN_PASS charges={tripCharges} known={village.Exploration.KnownCells} reserve={reserve}");
+        EditorApplication.Exit(0);
+    }
     private static int bread, eggs;
     private static int balancePopulation, initialFood, initialLoss, minimumFood, peakPending;
     private static double sampleStart, previousSample, hungrySeconds;
@@ -156,7 +222,10 @@ public static class DevelopmentPlayValidation
         var j = village.Jobs;
         var audiences = village.GetComponent<VillagePetitions>();
         var morale = village.Population.Morale;
+        var expedition = village.Exploration.Expedition;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
+            expedition.Direction, expedition.Target, expedition.Discovered, expedition.Completed, expedition.Returning,
+            expedition.Traveller?.Routine.Name,
             r.GranaryActive, r.Spoiled, r.NextExpirySeconds, r.GrainStock, r.Berries, r.Mushrooms, r.Bread, r.Eggs, d.Production.Inventory,
             r.FoodLimit("agriculture"), r.FoodLimit("mushrooms"), r.FoodLimit("bread"),
             string.Join(",", j.Workers.Select(w => $"{j.TradeOf(w)}/{w.Cargo}/{w.Parcels}")),
@@ -216,12 +285,14 @@ public static class DevelopmentPlayValidation
                 foreach (var cell in field.Footprint)
                     if (!world.IsFarmlandCell(cell)) throw new Exception("Lost field reservation");
             loadedAt = Time.time;
+            if (checkExplorer) village.Resources.Flow += TrackExpedition;
             if (checkProduction) village.Resources.Flow += TrackProduction;
             delivered = 0;
             village.Resources.Flow += (resource, amount, balance, cause) => {
                 if (resource == "food" && cause == "agriculture") delivered += amount;
             };
         }
+        if (checkExplorer) { CheckExplorerReturn(); return; }
         if (checkProduction)
         {
             if (bread < 5 || eggs < 2) return;
@@ -413,6 +484,7 @@ public static class DevelopmentPlayValidation
             }
             var dev = village.Development;
             var guide = village.GetComponent<VillageTutorial>();
+            if (checkExplorer && dev.Era >= 2) { CheckExplorer(); return; }
             if (checkProduction && delivered > 0 && dev.Granary != null && dev.Granary.IsComplete)
             {
                 var p = dev.Production;

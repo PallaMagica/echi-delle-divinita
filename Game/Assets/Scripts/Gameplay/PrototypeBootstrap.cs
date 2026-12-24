@@ -278,6 +278,7 @@ namespace Echi.Gameplay
                 mandate = new VillageSnapshot.Steward()
             };
             ledger.Capture(data);
+            Exploration.Expedition.Capture(data);
             population.Capture(data);
             Research.Capture(data);
             tutorial.Capture(data);
@@ -316,6 +317,7 @@ namespace Echi.Gameplay
             coordinator.RestoreWorkforce(workers.Where(w => !w.Routine.IsChild && !w.Routine.Retired).OrderBy(w => w.Routine.WorkOrder));
             coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);
             Development.Production.RestoreStaff();
+            Exploration.Expedition.Restore(data);
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
             messenger.AutoPauseUrgent = data.autoPause;

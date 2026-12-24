@@ -420,12 +420,29 @@ di raggio lungo il proprio percorso. Le zone conosciute restano visibili
 anche dopo il caricamento. La telecamera non sposta le nuvole. I campi
 richiedono un'area già scoperta. Dopo la fondazione la rotellina permette
 di tornare alla carta e **H** la ricentra sul villaggio.
-Il mestiere di esploratore e i monumenti restano sviluppi futuri.
 
 La fondazione conserva i requisiti di terreno libero e risorse iniziali. Quando
 si esplora lontano, i chunk intorno al villaggio restano caricati per consentire
 agli abitanti di continuare le attività; i lavoratori fuori dalle aree caricate
 restano soggetti ai normali limiti dello streaming.
+
+## Spedizioni
+
+Dalla seconda era, in **Lavori → Esplorazione**, premi **Prossima meta**
+per scegliere tra Automatica, Nord, Est, Sud e Ovest. Assegna un adulto
+libero come esploratore. Puoi seguirne la posizione con **Mostra esploratore**
+o richiamarlo. Il cambio di direzione vale dalla partenza successiva.
+
+L'esploratore raggiunge il deposito, cerca una meta sconosciuta entro 56
+passi percorribili e prende una razione extra. Non parte se manca una meta,
+durante la fame o la ripresa, oppure se resterebbero meno di 30 secondi
+di scorte. Il turno di riposo e la fame lo richiamano automaticamente.
+Durante il viaggio rivela un raggio di 8 celle. Al rientro la cronaca indica
+quante nuove celle ha scoperto. Se resta assegnato, prepara un'altra spedizione.
+Il salvataggio conserva viaggiatore, meta, direzione e rientro.
+
+Il limite di percorso mantiene le spedizioni nella zona caricata attorno al
+villaggio sulla mappa attuale. I monumenti antichi restano uno sviluppo futuro.
 
 ## Food balance and world seeds
 

@@ -40,8 +40,9 @@ namespace Echi.Gameplay
         private bool ExpiringSoon => ledger != null && ledger.NextExpirySeconds <= 30;
         private bool HasNotice => ExpiringSoon || (population != null && population.Hungry) || (Petitions != null && Petitions.PendingCount > 0) ||
             (Messenger != null && Messenger.UnreadCount > 0);
-        private Rect WorkPanelRect => VillageUILayout.Operation(section == VillageSection.Work && !locationsOpen);
-        private bool WorkNeedsScroll => section != VillageSection.Work || locationsOpen || HasMandateWarning || WorkPanelRect.height < 330 * VillageUILayout.Scale;
+        private bool ExpandedJobs => locationsOpen || village?.Development?.Era >= 2;
+        private Rect WorkPanelRect => VillageUILayout.Operation(section == VillageSection.Work && !ExpandedJobs);
+        private bool WorkNeedsScroll => section != VillageSection.Work || ExpandedJobs || HasMandateWarning || WorkPanelRect.height < 330 * VillageUILayout.Scale;
         private bool HasMandateWarning => village != null && village.TryGetComponent<VillageSteward>(out var steward) && steward.IsNominated && !steward.IsPaused;
         private float WorkContentWidth => WorkPanelRect.width - 48 * VillageUILayout.Scale - (WorkNeedsScroll ? GUI.skin.verticalScrollbar.fixedWidth + 4 : 0);
 
@@ -476,6 +477,7 @@ namespace Echi.Gameplay
             if (village != null && village.Development != null && village.Development.Era >= 2)
             {
                 var locationStyle = new GUIStyle(VillageUITheme.QuietButton) { fontSize = VillageUITheme.Px(20) };
+                village.Exploration?.Expedition.Draw();
                 var production = village.Development.Production;
                 if (production.Unlocked)
                 {

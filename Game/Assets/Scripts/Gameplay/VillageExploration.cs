@@ -16,6 +16,14 @@ namespace Echi.Gameplay
         private int candidate;
         private readonly HashSet<Vector2Int> known = new();
         private readonly HashSet<Vector2Int> visited = new();
+        public VillageExpedition Expedition { get; private set; }
+        public int KnownCells => known.Count;
+        internal int Survey(Vector3Int cell)
+        {
+            int before = known.Count;
+            Reveal((Vector2Int)cell, 8);
+            return known.Count - before;
+        }
         public bool Checking { get; private set; }
         public bool Arrived { get; private set; }
         public Vector2 Arrival { get; private set; }
@@ -36,6 +44,7 @@ namespace Echi.Gameplay
         {
             village = owner;
             world = terrain;
+            Expedition = new VillageExpedition(owner, this);
         }
 
         public bool ChooseRegion(Vector2 point)
@@ -79,6 +88,7 @@ namespace Echi.Gameplay
             if (!village.VillageStarted) return;
             foreach (var resident in village.Residents)
             {
+                if (resident == Expedition.Traveller) continue;
                 var cell = Cell(resident.transform.position);
                 if (visited.Add(cell)) Reveal(cell, 4);
             }
