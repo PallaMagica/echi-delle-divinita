@@ -140,26 +140,26 @@ namespace Echi.Gameplay
 
         private void OnGUI()
         {
+            // Unity orders OnGUI callbacks by component depth across events.
+            // Keep the terrain overlay behind the HUD on layout, input and repaint alike.
+            GUI.depth = 900;
             if (Camera.main == null) return;
             if (controller == null) controller = Camera.main.GetComponent<WorldCameraController>();
             if (!Arrived && (controller == null || !controller.IsMapView))
             {
-                int depth = GUI.depth;
-                GUI.depth = 1000;
                 VillageUITheme.Fill(new Rect(0, 0, Screen.width, Screen.height), VillageUITheme.Plum);
-                GUI.depth = depth;
                 return;
             }
             if (controller == null) return;
             if (!Arrived && controller.IsMapView) DrawChoice();
+            if (Arrived && !controller.IsMapView && Event.current.type == EventType.Repaint)
+                clouds.Draw(Camera.main, known, village.Life?.Hour ?? 6f);
             if (Arrived && !village.VillageStarted && !GetComponent<DebugToolsUI>().IsOpen)
             {
                 VillageUITheme.Ensure();
                 if (GUI.Button(ArrivalHint, "Clicca sul terreno quando il falò è verde.\nTorna al centro della radura", VillageUITheme.ScreenQuietButton))
                     controller.FocusVillage(Arrival);
             }
-            if (Arrived && !controller.IsMapView && Event.current.type == EventType.Repaint)
-                DrawClouds(Camera.main);
         }
 
         private void DrawChoice()
@@ -196,14 +196,6 @@ namespace Echi.Gameplay
         private void Discover(Vector2Int cell, bool animate = false)
         {
             if (known.Add(cell) && animate) clouds.Reveal(cell);
-        }
-
-        private void DrawClouds(Camera cam)
-        {
-            int depth = GUI.depth;
-            GUI.depth = 900;
-            clouds.Draw(cam, known, village.Life?.Hour ?? 6f);
-            GUI.depth = depth;
         }
 
         private void OnDestroy()

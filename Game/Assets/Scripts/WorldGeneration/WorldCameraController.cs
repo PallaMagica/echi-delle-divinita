@@ -293,9 +293,8 @@ public sealed class BiomeMapView : MonoBehaviour
 
     private void OnGUI()
     {
-        if (controller == null || !controller.IsMapView || Event.current.type != EventType.Repaint && Event.current.type != EventType.MouseDown && Event.current.type != EventType.MouseUp && Event.current.type != EventType.Layout) return;
-        var previousDepth = GUI.depth;
         GUI.depth = 1000;
+        if (controller == null || !controller.IsMapView || Event.current.type != EventType.Repaint && Event.current.type != EventType.MouseDown && Event.current.type != EventType.MouseUp && Event.current.type != EventType.Layout) return;
         if (backdrop == null)
         {
             backdrop = new Texture2D(1, 1);
@@ -333,7 +332,6 @@ public sealed class BiomeMapView : MonoBehaviour
             { fontSize = Mathf.Clamp(Mathf.RoundToInt(width / 40), 11, 18) };
         GUI.Box(legend, "Carta dei biomi   ·   WASD per spostarti   ·   Rotellina per la scala\n" +
             "Blu  Acqua     Beige  Coste e terre aride     Verde  Pianure e foreste     Grigio  Montagne", style);
-        GUI.depth = previousDepth;
     }
 
     private void OnDestroy()
