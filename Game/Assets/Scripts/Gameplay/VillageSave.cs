@@ -26,6 +26,7 @@ namespace Echi.Gameplay
             village = owner;
             path = Path.Combine(Application.isBatchMode ? Application.temporaryCachePath : Application.persistentDataPath,
                 Application.isBatchMode ? "validation-village.save" : "villaggio.save");
+            if (owner.TryGetComponent<ExpeditionDemo>(out _)) path += ".spedizioni";
             RefreshCaption();
         }
 
@@ -150,7 +151,13 @@ namespace Echi.Gameplay
             try
             {
                 if (backup) Debug.LogWarning("Ripristino dalla copia di riserva.");
-                SceneManager.LoadScene(gameObject.scene.buildIndex);
+#if UNITY_EDITOR
+                if (gameObject.scene.buildIndex < 0)
+                    UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(gameObject.scene.path,
+                        new LoadSceneParameters(LoadSceneMode.Single));
+                else
+#endif
+                    SceneManager.LoadScene(gameObject.scene.buildIndex);
                 return true;
             }
             catch (Exception error)

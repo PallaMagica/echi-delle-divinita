@@ -30,6 +30,7 @@ namespace Echi.Gameplay
         private readonly Dictionary<Vector2Int, ExpeditionSite> found = new();
         private readonly Dictionary<SiteKind, Sprite> art = new();
         private readonly List<ExpeditionSite> pending = new();
+        internal bool Contains(Vector3Int cell) => found.ContainsKey((Vector2Int)cell);
         internal int Count => found.Count;
         internal int Pending => pending.Count;
 
@@ -39,36 +40,50 @@ namespace Echi.Gameplay
             this.world = world;
         }
 
+        internal Vector3Int[] PreviewRoute { get; set; }
+        private const int SurveyRadius = 8;
+
         // One jittered candidate per sector, independent of travel order and chunk lifetime.
         internal void Survey(Vector3Int center)
         {
-            const int size = 18, radius = 8;
+            const int size = 18;
             var origin = world.GroundTilemap.WorldToCell(village.VillageCenter);
-            int endY = InfiniteBiomeWorld.FloorDivide(center.y + radius, size);
-            int endX = InfiniteBiomeWorld.FloorDivide(center.x + radius, size);
-            for (int y = InfiniteBiomeWorld.FloorDivide(center.y - radius, size); y <= endY; y++)
-            for (int x = InfiniteBiomeWorld.FloorDivide(center.x - radius, size); x <= endX; x++)
+            if (PreviewRoute != null)
+            {
+                for (int i = 0; i < PreviewRoute.Length; i++)
+                    TryDiscover(center, origin, PreviewRoute[i], (SiteKind)i);
+                return;
+            }
+            int endY = InfiniteBiomeWorld.FloorDivide(center.y + SurveyRadius, size);
+            int endX = InfiniteBiomeWorld.FloorDivide(center.x + SurveyRadius, size);
+            for (int y = InfiniteBiomeWorld.FloorDivide(center.y - SurveyRadius, size); y <= endY; y++)
+            for (int x = InfiniteBiomeWorld.FloorDivide(center.x - SurveyRadius, size); x <= endX; x++)
             {
                 uint roll = InfiniteBiomeWorld.Hash(x, y, world.Seed + 37246);
                 var cell = new Vector3Int(x * size + 3 + (int)(roll % 12), y * size + 3 + (int)(roll / 12 % 12), 0);
-                if ((cell - center).sqrMagnitude > radius * radius || (cell - origin).sqrMagnitude <= 26 * 26 ||
-                    found.ContainsKey((Vector2Int)cell) || !world.IsWalkableCell(cell) ||
-                    world.DecorationTilemap.HasTile(cell) || world.IsFarmlandCell(cell)) continue;
-                bool occupied = false;
-                foreach (var tree in world.HarvestableTrees)
-                    if (tree != null && world.GroundTilemap.WorldToCell(tree.transform.position) == cell)
-                    {
-                        occupied = true;
-                        break;
-                    }
-                if (occupied) continue;
                 uint rarity = roll / 144 % 100;
                 var kind = rarity < 40 ? SiteKind.Copper : rarity < 65 ? SiteKind.Iron :
                     rarity < 78 ? SiteKind.Ruins : rarity < 88 ? SiteKind.Temple :
                     rarity < 98 ? SiteKind.Village : SiteKind.Monument;
-                if (!village.ReserveDiscovery(cell)) continue;
-                Add(new ExpeditionSite { cell = (Vector2Int)cell, kind = kind, pending = true });
+                TryDiscover(center, origin, cell, kind);
             }
+        }
+
+        private void TryDiscover(Vector3Int center, Vector3Int origin, Vector3Int cell, SiteKind kind)
+        {
+            if ((cell - center).sqrMagnitude > SurveyRadius * SurveyRadius || (cell - origin).sqrMagnitude <= 26 * 26 ||
+                found.ContainsKey((Vector2Int)cell) || !world.IsWalkableCell(cell) ||
+                world.DecorationTilemap.HasTile(cell) || world.IsFarmlandCell(cell)) return;
+            bool occupied = false;
+            foreach (var tree in world.HarvestableTrees)
+                if (tree != null && world.GroundTilemap.WorldToCell(tree.transform.position) == cell)
+                {
+                    occupied = true;
+                    break;
+                }
+            if (occupied) return;
+            if (!village.ReserveDiscovery(cell)) return;
+            Add(new ExpeditionSite { cell = (Vector2Int)cell, kind = kind, pending = true });
         }
 
         private Vector3 Position(ExpeditionSite site) => world.GroundTilemap.GetCellCenterWorld((Vector3Int)site.cell);

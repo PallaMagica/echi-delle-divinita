@@ -428,6 +428,24 @@ restano soggetti ai normali limiti dello streaming.
 
 ## Spedizioni
 
+### Prova rapida in Unity
+
+Apri [ExpeditionDemo](Game/Assets/Scenes/ExpeditionDemo.unity) e premi **Play**.
+Il villaggio di prova parte nella seconda era con tre adulti e scorte piene.
+La visuale segue l'esploratore verso est. Solo in questa scena i sei luoghi
+sono disposti lungo il primo tragitto, sul terreno del seme 1234.
+
+- Usa **×3** per accelerare. Il contatore in alto mostra le scoperte in viaggio.
+- **Visuale libera**, WASD o la rotellina interrompono l'inseguimento.
+  **Segui esploratore** lo riattiva.
+- Al primo rientro l'incarico termina. Apri **Cronaca** per leggere i rapporti
+  e premi **Mostra luogo** più volte per rivedere le sei sprite sul terreno.
+- Per provare il caricamento, salva dal menu durante il tragitto e scegli
+  **Carica**. Riparti con **×1**. La scena usa uno slot di prova separato.
+  Esci e rientra in Play per ricominciare da zero.
+
+### In una partita normale
+
 Dalla seconda era, in **Lavori → Esplorazione**, premi **Prossima meta**
 per scegliere tra Automatica, Nord, Est, Sud e Ovest. Assegna un adulto
 libero come esploratore. Puoi seguirne la posizione con **Mostra esploratore**
