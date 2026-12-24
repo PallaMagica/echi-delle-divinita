@@ -30,6 +30,9 @@ namespace Echi.Gameplay
         private WorkerController[] workers;
         private ConstructionSite construction;
         private readonly List<ConstructionSite> houses = new List<ConstructionSite>();
+        internal bool ReserveDiscovery(Vector3Int cell) =>
+            !reservedPathCells.Contains(cell) && reservedHouseCells.Add(cell);
+
         private readonly HashSet<Vector3Int> reservedHouseCells = new HashSet<Vector3Int>();
         private readonly HashSet<Vector3Int> reservedPathCells = new HashSet<Vector3Int>();
         private Vector2 villageCenter;

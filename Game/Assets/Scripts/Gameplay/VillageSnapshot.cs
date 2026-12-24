@@ -12,6 +12,7 @@ namespace Echi.Gameplay
         public int seed;
         public Vector2Int[] explored;
         public ExpeditionState expedition;
+        public ExpeditionSite[] discoveries;
         public double elapsedDaysSeconds;
         public double familyProgress;
         public int deaths;

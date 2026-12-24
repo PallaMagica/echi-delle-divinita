@@ -317,6 +317,7 @@ public sealed class BiomeMapView : MonoBehaviour
         if (village == null) village = FindFirstObjectByType<Echi.Gameplay.PrototypeBootstrap>();
         if (village != null && village.VillageStarted)
         {
+            village.Exploration?.Sites.DrawChart(center, scale);
             var pos = village.VillageCenter;
             var x = Screen.width * .5f + (pos.x - center.x) * scale;
             var y = Screen.height * .5f - (pos.y - center.y) * scale;

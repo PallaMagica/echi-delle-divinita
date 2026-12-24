@@ -442,7 +442,25 @@ quante nuove celle ha scoperto. Se resta assegnato, prepara un'altra spedizione.
 Il salvataggio conserva viaggiatore, meta, direzione e rientro.
 
 Il limite di percorso mantiene le spedizioni nella zona caricata attorno al
-villaggio sulla mappa attuale. I monumenti antichi restano uno sviluppo futuro.
+villaggio sulla mappa attuale.
+
+### Luoghi scoperti
+
+Oltre le 26 celle iniziali del falò, l'esploratore può avvistare giacimenti
+di rame e di ferro, rovine antiche, templi abbandonati, villaggi sconosciuti
+e monumenti leggendari. Il rame è la scoperta più frequente e il monumento
+la più rara. Il seme della mappa determina le posizioni candidate e il tipo
+di luogo. Sono ammesse solo celle percorribili e libere.
+
+Durante l'andata e il ritorno, i luoghi entro 8 celle dall'esploratore
+appaiono sul terreno e sulla carta dei biomi. Al rientro al deposito, anche
+dopo un richiamo, **Cronaca** riporta per ogni nuova scoperta il nome
+dell'esploratore, la direzione e la distanza dal falò. Il salvataggio conserva
+i luoghi e i rapporti ancora da consegnare. Nelle partite precedenti si possono
+scoprire luoghi anche attraversando zone già note.
+
+In questa fase i luoghi sono punti di riferimento. Estrazione dei metalli,
+studio delle rovine e rapporti con altri villaggi restano sviluppi futuri.
 
 ## Food balance and world seeds
 

@@ -74,6 +74,14 @@ namespace Echi.Gameplay
                     job == Trade.Explorer && data.era < 2)) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
+            if (data.discoveries != null && data.discoveries.Length > 0)
+            {
+                var known = data.explored?.ToHashSet();
+                if (known == null || data.discoveries.Any(site => site == null ||
+                    (uint)site.kind > (uint)SiteKind.Monument || !known.Remove(site.cell) ||
+                    site.pending && (data.expedition == null || data.expedition.resident == 0)))
+                    throw new InvalidDataException();
+            }
             if (data.petitions != null && data.petitions.Length > 0 &&
                 (data.petitions.Length != 3 || data.petitions.Any(p => (uint)p > (uint)PetitionOutcome.Sickles)))
                 throw new InvalidDataException();

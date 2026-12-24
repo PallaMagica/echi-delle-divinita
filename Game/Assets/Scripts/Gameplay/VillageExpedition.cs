@@ -136,6 +136,7 @@ namespace Echi.Gameplay
                 village.GetComponent<VillageMessenger>().Report("Rientro dalla spedizione",
                     $"{worker.Routine.Name} ha cartografato " + (Discovered == 1 ? "una nuova cella." : $"{Discovered} nuove celle."),
                     state.reached ? Target : (Vector2)worker.transform.position, false);
+            exploration.Sites.Report(worker.Routine.Name);
             Traveller = null;
             state.reached = state.returning = false;
             Retry(movement, "Prepara la prossima spedizione", 10);
@@ -149,11 +150,13 @@ namespace Echi.Gameplay
                     if (village.Residents[i] == Traveller) state.resident = i + 1;
             state.delay = Mathf.Clamp(retryAt - Time.time, 0, 30);
             data.expedition = state;
+            data.discoveries = exploration.Sites.Capture();
         }
 
         internal void Restore(VillageSnapshot data)
         {
             state = data.expedition ?? new ExpeditionState();
+            exploration.Sites.Restore(data.discoveries);
             Traveller = state.resident == 0 ? null : village.Residents[state.resident - 1];
             retryAt = Time.time + state.delay;
         }

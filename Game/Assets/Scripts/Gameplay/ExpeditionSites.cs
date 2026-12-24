@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    internal enum SiteKind { Copper, Iron, Ruins, Temple, Village, Monument }
+
+    [System.Serializable]
+    internal sealed class ExpeditionSite
+    {
+        public Vector2Int cell;
+        public SiteKind kind;
+        public bool pending;
+    }
+
+    internal sealed class ExpeditionSites
+    {
+        private static readonly string[] Titles = { "Giacimento di rame", "Giacimento di ferro",
+            "Rovine antiche", "Tempio abbandonato", "Villaggio sconosciuto", "Monumento leggendario" };
+        private static readonly string[] Accounts = {
+            "Tra le rocce affiorano venature di rame verde e rossastro.",
+            "La parete rocciosa è attraversata da una vena di ferro.",
+            "Fra le colonne spezzate si distinguono ancora alcune iscrizioni.",
+            "Un sentiero conduce a un tempio deserto. Sotto il frontone si vede un antico emblema.",
+            "Dai tetti oltre il sentiero sale del fumo. Il villaggio è abitato.",
+            "Un arco dorato circonda una stele. Gli anziani ricordano un racconto su questo luogo."
+        };
+        private readonly PrototypeBootstrap village;
+        private readonly InfiniteBiomeWorld world;
+        private readonly Dictionary<Vector2Int, ExpeditionSite> found = new();
+        private readonly Dictionary<SiteKind, Sprite> art = new();
+        private readonly List<ExpeditionSite> pending = new();
+        internal int Count => found.Count;
+        internal int Pending => pending.Count;
+
+        internal ExpeditionSites(PrototypeBootstrap village, InfiniteBiomeWorld world)
+        {
+            this.village = village;
+            this.world = world;
+        }
+
+        // One jittered candidate per sector, independent of travel order and chunk lifetime.
+        internal void Survey(Vector3Int center)
+        {
+            const int size = 18, radius = 8;
+            var origin = world.GroundTilemap.WorldToCell(village.VillageCenter);
+            int endY = InfiniteBiomeWorld.FloorDivide(center.y + radius, size);
+            int endX = InfiniteBiomeWorld.FloorDivide(center.x + radius, size);
+            for (int y = InfiniteBiomeWorld.FloorDivide(center.y - radius, size); y <= endY; y++)
+            for (int x = InfiniteBiomeWorld.FloorDivide(center.x - radius, size); x <= endX; x++)
+            {
+                uint roll = InfiniteBiomeWorld.Hash(x, y, world.Seed + 37246);
+                var cell = new Vector3Int(x * size + 3 + (int)(roll % 12), y * size + 3 + (int)(roll / 12 % 12), 0);
+                if ((cell - center).sqrMagnitude > radius * radius || (cell - origin).sqrMagnitude <= 26 * 26 ||
+                    found.ContainsKey((Vector2Int)cell) || !world.IsWalkableCell(cell) ||
+                    world.DecorationTilemap.HasTile(cell) || world.IsFarmlandCell(cell)) continue;
+                bool occupied = false;
+                foreach (var tree in world.HarvestableTrees)
+                    if (tree != null && world.GroundTilemap.WorldToCell(tree.transform.position) == cell)
+                    {
+                        occupied = true;
+                        break;
+                    }
+                if (occupied) continue;
+                uint rarity = roll / 144 % 100;
+                var kind = rarity < 40 ? SiteKind.Copper : rarity < 65 ? SiteKind.Iron :
+                    rarity < 78 ? SiteKind.Ruins : rarity < 88 ? SiteKind.Temple :
+                    rarity < 98 ? SiteKind.Village : SiteKind.Monument;
+                if (!village.ReserveDiscovery(cell)) continue;
+                Add(new ExpeditionSite { cell = (Vector2Int)cell, kind = kind, pending = true });
+            }
+        }
+
+        private Vector3 Position(ExpeditionSite site) => world.GroundTilemap.GetCellCenterWorld((Vector3Int)site.cell);
+
+        private void Add(ExpeditionSite site)
+        {
+            found.Add(site.cell, site);
+            if (site.pending) pending.Add(site);
+            if (!art.TryGetValue(site.kind, out var sprite))
+                art[site.kind] = sprite = Resources.Load<Sprite>("Discoveries/" + site.kind);
+            var marker = new GameObject(Titles[(int)site.kind]);
+            marker.transform.SetParent(village.transform, false);
+            marker.transform.position = Position(site);
+            var renderer = marker.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.sortingOrder = 29;
+        }
+
+        internal void DrawChart(Vector2 center, float scale)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            foreach (var site in found.Values)
+            {
+                var offset = ((Vector2)Position(site) - center) * scale;
+                var rect = new Rect(Mathf.Round(Screen.width * .5f + offset.x) - 12,
+                    Mathf.Round(Screen.height * .5f - offset.y) - 12, 24, 24);
+                GUI.DrawTexture(rect, art[site.kind].texture);
+            }
+        }
+
+        internal void Report(string name)
+        {
+            foreach (var site in pending)
+            {
+                int index = (int)site.kind;
+                var position = (Vector2)Position(site);
+                var delta = position - (Vector2)village.VillageCenter;
+                var direction = Mathf.Abs(delta.y) < .42f * Mathf.Abs(delta.x) ? "" : delta.y > 0 ? "nord" : "sud";
+                if (Mathf.Abs(delta.x) >= .42f * Mathf.Abs(delta.y))
+                    direction += (direction.Length > 0 ? "-" : "") + (delta.x > 0 ? "est" : "ovest");
+                village.GetComponent<VillageMessenger>().Report(Titles[index],
+                    $"{name} ha segnalato un luogo a {Mathf.RoundToInt(delta.magnitude)} celle a {direction} del falò. " +
+                    Accounts[index], position, false);
+                site.pending = false;
+            }
+            pending.Clear();
+        }
+
+        internal ExpeditionSite[] Capture() => new List<ExpeditionSite>(found.Values).ToArray();
+
+        internal void Restore(ExpeditionSite[] sites)
+        {
+            if (sites == null) return;
+            foreach (var site in sites)
+            {
+                village.ReserveDiscovery((Vector3Int)site.cell);
+                Add(site);
+            }
+        }
+    }
+}

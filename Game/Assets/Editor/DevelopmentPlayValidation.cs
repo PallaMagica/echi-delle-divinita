@@ -36,6 +36,9 @@ public static class DevelopmentPlayValidation
 
     public static void RunExplorer()
     {
+        var sprites = Resources.LoadAll<Sprite>("Discoveries");
+        if (sprites.Length != 6 || sprites.Any(s => s.pixelsPerUnit != 16 || s.texture.filterMode != FilterMode.Point))
+            throw new Exception("Missing or incorrectly imported discovery art");
         checkExplorer = true;
         Run();
     }
@@ -63,6 +66,17 @@ public static class DevelopmentPlayValidation
         if (expedition.Traveller == null || expedition.Discovered == 0 || expedition.Returning) return;
         if (tripCharges != 1 || expedition.Target.x <= jobs.SharedStorage.transform.position.x ||
             village.Exploration.KnownCells <= knownBefore) throw new Exception("Invalid expedition cost, direction or visibility");
+        if (seed == 1234)
+        {
+            if (village.Exploration.PendingDiscoveries == 0)
+            {
+                if (expedition.Target.x - expedition.Traveller.transform.position.x < 2)
+                    throw new Exception("No discovery along the reference route");
+                return;
+            }
+            if (village.GetComponent<VillageMessenger>().Messages.Any(m => m.Title == "Giacimento di rame"))
+                throw new Exception("Discovery announced before return");
+        }
         Debug.Log("EXPLORER_OUTBOUND_PASS " + expedition.Target);
         if (!jobs.TrySetAssignments(1, 1, 3, 1, 0, 0) || jobs.TradeOf(expedition.Traveller) != Trade.Explorer)
             throw new Exception("Changing gatherers replaced the explorer");
@@ -88,6 +102,16 @@ public static class DevelopmentPlayValidation
         if (expedition.Traveller != null) return;
         if (expedition.Completed != 1 || tripCharges != 2 || village.Jobs.Staffed(Trade.Explorer))
             throw new Exception("Incorrect expedition count or food cost");
+        if (seed == 1234)
+        {
+            var marker = GameObject.Find("Giacimento di rame");
+            var reports = village.GetComponent<VillageMessenger>().Messages.Where(m => m.Title == "Giacimento di rame").ToArray();
+            if (marker == null || marker.GetComponent<SpriteRenderer>().sprite != Resources.Load<Sprite>("Discoveries/Copper") ||
+                reports.Length != 1 || reports[0].Location != (Vector2)marker.transform.position ||
+                village.Exploration.PendingDiscoveries != 0)
+                throw new Exception("Lost or duplicated discovery after reload");
+            Debug.Log("DISCOVERY_RELOAD_PASS " + marker.transform.position);
+        }
         var stocks = village.Resources;
         int reserve = village.Population.ArrivalReserve;
         if (!stocks.ConsumeFood(stocks.StoredFood - reserve) || expedition.CanPack)
@@ -225,7 +249,7 @@ public static class DevelopmentPlayValidation
         var expedition = village.Exploration.Expedition;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
             expedition.Direction, expedition.Target, expedition.Discovered, expedition.Completed, expedition.Returning,
-            expedition.Traveller?.Routine.Name,
+            expedition.Traveller?.Routine.Name, village.Exploration.DiscoveryCount, village.Exploration.PendingDiscoveries,
             r.GranaryActive, r.Spoiled, r.NextExpirySeconds, r.GrainStock, r.Berries, r.Mushrooms, r.Bread, r.Eggs, d.Production.Inventory,
             r.FoodLimit("agriculture"), r.FoodLimit("mushrooms"), r.FoodLimit("bread"),
             string.Join(",", j.Workers.Select(w => $"{j.TradeOf(w)}/{w.Cargo}/{w.Parcels}")),

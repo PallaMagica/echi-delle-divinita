@@ -1296,13 +1296,13 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         return Math.Abs((long)chunk.x - center.x) <= distance && Math.Abs((long)chunk.y - center.y) <= distance;
     }
 
-    private static int FloorDivide(int value, int divisor)
+    internal static int FloorDivide(int value, int divisor)
     {
         var quotient = value / divisor;
         return value % divisor < 0 ? quotient - 1 : quotient;
     }
 
-    private static uint Hash(int x, int y, int salt)
+    internal static uint Hash(int x, int y, int salt)
     {
         unchecked
         {

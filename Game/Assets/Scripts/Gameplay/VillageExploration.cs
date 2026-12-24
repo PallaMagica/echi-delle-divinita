@@ -17,11 +17,15 @@ namespace Echi.Gameplay
         private readonly HashSet<Vector2Int> known = new();
         private readonly HashSet<Vector2Int> visited = new();
         public VillageExpedition Expedition { get; private set; }
+        internal ExpeditionSites Sites { get; private set; }
+        public int DiscoveryCount => Sites.Count;
+        public int PendingDiscoveries => Sites.Pending;
         public int KnownCells => known.Count;
         internal int Survey(Vector3Int cell)
         {
             int before = known.Count;
             Reveal((Vector2Int)cell, 8);
+            Sites.Survey(cell);
             return known.Count - before;
         }
         public bool Checking { get; private set; }
@@ -44,6 +48,7 @@ namespace Echi.Gameplay
         {
             village = owner;
             world = terrain;
+            Sites = new ExpeditionSites(owner, terrain);
             Expedition = new VillageExpedition(owner, this);
         }
 
