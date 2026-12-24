@@ -31,6 +31,7 @@ public static class DevelopmentPlayValidation
     private static bool witnessedWake;
     private static bool checkingMemorial;
     private static bool checkProduction;
+    private static bool sawMilling, sawBaking, sawFeeding;
     private static bool checkExplorer, recalled;
     private static int tripCharges, knownBefore;
 
@@ -319,7 +320,12 @@ public static class DevelopmentPlayValidation
         if (checkExplorer) { CheckExplorerReturn(); return; }
         if (checkProduction)
         {
+            var workshops = village.Development.Production;
+            sawBaking |= CheckWorkshop(workshops.Bakery, 2);
+            sawFeeding |= CheckWorkshop(workshops.Coop, 4);
             if (bread < 5 || eggs < 2) return;
+            if (!sawMilling || !sawBaking || !sawFeeding)
+                throw new Exception($"Missing production animation: mill={sawMilling}, bakery={sawBaking}, coop={sawFeeding}");
             Debug.Log($"PRODUCTION_RELOAD_PASS bread={bread} eggs={eggs}");
             CheckMealReserve();
             EditorApplication.Exit(0);
@@ -528,11 +534,13 @@ public static class DevelopmentPlayValidation
                     if (j.Unassigned != 0 || j.TrySetAssignments(2,1,2,1,1,0))
                         throw new Exception("Trade workers double counted");
                     if (dev.Build(VillageBuilding.Mill)) throw new Exception("Duplicate mill");
-                    foreach (var building in new[] { p.Mill, p.Bakery, p.Coop })
-                        CheckBuildingVisual(building, building.Kind.ToString().ToLowerInvariant());
+                    if (CheckWorkshop(p.Mill, 0) || CheckWorkshop(p.Bakery, 2) || CheckWorkshop(p.Coop, 4))
+                        throw new Exception("Unstaffed workshops should be idle");
                     if (!village.Resources.GranaryActive) throw new Exception("Completed granary not preserving food");
                     Debug.Log("PRODUCTION_STAFF_PASS");
                 }
+                sawMilling |= CheckWorkshop(p.Mill, 0);
+                sawFeeding |= CheckWorkshop(p.Coop, 4);
                 if (!j.Workers.Any(w => w.Cargo == Freight.Flour && w.Parcels == 2)) return;
                 village.Population.SetFoodPolicy(FoodPolicy.Feast);
                 village.Resources.SetFoodLimit("agriculture", 80);
@@ -771,6 +779,21 @@ public static class DevelopmentPlayValidation
             throw new Exception("Invalid landing or founding visibility");
         Debug.Log("LANDING_PASS " + arrival);
         return true;
+    }
+
+    private static bool CheckWorkshop(ConstructionSite site, int row)
+    {
+        var renderer = site.GetComponentInChildren<SpriteRenderer>();
+        var sprite = renderer.sprite;
+        if (!renderer.enabled || renderer.color != Color.white || sprite == null ||
+            sprite.texture != Resources.Load<Texture2D>("Buildings/workshop_animation") ||
+            sprite.texture.filterMode != FilterMode.Point || sprite.pixelsPerUnit != 16 ||
+            sprite.pivot != new Vector2(12, 12) || sprite.rect.size != new Vector2(24, 32))
+            throw new Exception("Invalid workshop artwork: " + site.Kind);
+        var actual = 5 - (int)sprite.rect.y / 32;
+        if (actual != row && actual != row + 1) throw new Exception("Wrong workshop row: " + site.Kind);
+        // A stopped mill can flutter its canvas, but the rotor stays on column zero until work begins.
+        return row == 0 ? sprite.rect.x != 0 : actual == row;
     }
 
     private static void CheckBuildingVisual(ConstructionSite site, string resourceName)

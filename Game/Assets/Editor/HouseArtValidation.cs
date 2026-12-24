@@ -80,7 +80,45 @@ public static class HouseArtValidation
             finally { UnityEngine.Object.DestroyImmediate(marker); }
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        Debug.Log("House art validation PASS: sprite import, house art, construction transitions and masonry upgrade.");
+        foreach (var kind in new[] { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop })
+            CheckWorkshopAnimation(kind);
+        Debug.Log("House art validation PASS: construction, masonry and workshop animations.");
+    }
+
+    private static void CheckWorkshopAnimation(VillageBuilding kind)
+    {
+        var root = new GameObject(kind + " animation validation");
+        try
+        {
+            var renderer = root.AddComponent<SpriteRenderer>();
+            var visual = root.AddComponent<WorkshopVisual>();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic;
+            typeof(WorkshopVisual).GetMethod("Initialize", flags).Invoke(visual, new object[] { kind });
+            var advance = typeof(WorkshopVisual).GetMethod("Advance", flags);
+            Sprite Step(float seconds, bool working)
+            {
+                advance.Invoke(visual, new object[] { seconds, working });
+                return renderer.sprite;
+            }
+
+            var idle = renderer.sprite;
+            var changes = false;
+            for (var i = 0; i < 32; i++)
+                changes |= Step(.25f, false) != idle;
+            Require(changes, kind + " moves at rest");
+            var active = Step(.3f, true);
+            var next = Step(.3f, true);
+            Require(active != next && Step(0, true) == next, kind + " advances only with simulation time");
+            var stopped = Step(.5f, false);
+            if (kind == VillageBuilding.Mill)
+                Require(stopped.rect.x == next.rect.x && Step(2, false).rect.x == next.rect.x,
+                    "mill holds its angle between jobs");
+            else
+                Require(stopped.rect.y == idle.rect.y && stopped.rect.y != next.rect.y,
+                    kind + " returns to the idle row");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     private static Sprite CheckBuildingSprite(string name)

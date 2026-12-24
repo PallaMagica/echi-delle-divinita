@@ -102,6 +102,7 @@ namespace Echi.Gameplay
         internal void Work(Trade job, float seconds)
         {
             if (!Ready(job) || !Jobs.Staffed(job) || Blocked(job) != null) return;
+            if (seconds > 0) Site(job).Workshop?.MarkWorking();
             switch (job)
             {
                 case Trade.Miller:

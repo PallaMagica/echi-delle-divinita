@@ -16,6 +16,7 @@ namespace Echi.Gameplay
             private ResourceLedger ledger;
             private VillagePopulation population;
             private SpriteRenderer visual;
+            internal WorkshopVisual Workshop { get; private set; }
             private Sprite completedSprite;
             private Sprite stoneHouseSprite;
             private Vector2 completedVisualOffset;
@@ -247,6 +248,11 @@ namespace Echi.Gameplay
                 {
                     visual.sprite = sprite;
                     visual.color = Color.white;
+                    if (VillageProduction.Job(Kind) != Trade.None && Workshop == null)
+                    {
+                        Workshop = visual.gameObject.AddComponent<WorkshopVisual>();
+                        Workshop.Initialize(Kind);
+                    }
                     if (visual.transform != transform)
                     {
                         visual.transform.localScale = Vector3.one;
