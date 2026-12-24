@@ -27,6 +27,7 @@ namespace Echi.Gameplay
             cargoKind = data.kind;
         }
 
+        internal bool HasCargo => cargo > 0;
         private int cargo;
         public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
             source.Owner == GetInstanceID() && timer > 0f && cargo == 0;
@@ -44,7 +45,12 @@ namespace Echi.Gameplay
             if (cargo > 0)
             {
                 if (resting && storage.FreeStoneSpace == 0) return false;
-                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositStone(cargo, cargoKind);
+                if (movement.MoveTo(storage.transform.position, 2.2f))
+                {
+                    var accepted = storage.DepositStone(cargo, cargoKind);
+                    if (accepted > 0) GetComponent<VillagerVisual>()?.Unload(CargoKind.Stone);
+                    cargo -= accepted;
+                }
                 return true;
             }
             if (!assigned) return false;

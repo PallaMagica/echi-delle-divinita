@@ -183,10 +183,77 @@ public static class VillagerAnimationValidation
             var firstPhase = renderer.sprite;
             visual.Initialize(1); Invoke(visual, "RenderFrame");
             Require(renderer.sprite != firstPhase, "villagers do not all breathe in sync");
+            CheckCargo(visual, worker, stone, food, special);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
         Debug.Log("Villager animation validation PASS: PNG frames, feet pivots, actual work, timing and mirroring.");
     }
+    private static void CheckCargo(VillagerVisual visual, WorkerController worker, StoneGathering stone,
+        FoodGathering food, VillageSpecialWork special)
+    {
+        Set(visual, "worker", worker);
+        Set(visual, "facingRight", true);
+        Set(visual, "<Activity>k__BackingField", VillagerActivity.Walk);
+        Set(visual, "animationTime", 0f);
+        var root = visual.transform;
+        SpriteRenderer CheckColumn(int column)
+        {
+            Invoke(visual, "RenderFrame");
+            var item = root.Find("Carried goods").GetComponent<SpriteRenderer>();
+            Require(item.enabled && item.sprite.rect == new Rect(8 * column, 0, 8, 8) &&
+                item.sprite.texture.width == 64 && item.sprite.texture.filterMode == FilterMode.Point &&
+                item.sprite.pixelsPerUnit == 16, "visible cargo column " + column);
+            return item;
+        }
+
+        Set(stone, "cargo", 1); CheckColumn(1); Set(stone, "cargo", 0);
+        Set(food, "heldFood", "berries"); CheckColumn(2);
+        Set(food, "cargo", 1); Set(food, "cargoSource", "mushrooms"); CheckColumn(3);
+        Set(food, "cargo", 0); Set(food, "heldFood", null);
+        Set(special, "cargo", 3); CheckColumn(4); Set(special, "cargo", 0);
+        Set(worker, "<Parcels>k__BackingField", 2);
+        foreach (var freight in new[] { Freight.Flour, Freight.Bread, Freight.Eggs })
+        {
+            Set(worker, "<Cargo>k__BackingField", freight);
+            CheckColumn(freight == Freight.Flour ? 5 : freight == Freight.Bread ? 6 : 7);
+        }
+        Set(worker, "<Parcels>k__BackingField", 0);
+        Set(worker, "carried", 2);
+        var load = CheckColumn(0);
+        var initial = load.transform.localPosition;
+        Set(visual, "facingRight", false); Set(visual, "animationTime", .13f);
+        CheckColumn(0);
+        Require(load.flipX && load.transform.localPosition.x == -initial.x &&
+            load.transform.localPosition.y == initial.y - 1f / 16, "cargo follows direction and step");
+        var body = visual.GetComponent<SpriteRenderer>();
+        body.enabled = false; Invoke(visual, "RenderFrame");
+        Require(!load.enabled, "no floating cargo indoors");
+        body.enabled = true;
+
+        var depot = new GameObject("Cargo validation depot");
+        try
+        {
+            var ledger = depot.AddComponent<ResourceLedger>();
+            var storage = depot.AddComponent<Storage>();
+            storage.Initialize(ledger);
+            Set(worker, "storage", storage);
+            ledger.TryDeposit(ledger.FreeWoodSpace);
+            Invoke(worker, "DepositWood");
+            Require(worker.Carried == 2 && root.Find("Unloading") == null, "full depot prevents unloading");
+            ledger.TryConsume(1);
+            Invoke(worker, "DepositWood");
+            CheckColumn(0);
+            var drop = root.Find("Unloading").GetComponent<SpriteRenderer>();
+            Require(worker.Carried == 1 && drop.enabled && drop.sprite == load.sprite, "partial delivery keeps remainder");
+            Set(visual, "unloadStart", Time.time - .3f); CheckColumn(0);
+            Require(!drop.enabled, "drop expires");
+            ledger.TryConsume(1);
+            Invoke(worker, "DepositWood"); Invoke(visual, "RenderFrame");
+            Require(!load.enabled && drop.enabled && worker.Carried == 0, "last unit leaves the carrier");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(depot); }
+    }
+
     private static void CheckAgeClips()
     {
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;

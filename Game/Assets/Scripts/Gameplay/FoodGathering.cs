@@ -27,6 +27,13 @@ namespace Echi.Gameplay
             heldFood = data.heldFood;
         }
 
+        internal bool Delivering => cargo > 0 && storage != null && storage.FoodSpaceFor(cargoSource) > 0;
+        internal CargoKind Basket => (cargo > 0 ? cargoSource : heldFood) switch
+        {
+            "berries" => CargoKind.Berries,
+            "mushrooms" => CargoKind.Mushrooms,
+            _ => CargoKind.None
+        };
         private int cargo;
         private string cargoSource;
         // Keep one blocked item while collecting the other kind. Each harvest yields one unit.
@@ -63,7 +70,12 @@ namespace Echi.Gameplay
             if (cargo > 0)
             {
                 if (storage.FoodSpaceFor(cargoSource) == 0) return assigned && !resting;
-                if (TravelTo(storage.transform.position)) cargo -= storage.DepositFood(cargo, cargoSource);
+                if (TravelTo(storage.transform.position))
+                {
+                    var accepted = storage.DepositFood(cargo, cargoSource);
+                    if (accepted > 0) GetComponent<VillagerVisual>()?.Unload(Basket);
+                    cargo -= accepted;
+                }
                 return true;
             }
             if (!assigned) return false;

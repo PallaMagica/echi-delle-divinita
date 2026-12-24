@@ -4,6 +4,8 @@ using UnityEngine;
 namespace Echi.Gameplay
 {
     public enum VillagerActivity { Idle, Walk, ChopWood, GatherPebbles, MineStone, GatherFood, PrepareField, SowField, HarvestField }
+    // Columns in villager_cargo.png, excluding None.
+    internal enum CargoKind { None, Wood, Stone, Berries, Mushrooms, Grain, Flour, Bread, Eggs }
 
     /// <summary>Plays PNG animation frames from actual movement and active work, not the assigned job.</summary>
     [RequireComponent(typeof(SpriteRenderer))]
@@ -18,6 +20,12 @@ namespace Echi.Gameplay
         private SpriteRenderer spriteRenderer;
         private SpriteRenderer impact;
         private static Sprite[,] impactFrames;
+        private static Sprite[] cargoFrames;
+        private SpriteRenderer load;
+        private SpriteRenderer unloading;
+        private float unloadStart;
+        private Vector3 unloadOrigin;
+        private Vector3 unloadStep;
         private WorkerController worker;
         private VillageDevelopment development;
         private Vector3 previousPosition;
@@ -79,7 +87,12 @@ namespace Echi.Gameplay
 
         private void LateUpdate()
         {
-            if (!HasArtwork || Time.deltaTime <= 0f) return;
+            if (!HasArtwork) return;
+            if (Time.deltaTime <= 0f)
+            {
+                if (!spriteRenderer.enabled) HideCargo();
+                return;
+            }
             if (worker == null) worker = GetComponent<WorkerController>();
             var displacement = transform.position - previousPosition;
             previousPosition = transform.position;
@@ -149,6 +162,84 @@ namespace Echi.Gameplay
             spriteRenderer.flipX = !facingRight;
             spriteRenderer.sprite = frames[index];
             RenderImpact(index, secondsPerFrame);
+            RenderCargo(index);
+        }
+
+        private static Sprite CargoSprite(CargoKind kind)
+        {
+            if (cargoFrames == null || cargoFrames[0] == null)
+            {
+                var sheet = Resources.Load<Texture2D>("villager_cargo");
+                cargoFrames = new Sprite[8];
+                for (var i = 0; i < cargoFrames.Length; i++)
+                    cargoFrames[i] = Sprite.Create(sheet, new Rect(i * 8, 0, 8, 8),
+                        new Vector2(.5f, 0), 16, 0, SpriteMeshType.FullRect);
+            }
+            return cargoFrames[(int)kind - 1];
+        }
+
+        private SpriteRenderer CargoRenderer(string label)
+        {
+            var item = new GameObject(label).AddComponent<SpriteRenderer>();
+            item.transform.SetParent(transform, false);
+            item.sortingLayerID = spriteRenderer.sortingLayerID;
+            return item;
+        }
+
+        private void HideCargo()
+        {
+            if (load != null) load.enabled = false;
+            if (unloading != null) unloading.enabled = false;
+        }
+
+        private void RenderCargo(int index)
+        {
+            if (!spriteRenderer.enabled)
+            {
+                HideCargo();
+                return;
+            }
+            if (unloading != null && unloading.enabled)
+            {
+                var step = Mathf.FloorToInt((Time.time - unloadStart) / .06f);
+                unloading.enabled = step < 4;
+                unloading.transform.position = unloadOrigin + unloadStep * step;
+            }
+            var kind = worker == null ? CargoKind.None : worker.VisibleCargo;
+            if (kind == CargoKind.None || (Activity != VillagerActivity.Walk && Activity != VillagerActivity.Idle))
+            {
+                if (load != null) load.enabled = false;
+                return;
+            }
+
+            if (load == null) load = CargoRenderer("Carried goods");
+            var shoulder = kind == CargoKind.Wood || kind == CargoKind.Grain;
+            var x = shoulder ? -3 : 4;
+            var y = kind == CargoKind.Wood ? 5 : kind == CargoKind.Grain ? 4 : kind == CargoKind.Flour ? 2 : 3;
+            if (Activity == VillagerActivity.Walk && index % 2 == 1) y--;
+            load.transform.localPosition = new Vector3(facingRight ? x : -x, y) / 16f;
+            load.sortingOrder = spriteRenderer.sortingOrder + (shoulder ? -1 : 1);
+            load.flipX = !facingRight;
+            load.sprite = CargoSprite(kind);
+            load.enabled = true;
+        }
+
+        // Only successful transfers call this. Keep the drop at the delivery point even
+        // if the worker starts the next trip immediately or still holds a partial load.
+        internal void Unload(CargoKind kind)
+        {
+            if (kind == CargoKind.None || !isActiveAndEnabled || !spriteRenderer.enabled) return;
+            if (unloading == null) unloading = CargoRenderer("Unloading");
+            unloading.sprite = CargoSprite(kind);
+            unloading.sortingOrder = spriteRenderer.sortingOrder + 1;
+            unloading.flipX = !facingRight;
+            unloadStart = Time.time;
+            var side = facingRight ? 1 : -1;
+            var shoulder = kind == CargoKind.Wood || kind == CargoKind.Grain;
+            unloadOrigin = transform.TransformPoint(new Vector3(side * (shoulder ? 1 : 4), 3) / 16f);
+            unloadStep = transform.TransformVector(new Vector3(side * (shoulder ? 2 : 1), -1) / 16f);
+            unloading.transform.position = unloadOrigin;
+            unloading.enabled = true;
         }
 
         private void RenderImpact(int index, float frameSeconds)

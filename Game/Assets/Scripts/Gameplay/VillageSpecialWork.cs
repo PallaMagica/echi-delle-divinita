@@ -70,7 +70,12 @@ namespace Echi.Gameplay
             {
                 if (storage.FoodSpaceFor("agriculture") == 0) { Activity = "storage_full"; return farmer; }
                 Activity = "return_with_crop";
-                if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositFood(cargo, "agriculture");
+                if (movement.MoveTo(storage.transform.position, 2.2f))
+                {
+                    var accepted = storage.DepositFood(cargo, "agriculture");
+                    if (accepted > 0) GetComponent<VillagerVisual>()?.Unload(CargoKind.Grain);
+                    cargo -= accepted;
+                }
                 return true;
             }
             if (researcher)

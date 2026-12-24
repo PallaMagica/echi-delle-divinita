@@ -89,6 +89,30 @@ namespace Echi.Gameplay
                 return VillagerActivity.Idle;
             }
         }
+        private CargoKind ParcelKind => Cargo switch
+        {
+            Freight.Flour => CargoKind.Flour,
+            Freight.Bread => CargoKind.Bread,
+            Freight.Eggs => CargoKind.Eggs,
+            _ => CargoKind.None
+        };
+
+        // A reassignment can leave more than one load. Follow the delivery order in Update.
+        internal CargoKind VisibleCargo
+        {
+            get
+            {
+                if (Parcels > 0) return ParcelKind;
+                var grain = specialWork != null && specialWork.HasCargo;
+                if (grain && storage != null && storage.FoodSpaceFor("agriculture") > 0) return CargoKind.Grain;
+                if (foodGathering != null && foodGathering.Delivering) return foodGathering.Basket;
+                if (stoneGathering != null && stoneGathering.HasCargo) return CargoKind.Stone;
+                if (carried > 0) return CargoKind.Wood;
+                if (grain) return CargoKind.Grain;
+                return foodGathering != null ? foodGathering.Basket : CargoKind.None;
+            }
+        }
+
         public int Carried { get { return carried; } }
         public Vector2? VisualWorkTarget
         {
@@ -240,13 +264,16 @@ namespace Echi.Gameplay
                     if (AtWorkshop(production.Source(Cargo)))
                     {
                         production.ReturnGoods(Cargo, Parcels);
+                        GetComponent<VillagerVisual>()?.Unload(ParcelKind);
                         Parcels = 0;
                         Cargo = Freight.None;
                     }
                 }
                 else if (Cargo == Freight.Flour ? AtWorkshop(production.Bakery) : movement.MoveTo(storage.transform.position, Speed))
                 {
-                    Parcels -= production.Deliver(Cargo, Parcels);
+                    var accepted = production.Deliver(Cargo, Parcels);
+                    if (accepted > 0) GetComponent<VillagerVisual>()?.Unload(ParcelKind);
+                    Parcels -= accepted;
                     if (Parcels == 0) Cargo = Freight.None;
                 }
                 return;
@@ -262,7 +289,7 @@ namespace Echi.Gameplay
             {
                 if (carried > 0 && storage.FreeWoodSpace > 0)
                 {
-                    if (movement.MoveTo(storage.transform.position, Speed)) storage.Deposit(ref carried);
+                    if (movement.MoveTo(storage.transform.position, Speed)) DepositWood();
                 }
                 else if (rest) Routine.ReturnHome(movement);
                 else Routine.Play(movement);
@@ -466,9 +493,16 @@ namespace Echi.Gameplay
             else if (movement.Unreachable || stateTimer >= TravelTimeout) State = WorkerState.FindResource;
         }
 
+        private bool DepositWood()
+        {
+            if (storage == null || !storage.Deposit(ref carried)) return false;
+            GetComponent<VillagerVisual>()?.Unload(CargoKind.Wood);
+            return true;
+        }
+
         private void DepositCargo()
         {
-            if (storage != null && storage.Deposit(ref carried))
+            if (DepositWood())
             {
                 State = WorkerState.FindResource;
                 return;
