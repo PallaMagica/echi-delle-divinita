@@ -32,6 +32,83 @@ public static class DevelopmentPlayValidation
     private static bool checkingMemorial;
     private static bool checkProduction;
     private static int bread, eggs;
+    private static int balancePopulation, initialFood, initialLoss, minimumFood, peakPending;
+    private static double sampleStart, previousSample, hungrySeconds;
+    private static int grain, wildFood;
+
+    public static void RunFoodBalance()
+    {
+        var args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, "-balancePopulation");
+        if (index < 0 || index + 1 >= args.Length || !int.TryParse(args[index + 1], out balancePopulation) ||
+            (balancePopulation != 20 && balancePopulation != 30 && balancePopulation != 40))
+            throw new ArgumentException("Specify -balancePopulation 20, 30 or 40");
+        PopulationValidation.Check();
+        RunProduction();
+    }
+
+    private static void MeasureFood()
+    {
+        var pop = village.Population;
+        var jobs = village.Jobs;
+        var dev = village.Development;
+        var stock = village.Resources;
+        int fields = balancePopulation / 5;
+        int gatherers = balancePopulation * 3 / 10;
+        if (pop.Current < balancePopulation)
+        {
+            village.Reports.MarkDebug("validation_population_" + balancePopulation);
+            while (pop.Current < balancePopulation) pop.DebugAddResident();
+            if (!jobs.TrySetAssignments(2, 0, gatherers, 0, jobs.Farmers, 0))
+                throw new Exception("Invalid food workforce");
+        }
+        if (pop.Current != balancePopulation || jobs.Gatherers != gatherers || pop.Policy != FoodPolicy.Ordinary)
+            throw new Exception("Food benchmark conditions changed");
+        if (dev.Fields.Count < fields)
+        {
+            PlaceNextField();
+            return;
+        }
+        if (sampleStart == 0)
+        {
+            foreach (var field in dev.Fields)
+                if (field.WorkersAssigned == 0 && !dev.SetFieldWorkers(field, 1))
+                    throw new Exception("Cannot staff field");
+            sampleStart = previousSample = Time.timeAsDouble;
+            minimumFood = initialFood = stock.StoredFood;
+            initialLoss = stock.Spoiled;
+            stock.Flow += TrackProduction;
+            stock.Flow += (resource, amount, balance, cause) => {
+                if (resource != "food" || amount <= 0) return;
+                if (cause == "agriculture") grain += amount;
+                if (cause == "berries" || cause == "mushrooms") wildFood += amount;
+            };
+        }
+        double now = Time.timeAsDouble;
+        if (pop.Hungry) hungrySeconds += now - previousSample;
+        previousSample = now;
+        minimumFood = Math.Min(minimumFood, stock.StoredFood);
+        peakPending = Math.Max(peakPending, pop.PendingRations);
+        if (now - sampleStart < 2 * VillageLife.DaySeconds) return;
+        village.Reports.SaveNow();
+        if (village.Reports.Error != null) throw new Exception(village.Reports.Error);
+        Debug.Log($"FOOD_BALANCE seed={seed} residents={pop.Current} seconds={now - sampleStart:F2} " +
+            $"gatherers={jobs.Gatherers} farmers={jobs.Farmers} start={initialFood} min={minimumFood} end={stock.StoredFood} " +
+            $"wild={wildFood} grain={grain} bread={bread} eggs={eggs} spoiled={stock.Spoiled - initialLoss} " +
+            $"hungrySeconds={hungrySeconds:F2} peakPending={peakPending} pending={pop.PendingRations}");
+        EditorApplication.Exit(0);
+    }
+
+    private static void PlaceNextField()
+    {
+        var center = village.VillageCenter;
+        for (var attempt = 0; attempt < 16; attempt++)
+        {
+            var i = fieldCandidate++ % 4225;
+            var offset = new Vector2(i % 65 - 32, i / 65 - 32);
+            if (village.Development.TryPlaceField(center + offset)) break;
+        }
+    }
     public static void RunProduction()
     {
         checkProduction = true;
@@ -330,6 +407,7 @@ public static class DevelopmentPlayValidation
             {
                 var p = dev.Production;
                 var j = village.Jobs;
+                if (balancePopulation > 0 && j.Staffed(Trade.Porter)) { MeasureFood(); return; }
                 if (!j.TrySetAssignments(1,1,2,1,1,0)) throw new Exception("Invalid production workforce");
                 if (p.Mill == null) { dev.Build(VillageBuilding.Mill); return; }
                 if (!p.Mill.IsComplete) return;
@@ -446,16 +524,7 @@ public static class DevelopmentPlayValidation
                     firstCell = target;
                 }
             }
-            if (dev.Fields.Count < targetFields)
-            {
-                var center = village.VillageCenter;
-                for (var attempt = 0; attempt < 16; attempt++)
-                {
-                    var i = fieldCandidate++ % 4225;
-                    var offset = new Vector2(i % 65 - 32, i / 65 - 32);
-                    if (dev.TryPlaceField(center + offset)) break;
-                }
-            }
+            if (dev.Fields.Count < targetFields) PlaceNextField();
             if (delivered == 0 || dev.Granary == null || !dev.Granary.IsComplete) return;
             guide.EvaluateProgress();
             if (!guide.IsCompleted || guide.WasSkipped) throw new Exception("Tutorial stalled at " + guide.Stage);

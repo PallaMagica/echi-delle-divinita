@@ -251,3 +251,40 @@ scorte basse senza falsa fame, debito limitato, priorità delle razioni in attes
 recupero, progresso degli arrivi conservato, statistiche e crescita oltre 21
 abitanti e oltre la capienza del deposito. Confronta inoltre consumi a ×1/×2/×3/×15.
 Le prove del tutorial e dell'espansione usano i lavoratori e i rifornimenti reali.
+
+### Prova alimentare a popolazione fissa
+
+Su una copia del progetto Unity, eseguire un processo per ciascun valore di
+`-balancePopulation` (20, 30 o 40). Esempio con il seed predefinito:
+
+```text
+Unity.exe -batchmode -nographics -projectPath <copia> -executeMethod DevelopmentPlayValidation.RunFoodBalance -balancePopulation 20 -balanceSeed 1234 -logFile <log>
+```
+
+La prova sospende gli arrivi nella seconda era. Dopo il primo raccolto e la
+costruzione del granaio e delle tre botteghe, aggiunge abitanti e posti letto
+temporanei tramite debug. Non aggiunge cibo. Impiega due taglialegna, un
+mugnaio, un fornaio, un allevatore e un trasportatore. Il 30% della popolazione
+raccoglie alimenti spontanei e il 20% coltiva, con un contadino per campo.
+
+La misurazione inizia all'assegnazione dell'ultimo campo e dura due giorni
+di gioco (720 secondi) in regime ordinario. La riga `FOOD_BALANCE` riporta
+le razioni intere disponibili all'inizio, al minimo e alla fine, le consegne
+e le perdite in unità fisiche, i secondi di fame e le razioni in attesa.
+Il grano trasformato può rientrare come pane o uova, quindi sommare tutte
+le consegne sovrastima l'apporto nutritivo. Le scorte iniziali dipendono
+dalla preparazione. La prova non misura la crescita naturale del villaggio.
+
+Prima serie sul seed 1234, una partita per dimensione:
+
+| Abitanti | Razioni iniziali | Minimo | Razioni finali | Grano nel deposito alla fine |
+|---:|---:|---:|---:|---:|
+| 20 | 41 | 39 | 116 | 87/160 |
+| 30 | 37 | 12 | 81 | 157/160 |
+| 40 | 40 | 12 | 95 | 129/160 |
+
+Nessuna razione in attesa e nessuna perdita per deterioramento nei tre
+intervalli. A 40 abitanti il minimo copre appena 18 secondi di domanda.
+Il deposito termina sempre pieno. Per verificare se conviene destinare meno
+spazio al grano, ripetere a 40 abitanti con un campo in meno, confrontando
+autonomia minima e consegne di pane e uova a parità di raccoglitori.
