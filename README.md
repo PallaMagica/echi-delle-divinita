@@ -432,14 +432,14 @@ restano soggetti ai normali limiti dello streaming.
 
 Apri [ExpeditionDemo](Game/Assets/Scenes/ExpeditionDemo.unity) e premi **Play**.
 Il villaggio di prova parte nella seconda era con tre adulti e scorte piene.
-La visuale segue l'esploratore verso est. Solo in questa scena i sei luoghi
+La visuale segue l'esploratore verso est. Solo in questa scena i cinque luoghi
 sono disposti lungo il primo tragitto, sul terreno del seme 1234.
 
 - Usa **×3** per accelerare. Il contatore in alto mostra le scoperte in viaggio.
 - **Visuale libera**, WASD o la rotellina interrompono l'inseguimento.
   **Segui esploratore** lo riattiva.
 - Al primo rientro l'incarico termina. Apri **Cronaca** per leggere i rapporti
-  e premi **Mostra luogo** più volte per rivedere le sei sprite sul terreno.
+  e premi **Mostra luogo** più volte per rivedere le cinque sprite sul terreno.
 - Per provare il caricamento, salva dal menu durante il tragitto e scegli
   **Carica**. Riparti con **×1**. La scena usa uno slot di prova separato.
   Esci e rientra in Play per ricominciare da zero.
@@ -465,7 +465,7 @@ villaggio sulla mappa attuale.
 ### Luoghi scoperti
 
 Oltre le 26 celle iniziali del falò, l'esploratore può avvistare giacimenti
-di rame e di ferro, rovine antiche, templi abbandonati, villaggi sconosciuti
+di rame e di ferro, rovine antiche, templi abbandonati
 e monumenti leggendari. Il rame è la scoperta più frequente e il monumento
 la più rara. Il seme della mappa determina le posizioni candidate e il tipo
 di luogo. Sono ammesse solo celle percorribili e libere.

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    internal enum SiteKind { Copper, Iron, Ruins, Temple, Village, Monument }
+    internal enum SiteKind { Copper, Iron, Ruins, Temple, Monument = 5 }
 
     [System.Serializable]
     internal sealed class ExpeditionSite
@@ -15,16 +15,16 @@ namespace Echi.Gameplay
 
     internal sealed class ExpeditionSites
     {
-        private static readonly string[] Titles = { "Giacimento di rame", "Giacimento di ferro",
-            "Rovine antiche", "Tempio abbandonato", "Villaggio sconosciuto", "Monumento leggendario" };
-        private static readonly string[] Accounts = {
-            "Tra le rocce affiorano venature di rame verde e rossastro.",
-            "La parete rocciosa è attraversata da una vena di ferro.",
-            "Fra le colonne spezzate si distinguono ancora alcune iscrizioni.",
-            "Un sentiero conduce a un tempio deserto. Sotto il frontone si vede un antico emblema.",
-            "Dai tetti oltre il sentiero sale del fumo. Il villaggio è abitato.",
-            "Un arco dorato circonda una stele. Gli anziani ricordano un racconto su questo luogo."
+        private static (string title, string account) Description(SiteKind kind) => kind switch
+        {
+            SiteKind.Copper => ("Giacimento di rame", "Tra le rocce affiorano venature di rame verde e rossastro."),
+            SiteKind.Iron => ("Giacimento di ferro", "La parete rocciosa è attraversata da una vena di ferro."),
+            SiteKind.Ruins => ("Rovine antiche", "Fra le colonne spezzate si distinguono ancora alcune iscrizioni."),
+            SiteKind.Temple => ("Tempio abbandonato", "Un sentiero conduce a un tempio deserto. Sotto il frontone si vede un antico emblema."),
+            SiteKind.Monument => ("Monumento leggendario", "Un arco dorato circonda una stele. Gli anziani ricordano un racconto su questo luogo."),
+            _ => throw new System.ArgumentOutOfRangeException(nameof(kind))
         };
+
         private readonly PrototypeBootstrap village;
         private readonly InfiniteBiomeWorld world;
         private readonly Dictionary<Vector2Int, ExpeditionSite> found = new();
@@ -40,7 +40,7 @@ namespace Echi.Gameplay
             this.world = world;
         }
 
-        internal Vector3Int[] PreviewRoute { get; set; }
+        internal (Vector3Int cell, SiteKind kind)[] PreviewRoute { get; set; }
         private const int SurveyRadius = 8;
 
         // One jittered candidate per sector, independent of travel order and chunk lifetime.
@@ -50,8 +50,8 @@ namespace Echi.Gameplay
             var origin = world.GroundTilemap.WorldToCell(village.VillageCenter);
             if (PreviewRoute != null)
             {
-                for (int i = 0; i < PreviewRoute.Length; i++)
-                    TryDiscover(center, origin, PreviewRoute[i], (SiteKind)i);
+                foreach (var site in PreviewRoute)
+                    TryDiscover(center, origin, site.cell, site.kind);
                 return;
             }
             int endY = InfiniteBiomeWorld.FloorDivide(center.y + SurveyRadius, size);
@@ -62,9 +62,9 @@ namespace Echi.Gameplay
                 uint roll = InfiniteBiomeWorld.Hash(x, y, world.Seed + 37246);
                 var cell = new Vector3Int(x * size + 3 + (int)(roll % 12), y * size + 3 + (int)(roll / 12 % 12), 0);
                 uint rarity = roll / 144 % 100;
+                if (rarity >= 88 && rarity < 98) continue;
                 var kind = rarity < 40 ? SiteKind.Copper : rarity < 65 ? SiteKind.Iron :
-                    rarity < 78 ? SiteKind.Ruins : rarity < 88 ? SiteKind.Temple :
-                    rarity < 98 ? SiteKind.Village : SiteKind.Monument;
+                    rarity < 78 ? SiteKind.Ruins : rarity < 88 ? SiteKind.Temple : SiteKind.Monument;
                 TryDiscover(center, origin, cell, kind);
             }
         }
@@ -94,7 +94,7 @@ namespace Echi.Gameplay
             if (site.pending) pending.Add(site);
             if (!art.TryGetValue(site.kind, out var sprite))
                 art[site.kind] = sprite = Resources.Load<Sprite>("Discoveries/" + site.kind);
-            var marker = new GameObject(Titles[(int)site.kind]);
+            var marker = new GameObject(Description(site.kind).title);
             marker.transform.SetParent(village.transform, false);
             marker.transform.position = Position(site);
             var renderer = marker.AddComponent<SpriteRenderer>();
@@ -118,15 +118,15 @@ namespace Echi.Gameplay
         {
             foreach (var site in pending)
             {
-                int index = (int)site.kind;
+                var (title, account) = Description(site.kind);
                 var position = (Vector2)Position(site);
                 var delta = position - (Vector2)village.VillageCenter;
                 var direction = Mathf.Abs(delta.y) < .42f * Mathf.Abs(delta.x) ? "" : delta.y > 0 ? "nord" : "sud";
                 if (Mathf.Abs(delta.x) >= .42f * Mathf.Abs(delta.y))
                     direction += (direction.Length > 0 ? "-" : "") + (delta.x > 0 ? "est" : "ovest");
-                village.GetComponent<VillageMessenger>().Report(Titles[index],
+                village.GetComponent<VillageMessenger>().Report(title,
                     $"{name} ha segnalato un luogo a {Mathf.RoundToInt(delta.magnitude)} celle a {direction} del falò. " +
-                    Accounts[index], position, false);
+                    account, position, false);
                 site.pending = false;
             }
             pending.Clear();
@@ -139,6 +139,8 @@ namespace Echi.Gameplay
             if (sites == null) return;
             foreach (var site in sites)
             {
+                // Older saves used 4 for a retired site. Keep the original monument ID.
+                if ((int)site.kind == 4) continue;
                 village.ReserveDiscovery((Vector3Int)site.cell);
                 Add(site);
             }

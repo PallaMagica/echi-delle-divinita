@@ -37,7 +37,7 @@ public static class DevelopmentPlayValidation
     public static void RunExplorer()
     {
         var sprites = Resources.LoadAll<Sprite>("Discoveries");
-        if (sprites.Length != 6 || sprites.Any(s => s.pixelsPerUnit != 16 || s.texture.filterMode != FilterMode.Point))
+        if (sprites.Length != 5 || sprites.Any(s => s.pixelsPerUnit != 16 || s.texture.filterMode != FilterMode.Point))
             throw new Exception("Missing or incorrectly imported discovery art");
         checkExplorer = true;
         Run();

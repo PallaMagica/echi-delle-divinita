@@ -46,10 +46,10 @@ public static class ExpeditionDemoValidation
             var reports = village.GetComponent<VillageMessenger>().Messages;
             var sprites = village.GetComponentsInChildren<SpriteRenderer>()
                 .Select(r => r.sprite).Intersect(Resources.LoadAll<Sprite>("Discoveries")).Count();
-            if (sprites != 6 || map.DiscoveryCount != 6 || map.PendingDiscoveries != 0 ||
-                reports.Count(m => m.Detail.Contains("ha segnalato un luogo")) != 6)
+            if (sprites != 5 || map.DiscoveryCount != 5 || map.PendingDiscoveries != 0 ||
+                reports.Count(m => m.Detail.Contains("ha segnalato un luogo")) != 5)
                 throw new Exception($"Incomplete demo: {sprites} sprites, {map.DiscoveryCount} discoveries");
-            Debug.Log("EXPEDITION_DEMO_PASS six discoveries and reports after reload");
+            Debug.Log("EXPEDITION_DEMO_PASS five discoveries and reports after reload");
             EditorApplication.Exit(0);
         }
         catch (Exception e)

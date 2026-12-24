@@ -8,10 +8,11 @@ namespace Echi.Gameplay
     public sealed class ExpeditionDemo : MonoBehaviour
     {
         // Seed 1234. Each site is on free land within sight of the first eastbound journey.
-        private static readonly Vector3Int[] Route =
+        private static readonly (Vector3Int cell, SiteKind kind)[] Route =
         {
-            new(50, 19, 0), new(54, 13, 0), new(59, 21, 0),
-            new(64, 15, 0), new(68, 22, 0), new(74, 16, 0)
+            (new(50, 19, 0), SiteKind.Copper), (new(54, 13, 0), SiteKind.Iron),
+            (new(59, 21, 0), SiteKind.Ruins), (new(64, 15, 0), SiteKind.Temple),
+            (new(74, 16, 0), SiteKind.Monument)
         };
 
         private PrototypeBootstrap village;
@@ -97,7 +98,7 @@ namespace Echi.Gameplay
             {
                 for (int i = 0; i < Route.Length; i++)
                 {
-                    var cell = Route[nextSite];
+                    var cell = Route[nextSite].cell;
                     nextSite = (nextSite + 1) % Route.Length;
                     if (!map.Sites.Contains(cell)) continue;
                     cameraController.FocusVillage((Vector2)(Vector2Int)cell + Vector2.one * .5f);
