@@ -187,11 +187,13 @@ namespace Echi.Gameplay
         }
 
         // One reusable cloud texture for unexplored land. Only touched blocks need their own alpha mask.
-        private const int Block = 32, Resolution = 128;
+        private const int Block = 32, Resolution = 256;
+        private const int PixelsPerCell = Resolution / Block;
         private readonly Dictionary<Vector2Int, Texture2D> masks = new();
         private readonly HashSet<Vector2Int> dirty = new();
         private Texture2D clouds;
         private Color32[] pattern, pixels;
+        private float[] fringes;
 
         private void Discover(Vector2Int cell)
         {
@@ -205,16 +207,12 @@ namespace Echi.Gameplay
         {
             pattern = new Color32[Resolution * Resolution];
             pixels = new Color32[pattern.Length];
+            fringes = new float[pattern.Length];
             for (int y = 0; y < Resolution; y++)
             for (int x = 0; x < Resolution; x++)
             {
-                float u = (x + .5f) / Resolution, v = (y + .5f) / Resolution;
-                float Noise(float a, float b) => Mathf.PerlinNoise(20 + a * 5, 20 + b * 5) * .75f +
-                    Mathf.PerlinNoise(30 + a * 13, 30 + b * 13) * .25f;
-                float density = Mathf.Lerp(Mathf.Lerp(Noise(u,v), Noise(u-1,v), u),
-                    Mathf.Lerp(Noise(u,v-1), Noise(u-1,v-1), u), v);
-                pattern[y * Resolution + x] = Color.Lerp(new Color(.37f,.46f,.54f), new Color(.97f,.96f,.86f),
-                    Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.22f, .78f, density)));
+                pattern[y * Resolution + x] = PixelCloudArt.Sample(x, y, Resolution);
+                fringes[y * Resolution + x] = PixelCloudArt.Fringe(x, y, Resolution);
             }
             clouds = NewTexture();
             clouds.SetPixels32(pattern);
@@ -222,7 +220,7 @@ namespace Echi.Gameplay
         }
 
         private static Texture2D NewTexture() => new Texture2D(Resolution, Resolution, TextureFormat.RGBA32, false)
-            { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
 
         private Texture2D Mask(Vector2Int key)
         {
@@ -230,20 +228,36 @@ namespace Echi.Gameplay
             if (!dirty.Remove(key)) return texture ?? clouds;
             if (texture == null) masks[key] = texture = NewTexture();
             System.Array.Copy(pattern, pixels, pattern.Length);
+            var unknownOffsets = new Vector2[25];
             for (int y = 0; y < Block; y++)
             for (int x = 0; x < Block; x++)
             {
                 var cell = key * Block + new Vector2Int(x, y);
                 if (!known.Contains(cell)) continue;
-                // Feather inward only. Unknown cells always remain opaque.
-                int neighbours = 0;
+                // Shape the fringe inward only: unexplored cells stay completely opaque.
+                int unknownCount = 0;
                 for (int j = -2; j <= 2; j++)
                 for (int i = -2; i <= 2; i++)
-                    if (known.Contains(cell + new Vector2Int(i, j))) neighbours++;
-                byte alpha = (byte)Mathf.RoundToInt(255 * Mathf.SmoothStep(1, 0, Mathf.InverseLerp(12, 24, neighbours)));
-                for (int dy = 0; dy < 4; dy++)
-                for (int dx = 0; dx < 4; dx++)
-                    pixels[(y * 4 + dy) * Resolution + x * 4 + dx].a = alpha;
+                    if (!known.Contains(cell + new Vector2Int(i, j)))
+                        unknownOffsets[unknownCount++] = new Vector2(i, j);
+                for (int dy = 0; dy < PixelsPerCell; dy++)
+                for (int dx = 0; dx < PixelsPerCell; dx++)
+                {
+                    int px = x * PixelsPerCell + dx, py = y * PixelsPerCell + dy;
+                    int index = py * Resolution + px;
+                    if (unknownCount == 0)
+                    {
+                        pixels[index].a = 0;
+                        continue;
+                    }
+                    float nearest = 9;
+                    var offset = new Vector2((dx + .5f) / PixelsPerCell - .5f,
+                        (dy + .5f) / PixelsPerCell - .5f);
+                    for (int i = 0; i < unknownCount; i++)
+                        nearest = Mathf.Min(nearest, (unknownOffsets[i] - offset).sqrMagnitude);
+                    float fringe = fringes[index];
+                    pixels[index].a = nearest < fringe * fringe ? (byte)255 : (byte)0;
+                }
             }
             texture.SetPixels32(pixels);
             texture.Apply(false);
