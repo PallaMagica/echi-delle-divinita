@@ -18,6 +18,7 @@ namespace Echi.Gameplay
         public int wood, woodCapacity, stone, food, foodCapacity;
         public int deposited, consumed, pebbles, extracted, foodDelivered, grainDelivered;
         public int grainStock, spoiled;
+        public int[] foodLimits;
         public double[] shelfLife;
         public int berries, mushrooms, bread, eggs;
         public ProductionState production;
@@ -69,6 +70,7 @@ namespace Echi.Gameplay
             public int parcels;
             public StoneSourceKind kind;
             public string source;
+            public string heldFood;
         }
 
         [Serializable] internal sealed class Site

@@ -127,7 +127,7 @@ namespace Echi.Gameplay
             foreach (var field in village.Development.Fields)
             {
                 if (field == null || field.Removed) continue;
-                var priority = FieldPriority(field, village.Resources.FreeFoodSpace > 0);
+                var priority = FieldPriority(field, village.Resources.FoodSpaceFor("agriculture") > 0);
                 var needed = priority == 0 ? 0 : field.Stage == CropStage.Ready
                     ? Mathf.Min(field.WorkerLimit, Mathf.CeilToInt((float)field.Stock / VillageSpecialWork.GrainCapacity)) : field.WorkerLimit;
                 if (field.Stage == CropStage.Growing) needed = Mathf.Min(needed, 1);
@@ -291,7 +291,7 @@ namespace Echi.Gameplay
         private bool HasUrgentField()
         {
             foreach (var field in village.Development.Fields)
-                if (field != null && !field.Removed && FieldPriority(field, village.Resources.FreeFoodSpace > 0) >= 3)
+                if (field != null && !field.Removed && FieldPriority(field, village.Resources.FoodSpaceFor("agriculture") > 0) >= 3)
                     return true;
             return false;
         }

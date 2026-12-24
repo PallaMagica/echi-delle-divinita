@@ -261,6 +261,10 @@ Su una copia del progetto Unity, eseguire un processo per ciascun valore di
 Unity.exe -batchmode -nographics -projectPath <copia> -executeMethod DevelopmentPlayValidation.RunFoodBalance -balancePopulation 20 -balanceSeed 1234 -logFile <log>
 ```
 
+Il parametro facoltativo `-grainLimit 80` limita le nuove consegne a 80
+unità di grano in deposito dal momento in cui si aggiungono gli abitanti.
+Senza parametro il grano non ha un limite individuale.
+
 La prova sospende gli arrivi nella seconda era. Dopo il primo raccolto e la
 costruzione del granaio e delle tre botteghe, aggiunge abitanti e posti letto
 temporanei tramite debug. Non aggiunge cibo. Impiega due taglialegna, un
@@ -288,3 +292,10 @@ intervalli. A 40 abitanti il minimo copre appena 18 secondi di domanda.
 Il deposito termina sempre pieno. Per verificare se conviene destinare meno
 spazio al grano, ripetere a 40 abitanti con un campo in meno, confrontando
 autonomia minima e consegne di pane e uova a parità di raccoglitori.
+
+Con `-balancePopulation 40 -grainLimit 80` sullo stesso seed, mantenendo
+otto campi e dodici raccoglitori, il grano è rimasto entro 80 unità nei
+72 campioni. Da 40 razioni iniziali si è scesi a un minimo di 12 e si è
+terminato con 90 razioni e 130 posti occupati su 160. Sono stati consegnati
+125 pani e 24 uova, senza fame né deterioramento nei due giorni osservati.
+Una singola partita per configurazione non basta per stabilire un limite ottimale.

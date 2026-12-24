@@ -221,7 +221,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         return true;
     }
     private readonly Dictionary<Vector3Int, FoodSource> foodSources = new Dictionary<Vector3Int, FoodSource>();
-    public FoodSource ReserveFood(Vector2 position, int owner)
+    public FoodSource ReserveFood(Vector2 position, int owner, bool berries = true, bool mushrooms = true)
     {
         FoodSearchAttempts++;
         FoodSource nearest = null;
@@ -229,6 +229,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         foreach (var source in foodSources.Values)
         {
             if (!source.Loaded || source.Remaining <= 0 || source.Owner != 0) continue;
+            if (source.Regrows ? !berries : !mushrooms) continue;
             var candidate = (source.Position - position).sqrMagnitude;
             if (candidate >= distance) continue;
             distance = candidate;

@@ -66,9 +66,10 @@ namespace Echi.Gameplay
             if (development == null) return false;
             if (!ReferenceEquals(plot, null) && plot == null) ReleasePlot();
             if (plot != null && (!farmer || plot.Removed)) ReleasePlot();
-            if (cargo > 0)
+            if (cargo > 0 && !researcher)
             {
-                Activity = storage.FreeFoodSpace == 0 ? "storage_full" : "return_with_crop";
+                if (storage.FoodSpaceFor("agriculture") == 0) { Activity = "storage_full"; return farmer; }
+                Activity = "return_with_crop";
                 if (movement.MoveTo(storage.transform.position, 2.2f)) cargo -= storage.DepositFood(cargo, "agriculture");
                 return true;
             }
@@ -134,8 +135,9 @@ namespace Echi.Gameplay
             Activity = plot.Stage.ToString();
             if (plot.Stage == CropStage.Ready)
             {
-                if (storage.FreeFoodSpace == 0) { Activity = "storage_full"; return true; }
-                cargo = plot.Take(Owner, GrainCapacity);
+                int space = storage.FoodSpaceFor("agriculture");
+                if (space == 0) { Activity = "storage_full"; return true; }
+                cargo = plot.Take(Owner, Mathf.Min(GrainCapacity, space));
                 ReleasePlot();
             }
             else plot.Work(Owner, Time.deltaTime);

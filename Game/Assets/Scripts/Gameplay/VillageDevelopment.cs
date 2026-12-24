@@ -306,6 +306,8 @@ namespace Echi.Gameplay
                 else if (field.WorkersAssigned == 0)
                     GUILayout.Label(FieldsDelegated ? "In attesa dell'amministratore" : "Assegna almeno un contadino", VillageUITheme.Body);
                 if (village.Resources.FreeFoodSpace == 0) GUILayout.Label("Deposito pieno: il raccolto resta qui", VillageUITheme.Body);
+                else if (village.Resources.FoodSpaceFor("agriculture") == 0)
+                    GUILayout.Label("Limite del grano raggiunto. Puoi modificarlo in Scorte.", VillageUITheme.Body);
                 if (!confirmFieldRemoval)
                 {
                     if (GUILayout.Button("Rimuovi campo", VillageUITheme.QuietButton)) { confirmFieldRemoval = true; GUIUtility.ExitGUI(); }

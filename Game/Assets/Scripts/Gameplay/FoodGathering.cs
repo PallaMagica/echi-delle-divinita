@@ -10,23 +10,27 @@ namespace Echi.Gameplay
         private FoodSource source;
         public string DebugStatus => cargo > 0 ? "porta cibo al deposito" :
             source != null ? "raccoglie a " + source.Cell.x + "," + source.Cell.y : "cerca cibo";
-        public string TelemetryActivity => cargo > 0 ? (storage != null && storage.FreeFoodSpace == 0 ? "storage_full_with_cargo" : "return_or_deposit") :
+        public string TelemetryActivity => cargo > 0 ? (storage != null && storage.FoodSpaceFor(cargoSource) == 0 ? "storage_full_with_cargo" : "return_or_deposit") :
             source != null ? (timer > 0 ? "gathering" : "travel_to_source") :
             storage != null && storage.FreeFoodSpace == 0 ? "storage_full" : "search_or_wait";
         internal void Capture(VillageSnapshot.Resident data)
         {
             data.food = cargo;
             data.source = cargoSource;
+            data.heldFood = heldFood;
         }
 
         internal void Restore(VillageSnapshot.Resident data)
         {
             cargo = data.food;
             cargoSource = data.source;
+            heldFood = data.heldFood;
         }
 
         private int cargo;
         private string cargoSource;
+        // Keep one blocked item while collecting the other kind. Each harvest yields one unit.
+        private string heldFood;
         public bool IsGathering => isActiveAndEnabled && source != null && source.Loaded &&
             source.Owner == GetInstanceID() && timer > 0f && cargo == 0;
         public Vector2? WorkTarget => source == null ? (Vector2?)null : source.Position;
@@ -41,20 +45,38 @@ namespace Echi.Gameplay
         {
             if (storage == null || world == null) return false;
             if (!assigned && source != null) { source.Release(GetInstanceID()); source = null; timer = 0; }
+            if (!string.IsNullOrEmpty(heldFood) && storage.FoodSpaceFor(heldFood) > 0 &&
+                (cargo == 0 || storage.FoodSpaceFor(cargoSource) == 0))
+            {
+                if (source != null) { source.Release(GetInstanceID()); source = null; timer = 0; }
+                string available = heldFood;
+                heldFood = cargo == 0 ? null : cargoSource;
+                cargoSource = available;
+                cargo = 1;
+            }
+            if (assigned && cargo == 1 && string.IsNullOrEmpty(heldFood) && storage.FreeFoodSpace > 0 &&
+                storage.FoodSpaceFor(cargoSource) == 0)
+            {
+                heldFood = cargoSource;
+                cargo = 0;
+            }
             if (cargo > 0)
             {
-                if (resting && storage.FreeFoodSpace == 0) return false;
+                if (storage.FoodSpaceFor(cargoSource) == 0) return assigned && !resting;
                 if (TravelTo(storage.transform.position)) cargo -= storage.DepositFood(cargo, cargoSource);
                 return true;
             }
             if (!assigned) return false;
-            if (source != null && (!source.Loaded || source.Owner != GetInstanceID()))
+            if (source != null && (!source.Loaded || source.Owner != GetInstanceID() ||
+                storage.FoodSpaceFor(source.Regrows ? "berries" : "mushrooms") == 0))
             { source.Release(GetInstanceID()); source = null; timer = 0; }
             if (source == null)
             {
                 if (Time.time < searchAt || storage.FreeFoodSpace == 0) return true;
                 searchAt = Time.time + .5f;
-                source = world.ReserveFood(transform.position, GetInstanceID());
+                bool berries = storage.FoodSpaceFor("berries") > 0;
+                bool mushrooms = storage.FoodSpaceFor("mushrooms") > 0;
+                if (berries || mushrooms) source = world.ReserveFood(transform.position, GetInstanceID(), berries, mushrooms);
                 timer = 0;
                 return true;
             }

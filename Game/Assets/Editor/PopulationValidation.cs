@@ -39,6 +39,7 @@ public static class PopulationValidation
         CheckNutrition();
         CheckFoodPolicies();
         CheckStorage();
+        CheckFoodLimits();
         CheckSimulationSpeeds();
         Debug.Log("Population PASS: founder shelters, distributed rations, bounded hunger, paused arrivals, recovery, rolling statistics and growth beyond 21.");
     }
@@ -205,6 +206,30 @@ public static class PopulationValidation
             }
         }
         finally { Time.timeScale = previousSpeed; }
+    }
+
+    private static void CheckFoodLimits()
+    {
+        using (var fixture = new Fixture(0, 0))
+        {
+            var stock = fixture.Ledger;
+            foreach (var source in new[] { "agriculture", "berries", "mushrooms", "bread", "eggs" })
+            {
+                stock.SetFoodLimit(source, 3);
+                Require(stock.DepositFood(5, source) == 3 && stock.FoodSpaceFor(source) == 0, "partial delivery " + source);
+                stock.SetFoodLimit(source, 0);
+                Require(stock.DepositFood(1, source) == 0, "stop deliveries " + source);
+            }
+            Require(stock.FoodUnits == 30 && stock.TotalFoodDeposited == 15 && stock.TotalGrainDeposited == 3,
+                "lower limits preserve stored food and exclude refused deliveries");
+            stock.SetFoodLimit("mushrooms", 3);
+            fixture.Population.AdvanceSimulation(120);
+            Require(stock.FoodSpaceFor("mushrooms") == 3, "expiry frees quota");
+            stock.SetFoodLimit("bread", -1);
+            Require(stock.DepositFood(100, "bread") == 13 && stock.FreeFoodSpace == 0, "unlimited still respects capacity");
+            stock.AddFoodCapacity(20);
+            Require(stock.FoodSpaceFor("bread") == 20 && stock.FoodSpaceFor("agriculture") == 0, "expansion preserves limits");
+        }
     }
 
     private static void CheckStorage()

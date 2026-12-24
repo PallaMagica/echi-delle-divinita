@@ -19,6 +19,7 @@ namespace Echi.Gameplay
                 data.bread = Bread;
                 data.eggs = Eggs;
                 data.foodCapacity = CurrentFoodCapacity;
+                data.foodLimits = (int[])foodLimits.Clone();
                 data.deposited = TotalDeposited;
                 data.consumed = TotalConsumed;
                 data.pebbles = TotalPebblesDeposited;
@@ -41,6 +42,8 @@ namespace Echi.Gameplay
                 Spoiled = data.spoiled;
                 NetHalfRations = 0;
                 CurrentFoodCapacity = data.foodCapacity;
+                for (int i = 0; i < foodLimits.Length; i++)
+                    foodLimits[i] = data.foodLimits?.Length == foodLimits.Length ? data.foodLimits[i] : -1;
                 TotalDeposited = data.deposited;
                 TotalConsumed = data.consumed;
                 TotalPebblesDeposited = data.pebbles;
@@ -131,22 +134,38 @@ namespace Echi.Gameplay
             public int CurrentFoodCapacity { get; private set; } = FoodCapacity;
             public void AddFoodCapacity(int amount) { CurrentFoodCapacity += Mathf.Max(0, amount); }
             public int FreeFoodSpace => CurrentFoodCapacity - FoodUnits;
+            // Same order as FoodPantry. -1 follows future capacity upgrades, zero stops deliveries.
+            private readonly int[] foodLimits = { -1, -1, -1, -1, -1 };
+            internal static readonly string[] FoodSources = { "berries", "mushrooms", "eggs", "bread", "agriculture" };
+            public int FoodLimit(string source)
+            {
+                int kind = Array.IndexOf(FoodSources, source);
+                return kind < 0 ? -1 : foodLimits[kind];
+            }
+            public void SetFoodLimit(string source, int limit)
+            {
+                int kind = Array.IndexOf(FoodSources, source);
+                if (kind < 0) throw new ArgumentException(nameof(source));
+                foodLimits[kind] = Mathf.Clamp(limit, -1, CurrentFoodCapacity);
+            }
+            public int FoodSpaceFor(string source)
+            {
+                int kind = Array.IndexOf(FoodSources, source);
+                return kind < 0 || foodLimits[kind] < 0 ? FreeFoodSpace :
+                    Mathf.Clamp(foodLimits[kind] - pantry.Count(kind), 0, FreeFoodSpace);
+            }
+            internal int FoodCount(int kind) => pantry.Count(kind);
             public int DepositFood(int amount, string cause = "supply")
             {
-                var deposited = Mathf.Clamp(amount, 0, FreeFoodSpace);
+                var deposited = Mathf.Clamp(amount, 0, FoodSpaceFor(cause));
                 FoodUnits += deposited;
                 if (deposited > 0)
                 {
                     TotalFoodDeposited += deposited;
                     NetHalfRations += cause == "agriculture" ? deposited : deposited * 2;
-                    switch (cause)
-                    {
-                        case "agriculture": TotalGrainDeposited += deposited; pantry.Deposit(FoodPantry.Grain, deposited); break;
-                        case "berries": pantry.Deposit(0, deposited); break;
-                        case "mushrooms": pantry.Deposit(1, deposited); break;
-                        case "bread": pantry.Deposit(3, deposited); break;
-                        case "eggs": pantry.Deposit(2, deposited); break;
-                    }
+                    if (cause == "agriculture") TotalGrainDeposited += deposited;
+                    int kind = Array.IndexOf(FoodSources, cause);
+                    if (kind >= 0) pantry.Deposit(kind, deposited);
                     Flow?.Invoke("food", deposited, FoodUnits, cause);
                     ResourcesDelivered?.Invoke();
                 }

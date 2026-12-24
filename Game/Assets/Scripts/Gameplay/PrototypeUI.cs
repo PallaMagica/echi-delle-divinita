@@ -519,6 +519,38 @@ namespace Echi.Gameplay
             }
         }
 
+        private void DrawFoodLimits()
+        {
+            GUILayout.Space(8f);
+            GUILayout.Label("Limiti del deposito", VillageUITheme.Title);
+            GUILayout.Label("Unità presenti / limite. A zero le consegne si fermano. Le scorte già depositate restano disponibili.", VillageUITheme.Muted);
+            var button = new GUIStyle(VillageUITheme.QuietButton)
+            {
+                fontSize = VillageUITheme.Px(18), padding = new RectOffset(2, 2, 0, 0)
+            };
+            for (int kind = VillagePopulation.FoodKinds - 1; kind >= 0; kind--)
+            {
+                string source = ResourceLedger.FoodSources[kind];
+                int limit = ledger.FoodLimit(source);
+                int current = ledger.FoodCount(kind);
+                int value = limit < 0 ? ledger.CurrentFoodCapacity : limit;
+                float scale = VillageUILayout.Scale;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"{FoodPantry.Names[kind]}  {current} / {(limit < 0 ? "libero" : limit.ToString())}", VillageUITheme.Body);
+                GUILayout.FlexibleSpace();
+                int next = limit;
+                if (GUILayout.Button("−5", button, GUILayout.Width(40 * scale))) next = Mathf.Max(0, value - 5);
+                if (GUILayout.Button("+5", button, GUILayout.Width(40 * scale)) && limit >= 0)
+                    next = Mathf.Min(ledger.CurrentFoodCapacity, value + 5);
+                if (GUILayout.Button("Libero", button, GUILayout.Width(64 * scale))) next = -1;
+                GUILayout.EndHorizontal();
+                if (next == limit) continue;
+                ledger.SetFoodLimit(source, next);
+                village.Reports.Record("player_decision", source, "food_limit", next, current);
+                GUIUtility.ExitGUI();
+            }
+        }
+
         private void DrawSupplies()
         {
             GUILayout.Label("Economia e provviste", VillageUITheme.Title);
@@ -538,6 +570,7 @@ namespace Echi.Gameplay
             {
                 GUILayout.Label(village.Development.Production.Inventory, VillageUITheme.Muted);
                 GUILayout.Label("Il trasportatore porta la farina al forno e consegna pane e uova al deposito.", VillageUITheme.Muted);
+                DrawFoodLimits();
             }
             if (population != null)
             {

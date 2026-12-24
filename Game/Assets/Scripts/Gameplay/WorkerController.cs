@@ -222,7 +222,17 @@ namespace Echi.Gameplay
             if (Parcels > 0 && (!rest || Cargo == Freight.Flour || storage.FreeFoodSpace > 0))
             {
                 var production = coordinator.GetComponent<VillageDevelopment>().Production;
-                if (Cargo == Freight.Flour ? AtWorkshop(production.Bakery) : movement.MoveTo(storage.transform.position, Speed))
+                // A lower limit in transit must not tie up the village's only porter.
+                if (Cargo != Freight.Flour && production.DeliverySpace(Cargo) == 0 && storage.FreeFoodSpace > 0)
+                {
+                    if (AtWorkshop(production.Source(Cargo)))
+                    {
+                        production.ReturnGoods(Cargo, Parcels);
+                        Parcels = 0;
+                        Cargo = Freight.None;
+                    }
+                }
+                else if (Cargo == Freight.Flour ? AtWorkshop(production.Bakery) : movement.MoveTo(storage.transform.position, Speed))
                 {
                     Parcels -= production.Deliver(Cargo, Parcels);
                     if (Parcels == 0) Cargo = Freight.None;
@@ -230,7 +240,7 @@ namespace Echi.Gameplay
                 return;
             }
             // Finish a crop delivery even if the worker has been reassigned after a field was removed.
-            if (specialWork != null && specialWork.HasCargo && (!rest || storage.FreeFoodSpace > 0) &&
+            if (specialWork != null && specialWork.HasCargo && storage.FoodSpaceFor("agriculture") > 0 &&
                 specialWork.Tick(false, false)) return;
             if (foodGathering != null && foodGathering.Tick(!rest && coordinator.IsGatherer(this) && carried == 0 &&
                 (State == WorkerState.FindResource || State == WorkerState.Idle), rest)) return;

@@ -79,13 +79,15 @@ namespace Echi.Gameplay
         {
             if (job == Trade.Baker)
             {
-                if (state.bread > 0) return "Pane in attesa di ritiro";
+                if (state.bread > 0) return Stock.FreeFoodSpace > 0 && DeliverySpace(Freight.Bread) == 0
+                    ? "Limite del pane raggiunto in Scorte" : "Pane in attesa di ritiro";
                 if (state.ovenFlour < 2) return "Attende farina dal mulino";
                 return Stock.StoredWood < 1 ? "Serve 1 legno" : null;
             }
             if (job == Trade.Miller && !Ready(Trade.Baker)) return "Completa il forno";
             if (job == Trade.Miller && state.flour > 0) return "Farina in attesa di ritiro";
-            if (job == Trade.Breeder && state.eggs > 0) return "Uova in attesa di ritiro";
+            if (job == Trade.Breeder && state.eggs > 0) return Stock.FreeFoodSpace > 0 && DeliverySpace(Freight.Eggs) == 0
+                ? "Limite delle uova raggiunto in Scorte" : "Uova in attesa di ritiro";
             int cost = job == Trade.Miller ? 2 : 1;
             if (Stock.GrainStock < cost) return "Attende grano";
             var pop = village.Population;
@@ -128,19 +130,25 @@ namespace Echi.Gameplay
             {
                 var type = (Freight)(1 + (state.nextPickup + i) % 3);
                 if (type == Freight.Flour && state.flour > 0 && state.ovenFlour == 0 && Ready(Trade.Baker)) return type;
-                if (Stock.FreeFoodSpace == 0) continue;
+                if (type == Freight.Flour || DeliverySpace(type) == 0) continue;
                 if (type == Freight.Bread && state.bread > 0 || type == Freight.Eggs && state.eggs > 0) return type;
             }
             return Freight.None;
         }
         internal ConstructionSite Source(Freight type) => type == Freight.Flour ? Mill : type == Freight.Bread ? Bakery : Coop;
+        internal int DeliverySpace(Freight type) => Stock.FoodSpaceFor(type == Freight.Bread ? "bread" : "eggs");
+        internal void ReturnGoods(Freight type, int amount)
+        {
+            if (type == Freight.Bread) state.bread += amount;
+            else if (type == Freight.Eggs) state.eggs += amount;
+        }
         internal int Collect(Freight type)
         {
             state.nextPickup = (int)type % 3;
             int count;
             if (type == Freight.Flour) { count = state.flour; state.flour = 0; }
-            else if (type == Freight.Bread) { count = state.bread; state.bread = 0; }
-            else { count = state.eggs; state.eggs = 0; }
+            else if (type == Freight.Bread) { count = Mathf.Min(state.bread, Mathf.Min(5, DeliverySpace(type))); state.bread -= count; }
+            else { count = Mathf.Min(state.eggs, Mathf.Min(2, DeliverySpace(type))); state.eggs -= count; }
             return count;
         }
         internal int Deliver(Freight type, int amount)

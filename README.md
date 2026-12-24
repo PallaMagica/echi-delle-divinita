@@ -60,6 +60,20 @@ I salvataggi conservano incarichi, lavorazioni, prodotti e carichi in viaggio.
 Il cibo dei vecchi salvataggi resta commestibile. Il conteggio del grano
 disponibile per le lavorazioni parte dalla prima nuova consegna.
 
+## Limiti del deposito
+
+Dopo la prima consegna di grano, in **Scorte → Limiti del deposito** puoi
+regolare separatamente grano, pane, uova, funghi e bacche. **−5** e **+5**
+modificano il massimo in unità fisiche. **Libero** consente di usare tutto
+lo spazio disponibile, anche dopo un ampliamento. È la scelta iniziale
+anche per le partite salvate prima dell'introduzione dei limiti.
+
+Con 160 posti e un limite di 80 grani, il grano può occupare al massimo
+metà deposito nelle nuove consegne. Gli altri alimenti condividono il resto.
+Abbassare il limite non elimina le eccedenze. Le consegne riprendono quando
+la quantità scende sotto il limite. A zero si fermano del tutto. I prodotti
+in attesa restano nei campi, nelle botteghe o in mano agli abitanti.
+
 ## Conservazione delle scorte
 
 La durata parte dalla consegna al deposito. In **Scorte** trovi la prima

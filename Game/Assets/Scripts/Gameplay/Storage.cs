@@ -13,6 +13,7 @@ namespace Echi.Gameplay
             public int DepositStone(int amount, StoneSourceKind kind) =>
                 ledger == null ? 0 : ledger.DepositStone(amount, kind);
             public int FreeFoodSpace => ledger == null ? 0 : ledger.FreeFoodSpace;
+            public int FoodSpaceFor(string source) => ledger == null ? 0 : ledger.FoodSpaceFor(source);
             public int DepositFood(int amount, string cause = "foraging") => ledger == null ? 0 : ledger.DepositFood(amount, cause);
             public int FreeWoodSpace { get { return ledger == null ? 0 : ledger.FreeWoodSpace; } }
             public void Initialize(ResourceLedger owner)

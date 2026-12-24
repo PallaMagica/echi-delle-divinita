@@ -34,7 +34,7 @@ public static class DevelopmentPlayValidation
     private static int bread, eggs;
     private static int balancePopulation, initialFood, initialLoss, minimumFood, peakPending;
     private static double sampleStart, previousSample, hungrySeconds;
-    private static int grain, wildFood;
+    private static int grain, wildFood, grainLimit = -1;
 
     public static void RunFoodBalance()
     {
@@ -43,7 +43,8 @@ public static class DevelopmentPlayValidation
         if (index < 0 || index + 1 >= args.Length || !int.TryParse(args[index + 1], out balancePopulation) ||
             (balancePopulation != 20 && balancePopulation != 30 && balancePopulation != 40))
             throw new ArgumentException("Specify -balancePopulation 20, 30 or 40");
-        PopulationValidation.Check();
+        int limitIndex = Array.IndexOf(args, "-grainLimit");
+        if (limitIndex >= 0) grainLimit = int.Parse(args[limitIndex + 1]);
         RunProduction();
     }
 
@@ -58,6 +59,7 @@ public static class DevelopmentPlayValidation
         if (pop.Current < balancePopulation)
         {
             village.Reports.MarkDebug("validation_population_" + balancePopulation);
+            stock.SetFoodLimit("agriculture", grainLimit);
             while (pop.Current < balancePopulation) pop.DebugAddResident();
             if (!jobs.TrySetAssignments(2, 0, gatherers, 0, jobs.Farmers, 0))
                 throw new Exception("Invalid food workforce");
@@ -94,7 +96,7 @@ public static class DevelopmentPlayValidation
         if (village.Reports.Error != null) throw new Exception(village.Reports.Error);
         Debug.Log($"FOOD_BALANCE seed={seed} residents={pop.Current} seconds={now - sampleStart:F2} " +
             $"gatherers={jobs.Gatherers} farmers={jobs.Farmers} start={initialFood} min={minimumFood} end={stock.StoredFood} " +
-            $"wild={wildFood} grain={grain} bread={bread} eggs={eggs} spoiled={stock.Spoiled - initialLoss} " +
+            $"wild={wildFood} grain={grain} grainLimit={stock.FoodLimit("agriculture")} storedGrain={stock.GrainStock} bread={bread} eggs={eggs} spoiled={stock.Spoiled - initialLoss} " +
             $"hungrySeconds={hungrySeconds:F2} peakPending={peakPending} pending={pop.PendingRations}");
         EditorApplication.Exit(0);
     }
@@ -111,6 +113,7 @@ public static class DevelopmentPlayValidation
     }
     public static void RunProduction()
     {
+        PopulationValidation.Check();
         checkProduction = true;
         Run();
     }
@@ -155,6 +158,7 @@ public static class DevelopmentPlayValidation
         var morale = village.Population.Morale;
         return string.Join("|", world.Seed, village.VillageCenter, village.Population.Current,
             r.GranaryActive, r.Spoiled, r.NextExpirySeconds, r.GrainStock, r.Berries, r.Mushrooms, r.Bread, r.Eggs, d.Production.Inventory,
+            r.FoodLimit("agriculture"), r.FoodLimit("mushrooms"), r.FoodLimit("bread"),
             string.Join(",", j.Workers.Select(w => $"{j.TradeOf(w)}/{w.Cargo}/{w.Parcels}")),
             village.Life.Clock, village.Life.Retirees, village.Life.Deaths, string.Join(",", village.Life.Memorial),
             string.Join(",", village.Residents.Select(w =>
@@ -278,6 +282,22 @@ public static class DevelopmentPlayValidation
         var reserve = village.Population.ArrivalReserve;
         stocks.ConsumeFood(stocks.StoredFood);
         if (stocks.GrainStock > 1 || stocks.StoredFood != 0) throw new Exception("Consumed grain counted twice");
+        var giveBack = typeof(VillageProduction).GetMethod("ReturnGoods", flags);
+        var next = typeof(VillageProduction).GetMethod("NextPickup", flags);
+        var collect = typeof(VillageProduction).GetMethod("Collect", flags);
+        giveBack.Invoke(production, new object[] { Freight.Bread, 5 });
+        giveBack.Invoke(production, new object[] { Freight.Eggs, 2 });
+        stocks.SetFoodLimit("bread", 0);
+        if ((Freight)next.Invoke(production, null) != Freight.Eggs)
+            throw new Exception("Blocked bread prevents egg pickup");
+        stocks.SetFoodLimit("bread", 2);
+        if ((int)collect.Invoke(production, new object[] { Freight.Bread }) != 2)
+            throw new Exception("Porter exceeded remaining bread space");
+        stocks.SetFoodLimit("bread", -1);
+        if ((int)collect.Invoke(production, new object[] { Freight.Bread }) != 3 ||
+            (int)collect.Invoke(production, new object[] { Freight.Eggs }) != 2)
+            throw new Exception("Missing workshop goods after partial pickup");
+        Debug.Log("FOOD_LIMIT_PICKUP_PASS");
         stocks.DepositFood(2 * reserve - stocks.GrainStock, "agriculture");
         work.Invoke(production, new object[] { Trade.Miller, 12f });
         work.Invoke(production, new object[] { Trade.Breeder, 30f });
@@ -429,6 +449,8 @@ public static class DevelopmentPlayValidation
                 }
                 if (!j.Workers.Any(w => w.Cargo == Freight.Flour && w.Parcels == 2)) return;
                 village.Population.SetFoodPolicy(FoodPolicy.Feast);
+                village.Resources.SetFoodLimit("agriculture", 80);
+                village.Resources.SetFoodLimit("mushrooms", 0);
                 Debug.Log("PRODUCTION_FREIGHT_PASS");
                 SaveAndReload();
                 return;

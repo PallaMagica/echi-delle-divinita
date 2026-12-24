@@ -60,6 +60,8 @@ namespace Echi.Gameplay
                 data.trees == null || data.cleared == null || data.felled == null ||
                 data.stones == null || data.plants == null) throw new InvalidDataException();
             if ((uint)data.foodPolicy > (uint)FoodPolicy.Feast || (uint)data.nextFood >= 4 ||
+                data.foodLimits != null && data.foodLimits.Length > 0 &&
+                (data.foodLimits.Length != VillagePopulation.FoodKinds || data.foodLimits.Any(limit => limit < -1 || limit > data.foodCapacity)) ||
                 data.recentMeals != null && data.recentMeals.Length > 0 && (data.recentMeals.Length != VillagePopulation.FoodKinds ||
                 data.recentMeals.Any(t => double.IsNaN(t) || t < 0 || t > VillagePopulation.FoodStatisticsWindowSeconds)))
                 throw new InvalidDataException();
@@ -76,6 +78,7 @@ namespace Echi.Gameplay
             {
                 var person = data.residents[i];
                 if (person == null || (uint)person.freight > (uint)Freight.Eggs || person.parcels < 0 ||
+                    (!string.IsNullOrEmpty(person.heldFood) && person.heldFood != "berries" && person.heldFood != "mushrooms") ||
                     (person.freight == Freight.None) != (person.parcels == 0) || person.parentA < 0 || person.parentB < 0 ||
                     (person.parentA == 0) != (person.parentB == 0) ||
                     person.parentA > i || person.parentB > i ||
