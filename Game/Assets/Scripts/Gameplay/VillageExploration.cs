@@ -130,7 +130,7 @@ namespace Echi.Gameplay
         {
             for (int y = -radius; y <= radius; y++)
             for (int x = -radius; x <= radius; x++)
-                if (x * x + y * y <= radius * radius) Discover(center + new Vector2Int(x, y));
+                if (x * x + y * y <= radius * radius) Discover(center + new Vector2Int(x, y), true);
         }
 
         private void OnGUI()
@@ -186,105 +186,24 @@ namespace Echi.Gameplay
             e.Use();
         }
 
-        // One reusable cloud texture for unexplored land. Only touched blocks need their own alpha mask.
-        private const int Block = 32, Resolution = 256;
-        private const int PixelsPerCell = Resolution / Block;
-        private readonly Dictionary<Vector2Int, Texture2D> masks = new();
-        private readonly HashSet<Vector2Int> dirty = new();
-        private Texture2D clouds;
-        private Color32[] pattern, pixels;
-        private float[] fringes;
+        private readonly PixelCloudArt clouds = new();
 
-        private void Discover(Vector2Int cell)
+        private void Discover(Vector2Int cell, bool animate = false)
         {
-            if (!known.Add(cell)) return;
-            for (int y = -2; y <= 2; y += 4)
-            for (int x = -2; x <= 2; x += 4)
-                dirty.Add(new Vector2Int((cell.x + x) >> 5, (cell.y + y) >> 5));
-        }
-
-        private void MakeClouds()
-        {
-            pattern = new Color32[Resolution * Resolution];
-            pixels = new Color32[pattern.Length];
-            fringes = new float[pattern.Length];
-            for (int y = 0; y < Resolution; y++)
-            for (int x = 0; x < Resolution; x++)
-            {
-                pattern[y * Resolution + x] = PixelCloudArt.Sample(x, y, Resolution);
-                fringes[y * Resolution + x] = PixelCloudArt.Fringe(x, y, Resolution);
-            }
-            clouds = NewTexture();
-            clouds.SetPixels32(pattern);
-            clouds.Apply(false, true);
-        }
-
-        private static Texture2D NewTexture() => new Texture2D(Resolution, Resolution, TextureFormat.RGBA32, false)
-            { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
-
-        private Texture2D Mask(Vector2Int key)
-        {
-            masks.TryGetValue(key, out var texture);
-            if (!dirty.Remove(key)) return texture ?? clouds;
-            if (texture == null) masks[key] = texture = NewTexture();
-            System.Array.Copy(pattern, pixels, pattern.Length);
-            var unknownOffsets = new Vector2[25];
-            for (int y = 0; y < Block; y++)
-            for (int x = 0; x < Block; x++)
-            {
-                var cell = key * Block + new Vector2Int(x, y);
-                if (!known.Contains(cell)) continue;
-                // Shape the fringe inward only: unexplored cells stay completely opaque.
-                int unknownCount = 0;
-                for (int j = -2; j <= 2; j++)
-                for (int i = -2; i <= 2; i++)
-                    if (!known.Contains(cell + new Vector2Int(i, j)))
-                        unknownOffsets[unknownCount++] = new Vector2(i, j);
-                for (int dy = 0; dy < PixelsPerCell; dy++)
-                for (int dx = 0; dx < PixelsPerCell; dx++)
-                {
-                    int px = x * PixelsPerCell + dx, py = y * PixelsPerCell + dy;
-                    int index = py * Resolution + px;
-                    if (unknownCount == 0)
-                    {
-                        pixels[index].a = 0;
-                        continue;
-                    }
-                    float nearest = 9;
-                    var offset = new Vector2((dx + .5f) / PixelsPerCell - .5f,
-                        (dy + .5f) / PixelsPerCell - .5f);
-                    for (int i = 0; i < unknownCount; i++)
-                        nearest = Mathf.Min(nearest, (unknownOffsets[i] - offset).sqrMagnitude);
-                    float fringe = fringes[index];
-                    pixels[index].a = nearest < fringe * fringe ? (byte)255 : (byte)0;
-                }
-            }
-            texture.SetPixels32(pixels);
-            texture.Apply(false);
-            return texture;
+            if (known.Add(cell) && animate) clouds.Reveal(cell);
         }
 
         private void DrawClouds(Camera cam)
         {
-            if (clouds == null) MakeClouds();
             int depth = GUI.depth;
             GUI.depth = 900;
-            float scale = Screen.height / (2 * cam.orthographicSize);
-            Vector2 bottom = (Vector2)cam.transform.position - new Vector2(Screen.width, Screen.height) / (2 * scale);
-            float size = Block * scale;
-            for (int y = Mathf.FloorToInt(bottom.y / Block); y * Block < bottom.y + Screen.height / scale; y++)
-            for (int x = Mathf.FloorToInt(bottom.x / Block); x * Block < bottom.x + Screen.width / scale; x++)
-            {
-                var rect = new Rect((x * Block - bottom.x) * scale, Screen.height - ((y + 1) * Block - bottom.y) * scale, size, size);
-                GUI.DrawTexture(rect, Mask(new Vector2Int(x, y)));
-            }
+            clouds.Draw(cam, known, village.Life?.Hour ?? 6f);
             GUI.depth = depth;
         }
 
         private void OnDestroy()
         {
-            if (clouds != null) Destroy(clouds);
-            foreach (var texture in masks.Values) Destroy(texture);
+            clouds.Dispose();
             if (settlers != null) Destroy(settlers);
         }
     }
