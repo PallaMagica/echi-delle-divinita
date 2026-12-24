@@ -299,6 +299,12 @@ public static class DevelopmentPlayValidation
             }
             if (checkBackup)
             {
+                var building = village.Houses.First(h => h.State == ConstructionState.Building && h.Progress > .4f);
+                var art = building.GetComponentInChildren<SpriteRenderer>();
+                if (!art.enabled || art.sprite.texture != Resources.Load<Texture2D>("Buildings/construction") ||
+                    art.sprite.rect.x != 24 * (1 + (int)(building.Progress * 5)) ||
+                    building.GetComponentInChildren<ConstructionDust>() != null)
+                    throw new Exception("Restored construction stage does not match the saved progress");
                 if (!village.GetComponent<VillageMessenger>().Messages.Any(m => m.Title.Contains("riserva")))
                     throw new Exception("Missing recovery notice");
                 if (!village.GetComponent<VillageSave>().SaveVillage()) throw new Exception("Cannot save after recovery");
@@ -551,7 +557,7 @@ public static class DevelopmentPlayValidation
             }
             if (guide.IsCompleted && delivered == 0)
                 throw new Exception("Tutorial completed before the first grain delivery");
-            if (checkBackup && village.Houses.Any(h => h.State == ConstructionState.Building && h.Progress > .1f))
+            if (checkBackup && village.Houses.Any(h => h.State == ConstructionState.Building && h.Progress > .4f))
             {
                 SaveAndReload();
                 return;

@@ -17,6 +17,7 @@ namespace Echi.Gameplay
             private VillagePopulation population;
             private SpriteRenderer visual;
             internal WorkshopVisual Workshop { get; private set; }
+            private static Sprite[,] art;
             private Sprite completedSprite;
             private Sprite stoneHouseSprite;
             private Vector2 completedVisualOffset;
@@ -36,6 +37,7 @@ namespace Echi.Gameplay
                 woodCost = wood;
                 stoneCost = stone;
                 if (kind != VillageBuilding.House) completedSprite = buildingSprite;
+                ShowConstruction();
             }
             public bool StartUpgrade(int cost, int reserve)
             {
@@ -45,6 +47,7 @@ namespace Echi.Gameplay
                 progress = 0;
                 builderId = 0;
                 State = ConstructionState.Building;
+                ShowConstruction();
                 return true;
             }
             private float progress;
@@ -83,6 +86,7 @@ namespace Echi.Gameplay
                 builderId = 0;
                 State = ConstructionState.NotStarted;
                 IsPrepared = true;
+                ShowConstruction();
             }
 
             /// <summary>Registers the objects that must be removed before the site can appear or consume wood.</summary>
@@ -191,6 +195,7 @@ namespace Echi.Gameplay
                 if (stoneCost > 0) ledger.TryConsumeStone(stoneCost, Kind.ToString());
                 progress = 0;
                 State = ConstructionState.Building;
+                ShowConstruction();
                 return true;
             }
 
@@ -205,8 +210,11 @@ namespace Echi.Gameplay
                     if (upgrading) { IsStone = true; upgrading = false; }
                     builderId = 0;
                     ShowCompletedBuilding();
+                    if (Application.isPlaying && visual != null && visual.enabled && completedSprite != null)
+                        ConstructionDust.Play(visual);
                     if (Completed != null) Completed();
                 }
+                else ShowConstruction();
                 return true;
             }
 
@@ -235,7 +243,38 @@ namespace Echi.Gameplay
                 upgrading = data.upgrading;
                 IsStone = data.stone;
                 HasBaseHouse = Kind == VillageBuilding.House && (IsComplete || upgrading);
-                if (IsComplete || upgrading) ShowCompletedBuilding();
+                if (IsComplete) ShowCompletedBuilding();
+                else ShowConstruction();
+            }
+
+            internal static Sprite ArtFrame(int row, int column)
+            {
+                if (art == null || art[0, 0] == null)
+                {
+                    var sheet = Resources.Load<Texture2D>("Buildings/construction");
+                    art = new Sprite[8, 6];
+                    for (int y = 0; y < 8; y++)
+                    for (int x = 0; x < 6; x++)
+                        art[y, x] = Sprite.Create(sheet, new Rect(x * 24, (7 - y) * 24, 24, 24),
+                            new Vector2(.5f, .5f), 16, 0, SpriteMeshType.FullRect);
+                }
+                return art[row, column];
+            }
+
+            private void ShowConstruction()
+            {
+                if (visual == null || completedSprite == null) return;
+                // Stakes before payment, then five equal phases of the actual build timer.
+                int column = State == ConstructionState.NotStarted ? 0 : Mathf.Clamp(1 + (int)(Progress * 5), 1, 5);
+                var frame = ArtFrame(upgrading ? 6 : (int)Kind, column);
+                if (visual.sprite == frame) return;
+                visual.sprite = frame;
+                visual.color = Color.white;
+                if (visual.transform != transform)
+                {
+                    visual.transform.localScale = Vector3.one;
+                    visual.transform.localPosition = completedVisualOffset;
+                }
             }
 
             private void ShowCompletedBuilding()

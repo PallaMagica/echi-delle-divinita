@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum VillagerActivity { Idle, Walk, ChopWood, GatherPebbles, MineStone, GatherFood, PrepareField, SowField, HarvestField }
+    public enum VillagerActivity { Idle, Walk, ChopWood, GatherPebbles, MineStone, GatherFood, PrepareField, SowField, HarvestField, Build }
     // Columns in villager_cargo.png, excluding None.
     internal enum CargoKind { None, Wood, Stone, Berries, Mushrooms, Grain, Flour, Bread, Eggs }
 
@@ -47,6 +47,7 @@ namespace Echi.Gameplay
                 {
                     { VillagerActivity.Idle, LoadFrames("idle", 0, 6) },
                     { VillagerActivity.Walk, walk },
+                    { VillagerActivity.Build, HammerFrames(1) },
                     { VillagerActivity.ChopWood, LoadFrames("wood", 0, 4) },
                     { VillagerActivity.GatherPebbles, LoadFrames("stone", 0, 2) },
                     { VillagerActivity.MineStone, LoadFrames("stone", 2, 2) },
@@ -56,6 +57,7 @@ namespace Echi.Gameplay
                 {
                     { VillagerActivity.Idle, LoadFrames("era_idle", 0, 6, true) },
                     { VillagerActivity.Walk, LoadFrames("era_walk", 0, 4, true) },
+                    { VillagerActivity.Build, HammerFrames(0) },
                     { VillagerActivity.ChopWood, LoadFrames("era_wood", 0, 4, true) },
                     { VillagerActivity.GatherPebbles, LoadFrames("era_stone", 0, 2, true) },
                     { VillagerActivity.MineStone, LoadFrames("era_stone", 2, 2, true) },
@@ -244,10 +246,11 @@ namespace Echi.Gameplay
 
         private void RenderImpact(int index, float frameSeconds)
         {
-            // The axe, pick and hoe all make contact on the second pose.
+            // The axe, hammer, pick and hoe all make contact on the second pose.
             var row = Activity switch
             {
                 VillagerActivity.ChopWood => 0,
+                VillagerActivity.Build => 0,
                 VillagerActivity.MineStone => 1,
                 VillagerActivity.PrepareField => 2,
                 _ => -1
@@ -305,6 +308,16 @@ namespace Echi.Gameplay
                 activity == VillagerActivity.HarvestField ? VillagerActivity.GatherFood : activity;
             if (era && eraClips.TryGetValue(fallback, out selected) && selected.Length > 0) return selected;
             return clips.TryGetValue(fallback, out selected) ? selected : clips[VillagerActivity.Idle];
+        }
+
+        private static Sprite[] HammerFrames(int row)
+        {
+            var sheet = Resources.Load<Texture2D>("builder");
+            var frames = new Sprite[4];
+            for (int i = 0; i < frames.Length; i++)
+                frames[i] = Sprite.Create(sheet, new Rect(i * 16, row * 16, 16, 16),
+                    new Vector2(.5f, 1f / 16), 16, 0, SpriteMeshType.FullRect);
+            return frames;
         }
 
         private static Sprite[] LoadFrames(string clip, int start, int count, bool optional = false)

@@ -79,6 +79,8 @@ namespace Echi.Gameplay
             {
                 if (Routine != null && (Routine.Resting || Routine.Returning)) return VillagerActivity.Idle;
                 if (mining) return VillagerActivity.MineStone;
+                if (State == WorkerState.Building && construction != null && construction.IsClaimedBy(WorkerId))
+                    return VillagerActivity.Build;
                 if (IsFarmer && specialWork != null && specialWork.isActiveAndEnabled)
                 {
                     if (specialWork.Activity == "Preparation") return VillagerActivity.PrepareField;
@@ -123,6 +125,8 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (State == WorkerState.Building && construction != null)
+                    return (Vector2)construction.transform.position + construction.VisualOffset;
                 if (IsFarmer && specialWork != null && specialWork.FieldVisualTarget.HasValue)
                     return specialWork.FieldVisualTarget;
                 if (foodGathering != null && foodGathering.IsGathering) return foodGathering.WorkTarget;

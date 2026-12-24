@@ -130,6 +130,15 @@ public static class VillagerAnimationValidation
             Require(worker.VisualWork == VillagerActivity.ChopWood, "clearing a tree uses chopping");
             Set(worker, "preparationWasTree", false);
             Require(worker.VisualWork == VillagerActivity.Idle, "clearing plants does not invent an axe job");
+            var lot = root.AddComponent<ConstructionSite>();
+            lot.Initialize(root.AddComponent<ResourceLedger>(), null);
+            lot.ConfigureBuilding(VillageBuilding.House, 0, 0);
+            Set(worker, "construction", lot);
+            Set(worker, "<State>k__BackingField", WorkerState.Building);
+            Require(lot.TryClaimBuilder(worker.WorkerId) && lot.TryStart(worker.WorkerId) &&
+                worker.VisualWork == VillagerActivity.Build, "the assigned builder uses a hammer");
+            lot.ReleaseBuilder(worker.WorkerId);
+            Require(worker.VisualWork == VillagerActivity.Idle, "releasing the site stops the hammer");
             var originalPosition = root.transform.position;
             foreach (VillagerActivity activity in Enum.GetValues(typeof(VillagerActivity)))
             {
@@ -146,7 +155,7 @@ public static class VillagerAnimationValidation
                 Require(renderer.sprite != null && renderer.sprite != first,
                     "timed animation advances frames: " + activity);
                 var impact = root.transform.Find("Work impact")?.GetComponent<SpriteRenderer>();
-                var row = activity == VillagerActivity.ChopWood ? 2 :
+                var row = activity == VillagerActivity.ChopWood || activity == VillagerActivity.Build ? 2 :
                     activity == VillagerActivity.MineStone ? 1 : activity == VillagerActivity.PrepareField ? 0 : -1;
                 Require((impact != null && impact.enabled) == (row >= 0), "impact only on tool contact: " + activity);
                 if (activity == VillagerActivity.Idle)

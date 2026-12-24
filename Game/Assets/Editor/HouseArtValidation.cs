@@ -48,10 +48,17 @@ public static class HouseArtValidation
             var offset = AutomaticVillageLayout.GetHouseVisualOffset(new Vector3Int(3, 5, 0), 1234);
             site.Initialize(ledger, renderer, population, sprite, offset, stoneSprite);
             site.Completed += population.AddHouse;
+            CheckStage(renderer, 0, 0);
             Require(!site.TryClaimBuilder(7), "art does not bypass the wood cost");
             Require(ledger.TryDeposit(4) && site.TryClaimBuilder(7) && site.TryStart(7), "normal construction starts");
-            Require(renderer.sprite != sprite, "completed art stays hidden during construction");
-            Require(site.AdvanceBuild(7, 4), "normal construction completes");
+            for (var stage = 1; stage <= 5; stage++)
+            {
+                CheckStage(renderer, 0, stage);
+                var previous = renderer.sprite;
+                Require(!site.AdvanceBuild(8, 1) && site.AdvanceBuild(7, 0) && renderer.sprite == previous,
+                    "only active work advances the artwork");
+                Require(site.AdvanceBuild(7, .8f), "normal construction advances");
+            }
             Require(renderer.sprite == sprite && renderer.color == Color.white && root.transform.localScale == Vector3.one,
                 "finished house uses original colors and native scale");
             Require(root.transform.position == new Vector3(3, 5, 0) && renderer.sortingOrder == 30,
@@ -64,8 +71,10 @@ public static class HouseArtValidation
             site.Completed -= population.AddHouse;
             Require(ledger.DepositStone(4) == 4 && site.StartUpgrade(4, 0) && site.TryClaimBuilder(7),
                 "masonry begins on the completed wooden house");
-            Require(site.AdvanceBuild(7, 2) && renderer.sprite == sprite && !site.IsStone,
-                "the wooden house remains visible while builders upgrade it");
+            CheckStage(renderer, 6, 1);
+            Require(site.AdvanceBuild(7, 2) && site.Beds == 1 && !site.IsStone,
+                "masonry scaffolding preserves the original bed");
+            CheckStage(renderer, 6, 3);
             Require(site.AdvanceBuild(7, 2) && site.IsStone && renderer.sprite == stoneSprite &&
                 renderer.color == Color.white && artwork.transform.localPosition == new Vector3(offset.x, offset.y, 0f),
                 "finished masonry uses its own colors and keeps the existing artwork offset");
@@ -163,6 +172,15 @@ public static class HouseArtValidation
         finally { UnityEngine.Object.DestroyImmediate(texture); }
     }
 
+    private static void CheckStage(SpriteRenderer renderer, int row, int column)
+    {
+        var sprite = renderer.sprite;
+        Require(sprite.texture == Resources.Load<Texture2D>("Buildings/construction") &&
+            sprite.rect == new Rect(24 * column, 24 * (7 - row), 24, 24) && sprite.pixelsPerUnit == 16 &&
+            sprite.pivot == new Vector2(12, 12) && sprite.texture.filterMode == FilterMode.Point &&
+            renderer.color == Color.white, $"construction row {row}, phase {column}");
+    }
+
     private static void CheckSpecialBuilding(ConstructionSite site, SpriteRenderer renderer, ResourceLedger ledger,
         Sprite marker, VillageBuilding kind, Sprite sprite)
     {
@@ -174,8 +192,9 @@ public static class HouseArtValidation
         site.ConfigureBuilding(kind, 6, 4, sprite);
         Require(ledger.TryDeposit(6) && ledger.DepositStone(4) == 4 && site.TryClaimBuilder(7) && site.TryStart(7),
             kind + " starts after supplying the building materials");
-        Require(site.AdvanceBuild(7, 2) && renderer.sprite == marker && renderer.color == Color.red,
-            kind + " keeps its construction marker until the work is finished");
+        Require(site.AdvanceBuild(7, 2), kind + " starts framing");
+        if (sprite != null) CheckStage(renderer, (int)kind, 3);
+        else Require(renderer.sprite == marker && renderer.color == Color.red, "missing art keeps its marker");
         Require(site.AdvanceBuild(7, 2) && site.IsComplete && !site.HasBaseHouse &&
             renderer.transform.localPosition == Vector3.zero && site.transform.position == new Vector3(3, 5, 0) &&
             renderer.sortingOrder == 30, kind + " finishes on the same logical lot");
