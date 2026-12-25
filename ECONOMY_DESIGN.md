@@ -101,7 +101,7 @@ tariffe e dagli incarichi. I valori e le regole operative sotto sono proposte.
 | Dracme per giornata intera | Mestieri con questa paga iniziale |
 |---|---|
 | 2 | Raccoglitore di cibo, boscaiolo, raccoglitore di pietra, contadino, trasportatore |
-| 3 | Costruttore, mugnaio, fornaio, allevatore, carbonaio, mercante |
+| 3 | Costruttore, mugnaio, fornaio, allevatore, carbonaio, mercante, pastore, tessitore, sarto |
 | 4 | Minatore, fonditore, fabbro, ricercatore, esploratore |
 
 In **Governo → Stipendi** ogni riga mostra un mestiere, gli addetti, la paga
@@ -243,6 +243,70 @@ monete, compresi fondi familiari, paghe riservate ed eredità accantonate.
   la quota familiare non raddoppi, che due paghe nette da 3 dracme lascino in tutto
   3 dracme personali anche dopo un salvataggio e che la chiusura del fondo
   trasferisca il saldo una sola volta.
-- Valutare la quota familiare e quali beni offrire oltre al pane. Una possibile udienza
+- Valutare la quota familiare e la spesa per il vestiario. Una possibile udienza
   riguarda la scelta fra aumentare le paghe e importare pietra per un'opera
   pubblica prima che la carovana riparta.
+
+## Abbigliamento — La prima tunica
+
+La prima filiera di beni durevoli sarà l'abbigliamento. Per la prova iniziale
+proponiamo una tunica di lana di uso quotidiano. Ricette, prezzi, durata e
+regole di acquisto sono ipotesi da verificare insieme.
+
+### Dall'ovile al mercato
+
+Il sovrano autorizza gli edifici, assegna gli addetti e decide quanto lavoro
+destinare alla filiera. Gli abitanti curano il gregge, lavorano la lana,
+trasportano le merci e acquistano i capi in autonomia.
+
+| Edificio | Incarico | Produzione per ciclo |
+|---|---|---|
+| Ovile con pascolo | Pastore | La tosatura del gregge produce 2 unità di lana |
+| Tessitoria | Tessitore | 2 unità di lana diventano 1 pezza di tessuto |
+| Sartoria | Sarto | 1 pezza di tessuto diventa 1 tunica |
+
+Per avviare la filiera bastano legno, pietra e terreno adatto. L'ovile
+comprende il primo gregge e il pascolo lo alimenta senza consumare grano.
+La tosatura si ripete dopo la ricrescita della lana. La tessitoria comprende
+la filatura. Per ora il gregge si gestisce come gruppo.
+
+Un trasportatore dedicato collega ovile, tessitoria, sartoria e deposito,
+lasciando disponibile quello della filiera alimentare. Ogni laboratorio
+trattiene il prodotto finché viene ritirato e sospende la produzione se
+l'uscita è piena. Solo le tuniche consegnate al deposito sono in vendita al
+banco pubblico. Il vestiario ha spazio separato dalle scorte alimentari.
+
+### Chi compra e quando
+
+- Gli abiti già indossati restano disponibili a tutti. La tunica di mercato
+  offre un miglioramento facoltativo del benessere. Il registro mostra quanti
+  abitanti hanno una tunica in buono stato e quanti ne vorrebbero una.
+- Prima ipotesi di prezzo e durata per la prova sono **4 dracme** e **8 giorni
+  di gioco**. Ogni persona può usare una sola tunica alla volta. Alla fine
+  della durata torna a usare gli abiti di base. Nessuna penalità per chi
+  non può pagare. Misurare la copertura prima di introdurre effetti sul clima
+  o sulla fiducia.
+- Il fondo familiare copre prima i minori e poi i pensionati. Gli adulti
+  acquistano con i propri risparmi. I pensionati possono integrare con i
+  propri risparmi se il fondo non basta. Un abitante che risparmia per una
+  tunica accantona il prezzo prima di spendere in pane extra, lasciando
+  invariati i pasti ordinari.
+- Il banco serve in ordine di attesa chi può pagare. Chi ha fondi insufficienti
+  conserva il proprio turno senza bloccare gli altri. Al momento della vendita
+  si trasferisce il prezzo alla tesoreria, si scala un capo e si registra chi
+  lo indossa. Nessun addebito anticipato o doppio acquisto fra due fondi.
+
+### Prima partita di prova
+
+Seguire una contadina con famiglia, senza risparmi e con aliquota uniforme
+del 10%. Su 2 dracme lorde al giorno conserva 0,90 per sé. Dopo cinque paghe
+può comprare una tunica e le restano 0,50 dracme. Verificare che il fondo
+familiare possa intanto acquistare un capo per il figlio.
+
+Con 40 abitanti e una durata di 8 giorni, vestire tutti richiede in media
+5 tuniche al giorno a regime, oltre alla fornitura iniziale. Confrontare
+questo fabbisogno con le consegne effettive prima di fissare tempi e capienze.
+Distinguere chi aspetta per mancanza di capi da chi deve ancora risparmiare.
+Provare anche un trasporto interrotto e un salvataggio prima dell'acquisto.
+Controllare che la ripresa conservi carico, saldi, ordine di attesa e durata
+residua dei capi già acquistati.
