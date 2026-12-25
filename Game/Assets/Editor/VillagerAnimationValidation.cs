@@ -68,6 +68,7 @@ public static class VillagerAnimationValidation
             var visual = root.AddComponent<VillagerVisual>();
             Invoke(visual, "Awake"); // Editor checks do not run MonoBehaviour lifecycle callbacks.
             CheckAgeClips();
+            CheckReactions();
             var resolve = typeof(VillagerVisual).GetMethod("ResolveFrames", BindingFlags.Static | BindingFlags.NonPublic);
             foreach (var item in new[] {
                 new { Activity = VillagerActivity.PrepareField, Clip = "farmer_prepare" },
@@ -261,6 +262,36 @@ public static class VillagerAnimationValidation
             Require(!load.enabled && drop.enabled && worker.Carried == 0, "last unit leaves the carrier");
         }
         finally { UnityEngine.Object.DestroyImmediate(depot); }
+    }
+
+    private static void CheckReactions()
+    {
+        var sheet = Resources.Load<Texture2D>("villager_reactions");
+        Require(sheet != null && sheet.width == 112 && sheet.height == 240 &&
+            sheet.filterMode == FilterMode.Point && sheet.mipmapCount == 1, "social poses at native pixel scale");
+        var reactions = typeof(VillagerVisual).Assembly.GetType("Echi.Gameplay.VillageReactions");
+        var frame = reactions.GetMethod("Frame", BindingFlags.Static | BindingFlags.NonPublic);
+        var gestures = Enum.GetValues(frame.GetParameters()[0].ParameterType);
+        var seen = new HashSet<Sprite>();
+        for (int outfit = 0; outfit < 3; outfit++)
+        for (int stride = 0; stride <= 4; stride++)
+        foreach (var gesture in gestures)
+        {
+            Sprite Sample(float time, bool hungry) => (Sprite)frame.Invoke(null,
+                new object[] { gesture, time, hungry, outfit == 2, outfit != 0, stride });
+            Require(Sample(-.1f, false) == null && Sample(1.2f, false) == null, "gesture has finite duration");
+            var tired = Sample(2f, true);
+            Require(tired != null && tired.rect.x == 96, "fatigue after the gesture");
+            for (int step = 0; step < 7; step++)
+            {
+                var pose = Sample(.08f + .16f * step, false);
+                if (pose == null) continue;
+                Require(pose.texture == sheet && pose.pivot == new Vector2(8, 1) && pose.pixelsPerUnit == 16 &&
+                    pose.rect.y == (14 - outfit * 5 - stride) * 16, "social pose preserves outfit, stride and feet");
+                seen.Add(pose);
+            }
+        }
+        Require(seen.Count == 105, "all social poses reachable and shared");
     }
 
     private static void CheckAgeClips()

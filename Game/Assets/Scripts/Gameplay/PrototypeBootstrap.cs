@@ -251,6 +251,7 @@ namespace Echi.Gameplay
                 !Exploration.CanFound(location) ||
                 !biomeWorld.PrepareVillageStart(location)) return false;
             FoundAt(location);
+            VillageReactions.Nearby(this, VillageCenter, Gesture.Cheer, InitialResidents, 3f);
             return true;
         }
 
@@ -566,11 +567,20 @@ namespace Echi.Gameplay
         {
             // Housing raises capacity; migrants arrive at the population's pace.
             population.AddHouse();
+            if (CompletedHouseCount == 1)
+            {
+                var home = houses.Find(h => h != null && h.HasBaseHouse);
+                VillageReactions.Nearby(this, home.transform.position, Gesture.Approve, 2, 4f);
+            }
             Life.AssignHomes(workers);
             Life.SettleFamilies();
         }
 
-        private void OnResidentArrived() => AddResident(true);
+        private void OnResidentArrived()
+        {
+            var arrival = AddResident(true);
+            VillageReactions.Nearby(this, arrival.transform.position, Gesture.Welcome, 2, 4f, arrival);
+        }
 
         internal void LoseResident(WorkerController resident)
         {

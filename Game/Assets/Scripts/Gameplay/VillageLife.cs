@@ -79,6 +79,7 @@ namespace Echi.Gameplay
                     if (!second.CanStartFamily) continue;
                     var baby = Village.AddNewborn();
                     baby.Routine.BornTo(first, second);
+                    VillageReactions.Nearby(Village, baby.transform.position, Gesture.Welcome, 3, 4f, baby);
                     FamilyProgress = 0;
                     Announce(baby, "Una nascita", $"{baby.Routine.Name} entra nella famiglia di {first.Name} e {second.Name}.");
                     return;
@@ -238,6 +239,7 @@ namespace Echi.Gameplay
         public bool Retired { get; internal set; }
         internal int Lifespan => 78 + index * 7 % 13;
         internal int WorkOrder { get; private set; }
+        internal bool Hungry => life.Village.Population.Hungry;
         public bool BornHere => !string.IsNullOrEmpty(Parents);
         public bool HasFamily => BornHere || !string.IsNullOrEmpty(child);
         internal string ChildName => child;

@@ -32,6 +32,19 @@ namespace Echi.Gameplay
         private float animationTime;
         private float idleOffset;
         private bool facingRight = true;
+        private Gesture gesture;
+        private float gestureStart = -10f;
+        private float focusX;
+        internal bool CanReact => spriteRenderer.enabled && (worker ??= GetComponent<WorkerController>()) != null &&
+            worker.VisibleCargo == CargoKind.None && worker.VisualWork == VillagerActivity.Idle;
+
+        internal void React(Gesture reaction, Vector2 focus, float delay)
+        {
+            gesture = reaction;
+            gestureStart = Time.time + delay;
+            focusX = focus.x;
+        }
+
         public VillagerActivity Activity { get; private set; }
         public bool HasArtwork => clips != null && clips[VillagerActivity.Idle].Length > 0;
 
@@ -162,7 +175,23 @@ namespace Echi.Gameplay
             var index = Activity == VillagerActivity.Idle ? IdleFrameIndex(animationTime) :
                 Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length;
             spriteRenderer.flipX = !facingRight;
-            spriteRenderer.sprite = frames[index];
+            var frame = frames[index];
+            if (stage == null && routine != null && (Activity == VillagerActivity.Idle || Activity == VillagerActivity.Walk))
+            {
+                float elapsed = Time.time - gestureStart;
+                bool reacting = elapsed >= 0 && elapsed < VillageReactions.Duration;
+                // Let an exhausted villager straighten briefly on each idle breath.
+                bool tired = routine.Hungry && (Activity == VillagerActivity.Walk || index != 2);
+                if ((reacting || tired) && spriteRenderer.enabled && worker.VisibleCargo == CargoKind.None)
+                {
+                    var pose = VillageReactions.Frame(gesture, elapsed, tired, farmer, era,
+                        Activity == VillagerActivity.Walk ? index + 1 : 0);
+                    if (pose != null) frame = pose;
+                    if (reacting && Activity == VillagerActivity.Idle && Mathf.Abs(focusX - transform.position.x) > .05f)
+                        spriteRenderer.flipX = focusX < transform.position.x;
+                }
+            }
+            spriteRenderer.sprite = frame;
             RenderImpact(index, secondsPerFrame);
             RenderCargo(index);
         }

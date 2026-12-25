@@ -89,6 +89,9 @@ namespace Echi.Gameplay
                 default: return false;
             }
             outcomes[(int)petition] = choice;
+            VillageReactions.Nearby(village, village.VillageCenter,
+                choice == PetitionOutcome.Declined ? Gesture.Disagree : Gesture.Approve,
+                3, float.PositiveInfinity, group: petition);
             village.Population.Morale.Decide(choice != PetitionOutcome.Declined);
             village.Reports?.Record("petition_decided", petition.ToString(), choice.ToString());
             return true;

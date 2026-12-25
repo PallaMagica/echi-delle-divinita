@@ -76,6 +76,8 @@ namespace Echi.Gameplay
             if (current == Milestone.Era) origin = village.VillageCenter;
             if (current == Milestone.Agriculture && village.Development.ResearchHall != null)
                 origin = village.Development.ResearchHall.transform.position;
+            if (Major) VillageReactions.Nearby(village, origin, Gesture.Cheer,
+                current == Milestone.Era ? 5 : 2, current == Milestone.Era ? 7f : 4f);
             if (current == Milestone.StoneHouse)
                 foreach (var house in village.Houses)
                     if (house != null && house.IsStone) { origin = house.transform.position; break; }
