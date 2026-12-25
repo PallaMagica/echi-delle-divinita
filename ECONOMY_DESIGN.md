@@ -21,6 +21,84 @@ La sequenza seguente è una proposta da provare in partita.
    Il sovrano sceglie fra tassazione uniforme e progressiva. Il mercato
    e i salari possono funzionare anche prima dell'attivazione dell'imposta.
 
+## Decisione — Due forme di commercio esterno
+
+Il sovrano può trattare con carovane itineranti e aprire rotte regolari con
+città permanenti scoperte dagli esploratori. Le carovane continuano a visitare
+il villaggio anche dopo l'apertura delle rotte. La scoperta di una città
+non è un requisito per aprire il mercato o incassare le prime dracme.
+
+Le modalità di scoperta, i partner e le condizioni di viaggio descritti qui
+sono proposte per il primo test.
+
+### Carovane itineranti
+
+All'apertura arriva la prima carovana con le offerte introduttive descritte
+sotto. In seguito variano la data di arrivo, le merci, le quantità e i prezzi.
+Il banco mostra quanto manca alla partenza. Ogni offerta resta valida per
+la visita e richiede una decisione del sovrano. Lasciar passare una carovana
+non modifica la frequenza delle visite o le relazioni con le città.
+
+### Città permanenti e spedizioni
+
+Aggiungere le città ai [luoghi scoperti](README.md#luoghi-scoperti) dalla
+seconda era. L'avvistamento rivela il simbolo sulla carta dei biomi. Al ritorno
+al deposito il rapporto in **Cronaca** registra il contatto, anche se la
+spedizione è stata richiamata. Dalla terza era, con il mercato aperto, la
+scheda della città permette di stabilire una rotta. I rapporti precedenti
+restano validi senza un secondo viaggio.
+
+Il seme determina posizione e specializzazione di ciascuna città. Per la prova
+cercare almeno un sito avvistabile lungo un percorso di esplorazione valido
+entro gli attuali 56 passi, con accesso terrestre dal deposito. Nome, posizione
+e specializzazione persistono fra le visite. Esempi di partner possibili:
+
+| Città | Specializzazione | Vende al villaggio | Compra dal villaggio |
+|---|---|---|---|
+| Thalassia | Tessitura | Tessuti e tuniche | Lana e olio |
+| Petrea | Cave e miniere | Pietra e rame grezzo | Pane e formaggio |
+| Elaia | Olivicoltura | Olive e olio | Utensili e ceramiche |
+
+### Mandato commerciale
+
+In **Mercato → Rotte** il sovrano sceglie una città e autorizza ordini
+ricorrenti. Per ciascuna merce indica direzione, quantità massima per visita
+e prezzo massimo di acquisto o minimo di vendita. Può sospendere, modificare
+o revocare il mandato senza annullare gli scambi già conclusi. Le soglie
+valgono solo per il commercio esterno. Il prezzo al banco locale continua
+a seguire la politica del mercato interno.
+
+Per la prima prova la città partner invia una propria carovana. La durata del
+tragitto determina la frequenza delle visite. Prima di aprire la rotta mostrare
+il tempo previsto fra due arrivi e le merci abituali. All'apertura parte il
+primo viaggio. Merci e monete passano di mano soltanto al banco presidiato.
+Il mercante esegue gli ordini una volta per visita, prima le vendite e poi
+gli acquisti, rispettando le priorità del sovrano.
+
+- Applicare le stesse verifiche delle visite occasionali a ogni singolo
+  ordine. Sui mandati è autorizzata la quantità parziale compatibile con
+  l'offerta, le riserve, la capienza e le dracme libere dopo paghe e arretrati.
+- Un prezzo fuori soglia blocca solo quella merce. Se manca l'addetto per
+  tutta la visita, la carovana riparte. Nessun recupero automatico degli
+  ordini saltati alla visita successiva.
+- Il registro indica quantità richieste e scambiate, saldo e motivo di ogni
+  riduzione. Una rotta sospesa conserva gli ordini e non avvia nuovi viaggi.
+  Una carovana già partita può arrivare, ma non scambia con mandato sospeso.
+
+### Prova prima dell'inverno
+
+Con 20 dracme in tesoreria, 8 riservate ai salari e 6 tuniche disponibili
+da Thalassia, il sovrano autorizza fino a 5 tuniche a un massimo di 3 dracme
+ciascuna. A 3 dracme il mercante ne importa 4, lasciando intatte le paghe.
+I capi entrano nel deposito e seguono la politica invernale scelta. A 4 dracme
+il mercante rinuncia e segnala il superamento del limite.
+
+Provare un salvataggio prima del rapporto, uno durante il viaggio commerciale
+e uno subito dopo lo scambio. Verificare che contatto, prossima visita,
+mandato e quantità residue siano conservati. Far arrivare nello stesso giorno
+una carovana itinerante e una regolare per verificare che un capo venduto o
+una dracma spesa non siano disponibili al secondo scambio.
+
 ## La prima visita al mercato
 
 Una carovana offre di comprare pane e vende pietra. Il sovrano può finanziare
@@ -44,7 +122,7 @@ per un progetto scelto dal giocatore.
   autorizzati durante le visite. La prima visita è annunciata all'apertura.
   Le visite successive seguono il tempo della simulazione.
 - Le carovane rappresentano partner esterni. Per il primo test bastano
-  offerte a prezzo fisso con quantità limitate per visita. Ogni merce ha
+  offerte a prezzo fisso e quantità limitate per la durata della visita. Ogni merce ha
   una sola direzione di scambio durante la visita. La prima carovana compra
   anche legno per consentire di incassare senza vendere cibo.
 
