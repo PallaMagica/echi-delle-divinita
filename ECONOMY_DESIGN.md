@@ -89,6 +89,65 @@ ad Abbondanza prima della conferma e ricaricamento a metà visita. Misurare
 quanto lavoro locale risparmia l'importazione rispetto al lavoro necessario
 per produrre le merci cedute e presidiare il banco.
 
+## Decisione — Mercato interno misto
+
+I prezzi al banco pubblico variano con domanda e offerta. In **Governo →
+Prezzi** il sovrano può lasciare libero ogni prodotto, fissare un minimo,
+un massimo o entrambi, oppure imporre un prezzo fisso. Le offerte delle
+carovane restano separate. I prezzi indicati nelle ricette sono valori di
+partenza. Gli esempi a prezzo costante presuppongono un prezzo fisso.
+
+### Proposta per il primo test
+
+All'alba il banco aggiorna una volta il prezzo di mercato di ciascun bene.
+Usa la situazione alla chiusura della giornata precedente, prima delle nuove
+paghe. Per il pane extra si parte da 1 dracma. Ogni altro bene parte dal
+prezzo della propria ricetta.
+
+- **Scarsità.** Se il banco ha esaurito le unità vendibili e rimangono
+  richieste che potevano essere pagate, aumentare il prezzo del 10%.
+- **Eccedenza.** Se restano più unità vendibili di quante ne siano state
+  acquistate nella giornata, ridurre il prezzo del 10%.
+- **Equilibrio.** Negli altri casi mantenere il prezzo. Sospendere il calcolo
+  se il banco è rimasto chiuso tutto il giorno, le vendite sono vietate
+  o il bene è in distribuzione gratuita.
+
+Contare solo le scorte disponibili al banco, escluse le riserve protette.
+Contare una sola volta ogni richiesta ancora aperta, anche dopo più tentativi
+o un cambio di addetto. Per gli acquisti familiari verificare la disponibilità
+del fondo in ordine di priorità, senza impegnare due volte lo stesso denaro.
+Chi non può pagare la propria quota compare fra le richieste bloccate dal
+prezzo e non provoca un rincaro.
+
+### Intervento del sovrano
+
+Per la prova limitare il prezzo di mercato fra metà e doppio del prezzo
+iniziale e arrotondare ai centesimi. Applicare poi i limiti del sovrano
+per ottenere il prezzo esposto. Accettare solo importi positivi e un minimo
+non superiore al massimo. Un prezzo fisso sostituisce entrambi i limiti.
+La stima di mercato continua a evolvere anche sotto controllo. Mostrare
+il prezzo che entrerebbe in vigore prima di rimuovere un vincolo.
+
+Le modifiche confermate valgono dall'alba successiva. Al momento della
+vendita applicare al prezzo esposto l'eventuale sussidio e controllare il
+saldo disponibile. Aggiornare gli obiettivi di risparmio senza cancellare
+la fila o modificare acquisti conclusi. La distribuzione gratuita ha sempre
+precedenza sul prezzo minimo. Un tetto limita la spesa per articolo, ma
+la disponibilità dipende ancora dalle consegne delle botteghe.
+
+### Prova con le tuniche
+
+In autunno le tuniche da 4 dracme finiscono e due persone in grado di
+pagare restano in attesa. All'alba il prezzo di mercato sale a 4,40.
+Con un tetto di 4,20 il banco espone 4,20. Al rifornimento, con sussidio
+invernale attivo, una persona con 3 dracme paga 3 e il registro indica
+1,20 di sconto. La differenza di 0,20 dovuta al tetto non è un sussidio.
+
+Verificare anche il caso inverso. Se si vendono due tuniche e ne restano
+cinque, da 4 dracme si scende a 3,60. Con un minimo di 3,80 il banco espone
+3,80. Salvare prima dell'alba e verificare che al caricamento variazione
+e provvedimento si applichino una sola volta.
+
 ## Salari e mercato interno
 
 ### Decisione — Stipendi per mestiere
@@ -300,7 +359,8 @@ Il sovrano può scegliere fra tre politiche in **Governo → Vestiario**.
 Tutte sono disponibili insieme all'apertura del mercato interno. Per la prima
 prova si parte dal mercato libero. Durata, importi e criteri sono provvisori.
 
-- **Mercato libero.** Gli abitanti o le famiglie pagano il prezzo intero.
+- **Mercato libero.** Gli abitanti o le famiglie pagano il prezzo esposto
+  senza sussidi, inclusi gli eventuali limiti decisi dal sovrano.
 - **Sussidio invernale.** Chi dispone di meno del prezzo intero riceve uno
   sconto pari alla somma mancante, fino al 50% del prezzo. Per una tunica
   da 4 dracme, chi dispone di 3 ne paga 3. Chi dispone di 2 ne paga 2.
