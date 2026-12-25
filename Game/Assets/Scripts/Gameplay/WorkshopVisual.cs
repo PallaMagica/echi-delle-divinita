@@ -11,6 +11,7 @@ namespace Echi.Gameplay
         private SpriteRenderer artwork;
         private int row;
         private int workFrame = -1;
+        internal bool IsWorking { get; private set; }
         private float phase;
         private float rotor;
 
@@ -52,6 +53,7 @@ namespace Echi.Gameplay
 
         private void Advance(float seconds, bool working)
         {
+            IsWorking = working;
             if (row == 0)
             {
                 // One column per 7.5 degrees. At rest only the loose sail edges move.

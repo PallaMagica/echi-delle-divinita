@@ -17,6 +17,7 @@ public static class FoundingArtValidation
             CheckSprite("Assets/Art/Resources/Buildings/storage_cart_" + i + ".png", 24,
                 new[] { "E2BE88", "A08A72", "704B39", "282536" });
         CheckFireIdle();
+        CheckNightLighting();
         IslandSceneValidation.CheckSavedScene();
         var root = new GameObject("Founding art validation");
         try
@@ -77,6 +78,66 @@ public static class FoundingArtValidation
         storage.SendMessage("LateUpdate");
         Require(renderer.sprite == Resources.Load<Sprite>("Buildings/storage_cart_" + stage) &&
             renderer.color == Color.white, "cart stage " + stage);
+    }
+
+    private static void CheckNightLighting()
+    {
+        const System.Reflection.BindingFlags instance = System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance;
+        var sky = typeof(VillageSkyOverlay).GetMethod("Sky",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        Color Tint(float hour, out float lights)
+        {
+            var args = new object[] { hour, 0f };
+            var tint = (Color)sky.Invoke(null, args);
+            lights = (float)args[1];
+            return tint;
+        }
+        Require(Tint(12, out var noon).a == 0 && noon == 0, "daylight leaves the original art untouched");
+        Require(Tint(0, out var night) == Tint(24, out _) && night == 1, "continuous midnight lighting");
+        Require(Tint(6, out var dawn) != Tint(18, out var dusk) && dawn == dusk && dawn > 0 && dawn < 1,
+            "dawn and dusk have distinct colors and partial light");
+
+        var root = new GameObject("Shared house lighting");
+        root.SetActive(false);
+        try
+        {
+            var village = root.AddComponent<PrototypeBootstrap>();
+            var life = (VillageLife)Activator.CreateInstance(typeof(VillageLife), instance, null,
+                new object[] { village, 0 }, null);
+            typeof(PrototypeBootstrap).GetProperty("Life").SetValue(village, life);
+            ((List<ConstructionSite>)village.Houses).Add(root.AddComponent<ConstructionSite>());
+            var workers = new WorkerController[2];
+            typeof(PrototypeBootstrap).GetField("workers", instance).SetValue(village, workers);
+            for (int i = 0; i < workers.Length; i++)
+            {
+                var worker = workers[i] = root.AddComponent<WorkerController>();
+                var person = Activator.CreateInstance(typeof(ResidentRoutine), instance, null,
+                    new object[] { life, i, worker }, null);
+                typeof(WorkerController).GetProperty("Routine").SetValue(worker, person);
+                typeof(ResidentRoutine).GetProperty("HouseNumber").SetValue(person, 1);
+                typeof(ResidentRoutine).GetField("indoors", instance).SetValue(worker.Routine, true);
+            }
+            var overlay = root.AddComponent<VillageSkyOverlay>();
+            overlay.Initialize(village);
+            float Light(float seconds)
+            {
+                typeof(VillageSkyOverlay).GetMethod("UpdateHouseholds", instance).Invoke(overlay, new object[] { seconds });
+                var homes = (Array)typeof(VillageSkyOverlay).GetField("homes", instance).GetValue(overlay);
+                var house = homes.GetValue(0);
+                return (float)house.GetType().GetField("light").GetValue(house);
+            }
+            var rest = typeof(ResidentRoutine).GetProperty("Resting");
+            rest.SetValue(workers[0].Routine, true);
+            Require(Light(0) == 1, "one awake resident keeps shared windows lit on load");
+            rest.SetValue(workers[1].Routine, true);
+            Require(Light(2) == .5f && Light(0) == .5f && Light(2) == 0, "last sleeper dims lights, respecting pause");
+            rest.SetValue(workers[1].Routine, false);
+            Require(Light(2) == 1, "wake restores windows");
+            foreach (var worker in workers) typeof(ResidentRoutine).GetProperty("HouseNumber").SetValue(worker.Routine, 0);
+            Require(Light(0) == 0, "empty houses stay dark");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     private static void CheckFireIdle()

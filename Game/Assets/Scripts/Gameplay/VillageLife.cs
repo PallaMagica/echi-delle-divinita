@@ -220,20 +220,6 @@ namespace Echi.Gameplay
                 }
             }
         }
-
-        internal void DrawSky()
-        {
-            var distance = Mathf.Abs(Hour - 12);
-            if (distance <= 4 || (Camera.main != null && Camera.main.TryGetComponent<WorldCameraController>(out var camera)
-                && camera.IsMapView)) return;
-            var night = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(5, 9, distance));
-            var tint = Color.Lerp(new Color(.83f, .34f, .12f, .14f), new Color(.035f, .065f, .22f, .48f), night);
-            tint.a *= Mathf.Clamp01(distance - 4);
-            var depth = GUI.depth;
-            GUI.depth = 100;
-            VillageUITheme.Fill(new Rect(0, 0, Screen.width, Screen.height), tint);
-            GUI.depth = depth;
-        }
     }
 
     public sealed class ResidentRoutine
@@ -264,6 +250,7 @@ namespace Echi.Gameplay
         private int lastTrip = -1;
         public int HouseNumber { get; internal set; }
         public bool Resting { get; private set; }
+        internal bool SleepingInside => Resting && indoors;
         public bool Returning => walking;
         private ConstructionSite Home => HouseNumber == 0 ? null : life.Village.Houses[HouseNumber - 1];
         private VillageJobCoordinator Jobs => life.Village.Jobs;

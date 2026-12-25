@@ -258,6 +258,7 @@ namespace Echi.Gameplay
             var renderer = fire.AddComponent<SpriteRenderer>();
             renderer.sprite = campfireSprite;
             renderer.sortingOrder = 30;
+            Campfire = renderer;
             fire.AddComponent<CampfireVisual>().Initialize(campfireSprite);
             if (campfirePreview != null) Destroy(campfirePreview.gameObject);
             campfirePreview = null;
@@ -619,6 +620,7 @@ namespace Echi.Gameplay
         public ConstructionSite HouseConstruction { get { return construction; } }
         public bool VillageStarted => villageStarted;
         public Vector2 VillageCenter => villageCenter;
+        internal SpriteRenderer Campfire { get; private set; }
 
         public bool DebugStartVillage(Vector2 position)
         {
@@ -633,6 +635,7 @@ namespace Echi.Gameplay
             var renderer = fire.AddComponent<SpriteRenderer>();
             renderer.sprite = campfireSprite;
             renderer.sortingOrder = 30;
+            Campfire = renderer;
             fire.AddComponent<CampfireVisual>().Initialize(campfireSprite);
             Reports.MarkDebug("foundation");
             Exploration.Found(location, null);
