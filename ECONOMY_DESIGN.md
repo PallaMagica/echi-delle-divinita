@@ -4,6 +4,22 @@ Bozza di progettazione. La terza era seguirà una direzione mista, a partire
 dall'economia. Il nome dell'era, le regole e i valori qui proposti sono
 provvisori. Nessuna di queste meccaniche è attiva nel prototipo.
 
+## Direzione scelta — Economia ibrida
+
+Il deposito e la tesoreria restano pubblici. Durante la terza era gli
+abitanti iniziano a percepire salari e a spendere denaro autonomamente.
+L'introduzione è graduale. Il passaggio d'era da solo non genera spese.
+
+La sequenza seguente è una proposta da provare in partita.
+
+1. **Commercio esterno.** Il sovrano apre il mercato e finanzia la tesoreria
+   vendendo eccedenze. Il villaggio continua a funzionare anche a saldo zero.
+2. **Salari e mercato interno.** Il sovrano destina parte delle entrate
+   al lavoro degli abitanti. Nello stesso momento si aprono gli acquisti
+   personali al banco pubblico.
+3. **Politica fiscale.** Dopo aver verificato redditi e consumi, valutare
+   imposte, sostegni e servizi pubblici. Il primo ciclo funziona senza tasse.
+
 ## La prima visita al mercato
 
 Una carovana offre di comprare pane e vende pietra. Il sovrano può finanziare
@@ -18,7 +34,7 @@ per un progetto scelto dal giocatore.
 ## Chi possiede cosa
 
 - Il deposito rimane comune. Gli abitanti continuano a mangiare e lavorare
-  secondo le regole esistenti. Le famiglie non hanno ancora portafogli.
+  secondo le regole esistenti. In questa prima fase le monete circolano solo fra tesoreria e carovane.
 - La tesoreria del sovrano parte da zero. Le monete persistono fra le visite
   e non occupano spazio nel deposito. Il registro conserva entrate, uscite,
   quantità scambiate e saldo.
@@ -72,7 +88,51 @@ ad Abbondanza prima della conferma e ricaricamento a metà visita. Misurare
 quanto lavoro locale risparmia l'importazione rispetto al lavoro necessario
 per produrre le merci cedute e presidiare il banco.
 
-Dopo il primo test valutare ordini ricorrenti con soglie, contratti stagionali
-e spese pubbliche. Prima delle imposte decidere se le famiglie avranno redditi
-propri e quali servizi riceveranno. Una futura udienza potrebbe riguardare
-la richiesta dei fornai di garantire una fornitura all'estero durante l'inverno.
+## Salari e mercato interno
+
+Il sovrano sceglie quanto destinare alle paghe prima di ogni periodo.
+La tesoreria accantona la somma, rendendola indisponibile per le importazioni.
+Alla chiusura del periodo la distribuisce in proporzione al tempo trascorso
+con un incarico, compresi gli incarichi delegati. Cambiare lavoro o andare
+in pensione conserva la quota maturata. Se nessuno ha avuto un incarico,
+l'intera somma torna disponibile. Mostrare al sovrano la paga stimata per
+addetto prima della scelta. Per il primo test usare un periodo di un giorno
+di gioco e verificare il ritmo, dato che in quel tempo gli abitanti invecchiano
+di un anno.
+
+Ogni adulto ha un borsellino personale, indipendente dal letto occupato.
+A 18 anni si apre il borsellino e a 65 anni si conservano i risparmi.
+Per la prima prova, alla morte il saldo e l'eventuale ultima paga passano
+ai figli in parti uguali, oppure alla comunità in assenza di figli vivi.
+Le quote dei minori restano accantonate fino alla maggiore età.
+
+Il villaggio continua a distribuire le razioni previste dalla politica
+alimentare a tutti, inclusi minori, pensionati e adulti senza incarico.
+La disponibilità di cibo resta vincolata alle scorte. Il primo acquisto
+facoltativo è un pane extra al banco pubblico, al massimo uno per adulto
+al giorno. L'abitante lo consuma subito e il ricavato torna alla tesoreria.
+Si applicano le stesse riserve e sospensioni delle esportazioni alimentari.
+Il pane extra non sostituisce il pasto ordinario e non concede un secondo
+bonus di varietà. Per il primo test registrare quante persone riescono
+a permetterselo prima di collegare la spesa al malcontento.
+
+### Esempio di bilancio
+
+Con 30 dracme pubbliche e 10 addetti impiegati per l'intero periodo,
+stanziarne 20 lascia 10 dracme disponibili per il commercio. Alla paga
+ciascuno riceve 2 dracme. Se sei abitanti acquistano un pane extra a una
+dracma, la tesoreria sale a 16 e restano 14 dracme nei borsellini.
+Il deposito ha ceduto sei pani. Ogni trasferimento interno deve conservare
+il totale delle monete, compresi fondi riservati ed eredità accantonate.
+
+### Verifiche e decisioni aperte
+
+- Ripetere il ciclo con tesoreria vuota, nascite, pensionamenti, cambio di
+  casa e salvataggio prima della paga. Verificare che nessuno perda il pasto
+  ordinario per mancanza di denaro e che nessuna paga venga duplicata.
+- Misurare dopo più periodi quanto denaro rimane fermo nei borsellini e
+  quanto spesso il banco sospende le vendite per proteggere le scorte.
+- Valutare se condividere le spese in famiglia, come distribuire gli
+  arrotondamenti e quali beni offrire oltre al pane. Una possibile udienza
+  riguarda la scelta fra aumentare le paghe e importare pietra per un'opera
+  pubblica prima che la carovana riparta.
