@@ -126,6 +126,32 @@ prima di nuove spese. Gli arretrati sono debiti pubblici e non aumentano le
 monete in circolazione. Verificare in prova se la cadenza giornaliera è
 adeguata, dato che ogni giorno di gioco equivale a un anno di età.
 
+### Decisione — Patrimonio personale e fondo familiare
+
+Ogni lavoratore conserva parte della paga nel proprio borsellino e contribuisce
+alle spese della famiglia. Gli abitanti gestiscono questi trasferimenti in
+autonomia. La quota e le regole di seguito sono proposte per il primo test.
+
+- Alla nascita di un figlio si apre un fondo per i due genitori e il figlio.
+  Il saldo iniziale è zero. I risparmi precedenti restano personali e un
+  cambio di alloggio lascia invariati i legami e i saldi.
+- A ogni pagamento effettivo, compreso il saldo degli arretrati, metà va al
+  lavoratore e metà al fondo. Chi vive senza legami familiari conserva tutto.
+  Per paghe dispari alternare la destinazione della dracma residua, iniziando
+  dal borsellino e salvando il turno fra un pagamento e il successivo.
+- I figli adulti continuano a contribuire al fondo di origine. Quando formano
+  una nuova famiglia dividono la sola quota familiare fra i due fondi, finché
+  almeno un genitore è vivo. Se resta una dracma dispari, alternare i fondi.
+  Il contributo totale resta invariato.
+- I pensionati conservano l'accesso al fondo. Alla morte di un componente il
+  fondo resta ai superstiti. Quando rimane un solo componente, il fondo si
+  chiude e il saldo passa a quella persona, con la stessa tutela prevista
+  per le eredità dei minori. L'eventuale ultima paga rientra nell'eredità.
+
+Per esempio, una contadina e un fabbro ricevono 2 e 4 dracme. Conservano
+rispettivamente 1 e 2 dracme e versano in tutto 3 dracme al fondo. Se la
+famiglia spende una dracma per il figlio, nel fondo ne restano 2.
+
 ### Acquisti e risparmi
 
 Ogni adulto ha un borsellino personale, indipendente dal letto occupato.
@@ -137,8 +163,12 @@ Le quote dei minori restano accantonate fino alla maggiore età.
 Il villaggio continua a distribuire le razioni previste dalla politica
 alimentare a tutti, inclusi minori, pensionati e adulti senza incarico.
 La disponibilità di cibo resta vincolata alle scorte. Il primo acquisto
-facoltativo è un pane extra al banco pubblico, al massimo uno per adulto
-al giorno. L'abitante lo consuma subito e il ricavato torna alla tesoreria.
+facoltativo è un pane extra al banco pubblico, al massimo uno per abitante
+al giorno. Il fondo finanzia prima i minori e poi i pensionati. Gli altri
+adulti pagano dal borsellino. Un pensionato può usare i propri risparmi
+se il fondo è esaurito. Il limite vale per persona anche quando due fondi
+possono coprire lo stesso acquisto. Il pane viene consumato subito e il
+ricavato torna alla tesoreria.
 Si applicano le stesse riserve e sospensioni delle esportazioni alimentari.
 Il pane extra non sostituisce il pasto ordinario e non concede un secondo
 bonus di varietà. Per il primo test registrare quante persone riescono
@@ -146,13 +176,14 @@ a permetterselo prima di collegare la spesa al malcontento.
 
 ### Esempio di bilancio
 
-Con 30 dracme pubbliche, quattro contadini e due fabbri a giornata intera,
+Con 30 dracme pubbliche, quattro contadini e due fabbri senza legami
+familiari a giornata intera,
 la paga totale è 16 dracme. Portare la tariffa dei contadini da 2 a 3 costa
 4 dracme aggiuntive dal giorno successivo. A tariffe iniziali, dopo la paga
 restano 14 dracme pubbliche. Se sei abitanti comprano un pane ciascuno a una
 dracma, la tesoreria sale a 20 e restano 10 dracme nei borsellini. Il deposito
 ha ceduto sei pani. Ogni trasferimento interno deve conservare il totale delle
-monete, compresi fondi riservati ed eredità accantonate.
+monete, compresi fondi familiari, paghe riservate ed eredità accantonate.
 
 ### Verifiche e decisioni aperte
 
@@ -164,7 +195,10 @@ monete, compresi fondi riservati ed eredità accantonate.
   ordinario per mancanza di denaro e che nessuna paga venga duplicata.
 - Misurare dopo più periodi quanto denaro rimane fermo nei borsellini e
   quanto spesso il banco sospende le vendite per proteggere le scorte.
-- Valutare se condividere le spese in famiglia, come distribuire gli
-  arrotondamenti e quali beni offrire oltre al pane. Una possibile udienza
+- Seguire un figlio fino alla formazione della sua famiglia. Verificare che
+  la quota familiare non raddoppi, che due paghe da 3 dracme lascino in tutto
+  3 dracme personali anche dopo un salvataggio e che la chiusura del fondo
+  trasferisca il saldo una sola volta.
+- Valutare la quota familiare e quali beni offrire oltre al pane. Una possibile udienza
   riguarda la scelta fra aumentare le paghe e importare pietra per un'opera
   pubblica prima che la carovana riparta.
