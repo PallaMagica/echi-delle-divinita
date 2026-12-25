@@ -56,7 +56,9 @@ namespace Echi.Gameplay
                 if ((int)data.tutorial == 5) data.tutorial = TutorialStage.Completed;
                 data.version = 2;
             }
-            if (data == null || data.version != 2 || (uint)data.tutorial > (uint)TutorialStage.Completed || data.residents == null ||
+            if (data == null || data.version != 2 ||
+                !(data.elapsedDaysSeconds >= 0 && data.elapsedDaysSeconds < (int.MaxValue - 8d) * VillageClimate.PeriodSeconds) ||
+                (uint)data.tutorial > (uint)TutorialStage.Completed || data.residents == null ||
                 data.deaths < 0 || data.residents.Length + data.deaths < PrototypeBootstrap.InitialResidents || data.sites == null ||
                 data.fields == null || data.mandate == null || (uint)data.mandate.profile > (uint)StewardProfile.Mirto || data.campaign == null ||
                 data.trees == null || data.cleared == null || data.felled == null ||

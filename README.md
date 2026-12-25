@@ -151,6 +151,29 @@ Il salvataggio conserva l'orario, i nomi, le dimore e il riposo. Caricando
 una partita precedente, il primo giorno parte alle 06:00 e vengono assegnati
 i posti già disponibili.
 
+### Stagioni e meteo
+
+Seleziona l’orologio nella fascia superiore per aprire **Stagioni e meteo**.
+Il villaggio nasce alle 06:00 di una giornata serena di primavera. A mezzanotte
+inizia l’estate, poi arrivano autunno e inverno. Ogni stagione occupa un giorno
+del calendario e il ciclo completo dura 24 minuti a velocità normale.
+L’invecchiamento degli abitanti segue il ritmo già previsto di un anno al giorno.
+
+Le previsioni coprono le prossime 24 ore di gioco. Il tempo può cambiare
+alle 00:00, 06:00, 12:00 e 18:00. La sequenza dipende dal seme della mappa
+e dall’orario salvato. La pausa ferma anche pioggia, neve e foglie.
+
+Fino alla prima consegna di grano la crescita resta al 100%. In seguito
+la velocità di base è del 110% in primavera, del 100% in estate e autunno
+e dell’80% in inverno. La pioggia aggiunge 20 punti percentuali, il caldo
+intenso ne toglie 25, il temporale 10 e la neve 20. Con cielo sereno o nuvoloso
+vale la velocità della stagione. La resa e il tempo di mietitura restano invariati.
+
+Il tempo indicato sui campi considera anche i cambiamenti previsti. In estate
+il caldo rallenta la crescita tra mezzogiorno e le 18:00. In inverno nevica
+sempre fra le 06:00 e mezzogiorno. Controlla l’autonomia in **Scorte** prima
+di spostare i raccoglitori su altri incarichi.
+
 ### Famiglie e crescita
 
 Ogni giorno di gioco equivale a un anno di età. I fondatori e gli abitanti

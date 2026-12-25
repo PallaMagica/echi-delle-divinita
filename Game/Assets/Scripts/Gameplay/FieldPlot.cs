@@ -8,7 +8,16 @@ namespace Echi.Gameplay
         public int Stock { get; private set; }
         public string Status => Stage == CropStage.Preparation ? "Preparazione" : Stage == CropStage.Sowing ? "Semina" :
             Stage == CropStage.Growing ? "Crescita" : Stage == CropStage.Harvesting ? "Raccolta" : "Attesa di trasporto";
-        public float RemainingGrowth => Mathf.Max(0, growthSeconds - progress);
+        internal VillageLife Calendar { get; set; }
+        public float RemainingGrowth
+        {
+            get
+            {
+                float remaining = Mathf.Max(0, growthSeconds - progress);
+                return Stage == CropStage.Growing && Calendar != null && Calendar.SeasonalGrowth
+                    ? Calendar.Climate.TimeToGrow(Calendar.Elapsed, remaining) : remaining;
+            }
+        }
         public float GrowthProgress => growthSeconds <= 0 ? 0 : Mathf.Clamp01(progress / growthSeconds);
         private float progress, growthSeconds;
         private int yield;
@@ -30,7 +39,7 @@ namespace Echi.Gameplay
         public int CellCount => Width * Height;
         public int WorkerLimit => WorkerSlots(CellCount);
         internal static int WorkerSlots(int area) => Mathf.CeilToInt(area / 6f);
-        public string Description => Width + " x " + Height + " | " + HarvestYield + " grani | crescita " + growthSeconds + " s";
+        public string Description => Width + " x " + Height + " | " + HarvestYield + " grani | crescita base " + growthSeconds + " s";
         private float WorkScale => CellCount / 9f;
         private BalanceRecorder reports;
         private SpriteRenderer visual;
@@ -139,7 +148,6 @@ namespace Echi.Gameplay
         public void Claim(int worker) { if (worker != 0 && owners.Count < Mathf.Max(1, WorkersAssigned)) owners.Add(worker); }
         public void Release(int worker) { owners.Remove(worker); }
         public bool OwnedBy(int worker) => owners.Contains(worker);
-        private void Update() { AdvanceGrowth(Time.deltaTime); }
         public void AdvanceGrowth(float seconds)
         {
             if (Stage != CropStage.Growing) return;

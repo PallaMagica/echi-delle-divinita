@@ -20,7 +20,7 @@ namespace Echi.Gameplay
         public int GranaryBonus => granaryCapacity;
         public float ResearchWorkRequired => agricultureWorkSeconds;
         private bool hasSickles;
-        public string FieldDescription => "Resa circa " + (fieldYield / 9f).ToString("0.#") + " grani per tile, crescita " + fieldGrowthSeconds + " s" +
+        public string FieldDescription => "Resa circa " + (fieldYield / 9f).ToString("0.#") + " grani per tile, crescita base " + fieldGrowthSeconds + " s" +
             (hasSickles ? ". Falci: +1 grano ogni 3 celle o frazione." : "");
         internal void EquipSickles()
         {
@@ -277,7 +277,7 @@ namespace Echi.Gameplay
             var field = selectedBuilding as FieldPlot;
             if (field != null)
             {
-                GUILayout.Label(field.Stage == CropStage.Growing ? "Crescita in corso" : field.Status, VillageUITheme.Body);
+                GUILayout.Label(field.Stage == CropStage.Growing ? $"Crescita · {Mathf.CeilToInt(field.RemainingGrowth)} s" : field.Status, VillageUITheme.Body);
                 var meter = GUILayoutUtility.GetRect(1, 21 * s, GUILayout.ExpandWidth(true));
                 VillageUITheme.Meter(meter, field.Stage == CropStage.Growing ? field.GrowthProgress : field.Stage == CropStage.Preparation ? 0 : 1);
                 GUILayout.Space(15 * s);
@@ -302,7 +302,7 @@ namespace Echi.Gameplay
                 GUILayout.Label(field.name + " · " + field.Description, VillageUITheme.Muted);
                 GUILayout.Label("Raccolto in attesa: " + field.Stock, VillageUITheme.Body);
                 if (field.Stage == CropStage.Growing)
-                    GUILayout.Label("Crescita: " + field.RemainingGrowth.ToString("0") + " s. Il grano cresce anche senza contadini.", VillageUITheme.Muted);
+                    GUILayout.Label($"Velocità di crescita · {(village.Life.SeasonalGrowth ? village.Life.Forecast.GrowthPercent : 100)}%. Il grano cresce anche senza contadini.", VillageUITheme.Muted);
                 else if (field.WorkersAssigned == 0)
                     GUILayout.Label(FieldsDelegated ? "In attesa dell'amministratore" : "Assegna almeno un contadino", VillageUITheme.Body);
                 if (village.Resources.FreeFoodSpace == 0) GUILayout.Label("Deposito pieno: il raccolto resta qui", VillageUITheme.Body);
@@ -619,6 +619,7 @@ namespace Echi.Gameplay
             obj.transform.position = center;
             var plot = obj.AddComponent<FieldPlot>();
             plot.Initialize(fieldYield, fieldGrowthSeconds, village.Reports, width, height);
+            plot.Calendar = village.Life;
             plot.HasSickles = hasSickles;
             fields.Add(plot);
             return plot;

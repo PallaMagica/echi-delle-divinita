@@ -254,7 +254,7 @@ public static class DevelopmentPlayValidation
             r.GranaryActive, r.Spoiled, r.NextExpirySeconds, r.GrainStock, r.Berries, r.Mushrooms, r.Bread, r.Eggs, d.Production.Inventory,
             r.FoodLimit("agriculture"), r.FoodLimit("mushrooms"), r.FoodLimit("bread"),
             string.Join(",", j.Workers.Select(w => $"{j.TradeOf(w)}/{w.Cargo}/{w.Parcels}")),
-            village.Life.Clock, village.Life.Retirees, village.Life.Deaths, string.Join(",", village.Life.Memorial),
+            village.Life.Clock, village.Life.Forecast.Season, village.Life.Forecast.Weather, village.Life.Retirees, village.Life.Deaths, string.Join(",", village.Life.Memorial),
             string.Join(",", village.Residents.Select(w =>
                 $"{w.Routine.Name}/{w.Routine.HouseNumber}/{w.Routine.Resting}/{w.Routine.Age}/{w.Routine.Parents}/{w.Routine.HasFamily}/{w.Routine.Retired}")),
             string.Join(",", j.Workers.Select(w => w.Routine.Name)),

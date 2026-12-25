@@ -152,7 +152,11 @@ public sealed class VillageUICaptureRunner : MonoBehaviour
     public void Begin(string directory) { output = directory; StartCoroutine(Capture()); }
     private IEnumerator Capture()
     {
-        yield return new WaitForSecondsRealtime(2);
+        // Let the landing clouds open before freezing the weather samples.
+        Time.timeScale = 1;
+        yield return new WaitForSeconds(1);
+        Time.timeScale = 0;
+        yield return new WaitForSecondsRealtime(1);
         yield return new WaitForEndOfFrame();
         Save("desktop");
         var ui = GetComponent<PrototypeUI>();
@@ -160,12 +164,27 @@ public sealed class VillageUICaptureRunner : MonoBehaviour
         Require(ui.BlocksWorldInput(VillageUILayout.Navigation.center), "navigation intercepts clicks");
         Require(ui.BlocksWorldInput(VillageUILayout.Operation(true).center), "work panel intercepts clicks");
         Require(!ui.BlocksWorldInput(new Vector2(Screen.width * .55f, Screen.height * .5f)), "map stays interactive");
-        foreach (var section in new[] { "Supplies", "Construction", "Residents", "Government", "Audiences", "Community", "Chronicle", "Menu" })
+        foreach (var section in new[] { "Forecast", "Supplies", "Construction", "Residents", "Government", "Audiences", "Community", "Chronicle", "Menu" })
         {
             Open(ui, section);
             yield return new WaitForEndOfFrame();
             Save(section.ToLowerInvariant());
         }
+        var life = GetComponent<PrototypeBootstrap>().Life;
+        var elapsed = typeof(VillageLife).GetProperty("Elapsed");
+        var savedTime = life.Elapsed;
+        Open(ui, "Forecast");
+        foreach (var weather in new[] { Weather.Heat, Weather.Rain, Weather.Storm, Weather.Snow })
+        {
+            int period = 0;
+            while (period < 160 && life.Climate.At(period * VillageClimate.PeriodSeconds + 10).Weather != weather) period++;
+            Require(period < 160, "weather sample " + weather);
+            elapsed.SetValue(life, (double)(period * VillageClimate.PeriodSeconds + 10));
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Save("forecast-" + weather);
+        }
+        elapsed.SetValue(life, savedTime);
         typeof(PrototypeUI).GetField("researchOpen", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(ui, true);
         yield return new WaitForEndOfFrame();
         Save("sapere");

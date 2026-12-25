@@ -14,13 +14,24 @@ namespace Echi.Gameplay
         internal readonly PrototypeBootstrap Village;
         public double Elapsed { get; private set; }
         public const int DaySeconds = 360;
+        public VillageClimate Climate { get; }
+        public VillageClimate.Forecast Forecast => Climate.At(Elapsed);
+        internal bool SeasonalGrowth => Village.Resources != null && Village.Resources.TotalGrainDeposited > 0;
         public float Hour => (float)((6 + Elapsed * 24 / DaySeconds) % 24);
-        public string Clock => $"Giorno {1 + (int)((Elapsed + DaySeconds / 4) / DaySeconds)} · {(int)Hour:00}:{(int)(Hour * 60) % 60:00}";
+        public string Clock
+        {
+            get
+            {
+                int minutes = (int)((Elapsed % DaySeconds) * 1440 / DaySeconds + 360) % 1440;
+                return $"Giorno {Forecast.Day} · {minutes / 60:00}:{minutes % 60:00}";
+            }
+        }
 
         internal VillageLife(PrototypeBootstrap village, int worldSeed)
         {
             Village = village;
             seed = (uint)worldSeed;
+            Climate = new VillageClimate(worldSeed);
         }
 
         public double FamilyProgress { get; private set; }
@@ -38,7 +49,17 @@ namespace Echi.Gameplay
         {
             if (seconds <= 0) return;
             var before = (long)Elapsed;
+            int previousDay = Forecast.Day;
+            if (Village.Development != null && Village.Development.Fields.Count > 0)
+            {
+                float growth = SeasonalGrowth ? Climate.Growth(Elapsed, seconds) : seconds;
+                foreach (var field in Village.Development.Fields) field.AdvanceGrowth(growth);
+            }
             Elapsed += seconds;
+            if (previousDay != Forecast.Day)
+                Village.GetComponent<VillageMessenger>()?.Report("Inizia la stagione · " + Forecast.SeasonName,
+                    Forecast.Conditions + ". Seleziona l’orologio per consultare le previsioni e pianificare i raccolti.",
+                    Village.VillageCenter, false);
             if (Harvested) FamilyProgress = Math.Min(DaySeconds, FamilyProgress + seconds);
             if ((long)Elapsed == before) return;
             var residents = Village.Residents;

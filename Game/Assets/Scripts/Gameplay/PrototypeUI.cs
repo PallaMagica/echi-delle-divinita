@@ -18,7 +18,7 @@ namespace Echi.Gameplay
         private bool researchOpen;
         private bool confirmStoneDiscard;
         private bool familiesOnly;
-        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
@@ -318,6 +318,69 @@ namespace Echi.Gameplay
             GUILayout.EndArea();
         }
 
+        private readonly Texture2D[] weatherIcons = new Texture2D[6];
+
+        private Texture2D WeatherIcon(Weather weather)
+        {
+            int index = (int)weather;
+            if (weatherIcons[index] != null) return weatherIcons[index];
+            var icon = new Texture2D(16, 16, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            icon.SetPixels(new Color[256]);
+            void Bar(int x, int y, int width, Color color)
+            {
+                for (int i = 0; i < width; i++) icon.SetPixel(x + i, 15 - y, color);
+            }
+            Color gold = new Color32(255, 203, 92, 255);
+            Color ice = new Color32(171, 221, 255, 255);
+            if (weather == Weather.Clear || weather == Weather.Heat)
+            {
+                Color edge = weather == Weather.Heat ? new Color32(247, 110, 48, 255) : gold;
+                for (int i = -3; i <= 3; i++)
+                {
+                    int inset = Mathf.Abs(i) == 3 ? 2 : Mathf.Abs(i) == 2 ? 1 : 0;
+                    Bar(4 + inset, 7 + i, 8 - inset * 2, i > 0 ? edge : gold);
+                }
+                for (int i = 0; i < 2; i++)
+                {
+                    Bar(7, 1 + i, 2, edge); Bar(7, 12 + i, 2, edge);
+                    Bar(0, 7 + i, 2, edge); Bar(14, 7 + i, 2, edge);
+                    Bar(2 + i, 2 + i, 1, edge); Bar(13 - i, 2 + i, 1, edge);
+                    Bar(2 + i, 12 - i, 1, edge); Bar(13 - i, 12 - i, 1, edge);
+                }
+            }
+            else
+            {
+                int top = weather == Weather.Cloudy ? 5 : 2;
+                Bar(6, top, 5, Color.white);
+                Bar(5, top + 1, 7, Color.white);
+                Bar(2, top + 2, 11, Color.white);
+                Bar(1, top + 3, 14, Color.white);
+                Bar(1, top + 4, 14, ice);
+                Bar(2, top + 5, 12, ice);
+                if (weather == Weather.Storm)
+                {
+                    Bar(7, 8, 3, gold); Bar(6, 9, 3, gold); Bar(5, 10, 6, gold);
+                    Bar(8, 11, 2, gold); Bar(7, 12, 2, gold); Bar(6, 13, 1, gold);
+                }
+                if (weather == Weather.Snow || weather == Weather.Rain)
+                    for (int x = 3; x <= 13; x += 5)
+                    {
+                        int y = x == 8 ? 12 : 10;
+                        if (weather == Weather.Snow) Bar(x - 1, y, 3, Color.white);
+                        else Bar(x, y, 1, ice);
+                        Bar(x, y - 1, 1, ice);
+                        Bar(weather == Weather.Snow ? x : x - 1, y + 1, 1, ice);
+                    }
+            }
+            icon.Apply(false, true);
+            return weatherIcons[index] = icon;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var icon in weatherIcons) if (icon != null) Destroy(icon);
+        }
+
         private void DrawHud()
         {
             VillageUITheme.Ensure();
@@ -357,10 +420,25 @@ namespace Echi.Gameplay
             }
             var timeRect = VillageUILayout.Compact ? new Rect(Screen.width - 442 * s, (VillageUILayout.VeryCompact ? 108 : 58) * s, 430 * s, 40 * s) :
                 new Rect(Screen.width - 445 * s, 6 * s, 433 * s, 43 * s);
-            var clockStyle = new GUIStyle(VillageUITheme.Inline) { fontSize = VillageUITheme.Px(21) };
+            var clockStyle = new GUIStyle(VillageUITheme.Inline)
+            {
+                fontSize = VillageUITheme.Px(17), alignment = TextAnchor.MiddleCenter
+            };
             if (!VillageUILayout.Compact) VillageUITheme.Rule(new Rect(1209 * s, 5 * s, s, 44 * s));
-            GUI.Label(new Rect(timeRect.x, timeRect.y, 240 * s, timeRect.height),
-                village?.Life == null ? "" : village.Life.Clock, clockStyle);
+            if (village?.Life != null)
+            {
+                var now = village.Life.Forecast;
+                var clock = new Rect(timeRect.x, timeRect.y, 236 * s, timeRect.height);
+                clockStyle.padding.left = VillageUITheme.Px(28);
+                GUI.DrawTexture(new Rect(clock.x + 5 * s, clock.center.y - 14 * s, 28 * s, 28 * s), WeatherIcon(now.Weather));
+                var caption = village.Life.Clock + "\n" + now.SeasonName + " · " + now.Conditions;
+                if (GUI.Button(clock, new GUIContent(caption, "Previsioni per le prossime 24 ore"), clockStyle))
+                {
+                    if (operationOpen && section == VillageSection.Forecast) CloseOperation();
+                    else OpenSection(VillageSection.Forecast);
+                    GUIUtility.ExitGUI();
+                }
+            }
             DrawSimulationSpeed(new Rect(timeRect.xMax - 191 * s, timeRect.y, 191 * s, timeRect.height));
         }
 
@@ -377,7 +455,8 @@ namespace Echi.Gameplay
             }
         }
 
-        private string SectionTitle => section == VillageSection.Work ? "Lavori" :
+        private string SectionTitle => section == VillageSection.Forecast ? "Stagioni e meteo" :
+            section == VillageSection.Work ? "Lavori" :
             section == VillageSection.Supplies ? "Scorte" : section == VillageSection.Construction ? "Costruzioni" :
             section == VillageSection.Residents || section == VillageSection.Community ? "Abitanti" :
             section == VillageSection.Chronicle ? "Cronaca" : section == VillageSection.Menu ? "Partita" : "Governo";
@@ -397,6 +476,9 @@ namespace Echi.Gameplay
             GUILayout.BeginVertical(GUILayout.Width(WorkContentWidth));
             switch (section)
             {
+                case VillageSection.Forecast:
+                    village.Life.Climate.DrawForecast(village.Life.Elapsed, village.Life.SeasonalGrowth);
+                    break;
                 case VillageSection.Work: DrawJobs(); break;
                 case VillageSection.Supplies: DrawSupplies(); break;
                 case VillageSection.Construction: DrawConstruction(); break;

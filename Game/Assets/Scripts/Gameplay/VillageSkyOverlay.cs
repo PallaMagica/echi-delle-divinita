@@ -7,6 +7,7 @@ namespace Echi.Gameplay
     {
         private PrototypeBootstrap village;
         private Texture2D glow;
+        private readonly VillagePrecipitation precipitation = new();
         private readonly Texture2D[] shadows = new Texture2D[2];
         private float pixel;
         private struct Household
@@ -70,11 +71,19 @@ namespace Echi.Gameplay
             if (cam == null || (cam.TryGetComponent<WorldCameraController>(out var controller) && controller.IsMapView)) return;
             var tint = Sky(village.Life.Hour, out var lights);
             float sun = Ramp(0, 2, 6 - Mathf.Abs(village.Life.Hour - 12));
-            if (sun > 0) DrawCloudShadows(cam, sun);
-            if (tint.a <= 0) return;
-
             var color = GUI.color;
-            VillageUITheme.Fill(new Rect(0, 0, Screen.width, Screen.height), tint);
+            var life = village.Life;
+            var now = life.Forecast;
+            var previous = life.Climate.At(System.Math.Max(0, life.Elapsed - VillageClimate.PeriodSeconds));
+            float blend = Ramp(0, 4, (float)(life.Elapsed % VillageClimate.PeriodSeconds));
+            if (sun > 0) DrawCloudShadows(cam, sun);
+            var season = Color.Lerp(SeasonTint(previous.Season), SeasonTint(now.Season), blend);
+            season.a *= sun;
+            var screen = new Rect(0, 0, Screen.width, Screen.height);
+            if (season.a > 0) VillageUITheme.Fill(screen, season);
+            if (tint.a > 0) VillageUITheme.Fill(screen, tint);
+            precipitation.Draw(cam, previous, life.Elapsed, 1 - blend);
+            precipitation.Draw(cam, now, life.Elapsed, blend);
             if (lights > 0)
             {
                 pixel = Screen.height / (2 * cam.orthographicSize * 16);
@@ -84,6 +93,14 @@ namespace Echi.Gameplay
             }
             GUI.color = color;
         }
+
+        private static Color SeasonTint(Season season) => season switch
+        {
+            Season.Spring => new Color(.66f, .86f, .34f, .035f),
+            Season.Summer => new Color(1f, .81f, .36f, .07f),
+            Season.Autumn => new Color(.93f, .46f, .15f, .14f),
+            _ => new Color(.65f, .79f, 1f, .16f)
+        };
 
         private void DrawCloudShadows(Camera cam, float sun)
         {
@@ -198,6 +215,7 @@ namespace Echi.Gameplay
 
         private void OnDestroy()
         {
+            precipitation.Release();
             if (glow != null) Destroy(glow);
             foreach (var shadow in shadows) if (shadow != null) Destroy(shadow);
         }
