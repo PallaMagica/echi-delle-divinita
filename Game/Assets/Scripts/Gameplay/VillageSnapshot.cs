@@ -10,6 +10,7 @@ namespace Echi.Gameplay
         public int version = 2;
         [NonSerialized] public bool fromBackup;
         public int seed;
+        public int terrainVersion;
         public Vector2Int[] explored;
         public ExpeditionState expedition;
         public ExpeditionSite[] discoveries;

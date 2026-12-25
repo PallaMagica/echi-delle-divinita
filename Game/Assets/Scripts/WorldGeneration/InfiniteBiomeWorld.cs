@@ -28,6 +28,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [SerializeField] private int seed = 12345;
     [SerializeField] private bool randomizeSeedOnPlay;
     private bool seedChosen;
+    internal int TerrainVersion { get; private set; } = 1;
 
     [Header("Food gathering balance")]
     [SerializeField, Min(.1f)] private float berryRegrowthSeconds = FoodSource.BerryRegrowthSeconds;
@@ -45,7 +46,11 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     {
         if (!seedChosen)
         {
-            if (VillageSave.Pending != null) seed = VillageSave.Pending.seed;
+            if (VillageSave.Pending != null)
+            {
+                seed = VillageSave.Pending.seed;
+                TerrainVersion = VillageSave.Pending.terrainVersion;
+            }
             else if (randomizeSeedOnPlay) seed = (BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0) & int.MaxValue) % 1000000;
             seedChosen = true;
         }
@@ -818,7 +823,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         }
 
         sampler = new BiomeSampler(seed, continentPeriod, domainWarpStrength, mountainRidgePeriod,
-            mountainRidgeWarpStrength, highlandThreshold, snowyPeakThreshold);
+            mountainRidgeWarpStrength, highlandThreshold, snowyPeakThreshold, TerrainVersion == 0);
         cornerBiomeIds = new int[(chunkSize + 1) * (chunkSize + 1)];
         baseTiles = new TileBase[chunkSize * chunkSize];
         layerTiles = new TileBase[chunkSize * chunkSize];
@@ -1351,12 +1356,17 @@ public sealed class BiomeSampler
     private readonly int mountainRidgeWarpStrength;
     private readonly float highlandThreshold;
     private readonly float snowyPeakThreshold;
+    private readonly float deepSeaLimit, waterLimit, beachLimit;
 
     public BiomeSampler(int worldSeed, int continentalNoisePeriod, int warpStrength,
-        int ridgePeriod, int ridgeWarpStrength, float highlandLimit, float snowyLimit)
+        int ridgePeriod, int ridgeWarpStrength, float highlandLimit, float snowyLimit, bool legacyCoast = false)
     {
         seed = worldSeed;
-        continentPeriod = Mathf.Max(32, continentalNoisePeriod);
+        // Old saves rebuild terrain from the seed, including the ground under existing homes.
+        continentPeriod = Mathf.Max(32, legacyCoast ? continentalNoisePeriod : continentalNoisePeriod / 2);
+        deepSeaLimit = legacyCoast ? .24f : .405f;
+        waterLimit = legacyCoast ? .31f : .435f;
+        beachLimit = legacyCoast ? .36f : .45f;
         domainWarpStrength = Mathf.Max(1, warpStrength);
         mountainRidgePeriod = Mathf.Max(32, ridgePeriod);
         mountainRidgeWarpStrength = Mathf.Max(1, ridgeWarpStrength);
@@ -1372,9 +1382,9 @@ public sealed class BiomeSampler
         var y = worldY + Mathf.RoundToInt(warpY * domainWarpStrength);
 
         var continentalness = Fractal(x, y, continentPeriod, 4, seed + 17);
-        if (continentalness < .24f) return 0;
-        if (continentalness < .31f) return 1;
-        if (continentalness < .36f) return 2;
+        if (continentalness < deepSeaLimit) return 0;
+        if (continentalness < waterLimit) return 1;
+        if (continentalness < beachLimit) return 2;
 
         var ridgeWarpX = x + Mathf.RoundToInt((Fractal(x, y, 720, 2, seed + 131) * 2f - 1f) * mountainRidgeWarpStrength);
         var ridgeWarpY = y + Mathf.RoundToInt((Fractal(x, y, 720, 2, seed + 251) * 2f - 1f) * mountainRidgeWarpStrength);

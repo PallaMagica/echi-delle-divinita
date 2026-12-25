@@ -269,7 +269,8 @@ namespace Echi.Gameplay
         {
             var data = new VillageSnapshot
             {
-                center = villageCenter, seed = biomeWorld.Seed, elapsedDaysSeconds = Life.Elapsed,
+                center = villageCenter, seed = biomeWorld.Seed, terrainVersion = biomeWorld.TerrainVersion,
+                elapsedDaysSeconds = Life.Elapsed,
                 explored = Exploration.Capture(),
                 familyProgress = Life.FamilyProgress,
                 deaths = Life.Deaths, memorial = Life.Memorial.ToArray(),

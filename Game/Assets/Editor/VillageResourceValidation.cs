@@ -21,9 +21,30 @@ public static class VillageResourceValidation
         catch (Exception exception)
         { File.WriteAllText("Temp/village-resources-validation-result.txt", exception.ToString()); Debug.LogException(exception); }
     }
+    private static void CheckStartingCoasts()
+    {
+        // Sample a coarse grid across the initial overview, before any chunks load.
+        for (var i = 0; i < 10; i++)
+        {
+            var terrain = new BiomeSampler(i * 9973, 480, 96, 240, 150, .4f, .6f);
+            int sea = 0, shallows = 0, grassOrForest = 0;
+            for (var y = -256; y < 256; y += 16)
+            for (var x = -448; x < 448; x += 16)
+            {
+                var biome = terrain.Sample(x, y);
+                if (biome == 0) sea++;
+                if (biome == 1) shallows++;
+                if (biome == 5 || biome == 6) grassOrForest++;
+            }
+            Require(sea >= 10 && shallows >= 10 && grassOrForest >= 448,
+                "starting overview has sea, shallows and inland terrain for seed " + i * 9973);
+        }
+    }
+
     [MenuItem("Echi/Check Village Resources")]
     public static void Check()
     {
+        CheckStartingCoasts();
         var berries = new FoodSource(Vector3Int.zero, Vector2.zero, 2, true) { Loaded = true };
         Require(berries.Reserve(1) && berries.Harvest(1), "first berry harvested");
         Require(berries.Reserve(1) && berries.Harvest(1), "berry depleted");
