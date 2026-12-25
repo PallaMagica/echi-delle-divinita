@@ -278,14 +278,12 @@ banco pubblico. Il vestiario ha spazio separato dalle scorte alimentari.
 
 ### Chi compra e quando
 
-- Gli abiti già indossati restano disponibili a tutti. La tunica di mercato
-  offre un miglioramento facoltativo del benessere. Il registro mostra quanti
-  abitanti hanno una tunica in buono stato e quanti ne vorrebbero una.
-- Prima ipotesi di prezzo e durata per la prova sono **4 dracme** e **8 giorni
-  di gioco**. Ogni persona può usare una sola tunica alla volta. Alla fine
-  della durata torna a usare gli abiti di base. Nessuna penalità per chi
-  non può pagare. Misurare la copertura prima di introdurre effetti sul clima
-  o sulla fiducia.
+- Tutti conservano gli abiti di base. La tunica di lana protegge dal freddo
+  durante le attività all'aperto. Il registro distingue chi indossa una
+  tunica in buono stato da chi ne cerca una.
+- Per la prima prova una tunica costa **4 dracme** e dura **8 giorni di gioco**
+  dall'acquisto, pari a due cicli stagionali. Ogni persona può usare una
+  sola tunica alla volta. Alla scadenza torna a indossare gli abiti di base.
 - Il fondo familiare copre prima i minori e poi i pensionati. Gli adulti
   acquistano con i propri risparmi. I pensionati possono integrare con i
   propri risparmi se il fondo non basta. Un abitante che risparmia per una
@@ -295,6 +293,57 @@ banco pubblico. Il vestiario ha spazio separato dalle scorte alimentari.
   conserva il proprio turno senza bloccare gli altri. Al momento della vendita
   si trasferisce il prezzo alla tesoreria, si scala un capo e si registra chi
   lo indossa. Nessun addebito anticipato o doppio acquisto fra due fondi.
+
+### Decisione — Abbigliamento e simulazione climatica
+
+Gli indumenti proteggono la salute e aiutano a mantenere la produttività
+durante il freddo. Il primo caso da provare è il lavoro invernale all'aperto.
+I valori e le regole operative seguenti sono proposte da bilanciare.
+
+Usare le [stagioni e previsioni esistenti](README.md#stagioni-e-meteo).
+Ogni stagione dura un giorno. Le previsioni coprono 24 ore e si dividono
+in intervalli di sei ore. In inverno nevica sempre dalle 06:00 alle 12:00
+e può nevicare anche negli altri intervalli. In autunno **Stagioni e meteo**
+mostra quanti addetti all'aperto arriveranno all'inverno senza protezione,
+includendo i capi in scadenza. Il sovrano può potenziare la sartoria o
+spostare temporaneamente alcuni lavoratori al coperto.
+
+Per lasciare tempo alla produzione e al risparmio, provare gli effetti
+dal primo inverno che inizia almeno otto giorni dopo l'apertura del mercato
+interno con salari attivi. Mostrare la data in anticipo e conservarla anche
+se il banco chiude. Le prime due ere mantengono le regole attuali.
+
+#### Esposizione e recupero
+
+- Ogni ora di gioco all'aperto in inverno accumula 1 punto di esposizione,
+  oppure 2 sotto la neve. La tunica dimezza l'accumulo finché dura. Contano
+  il luogo e il tempo effettivo, compresi i tragitti e le consegne notturne.
+  Una tessitrice al telaio è al riparo, un trasportatore in viaggio è esposto.
+- Al coperto, durante il riposo al falò o fuori dall'inverno si recuperano
+  4 punti all'ora fino a zero. Il cambio di incarico o di abito conserva
+  l'esposizione già maturata.
+- Da 8 punti l'abitante ha freddo e il lavoro manuale all'aperto procede
+  al 90% finché l'esposizione resta almeno a 8. Movimento, salario e crescita
+  dei campi seguono le regole esistenti.
+- A 16 punti compare un malessere temporaneo. Dopo l'eventuale consegna
+  l'abitante cerca autonomamente riparo a casa o al falò fino a tornare
+  sotto 8 punti. Se il deposito è pieno conserva il carico durante la pausa.
+  Mantiene incarico, paga e progressi. Anche minori e pensionati cercano
+  riparo. Il primo test esclude danni permanenti e mortalità da freddo.
+
+In **Abitanti** mostrare indumento, durata residua, stato di salute e causa
+dell'eventuale rallentamento o riposo. Il sovrano deve poter distinguere
+una squadra al riparo da una squadra che attende materiali.
+
+#### Prova sotto la neve
+
+Alle 06:00 due boscaioli partono da zero e restano all'aperto fino alle
+12:00. Con gli abiti di base si raggiungono 8 punti alle 10:00 e 12 a
+mezzogiorno. Con la tunica si arriva a 6 punti e si lavora a pieno ritmo.
+Prolungare la prova fino al malessere e verificare rientro e ripresa.
+Ripetere con una tunica che scade alle 09:00. A mezzogiorno l'esposizione
+deve essere 9 anche salvando e ricaricando a metà turno o cambiando velocità.
+La pausa della simulazione ferma esposizione, recupero e usura.
 
 ### Prima partita di prova
 
