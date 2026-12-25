@@ -90,15 +90,43 @@ per produrre le merci cedute e presidiare il banco.
 
 ## Salari e mercato interno
 
-Il sovrano sceglie quanto destinare alle paghe prima di ogni periodo.
-La tesoreria accantona la somma, rendendola indisponibile per le importazioni.
-Alla chiusura del periodo la distribuisce in proporzione al tempo trascorso
-con un incarico, compresi gli incarichi delegati. Cambiare lavoro o andare
-in pensione conserva la quota maturata. Se nessuno ha avuto un incarico,
-l'intera somma torna disponibile. Mostrare al sovrano la paga stimata per
-addetto prima della scelta. Per il primo test usare un periodo di un giorno
-di gioco e verificare il ritmo, dato che in quel tempo gli abitanti invecchiano
-di un anno.
+### Decisione — Stipendi per mestiere
+
+Ogni mestiere ha una paga predefinita che il sovrano può modificare
+separatamente. La stessa tariffa vale per tutti gli addetti al mestiere,
+anche quando li assegna l'amministratore. Il costo complessivo deriva dalle
+tariffe e dagli incarichi. I valori e le regole operative sotto sono proposte.
+
+| Dracme per giornata intera | Mestieri con questa paga iniziale |
+|---|---|
+| 2 | Raccoglitore di cibo, boscaiolo, raccoglitore di pietra, contadino, trasportatore |
+| 3 | Costruttore, mugnaio, fornaio, allevatore, carbonaio, mercante |
+| 4 | Minatore, fonditore, fabbro, ricercatore, esploratore |
+
+In **Governo → Stipendi** ogni riga mostra un mestiere, gli addetti, la paga
+in vigore, quella proposta e la spesa giornaliera prevista a organico invariato.
+Prima di confermare, il sovrano vede la variazione totale e il saldo previsto
+dopo le paghe. Può ripristinare il valore iniziale di un singolo mestiere.
+Le tariffe si conservano anche con zero addetti. Le modifiche confermate
+entrano in vigore all'alba successiva e restano valide fino a nuova decisione.
+
+### Maturazione e pagamento
+
+A ogni alba si liquida la giornata appena conclusa prima di applicare le
+nuove tariffe. Conta la frazione di giornata trascorsa con ciascun incarico.
+Mezza giornata da contadino e mezza da fabbro maturano 3 dracme alle tariffe
+iniziali. Riposo e attese con incarico mantengono la paga. Il tempo senza
+incarico non matura salario. Il pensionamento conserva quanto già maturato.
+
+La tesoreria riserva progressivamente la paga maturata prima di autorizzare
+importazioni. Se i fondi sono insufficienti, il registro segnala l'ammanco.
+Alla scadenza si paga la stessa percentuale del dovuto a ciascun lavoratore.
+Il residuo resta un credito personale, da saldare con le prossime entrate
+prima di nuove spese. Gli arretrati sono debiti pubblici e non aumentano le
+monete in circolazione. Verificare in prova se la cadenza giornaliera è
+adeguata, dato che ogni giorno di gioco equivale a un anno di età.
+
+### Acquisti e risparmi
 
 Ogni adulto ha un borsellino personale, indipendente dal letto occupato.
 A 18 anni si apre il borsellino e a 65 anni si conservano i risparmi.
@@ -118,15 +146,19 @@ a permetterselo prima di collegare la spesa al malcontento.
 
 ### Esempio di bilancio
 
-Con 30 dracme pubbliche e 10 addetti impiegati per l'intero periodo,
-stanziarne 20 lascia 10 dracme disponibili per il commercio. Alla paga
-ciascuno riceve 2 dracme. Se sei abitanti acquistano un pane extra a una
-dracma, la tesoreria sale a 16 e restano 14 dracme nei borsellini.
-Il deposito ha ceduto sei pani. Ogni trasferimento interno deve conservare
-il totale delle monete, compresi fondi riservati ed eredità accantonate.
+Con 30 dracme pubbliche, quattro contadini e due fabbri a giornata intera,
+la paga totale è 16 dracme. Portare la tariffa dei contadini da 2 a 3 costa
+4 dracme aggiuntive dal giorno successivo. A tariffe iniziali, dopo la paga
+restano 14 dracme pubbliche. Se sei abitanti comprano un pane ciascuno a una
+dracma, la tesoreria sale a 20 e restano 10 dracme nei borsellini. Il deposito
+ha ceduto sei pani. Ogni trasferimento interno deve conservare il totale delle
+monete, compresi fondi riservati ed eredità accantonate.
 
 ### Verifiche e decisioni aperte
 
+- Verificare che un aumento ai contadini lasci invariati gli altri mestieri
+  e la paga già maturata. Salvare prima dell'alba e verificare al caricamento
+  la tariffa prevista, i cambi di incarico e il saldo degli arretrati.
 - Ripetere il ciclo con tesoreria vuota, nascite, pensionamenti, cambio di
   casa e salvataggio prima della paga. Verificare che nessuno perda il pasto
   ordinario per mancanza di denaro e che nessuna paga venga duplicata.
