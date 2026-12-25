@@ -620,6 +620,7 @@ se il banco chiude. Le prime due ere mantengono le regole attuali.
   Mantiene incarico, paga e progressi. Anche minori e pensionati cercano
   riparo. Il primo test esclude danni permanenti e mortalità da freddo.
 
+La [bozza sanitaria](HEALTH_DESIGN.md) descrive il recupero assistito e le visite.
 In **Abitanti** mostrare indumento, durata residua, stato di salute e causa
 dell'eventuale rallentamento o riposo. Il sovrano deve poter distinguere
 una squadra al riparo da una squadra che attende materiali.
