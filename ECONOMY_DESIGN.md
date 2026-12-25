@@ -399,3 +399,136 @@ Distinguere chi aspetta per mancanza di capi da chi deve ancora risparmiare.
 Provare anche un trasporto interrotto e un salvataggio prima dell'acquisto.
 Controllare che la ripresa conservi carico, saldi, ordine di attesa e durata
 residua dei capi già acquistati.
+
+## Filiere successive — Dalla tavola alle botteghe
+
+Completiamo la progettazione delle filiere economiche prima di passare alla
+sanità. L'ordine e le ricette seguenti sono proposte per le prove. Ogni riga
+indica un lotto. I prezzi sono in dracme per singolo prodotto finito.
+
+### 1. Formaggio, olio, vino e miele
+
+| Origine | Lavorazione | Prodotto e prezzo |
+|---|---|---|
+| Ovile, mungitura del gregge | Il casaro lavora 2 unità di latte nel caseificio | 2 porzioni di formaggio a 1 ciascuna |
+| Oliveto, raccolta autunnale | Il frantoiano spreme 4 olive al frantoio | 2 dosi di olio a 1 ciascuna |
+| Vigneto, vendemmia estiva | Il vignaiolo lavora 4 unità di uva in cantina e avvia la fermentazione | 2 porzioni di vino a 2 ciascuna |
+| Apiario, raccolta primaverile ed estiva | L'apicoltore estrae il miele e recupera la cera da 2 favi | 2 porzioni di miele a 1 ciascuna e 1 cera per le botteghe |
+
+**Prima prova con il formaggio.** Il sovrano autorizza il caseificio e
+assegna un casaro. Nell'ovile sceglie se dare precedenza alla mungitura
+o alla tosatura quando entrambe sono pronte. Ogni attività richiede tempo
+al pastore e ha un proprio intervallo di recupero. Mungere lascia intatta
+la lana. La produzione si ferma se manca spazio per il lotto successivo.
+
+Il latte dura 2 minuti di simulazione dalla mungitura, anche in viaggio.
+Il caseificio usa prima il latte più vecchio e verifica la scadenza all'avvio.
+Il formaggio dura 8 minuti dalla fine della lavorazione. Per la prima prova
+il granaio rallenta il deterioramento del formaggio depositato come per il
+pane. Mostrare le perdite per scadenza separatamente per latte e formaggio.
+
+**Colture stagionali.** I contadini curano oliveti e vigneti permanenti.
+Il primo raccolto richiede almeno una stagione intera di crescita prima
+della finestra utile. In cantina la fermentazione occupa un recipiente per
+una stagione, durante la quale il vignaiolo può preparare il lotto successivo. Per la prova
+le olive e l'uva durano un giorno dalla raccolta. Olio, vino, miele e cera
+si conservano per l'intero ciclo stagionale di quattro giorni e oltre, senza
+scadenza iniziale. Il banco mostra quando sarà possibile rifornirsi di nuovo.
+
+**Acquisti a tavola.** Il mercato offre pane, formaggio, miele e olio come
+alternative per un solo extra a persona al giorno. L'olio condisce un pasto
+già assegnato. Il vino è disponibile solo agli adulti e occupa lo stesso
+acquisto. A parità di accessibilità, preferire il prodotto consumato meno
+di recente e poi il meno caro. I pasti ordinari mantengono le regole attuali.
+Il pane in vendita resta nelle scorte comuni fino all'acquisto e mantiene
+le riserve alimentari già previste. Gli altri extra restano nel deposito
+delle botteghe, esclusi dalla stima di autonomia alimentare. In caso di fame
+il banco sospende le vendite alimentari e destina al deposito comune il
+formaggio disponibile, una razione per porzione, conservandone la scadenza.
+Ogni porzione trasferita esce subito dalle merci vendibili.
+
+### 2. Arredamento
+
+| Bottega | Materiali e lavoro | Articolo e prezzo |
+|---|---|---|
+| Falegnameria | Il falegname usa 2 legni | 1 tavolo a 5 |
+| Tessitoria | Il tessitore usa 2 pezze di tessuto | 1 tappeto a 6 |
+| Bottega del vasaio | Il vasaio modella 2 argille e cuoce con 1 legno | 1 vaso decorativo a 4 |
+
+La famiglia acquista dal fondo comune, fino a un articolo per tipo.
+Chi non ha famiglia usa il borsellino. Gli oggetti appartengono agli
+acquirenti e seguono il titolare in caso di trasloco. Per un fondo condiviso
+il titolare è il genitore vivente più anziano. Mostrare gli oggetti nella
+scheda della casa e il comfort nella scheda della famiglia. Cambiare casa
+non genera un nuovo ordine. Per il primo test i raccoglitori di pietra possono
+essere destinati a una cava di argilla. In assenza di una cava raggiungibile
+il mercante deve poter importare argilla prima di proporre la bottega.
+
+### 3. Cura personale
+
+| Bottega | Materiali e lavoro | Articolo e prezzo |
+|---|---|---|
+| Saponeria | Il saponaio usa 1 olio e 1 cenere | 2 saponi a 1 ciascuno |
+| Bottega del profumiere | Il profumiere usa 1 olio e 2 erbe aromatiche | 1 profumo a 3 |
+| Bottega del profumiere | Il profumiere usa 1 olio, 1 cera e 1 erba aromatica | 1 unguento a 2 |
+
+La carbonaia recupera 1 cenere per ciclo. Se il contenitore è pieno continua
+a produrre carbone. I raccoglitori possono cercare erbe nei prati su incarico
+del sovrano. Un sapone serve per due giorni, un profumo o un unguento per
+un giorno. I due ultimi prodotti sono alternativi. Registrare l'utilizzo
+nella scheda personale. Gli effetti sanitari restano da progettare.
+
+### 4. Lusso
+
+| Bottega | Materiali e lavoro | Articolo e prezzo |
+|---|---|---|
+| Bottega dell'orafo | L'orafo lavora 1 lingotto di rame | 1 bracciale a 8 |
+| Bottega del vasaio | Il vasaio rifinisce 1 vaso del deposito con 1 rame grezzo e 1 legno | 1 ceramica pregiata a 10 |
+| Sartoria | Il sarto usa 2 pezze di tessuto e 1 ornamento di rame | 1 abito ricamato a 12 |
+
+L'orafo ricava 2 ornamenti da 1 lingotto di rame. Bracciale e abito sono
+acquisti personali durevoli, uno per tipo. L'abito offre la stessa protezione
+della tunica, occupa il suo posto e dura altrettanto. Si può scegliere
+  al momento del rinnovo se il borsellino copre il prezzo intero. La distribuzione
+pubblica riguarda soltanto le tuniche semplici. La ceramica pregiata è un
+acquisto familiare. Per sostenere la domanda dopo i primi acquisti, il
+sovrano può offrire alle carovane i prodotti finiti ancora nel deposito.
+
+### Regole comuni e scelte del sovrano
+
+- Aprire una filiera alla volta. Un nuovo mestiere parte da 3 dracme al
+  giorno, modificabili in Governo. Ogni bottega lavora una ricetta per volta.
+  Il sovrano sceglie le priorità e un limite di scorta per prodotto.
+- Il trasportatore delle botteghe serve anche queste filiere. Permettere
+  ulteriori addetti se la coda cresce. Dare precedenza ai lotti in scadenza
+  senza sottrarre il trasportatore di mulino, forno e pollaio.
+- Vendite e lavorazioni rispettano le riserve impostate
+  per gli usi essenziali. Il sovrano può proteggere legno per le case,
+  tessuti per le tuniche, rame per gli utensili e olio per la tavola.
+  La riserva limita gli usi secondari anche quando la merce è già prenotata
+  ma ancora da prelevare. Un lotto iniziato conserva i materiali consumati.
+- Accantonare prima la quota per gli abiti necessari. Con il residuo gli
+  abitanti scelgono fra gli altri beni. Per evitare che le piccole spese
+  impediscano ogni acquisto durevole, il titolare può risparmiare in autonomia
+  per un solo articolo alla volta, destinandogli metà del reddito residuo.
+  Mostrare obiettivo e somma accantonata. Il denaro resta nel saldo del
+  titolare fino all'acquisto. Nessun bene facoltativo acquistato a debito.
+- Per ogni articolo mostrare scorte, vendite, richieste inevase per prezzo
+  o disponibilità e tempo di lavoro impiegato. Separare gli incassi interni
+  dalle esportazioni, che portano nuove monete in città.
+
+### Prove prima di fissare costi e tempi
+
+1. **Due prodotti dallo stesso gregge.** Confrontare due autunni con lo
+   stesso villaggio e priorità invertite. Misurare latte scaduto, formaggi
+   venduti e tuniche disponibili all'inizio dell'inverno. Salvare con latte
+   in viaggio e verificare la scadenza alla ripresa.
+2. **Olio conteso.** Con 6 dosi e una riserva di 4 per la tavola, le botteghe
+   possono avviare al massimo due lotti da una dose in totale. Verificare
+   il limite anche con ordini simultanei e dopo il caricamento.
+3. **Risparmio familiare.** Seguire una famiglia fino al primo tavolo,
+   trasferirla e controllare proprietà, saldo e assenza di ordini duplicati.
+4. **Esportazione o consumo locale.** Con un solo lingotto riservato agli
+   utensili, verificare che l'orafo attenda. Liberare la riserva, produrre
+   un bracciale e controllare che banco e carovana non possano vendere
+   due volte lo stesso pezzo.
