@@ -204,11 +204,12 @@ public static class VillageResourceValidation
         var position = tree.transform.position;
         var wood = tree.Remaining;
         var sheet = Resources.Load<Texture2D>("landscape_motion");
-        Require(sheet != null && sheet.width == 160 && sheet.height == 368 &&
+        Require(sheet != null && sheet.width == 160 && sheet.height == 432 &&
             sheet.filterMode == FilterMode.Point && sheet.mipmapCount == 1, "crisp motion frames");
         camera.orthographicSize = 5;
         camera.transform.position = position + Vector3.back * 10;
-        void Draw(float time) => draw.Invoke(motion, new object[] { camera, time });
+        void Draw(float time, float hour = 12, Vector2? village = null) =>
+            draw.Invoke(motion, new object[] { camera, time, hour, village });
         var moved = false;
         for (int tick = 0; tick < 64; tick++)
         {
@@ -228,14 +229,53 @@ public static class VillageResourceValidation
             break;
         }
         Require(moved, "a gust reaches the canopy");
+        camera.orthographicSize = 14;
+        var seen = new HashSet<int>();
+        for (int tick = 80; tick < 144; tick++)
+        {
+            bool night = tick >= 112;
+            Draw(tick / 8f, night ? 22 : 12, position);
+            foreach (var item in world.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!item.enabled || item.name != "Landscape detail") continue;
+                int row = 26 - (int)item.sprite.rect.y / 16;
+                if (row < 23)
+                {
+                    Require(item.color == Color.white, "reused terrain details regain full opacity");
+                    continue;
+                }
+                Require(night == (row == 25), "fireflies at night, butterflies and swallows by day");
+                seen.Add(row);
+                var location = item.transform.position;
+                var sprite = item.sprite;
+                Draw(tick / 8f, night ? 22 : 12, position);
+                Require(item.transform.position == location && item.sprite == sprite, "paused wildlife stays still");
+            }
+        }
+        Require(seen.SetEquals(new[] { 23, 24, 25, 26 }), "both butterfly colors, fireflies and flock visible");
+        camera.orthographicSize = 5;
         motion.GetType().GetMethod("Hide", Hidden).Invoke(motion, null);
         foreach (var item in world.GetComponentsInChildren<SpriteRenderer>())
             if (item.name == "Landscape detail") Require(!item.enabled, "regional map hides details");
 
         // A separate patch on the coast exercises negative chunk coordinates and unloading.
-        var coast = new Vector2Int(52, -143);
+        // Find an actual water/land boundary even when terrain generation changes.
+        var coast = Vector2Int.zero;
+        var shore = Vector3.zero;
+        for (int y = -512; y < -96 && coast == Vector2Int.zero; y += 16)
+        for (int x = 96; x < 512; x++)
+        {
+            if (x % 32 < 7 || x % 32 > 24) continue;
+            var point = world.GroundTilemap.GetCellCenterWorld(new Vector3Int(x, y + 8));
+            if (!world.TrySampleMapBiome(point, out int water) || water >= 2 ||
+                !world.TrySampleMapBiome(point + Vector3.right, out int land) || land < 2) continue;
+            shore = point;
+            coast = new Vector2Int(x / 32, Mathf.FloorToInt((y + 8) / 32f));
+            break;
+        }
+        Require(coast != Vector2Int.zero, "coastal test patch found");
         typeof(InfiniteBiomeWorld).GetMethod("GenerateChunk", Hidden).Invoke(world, new object[] { coast });
-        camera.transform.position = new Vector3(1669, -4550, -10);
+        camera.transform.position = shore + Vector3.back * 10;
         var foam = new HashSet<Sprite>();
         var reflections = new HashSet<Sprite>();
         for (int tick = 0; tick < 64; tick++)
@@ -244,7 +284,7 @@ public static class VillageResourceValidation
             foreach (var item in world.GetComponentsInChildren<SpriteRenderer>())
             {
                 if (!item.enabled || item.name != "Landscape detail") continue;
-                var row = 22 - (int)item.sprite.rect.y / 16;
+                var row = 26 - (int)item.sprite.rect.y / 16;
                 if (row < 14) foam.Add(item.sprite);
                 if (row == 14) reflections.Add(item.sprite);
             }

@@ -7,6 +7,7 @@ namespace Echi.Gameplay
     {
         private PrototypeBootstrap village;
         private Texture2D glow;
+        private readonly Texture2D[] shadows = new Texture2D[2];
         private float pixel;
         private struct Household
         {
@@ -68,6 +69,8 @@ namespace Echi.Gameplay
             var cam = Camera.main;
             if (cam == null || (cam.TryGetComponent<WorldCameraController>(out var controller) && controller.IsMapView)) return;
             var tint = Sky(village.Life.Hour, out var lights);
+            float sun = Ramp(0, 2, 6 - Mathf.Abs(village.Life.Hour - 12));
+            if (sun > 0) DrawCloudShadows(cam, sun);
             if (tint.a <= 0) return;
 
             var color = GUI.color;
@@ -80,6 +83,34 @@ namespace Echi.Gameplay
                 DrawLights(cam, time, lights);
             }
             GUI.color = color;
+        }
+
+        private void DrawCloudShadows(Camera cam, float sun)
+        {
+            const float spacing = 26;
+            float pixels = Screen.height / (2 * cam.orthographicSize);
+            var position = cam.transform.position;
+            float drift = (float)(village.Life.Elapsed * .32 % (spacing * 2));
+            float left = position.x - cam.orthographicSize * cam.aspect;
+            // Wrap after two rows so the alternating silhouettes line up at the seam.
+            float north = (float)(village.Life.Elapsed * .08 % (spacing * 2));
+            float top = position.y + cam.orthographicSize - north;
+            var old = GUI.color;
+            GUI.color = new Color(1, 1, 1, .085f * sun);
+            for (int y = Mathf.FloorToInt((top + 8) / spacing); y * spacing > top - 2 * cam.orthographicSize - 8; y--)
+            {
+                float offset = drift + (y & 1) * spacing / 2;
+                for (int x = Mathf.FloorToInt((left - offset - 8) / spacing); x * spacing + offset < left + Screen.width / pixels + 8; x++)
+                {
+                    int index = (x + y) & 1;
+                    if (shadows[index] == null) shadows[index] = PixelCloudArt.Shadow(index);
+                    float cx = x * spacing + offset;
+                    float cy = y * spacing + (index == 0 ? 3 : -3);
+                    GUI.DrawTexture(new Rect((cx - left - 7) * pixels, (top - cy - 4.5f) * pixels,
+                        14 * pixels, 9 * pixels), shadows[index]);
+                }
+            }
+            GUI.color = old;
         }
 
         private bool Project(Camera cam, Vector2 position, out Vector2 point)
@@ -168,6 +199,7 @@ namespace Echi.Gameplay
         private void OnDestroy()
         {
             if (glow != null) Destroy(glow);
+            foreach (var shadow in shadows) if (shadow != null) Destroy(shadow);
         }
     }
 }

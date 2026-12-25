@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 
 ART = Path(__file__).resolve().parents[2] / "Game/Assets/Art"
 BIOMES = ART / "Terrain/IslandBiomeSprites"
-sheet = Image.new("RGBA", (8 * 20, 23 * 16))
+sheet = Image.new("RGBA", (8 * 20, 27 * 16))
 
 
 def put(row, frame, image):
@@ -68,5 +68,44 @@ for frame in range(8):
     draw.point((10, 8), "#D4E06A")
     draw.point((11, 8 + (0, 1, 0, -1)[frame % 4]), "#78962A")
     put(22, frame, cell)
+
+# Pale blues and saffron. Fold the wings toward the body between beats.
+for row, (edge, wing) in enumerate((("#805030", "#FFCA61"), ("#405485", "#BCEAFF")), 23):
+    for frame, span in enumerate((2, 2, 1, 0, 1, 2, 1, 0)):
+        cell = Image.new("RGBA", (20, 16))
+        draw = ImageDraw.Draw(cell)
+        draw.line((10, 7, 10, 8), "#59404A")
+        for side in (-1, 1):
+            x = 10 + side * span
+            draw.point((x, 6), edge)
+            draw.point((x, 7), wing)
+            if span:
+                draw.point((10 + side, 7), wing)
+                draw.point((10 + side, 8), edge)
+        put(row, frame, cell)
+
+# A firefly's light rises quickly, then fades through a translucent green halo.
+for frame, strength in enumerate((.1, .45, .85, 1, .9, .65, .4, .2)):
+    cell = Image.new("RGBA", (20, 16))
+    for y in range(-4, 5):
+        for x in range(-4, 5):
+            distance = (x*x + y*y)**.5
+            if distance < 4:
+                cell.putpixel((10+x, 8+y), (204, 255, 88, round(104 * strength * (1-distance/4)**2)))
+    cell.putpixel((10, 8), (255, 255, 162, round(255 * strength)))
+    put(25, frame, cell)
+
+# Swallow in flight, forked tail and a pale breast under swept wings.
+for frame, lift in enumerate((3, 2, 0, -2, -1, 1, 2, 2)):
+    cell = Image.new("RGBA", (20, 16))
+    draw = ImageDraw.Draw(cell)
+    ink = "#353447"
+    draw.line((6, 7, 9, 8, 13, 8), ink)
+    draw.line((6, 9, 9, 8), ink)
+    draw.line((10, 8, 9, 7-lift, 7, 7-lift), ink)
+    draw.line((11, 8, 11, 8-lift, 9, 7-lift), "#514D63")
+    draw.line((10, 9, 12, 9), "#E6DFCE")
+    draw.point((12, 7), ink)
+    put(26, frame, cell)
 
 sheet.save(ART / "Resources/landscape_motion.png")

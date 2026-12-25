@@ -51,6 +51,28 @@ namespace Echi.Gameplay
             return result;
         }
 
+        // Reuse the silhouettes of the exploration clouds, feathered at ground level.
+        internal static Texture2D Shadow(int variant)
+        {
+            var mask = Sprites[variant];
+            var shadow = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                int coverage = 0;
+                for (int dy = -3; dy <= 3; dy++)
+                for (int dx = -3; dx <= 3; dx++)
+                {
+                    int u = x + dx, v = y + dy;
+                    if (u >= 0 && u < Size && v >= 0 && v < Size && mask[v * Size + u] != 0) coverage++;
+                }
+                shadow.SetPixel(x, y, new Color(.13f, .14f, .29f, coverage / 49f));
+            }
+            shadow.Apply(false, true);
+            return shadow;
+        }
+
         private static readonly Color32[] Day = { new(130,123,166,255), new(153,146,189,255),
             new(184,177,208,255), new(212,205,224,255), new(239,224,208,255), new(255,250,231,255) };
         private static readonly Color32[] Night = { new(60,62,109,255), new(76,80,130,255),

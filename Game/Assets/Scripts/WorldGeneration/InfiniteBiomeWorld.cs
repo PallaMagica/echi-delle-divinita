@@ -730,7 +730,9 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         if (worldCamera == null || worldCamera.gameObject != cam.gameObject)
             worldCamera = cam.GetComponent<WorldCameraController>();
         if (worldCamera != null && worldCamera.IsMapView) landscape.Hide();
-        else landscape.Draw(cam, Time.time);
+        else if (villageAnchor != null && villageAnchor.Life != null)
+            landscape.Draw(cam, (float)villageAnchor.Life.Elapsed, villageAnchor.Life.Hour, villageAnchor.VillageCenter);
+        else landscape.Draw(cam, Time.time, 12, null);
     }
 
     private void OnDisable() => landscape?.Hide();
