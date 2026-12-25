@@ -163,6 +163,9 @@ Il passaggio alla terza era resta da progettare. Popolazione, produzione agricol
 e specializzazione sono possibili traguardi, ma non costituiscono requisiti già
 fissati; nessun ulteriore passaggio deve attivarsi con obiettivi segnaposto.
 
+La [bozza economica della terza era](ECONOMY_DESIGN.md) esplora mercato,
+commercio esterno e tesoreria come prime possibilità dopo il passaggio.
+
 ### Sblocco delle politiche di governo
 
 La seconda era introduce le politiche
