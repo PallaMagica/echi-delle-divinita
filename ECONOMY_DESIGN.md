@@ -59,6 +59,65 @@ e specializzazione persistono fra le visite. Esempi di partner possibili:
 | Petrea | Cave e miniere | Pietra e rame grezzo | Pane e formaggio |
 | Elaia | Olivicoltura | Olive e olio | Utensili e ceramiche |
 
+### Decisione — Simulazione ibrida delle città
+
+Le città permanenti continuano a produrre, consumare e commerciare a distanza.
+Durante una visita la simulazione segue anche gli abitanti e il lavoro nelle
+singole botteghe. Il sovrano può osservare la città e gestire i propri accordi.
+Gli incarichi locali restano sotto il controllo della città ospite.
+
+Le regole operative seguenti sono proposte per il primo test.
+
+#### A distanza
+
+Dal primo avvistamento ogni città conserva popolazione, addetti per settore,
+capacità delle botteghe, scorte, consumi, tesoreria e riserve locali. Ogni
+sei ore di gioco, in coincidenza con gli intervalli del meteo, aggiorna i
+totali senza calcolare percorsi individuali. I lotti richiedono materie prime
+e personale. Conservare il lavoro parziale fra due intervalli.
+
+Le offerte dipendono da ciò che rimane dopo i consumi e le riserve locali.
+Prima della partenza la città mette da parte merci e denaro per gli acquisti
+della carovana. Queste risorse restano indisponibili agli altri usi fino
+al rientro. Al banco passano di proprietà solo le quantità scambiate.
+Al ritorno la città riceve gli acquisti, il ricavato e le rimanenze.
+
+Per esempio, se Thalassia ha 10 tuniche e ne riserva 4 agli abitanti, può
+inviarne al massimo 6. Se il nostro mercante ne compra 4 a 3 dracme ciascuna,
+tornano 2 tuniche e 12 dracme. In assenza di altre attività Thalassia chiude
+il viaggio con 6 tuniche e 12 dracme in più rispetto alla tesoreria iniziale.
+
+#### In visita
+
+Dopo il rapporto dell'esploratore, **Visita città** apre il centro abitato
+dalla scheda sulla mappa. Per la prova si può visitare una città alla volta.
+Scorrere la carta lascia attiva la simulazione aggregata. Il villaggio del
+giocatore continua le attività con lo stesso orologio e la stessa pausa.
+
+Alla prima visita generare una disposizione stabile di case, botteghe e
+mercato a partire dal seme e dall'identità della città. Distribuire gli
+addetti già conteggiati fra i luoghi di lavoro. Gli abitanti raggiungono
+le botteghe, ritirano materiali e consegnano prodotti. Se manca lana, il
+tessitore attende e la scheda della città spiega perché la prossima carovana
+potrebbe offrire meno tuniche. **Torna al villaggio** riporta al falò.
+
+#### Continuità e verifica
+
+- Prima di ogni passaggio aggiornare la modalità uscente fino all'istante
+  corrente. Solo la modalità attiva fa avanzare l'economia della città.
+  Passare alla successiva scorte, lavori parziali e consegne in corso.
+  Un carico in viaggio rimane separato dalle scorte vendibili.
+- Conservare nel salvataggio identità e disposizione della città, ultimo
+  istante simulato, progressi, risorse impegnate, rotte e viaggi. Alla
+  ripresa sul falò riportare la città visitata in modalità aggregata senza
+  far trascorrere tempo durante la chiusura del gioco.
+- Provare due partite con lo stesso seme e gli stessi ordini. In una
+  restare al villaggio, nell'altra visitare Thalassia prima della partenza,
+  salvare durante il viaggio e rientrare dopo lo scambio. Verificare che
+  ogni lotto e ogni pagamento siano registrati una sola volta. Ripetere
+  entrata e uscita in pausa e controllare che saldi e progressi siano identici.
+  Misurare separatamente l'effetto dei tempi di trasporto sulla produzione.
+
 ### Mandato commerciale
 
 In **Mercato → Rotte** il sovrano sceglie una città e autorizza ordini
