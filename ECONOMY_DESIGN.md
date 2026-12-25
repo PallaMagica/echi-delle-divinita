@@ -282,17 +282,57 @@ banco pubblico. Il vestiario ha spazio separato dalle scorte alimentari.
   durante le attività all'aperto. Il registro distingue chi indossa una
   tunica in buono stato da chi ne cerca una.
 - Per la prima prova una tunica costa **4 dracme** e dura **8 giorni di gioco**
-  dall'acquisto, pari a due cicli stagionali. Ogni persona può usare una
+  dalla consegna, pari a due cicli stagionali. Ogni persona può usare una
   sola tunica alla volta. Alla scadenza torna a indossare gli abiti di base.
 - Il fondo familiare copre prima i minori e poi i pensionati. Gli adulti
   acquistano con i propri risparmi. I pensionati possono integrare con i
   propri risparmi se il fondo non basta. Un abitante che risparmia per una
-  tunica accantona il prezzo prima di spendere in pane extra, lasciando
+  tunica accantona la quota a suo carico prima di spendere in pane extra, lasciando
   invariati i pasti ordinari.
 - Il banco serve in ordine di attesa chi può pagare. Chi ha fondi insufficienti
   conserva il proprio turno senza bloccare gli altri. Al momento della vendita
-  si trasferisce il prezzo alla tesoreria, si scala un capo e si registra chi
+  si versa la quota dovuta alla tesoreria, si scala un capo e si registra chi
   lo indossa. Nessun addebito anticipato o doppio acquisto fra due fondi.
+
+### Decisione — Politiche per il vestiario invernale
+
+Il sovrano può scegliere fra tre politiche in **Governo → Vestiario**.
+Tutte sono disponibili insieme all'apertura del mercato interno. Per la prima
+prova si parte dal mercato libero. Durata, importi e criteri sono provvisori.
+
+- **Mercato libero.** Gli abitanti o le famiglie pagano il prezzo intero.
+- **Sussidio invernale.** Chi dispone di meno del prezzo intero riceve uno
+  sconto pari alla somma mancante, fino al 50% del prezzo. Per una tunica
+  da 4 dracme, chi dispone di 3 ne paga 3. Chi dispone di 2 ne paga 2.
+  Chi ha meno di 2 resta in attesa senza addebiti. Contano soltanto i fondi
+  utilizzabili per quella persona secondo le regole familiari.
+- **Distribuzione pubblica.** Chiunque sia privo di una tunica in buono
+  stato riceve gratuitamente un capo disponibile, indipendentemente dal
+  patrimonio. Anche con la tesoreria vuota si possono distribuire le scorte.
+
+La scelta resta in vigore fino alla modifica. Sussidio e distribuzione si
+applicano in autunno e inverno. In primavera ed estate vale il prezzo intero.
+Prima della conferma mostrare il periodo di validità, i capi disponibili,
+quante persone si possono vestire subito e gli incassi previsti.
+
+Il banco applica la politica al momento della consegna. Cambiarla conserva
+la fila e lascia invariati i capi già consegnati. Si serve in ordine di attesa
+chi può coprire la propria quota, anche quando è zero. Se mancano tuniche,
+le richieste restano aperte fino al rifornimento. Il registro distingue
+l'attesa per mancanza di scorte da quella per fondi insufficienti.
+
+Poiché il banco e le tuniche appartengono alla comunità, il sostegno riduce
+gli incassi del banco. Registrare separatamente il denaro ricevuto e il
+valore degli sconti. I salari della filiera sono già contabilizzati.
+
+#### Prova del cambio di politica
+
+In autunno tre persone in fila dispongono rispettivamente di 1, 3 e 4 dracme
+personali. Con due tuniche da 4 dracme e il sussidio attivo, la seconda e la
+terza ritirano i capi. Il banco incassa 7 dracme e registra 1 di sconto.
+Passare alla distribuzione pubblica, salvare e ricaricare. Alla consegna
+della terza tunica la prima persona la riceve conservando la sua dracma.
+Verificare che gli incassi restino 7 e nessuno riceva due capi.
 
 ### Decisione — Abbigliamento e simulazione climatica
 
@@ -347,7 +387,7 @@ La pausa della simulazione ferma esposizione, recupero e usura.
 
 ### Prima partita di prova
 
-Seguire una contadina con famiglia, senza risparmi e con aliquota uniforme
+Con mercato libero, seguire una contadina con famiglia, senza risparmi e con aliquota uniforme
 del 10%. Su 2 dracme lorde al giorno conserva 0,90 per sé. Dopo cinque paghe
 può comprare una tunica e le restano 0,50 dracme. Verificare che il fondo
 familiare possa intanto acquistare un capo per il figlio.
