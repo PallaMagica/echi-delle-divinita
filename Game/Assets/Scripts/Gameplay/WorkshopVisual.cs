@@ -14,6 +14,7 @@ namespace Echi.Gameplay
         internal bool IsWorking { get; private set; }
         private float phase;
         private float rotor;
+        private MillBird visitor;
 
         internal void Initialize(VillageBuilding kind)
         {
@@ -40,6 +41,7 @@ namespace Echi.Gameplay
                     frames[y, x] = Sprite.Create(sheet, new Rect(x * 24, (5 - y) * 32, 24, 32),
                         new Vector2(.5f, 12f / 32), 16, 0, SpriteMeshType.FullRect);
             }
+            if (kind == VillageBuilding.Mill) visitor = new MillBird(artwork);
             Advance(0, false);
         }
 
@@ -59,6 +61,7 @@ namespace Echi.Gameplay
                 // Keep exactly the last working pose while the mill is stopped.
                 if (working) rotor = Mathf.Repeat(rotor + seconds * 10, Columns);
                 artwork.sprite = frames[0, (int)rotor];
+                visitor.Advance(seconds, working, (int)rotor);
                 return;
             }
 

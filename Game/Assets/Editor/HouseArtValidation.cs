@@ -123,12 +123,38 @@ public static class HouseArtValidation
             if (kind == VillageBuilding.Mill)
             {
                 Require(stopped == next, "mill holds the last working sprite");
+                var bird = root.transform.Find("Mill bird").GetComponent<SpriteRenderer>();
+                Require(!bird.enabled, "bird leaves on restart");
+                void WaitForLanding()
+                {
+                    for (int i = 0; i < 300 && !bird.enabled; i++) Step(.1f, false);
+                    Require(bird.enabled && bird.sprite.texture == Resources.Load<Texture2D>("mill_bird"),
+                        "idle mill receives a visitor");
+                }
+                WaitForLanding();
+                var approach = bird.transform.localPosition;
+                Step(.1f, true);
+                Require(bird.transform.localPosition.y > approach.y, "restart interrupts the approach");
+                Step(1, true);
+                Require(!bird.enabled, "bird stays away during work");
                 for (int angle = 0; angle < 12; angle++)
                 {
                     var pose = Step(.1f, true);
-                    for (int i = 0; i < 32; i++)
-                        Require(Step(.1f, false) == pose, "stationary sails never change pixels");
+                    WaitForLanding();
+                    Step(1.3f, false);
+                    var perch = bird.transform.localPosition;
+                    var facing = bird.flipX;
+                    Require(Step(0, false) == pose && bird.transform.localPosition == perch, "pause holds the perch");
+                    Require(Step(2, false) == pose && bird.flipX != facing &&
+                        bird.transform.localPosition.y == perch.y, "bird looks around while the sails stay still");
+                    Step(.1f, true);
+                    Require(bird.enabled && bird.transform.localPosition.y > perch.y, "bird takes off on restart");
+                    Step(1.1f, true);
+                    Require(!bird.enabled, "flight ends away from the mill");
                 }
+                WaitForLanding();
+                for (int i = 0; i < 90; i++) Step(.1f, false);
+                Require(!bird.enabled, "a long idle period includes quiet intervals between visits");
             }
             else
                 Require(stopped.rect.y == idle.rect.y && stopped.rect.y != next.rect.y,
