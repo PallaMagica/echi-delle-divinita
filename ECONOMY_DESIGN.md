@@ -17,8 +17,9 @@ La sequenza seguente è una proposta da provare in partita.
 2. **Salari e mercato interno.** Il sovrano destina parte delle entrate
    al lavoro degli abitanti. Nello stesso momento si aprono gli acquisti
    personali al banco pubblico.
-3. **Politica fiscale.** Dopo aver verificato redditi e consumi, valutare
-   imposte, sostegni e servizi pubblici. Il primo ciclo funziona senza tasse.
+3. **Politica fiscale.** La prima imposta riguarda il reddito da lavoro.
+   Il sovrano sceglie fra tassazione uniforme e progressiva. Il mercato
+   e i salari possono funzionare anche prima dell'attivazione dell'imposta.
 
 ## La prima visita al mercato
 
@@ -126,6 +127,49 @@ prima di nuove spese. Gli arretrati sono debiti pubblici e non aumentano le
 monete in circolazione. Verificare in prova se la cadenza giornaliera è
 adeguata, dato che ogni giorno di gioco equivale a un anno di età.
 
+### Decisione — Imposta sul reddito
+
+Il sovrano sceglie in **Governo → Imposte** come tassare i salari individuali.
+Le aliquote, gli scaglioni e i tempi seguenti sono proposte per il primo test.
+
+- **Uniforme.** Una sola aliquota sull'intera paga lorda, inizialmente il 10%.
+- **Progressiva.** Le prime 2 dracme giornaliere sono esenti. Si applica
+  il 20% alla parte fra 2 e 3 dracme e il 30% alla sola parte oltre 3.
+
+Prima della conferma il pannello stima il gettito e la spesa salariale netta
+con l'organico attuale. La scheda di ogni abitante mostra lordo, trattenuta,
+netto e contributo familiare. La scelta vale dalla giornata successiva.
+Risparmi, eredità e trasferimenti familiari restano esclusi.
+
+Per un fabbro che guadagna 4 dracme, il regime progressivo trattiene 0,20
+sulla terza dracma e 0,30 sulla quarta. Delle 3,50 nette, 1,75 vanno al
+borsellino e 1,75 al fondo familiare. A parità di lordo, il regime uniforme
+lascia 3,60 dracme nette.
+
+Con quattro contadini e due fabbri a giornata intera, su 16 dracme lorde
+il regime uniforme trattiene 1,60 dracme e quello progressivo 1,00.
+La progressività in questo villaggio lascia più denaro ai contadini e
+riduce le risorse disponibili per le opere pubbliche. Il risultato dipende
+dalla distribuzione dei salari.
+
+#### Paghe e arretrati
+
+- Sommare tutti gli incarichi della stessa persona nella stessa giornata
+  prima di applicare gli scaglioni. Conservare il regime della giornata
+  di maturazione anche quando la paga arriva in ritardo.
+- Riservare il lordo come previsto per le paghe. Al pagamento la tesoreria
+  trattiene l'imposta e versa solo il netto. Il registro espone le due voci
+  senza accreditare di nuovo la trattenuta. Le tasse sui salari pubblici
+  riducono la spesa del sovrano senza creare moneta.
+- Contabilizzare in centesimi di dracma. Arrotondare al centesimo più vicino,
+  per eccesso a metà. Per ogni rata trattenere la differenza fra l'imposta
+  sul lordo cumulato già pagato per quella giornata, inclusa la rata corrente,
+  e quanto già trattenuto. Salvare entrambi i progressivi per giornata.
+- Verificare che due rate da 2 dracme per la stessa giornata progressiva
+  producano trattenute di zero e 0,50 anche dopo un salvataggio e un cambio
+  di regime. Due giornate distinte da 2 dracme ciascuna restano invece esenti
+  con gli stessi scaglioni.
+
 ### Decisione — Patrimonio personale e fondo familiare
 
 Ogni lavoratore conserva parte della paga nel proprio borsellino e contribuisce
@@ -135,20 +179,20 @@ autonomia. La quota e le regole di seguito sono proposte per il primo test.
 - Alla nascita di un figlio si apre un fondo per i due genitori e il figlio.
   Il saldo iniziale è zero. I risparmi precedenti restano personali e un
   cambio di alloggio lascia invariati i legami e i saldi.
-- A ogni pagamento effettivo, compreso il saldo degli arretrati, metà va al
-  lavoratore e metà al fondo. Chi vive senza legami familiari conserva tutto.
-  Per paghe dispari alternare la destinazione della dracma residua, iniziando
+- A ogni pagamento effettivo, compreso il saldo degli arretrati, dividere il
+  netto a metà fra lavoratore e fondo. Chi vive senza legami familiari conserva tutto.
+  Per importi dispari in centesimi alternare la destinazione del centesimo residuo, iniziando
   dal borsellino e salvando il turno fra un pagamento e il successivo.
 - I figli adulti continuano a contribuire al fondo di origine. Quando formano
   una nuova famiglia dividono la sola quota familiare fra i due fondi, finché
-  almeno un genitore è vivo. Se resta una dracma dispari, alternare i fondi.
+  almeno un genitore è vivo. Se resta un centesimo, alternare i fondi.
   Il contributo totale resta invariato.
 - I pensionati conservano l'accesso al fondo. Alla morte di un componente il
   fondo resta ai superstiti. Quando rimane un solo componente, il fondo si
   chiude e il saldo passa a quella persona, con la stessa tutela prevista
   per le eredità dei minori. L'eventuale ultima paga rientra nell'eredità.
 
-Per esempio, una contadina e un fabbro ricevono 2 e 4 dracme. Conservano
+Prima delle imposte, una contadina e un fabbro ricevono 2 e 4 dracme. Conservano
 rispettivamente 1 e 2 dracme e versano in tutto 3 dracme al fondo. Se la
 famiglia spende una dracma per il figlio, nel fondo ne restano 2.
 
@@ -174,7 +218,7 @@ Il pane extra non sostituisce il pasto ordinario e non concede un secondo
 bonus di varietà. Per il primo test registrare quante persone riescono
 a permetterselo prima di collegare la spesa al malcontento.
 
-### Esempio di bilancio
+### Esempio di bilancio senza imposte
 
 Con 30 dracme pubbliche, quattro contadini e due fabbri senza legami
 familiari a giornata intera,
@@ -196,7 +240,7 @@ monete, compresi fondi familiari, paghe riservate ed eredità accantonate.
 - Misurare dopo più periodi quanto denaro rimane fermo nei borsellini e
   quanto spesso il banco sospende le vendite per proteggere le scorte.
 - Seguire un figlio fino alla formazione della sua famiglia. Verificare che
-  la quota familiare non raddoppi, che due paghe da 3 dracme lascino in tutto
+  la quota familiare non raddoppi, che due paghe nette da 3 dracme lascino in tutto
   3 dracme personali anche dopo un salvataggio e che la chiusura del fondo
   trasferisca il saldo una sola volta.
 - Valutare la quota familiare e quali beni offrire oltre al pane. Una possibile udienza
