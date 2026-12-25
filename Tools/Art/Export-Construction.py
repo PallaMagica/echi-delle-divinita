@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 
 ART = Path(__file__).resolve().parents[2] / 'Game/Assets/Art'
 BUILDINGS = ART / 'Resources/Buildings'
-NAMES = ['wood_straw_house', 'research_hall_early', 'granary', 'mill', 'bakery', 'coop', 'stone_house_early']
+NAMES = ['wood_straw_house', 'research_hall_early', 'granary', 'mill', 'bakery', 'coop', 'kiln', 'foundry', 'stone_house_early']
 INK, SLATE, WOOD, STONE, CLAY, STRAW, LIGHT = ('#282536', '#5C5A66', '#704B39', '#A08A72', '#A2522C', '#E2BE88', '#F0E6D0')
 
 
@@ -29,7 +29,7 @@ def stone_course(draw, x, y, end):
 def stage(row, step):
     cell = Image.new('RGBA', (24, 24))
     draw = ImageDraw.Draw(cell)
-    upgrade = row == 6
+    upgrade = row == 8
     if upgrade:
         cell.paste(buildings[0])
         if step >= 2:
@@ -110,12 +110,12 @@ def dust(step):
 
 
 buildings = [Image.open(BUILDINGS / (name + '.png')).convert('RGBA') for name in NAMES]
-atlas = Image.new('RGBA', (6 * 24, 8 * 24))
-for row in range(7):
+atlas = Image.new('RGBA', (6 * 24, 10 * 24))
+for row in range(9):
     for step in range(6):
         atlas.paste(stage(row, step), (step * 24, row * 24))
 for step in range(6):
-    atlas.paste(dust(step), (step * 24, 7 * 24))
+    atlas.paste(dust(step), (step * 24, 9 * 24))
 atlas.save(BUILDINGS / 'construction.png')
 
 # Retain the era outfit and foot pivot while replacing the axe with a mason's hammer.

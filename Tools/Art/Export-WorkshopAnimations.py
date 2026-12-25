@@ -73,8 +73,52 @@ def coop(image, frame, idle):
     paint(image, 14, 17, *poses[step[frame]])
 
 
-atlas = Image.new("RGBA", (12 * 24, 6 * 32))
-for row, draw in enumerate((mill, bakery, coop)):
+
+def smoke(image, x, y, frame, idle):
+    for offset in ((0,) if idle else (0, 4, 8)):
+        age = (frame + offset) % 12
+        if age >= 10:
+            continue
+        drift = (0, -1, 0, 1, 2)[age // 2]
+        paint(image, x + drift, y - age, *(['3'] if idle or age > 7 else ['37', ' 3']))
+
+
+def kiln(image, frame, idle):
+    smoke(image, 11, 6, frame, idle)
+    if not idle:
+        paint(image, 10, 17, *[(' 4 ', '454'), ('4 4', '565'), ('  4', '465')][frame % 3])
+
+
+def foundry(image, frame, idle):
+    smoke(image, 16, 2, frame, idle)
+    if not idle:
+        paint(image, 12, 16, *[('  4 ', ' 554', '5675'), (' 4  ', '455 ', '5765'),
+                              ('4  4', '5455', '6576')][frame % 3])
+        paint(image, 9, 20, '4565' if frame % 2 else '5654')
+
+
+# Pixel coordinates share the same 24 px lot and palette as the grain workshops.
+for name, top, rows in [
+    ('kiln', 6, [
+        '         0000', '        013310', '      0012222100', '     013323233110',
+        '    01322222222110', '   0132233223322210', '   0122322222232210',
+        '  013223232232232110', '  012223220002222210', '  013222203331022310',
+        '  012232013001102210', '  012222010000102210', '  013222010000102110',
+        ' 06262620133331011000', ' 02222220000000001010', '  000000  1111  0000']),
+    ('foundry', 2, [
+        '             000000', '             033310', '              0310', '              0130',
+        '      00      0310', '     0640    013310', '    064440   033110', '   06424440 01313110',
+        '  064442444013313310', ' 0664444244401111310', ' 0222222222203311310',
+        '  063777630331133110', '  063222630113331310', '  063000630330000310',
+        '  063000631300000010', '  063000631300000010', '  063000631300000010',
+        '  063000631300000010', '  032000331133331110', '  000000000000000000'])]:
+    canvas = Image.new('RGBA', (24, 32))
+    paint(canvas, 0, top, *rows)
+    canvas.crop((0, 8, 24, 32)).save(ROOT / (name + '.png'))
+
+
+atlas = Image.new("RGBA", (12 * 24, 10 * 32))
+for row, draw in enumerate((mill, bakery, coop, kiln, foundry)):
     base = Image.open(ROOT / (draw.__name__ + ".png")).convert("RGBA")
     for idle in (False, True):
         for frame in range(12):

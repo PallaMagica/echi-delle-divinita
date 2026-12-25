@@ -531,7 +531,7 @@ namespace Echi.Gameplay
             var job = VillageProduction.Job(kind);
             if (job != Trade.None)
             {
-                if (!Production.Unlocked || Production.Site(job) != null) return false;
+                if (!Production.Available(job) || Production.Site(job) != null) return false;
             }
             else if (kind == VillageBuilding.ResearchHall ? ResearchHall != null : Granary != null) return false;
             if (!village.TryStartBuilding(kind, out var site)) { Message = "Servono costruttori, 4 legni per pianificare e un lotto libero"; return false; }

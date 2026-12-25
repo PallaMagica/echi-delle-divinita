@@ -506,7 +506,30 @@ o liberi il minatore, il lavoro parziale resta sul sito e l’abitante completa
 la consegna di un eventuale carico. Il salvataggio conserva questi progressi.
 
 Per ora i giacimenti non si esauriscono e le scorte di minerale non hanno
-un limite. La fusione dei metalli e lo studio delle rovine restano sviluppi futuri.
+un limite.
+
+### Dalla miniera ai lingotti
+
+Alla prima consegna di rame o ferro si sblocca **Costruzioni → Metallurgia**.
+Puoi autorizzare una carbonaia e una fonderia. Ciascun edificio richiede
+6 legni, 4 pietre e un costruttore. A lavori conclusi, apri gli edifici
+in **Lavori → Metallurgia** per assegnare un adulto a ciascuno.
+
+| Edificio | Incarico | Materiali per ciclo | Risultato | Tempo di lavoro |
+|---|---|---|---|---|
+| Carbonaia | Carbonaio | 2 legni | 2 unità di carbone | 12 s |
+| Fonderia | Fonditore | 2 unità di rame o di ferro e 1 carbone | 1 lingotto del metallo scelto | 18 s |
+
+La carbonaia lavora quando ci sono almeno 6 legni, così ne lascia 4 per
+gli altri lavori. Si ferma se la nuova produzione supererebbe le 8 unità
+di carbone. La fonderia alterna rame e ferro quando entrambi sono disponibili.
+Se manca un minerale, usa l’altro. Il metallo scelto resta lo stesso per
+tutto il ciclo.
+
+Gli abitanti lavorano presso gli edifici. Al termine di ogni ciclo i
+materiali e i prodotti si aggiornano direttamente in **Scorte**. Non serve
+un trasportatore. Puoi sospendere il lavoro liberando l’addetto e riprenderlo
+anche dopo un salvataggio. Per ora i lingotti restano in deposito.
 
 ## Food balance and world seeds
 

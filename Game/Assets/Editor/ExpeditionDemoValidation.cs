@@ -8,6 +8,7 @@ using UnityEngine;
 public static class ExpeditionDemoValidation
 {
     private static double start;
+    private static float savedProgress;
     private static int original, count, stage;
 
     public static void Run()
@@ -23,7 +24,7 @@ public static class ExpeditionDemoValidation
     {
         try
         {
-            if (EditorApplication.timeSinceStartup - start > 150) throw new Exception("Demo timed out");
+            if (EditorApplication.timeSinceStartup - start > 210) throw new Exception($"Demo timed out at stage {stage}");
             if (!Application.isPlaying) return;
             EditorApplication.QueuePlayerLoopUpdate();
             var village = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
@@ -75,9 +76,15 @@ public static class ExpeditionDemoValidation
                 if (!village.Residents.Any(w => w.CarryingOre)) return;
                 original = village.GetInstanceID();
                 var save = village.GetComponent<VillageSave>();
-                if (stock.Copper != 0 || !save.SaveVillage() || !save.LoadVillage())
+                if (stock.Copper != 0 || village.Development.Production.MetallurgyUnlocked || !save.SaveVillage() || !save.LoadVillage())
                     throw new Exception("Could not resume ore delivery");
                 stage++;
+                return;
+            }
+            var production = village.Development.Production;
+            if (stage >= 4)
+            {
+                TestMetallurgy(village, production, stock);
                 return;
             }
             if (!village.Jobs.Staffed(Trade.Miner)) throw new Exception("Lost miner");
@@ -93,12 +100,57 @@ public static class ExpeditionDemoValidation
             if (stock.Iron == 0) return;
             if (stock.Copper != 2 || stock.Iron != 2) throw new Exception("Incorrect ore totals");
             Debug.Log("EXPEDITION_DEMO_PASS five discoveries, mining and ore delivery after reload");
-            EditorApplication.Exit(0);
+            if (!production.MetallurgyUnlocked || !production.Assign(Trade.Miner, false) ||
+                !village.Jobs.TrySetAssignments(0, 1)) throw new Exception("Metallurgy unlock failed");
+            stage++;
         }
         catch (Exception e)
         {
             Debug.LogException(e);
             EditorApplication.Exit(1);
         }
+    }
+
+    private static void TestMetallurgy(PrototypeBootstrap village, VillageProduction production, ResourceLedger stock)
+    {
+        if (stage == 4)
+        {
+            // Supply construction materials only. All ore comes from the two mine trips.
+            stock.TryDeposit(stock.FreeWoodSpace);
+            if (production.Kiln == null) { village.Development.Build(VillageBuilding.Kiln); return; }
+            if (!production.Kiln.IsComplete) return;
+            if (production.Foundry == null) { village.Development.Build(VillageBuilding.Foundry); return; }
+            if (!production.Foundry.IsComplete) return;
+            if (village.Development.Build(VillageBuilding.Kiln) || !village.Jobs.TrySetAssignments(0, 0) ||
+                !production.Assign(Trade.CharcoalBurner, true) || !production.Assign(Trade.Smelter, true))
+                throw new Exception("Workshop setup failed");
+            stage++;
+            return;
+        }
+        if (!village.Jobs.Staffed(Trade.CharcoalBurner) || !village.Jobs.Staffed(Trade.Smelter))
+            throw new Exception("Lost metalworkers");
+        if (stage == 5)
+        {
+            if (production.SmeltingProgress < .25f) return;
+            savedProgress = production.SmeltingProgress;
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            if (stock.Copper != 2 || stock.Iron != 2 || stock.Charcoal != 2 || stock.StoredWood != 6 ||
+                !save.SaveVillage() || !save.LoadVillage()) throw new Exception("First charcoal batch or save failed");
+            stage++;
+            return;
+        }
+        if (stage == 6)
+        {
+            if (production.SmeltingProgress < savedProgress - .001f)
+                throw new Exception("Lost smelting progress");
+            stage++;
+        }
+        if (stock.IronIngots == 0) return;
+        if (stock.Copper != 0 || stock.Iron != 0 || stock.CopperIngots != 1 || stock.IronIngots != 1 ||
+            stock.StoredWood != 4 || stock.Charcoal != 2 || !production.MetallurgyUnlocked)
+            throw new Exception("Incorrect metallurgy balance");
+        Debug.Log("METALLURGY_PASS both workshops, reserve, ingots and mid-cycle reload");
+        EditorApplication.Exit(0);
     }
 }

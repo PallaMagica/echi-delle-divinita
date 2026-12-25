@@ -5,7 +5,7 @@ using UnityEngine.Tilemaps;
 
 namespace Echi.Gameplay
 {
-    public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop }
+    public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop, Kiln, Foundry }
 
     public enum ConstructionState { NotStarted, Building, Complete }
 
@@ -252,10 +252,10 @@ namespace Echi.Gameplay
                 if (art == null || art[0, 0] == null)
                 {
                     var sheet = Resources.Load<Texture2D>("Buildings/construction");
-                    art = new Sprite[8, 6];
-                    for (int y = 0; y < 8; y++)
+                    art = new Sprite[10, 6];
+                    for (int y = 0; y < 10; y++)
                     for (int x = 0; x < 6; x++)
-                        art[y, x] = Sprite.Create(sheet, new Rect(x * 24, (7 - y) * 24, 24, 24),
+                        art[y, x] = Sprite.Create(sheet, new Rect(x * 24, (9 - y) * 24, 24, 24),
                             new Vector2(.5f, .5f), 16, 0, SpriteMeshType.FullRect);
                 }
                 return art[row, column];
@@ -266,7 +266,7 @@ namespace Echi.Gameplay
                 if (visual == null || completedSprite == null) return;
                 // Stakes before payment, then five equal phases of the actual build timer.
                 int column = State == ConstructionState.NotStarted ? 0 : Mathf.Clamp(1 + (int)(Progress * 5), 1, 5);
-                var frame = ArtFrame(upgrading ? 6 : (int)Kind, column);
+                var frame = ArtFrame(upgrading ? 8 : (int)Kind, column);
                 if (visual.sprite == frame) return;
                 visual.sprite = frame;
                 visual.color = Color.white;

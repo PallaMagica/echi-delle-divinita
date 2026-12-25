@@ -24,21 +24,23 @@ namespace Echi.Gameplay
                 VillageBuilding.Mill => 0,
                 VillageBuilding.Bakery => 2,
                 VillageBuilding.Coop => 4,
+                VillageBuilding.Kiln => 6,
+                VillageBuilding.Foundry => 8,
                 _ => -1
             };
             if (frames == null || frames[0, 0] == null)
             {
                 var sheet = Resources.Load<Texture2D>("Buildings/workshop_animation");
-                if (sheet == null || sheet.width != Columns * 24 || sheet.height != 6 * 32)
+                if (sheet == null || sheet.width != Columns * 24 || sheet.height != 10 * 32)
                 {
                     Debug.LogError("Missing or invalid workshop animation sheet", this);
                     enabled = false;
                     return;
                 }
-                frames = new Sprite[6, Columns];
-                for (var y = 0; y < 6; y++)
+                frames = new Sprite[10, Columns];
+                for (var y = 0; y < 10; y++)
                 for (var x = 0; x < Columns; x++)
-                    frames[y, x] = Sprite.Create(sheet, new Rect(x * 24, (5 - y) * 32, 24, 32),
+                    frames[y, x] = Sprite.Create(sheet, new Rect(x * 24, (9 - y) * 32, 24, 32),
                         new Vector2(.5f, 12f / 32), 16, 0, SpriteMeshType.FullRect);
             }
             if (kind == VillageBuilding.Mill) visitor = new MillBird(artwork);
@@ -65,7 +67,7 @@ namespace Echi.Gameplay
                 return;
             }
 
-            var fps = row == 2 ? (working ? 8f : 4f) : (working ? 4f : 1.5f);
+            var fps = row != 4 ? (working ? 8f : 4f) : (working ? 4f : 1.5f);
             phase = Mathf.Repeat(phase + seconds * fps, Columns);
             artwork.sprite = frames[working ? row : row + 1, (int)phase];
         }

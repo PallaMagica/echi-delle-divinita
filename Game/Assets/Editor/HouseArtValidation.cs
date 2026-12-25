@@ -20,6 +20,8 @@ public static class HouseArtValidation
         var hallSprite = CheckBuildingSprite("research_hall_early");
         var granarySprite = CheckBuildingSprite("granary");
         CheckBuildingSprite("stone_house");
+        CheckBuildingSprite("kiln");
+        CheckBuildingSprite("foundry");
         CheckBuildingSprite("research_hall");
         var importer = (TextureImporter)AssetImporter.GetAtPath(AssetPath);
         Require(importer.spriteImportMode == SpriteImportMode.Single && importer.spritePixelsPerUnit == 16 &&
@@ -71,10 +73,10 @@ public static class HouseArtValidation
             site.Completed -= population.AddHouse;
             Require(ledger.DepositStone(4) == 4 && site.StartUpgrade(4, 0) && site.TryClaimBuilder(7),
                 "masonry begins on the completed wooden house");
-            CheckStage(renderer, 6, 1);
+            CheckStage(renderer, 8, 1);
             Require(site.AdvanceBuild(7, 2) && site.Beds == 1 && !site.IsStone,
                 "masonry scaffolding preserves the original bed");
-            CheckStage(renderer, 6, 3);
+            CheckStage(renderer, 8, 3);
             Require(site.AdvanceBuild(7, 2) && site.IsStone && renderer.sprite == stoneSprite &&
                 renderer.color == Color.white && artwork.transform.localPosition == new Vector3(offset.x, offset.y, 0f),
                 "finished masonry uses its own colors and keeps the existing artwork offset");
@@ -89,7 +91,7 @@ public static class HouseArtValidation
             finally { UnityEngine.Object.DestroyImmediate(marker); }
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        foreach (var kind in new[] { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop })
+        foreach (var kind in new[] { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop, VillageBuilding.Kiln, VillageBuilding.Foundry })
             CheckWorkshopAnimation(kind);
         Debug.Log("House art validation PASS: construction, masonry and workshop animations.");
     }
@@ -209,7 +211,7 @@ public static class HouseArtValidation
     {
         var sprite = renderer.sprite;
         Require(sprite.texture == Resources.Load<Texture2D>("Buildings/construction") &&
-            sprite.rect == new Rect(24 * column, 24 * (7 - row), 24, 24) && sprite.pixelsPerUnit == 16 &&
+            sprite.rect == new Rect(24 * column, 24 * (9 - row), 24, 24) && sprite.pixelsPerUnit == 16 &&
             sprite.pivot == new Vector2(12, 12) && sprite.texture.filterMode == FilterMode.Point &&
             renderer.color == Color.white, $"construction row {row}, phase {column}");
     }

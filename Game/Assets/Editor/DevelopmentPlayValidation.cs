@@ -796,7 +796,7 @@ public static class DevelopmentPlayValidation
             sprite.texture.filterMode != FilterMode.Point || sprite.pixelsPerUnit != 16 ||
             sprite.pivot != new Vector2(12, 12) || sprite.rect.size != new Vector2(24, 32))
             throw new Exception("Invalid workshop artwork: " + site.Kind);
-        var actual = 5 - (int)sprite.rect.y / 32;
+        var actual = (sprite.texture.height - (int)sprite.rect.y) / 32 - 1;
         if (actual != row && actual != row + 1) throw new Exception("Wrong workshop row: " + site.Kind);
         // A stopped mill can flutter its canvas, but the rotor stays on column zero until work begins.
         return row == 0 ? sprite.rect.x != 0 : actual == row;

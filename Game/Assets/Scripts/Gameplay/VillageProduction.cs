@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum Trade { None, Miller, Baker, Breeder, Porter, Explorer, Miner }
+    public enum Trade { None, Miller, Baker, Breeder, Porter, Explorer, Miner, CharcoalBurner, Smelter }
     public enum Freight { None, Flour, Bread, Eggs }
 
     [System.Serializable]
@@ -10,7 +10,8 @@ namespace Echi.Gameplay
     {
         public Trade[] staff;
         public int flour, ovenFlour, bread, eggs, nextPickup;
-        public float milling, baking, feeding;
+        public float milling, baking, feeding, burning, smelting;
+        public bool preferIron;
     }
 
     public sealed class VillageProduction
@@ -23,31 +24,48 @@ namespace Echi.Gameplay
         private ResourceLedger Stock => village.Resources;
         private VillageJobCoordinator Jobs => village.Jobs;
         public bool Unlocked => village.Development.Era >= 2 && Stock.TotalGrainDeposited > 0;
+        public ConstructionSite Kiln { get; private set; }
+        public ConstructionSite Foundry { get; private set; }
+        public bool MetallurgyUnlocked => village.Development.Era >= 2 &&
+            (Stock.Copper > 0 || Stock.Iron > 0 || Stock.CopperIngots > 0 || Stock.IronIngots > 0);
+        internal static bool IsMetal(Trade job) => job == Trade.CharcoalBurner || job == Trade.Smelter;
+        internal bool Available(Trade job) => IsMetal(job) ? MetallurgyUnlocked : Unlocked;
+        internal string MetalInventory => $"Carbone {Stock.Charcoal}/{ResourceLedger.CharcoalLimit} · Lingotti di rame {Stock.CopperIngots} · di ferro {Stock.IronIngots}";
+        // Alternate when both ores are available. Only this workshop can withdraw ore.
+        private bool UseIron => Stock.Iron >= 2 && (Stock.Copper < 2 || state.preferIron);
+        internal const float BurnSeconds = 12, SmeltSeconds = 18;
+        public float SmeltingProgress => state.smelting / SmeltSeconds;
         public string Inventory => $"Farina al mulino {state.flour} · Al forno {state.ovenFlour}\nPane {state.bread} · Uova {state.eggs} da ritirare";
         public VillageProduction(PrototypeBootstrap owner) => village = owner;
 
         public static string Role(Trade trade) => trade switch
         {
+            Trade.CharcoalBurner => "Carbonaio", Trade.Smelter => "Fonditore",
             Trade.Miller => "Mugnaio", Trade.Baker => "Fornaio", Trade.Breeder => "Allevatore",
             Trade.Porter => "Trasportatore", Trade.Miner => "Minatore", Trade.Explorer => "Esploratore", _ => "Nessun incarico"
         };
         public static string Title(VillageBuilding kind) => kind switch
         {
+            VillageBuilding.Kiln => "Carbonaia", VillageBuilding.Foundry => "Fonderia",
             VillageBuilding.Mill => "Mulino", VillageBuilding.Bakery => "Forno",
             VillageBuilding.Coop => "Pollaio", VillageBuilding.ResearchHall => "Casa del sapere",
             VillageBuilding.Granary => "Granaio", _ => "Abitazione"
         };
         internal static Trade Job(VillageBuilding kind) => kind switch
         {
+            VillageBuilding.Kiln => Trade.CharcoalBurner, VillageBuilding.Foundry => Trade.Smelter,
             VillageBuilding.Mill => Trade.Miller, VillageBuilding.Bakery => Trade.Baker,
             VillageBuilding.Coop => Trade.Breeder, _ => Trade.None
         };
         public ConstructionSite Site(Trade job) => job switch
         {
+            Trade.CharcoalBurner => Kiln, Trade.Smelter => Foundry,
             Trade.Miller => Mill, Trade.Baker => Bakery, Trade.Breeder => Coop, _ => null
         };
         internal void Register(ConstructionSite site)
         {
+            if (site.Kind == VillageBuilding.Kiln) Kiln = site;
+            if (site.Kind == VillageBuilding.Foundry) Foundry = site;
             if (site.Kind == VillageBuilding.Mill) Mill = site;
             if (site.Kind == VillageBuilding.Bakery) Bakery = site;
             if (site.Kind == VillageBuilding.Coop) Coop = site;
@@ -73,13 +91,19 @@ namespace Echi.Gameplay
             if (job == Trade.Miner) return village.Exploration.Mining.SetStaff(enable);
             if (job == Trade.Explorer)
                 return village.Exploration != null && village.Exploration.Expedition.Assign(enable);
-            if (enable && (!Unlocked || !(job == Trade.Porter ?
+            if (enable && (!Available(job) || !(job == Trade.Porter ?
                 Ready(Trade.Miller) || Ready(Trade.Breeder) : Ready(job)))) return false;
             return Jobs.SetTrade(job, enable);
         }
 
         internal string Blocked(Trade job)
         {
+            if (job == Trade.CharcoalBurner)
+                return Stock.CanBurnWood ? null : Stock.Charcoal > ResourceLedger.CharcoalLimit - 2 ?
+                    "Scorta di carbone sufficiente" : "Servono 6 legni per conservarne 4";
+            if (job == Trade.Smelter)
+                return Stock.Charcoal == 0 ? "Attende carbone" : Stock.Copper < 2 && Stock.Iron < 2 ?
+                    "Servono 2 minerali dello stesso tipo" : null;
             if (job == Trade.Baker)
             {
                 if (state.bread > 0) return Stock.FreeFoodSpace > 0 && DeliverySpace(Freight.Bread) == 0
@@ -106,6 +130,19 @@ namespace Echi.Gameplay
             if (seconds > 0) Site(job).Workshop?.MarkWorking();
             switch (job)
             {
+                case Trade.CharcoalBurner:
+                    state.burning += seconds;
+                    if (state.burning >= BurnSeconds && Stock.BurnWood()) state.burning = 0;
+                    break;
+                case Trade.Smelter:
+                    if (state.smelting == 0) state.preferIron = UseIron;
+                    state.smelting += seconds;
+                    if (state.smelting >= SmeltSeconds && Stock.Smelt(state.preferIron))
+                    {
+                        state.smelting = 0;
+                        state.preferIron = !state.preferIron;
+                    }
+                    break;
                 case Trade.Miller:
                     state.milling += seconds;
                     if (state.milling < 12 || !Stock.ProcessGrain(2, "mill")) return;
@@ -186,19 +223,36 @@ namespace Echi.Gameplay
             if (role == Trade.Explorer) return village.Exploration.Expedition.Status;
             if (role == Trade.None) return null;
             if (role == Trade.Porter) return NextPickup() == Freight.None ? "Attende un carico" : "Va al ritiro";
+            if (IsMetal(role)) return Blocked(role) ?? MetalActivity(role);
             return Blocked(role) ?? (role == Trade.Miller ? "Macina il grano" :
                 role == Trade.Baker ? "Cuoce il pane" : "Accudisce le galline");
         }
 
+        private string MetalActivity(Trade job) => job == Trade.CharcoalBurner ? "Produce carbone" :
+            UseIron ? "Fonde ferro" : "Fonde rame";
+
         internal void DrawSite(ConstructionSite site)
         {
             var job = Job(site.Kind);
-            GUILayout.Label(job == Trade.Miller ? "2 grani → 2 farine · 12 s" :
+            GUILayout.Label(job == Trade.CharcoalBurner ? $"2 legni → 2 carboni · {BurnSeconds} s" :
+                job == Trade.Smelter ? $"2 minerali e 1 carbone → 1 lingotto · {SmeltSeconds} s" :
+                job == Trade.Miller ? "2 grani → 2 farine · 12 s" :
                 job == Trade.Baker ? "2 farine e 1 legno → 5 pani · 16 s" : "1 grano → 2 uova · 30 s", VillageUITheme.Body);
             if (!site.IsComplete)
             {
                 GUILayout.Label("Cantiere · 6 legni e 4 pietre", VillageUITheme.Muted);
                 VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale), site.Progress);
+                return;
+            }
+            if (IsMetal(job))
+            {
+                GUILayout.Label(MetalInventory, VillageUITheme.Muted);
+                GUILayout.Label(job == Trade.CharcoalBurner ? $"Legno {Stock.StoredWood} · Riserva 4" :
+                    $"Rame {Stock.Copper} · Ferro {Stock.Iron} · Alterna i metalli disponibili", VillageUITheme.Muted);
+                GUILayout.Label(Blocked(job) ?? (Jobs.Staffed(job) ? MetalActivity(job) : "Serve personale"), VillageUITheme.Body);
+                VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale),
+                    job == Trade.CharcoalBurner ? state.burning / BurnSeconds : SmeltingProgress);
+                DrawAssignment(job);
                 return;
             }
             GUILayout.Label(Inventory, VillageUITheme.Muted);

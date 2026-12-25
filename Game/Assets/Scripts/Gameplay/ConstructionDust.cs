@@ -15,7 +15,7 @@ namespace Echi.Gameplay
             puff.artwork = puff.gameObject.AddComponent<SpriteRenderer>();
             puff.artwork.sortingLayerID = building.sortingLayerID;
             puff.artwork.sortingOrder = building.sortingOrder + 1;
-            puff.artwork.sprite = ConstructionSite.ArtFrame(7, 0);
+            puff.artwork.sprite = ConstructionSite.ArtFrame(9, 0);
         }
 
         private void Update()
@@ -23,7 +23,7 @@ namespace Echi.Gameplay
             elapsed += Time.deltaTime;
             var frame = (int)(elapsed / .08f);
             if (frame >= 6) Destroy(gameObject);
-            else artwork.sprite = ConstructionSite.ArtFrame(7, frame);
+            else artwork.sprite = ConstructionSite.ArtFrame(9, frame);
         }
     }
 }

@@ -464,6 +464,18 @@ namespace Echi.Gameplay
             GUIUtility.ExitGUI();
         }
 
+        private void DrawWorkshops(bool metal, GUIStyle locationStyle)
+        {
+            foreach (var site in coordinator.Constructions)
+            {
+                var role = VillageProduction.Job(site.Kind);
+                if (role == Trade.None || VillageProduction.IsMetal(role) != metal) continue;
+                if (GUILayout.Button(VillageProduction.Title(site.Kind) + " · " +
+                    (site.IsComplete ? VillageProduction.Role(role) + (coordinator.Staffed(role) ? " 1/1" : " 0/1") : "Cantiere"), locationStyle))
+                { village.Development.Inspect(site); GUIUtility.ExitGUI(); }
+            }
+        }
+
         private void DrawJobs()
         {
             GUILayout.Label("Adulti disponibili: " + coordinator.Unassigned, VillageUITheme.Body);
@@ -480,17 +492,17 @@ namespace Echi.Gameplay
                 village.Exploration?.Expedition.Draw();
                 village.Exploration?.Mining.Draw();
                 var production = village.Development.Production;
+                if (production.MetallurgyUnlocked)
+                {
+                    GUILayout.Label("Metallurgia", VillageUITheme.Title);
+                    DrawWorkshops(true, locationStyle);
+                    if (production.Kiln == null || production.Foundry == null)
+                        GUILayout.Label("Autorizza carbonaia e fonderia in Costruzioni.", VillageUITheme.Muted);
+                }
                 if (production.Unlocked)
                 {
                     GUILayout.Label("Mestieri del grano", VillageUITheme.Title);
-                    foreach (var site in coordinator.Constructions)
-                    {
-                        var role = VillageProduction.Job(site.Kind);
-                        if (role == Trade.None) continue;
-                        if (GUILayout.Button(VillageProduction.Title(site.Kind) + " · " +
-                            (site.IsComplete ? VillageProduction.Role(role) + (coordinator.Staffed(role) ? " 1/1" : " 0/1") : "Cantiere"), locationStyle))
-                        { village.Development.Inspect(site); GUIUtility.ExitGUI(); }
-                    }
+                    DrawWorkshops(false, locationStyle);
                     if (production.Mill != null && production.Mill.IsComplete || production.Coop != null && production.Coop.IsComplete)
                         production.DrawAssignment(Trade.Porter);
                     else GUILayout.Label("Costruisci un mulino o un pollaio per iniziare.", VillageUITheme.Muted);
@@ -561,6 +573,8 @@ namespace Echi.Gameplay
                 "   |   Pietra " + ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, VillageUITheme.Body);
             if (village.Development.Era >= 2)
                 GUILayout.Label($"Minerale grezzo · Rame {ledger.Copper}   |   Ferro {ledger.Iron}", VillageUITheme.Body);
+            if (village.Development.Production.MetallurgyUnlocked)
+                GUILayout.Label(village.Development.Production.MetalInventory, VillageUITheme.Muted);
             GUILayout.Label($"Razioni intere {ledger.StoredFood}   |   Deposito {ledger.FoodUnits} / {ledger.CurrentFoodCapacity}", VillageUITheme.Body);
             GUILayout.Label($"Bacche {ledger.Berries}   ·   Funghi {ledger.Mushrooms}   ·   Provviste {ledger.Supplies}", VillageUITheme.Muted);
             GUILayout.Label(ledger.ExpiryStatus, ExpiringSoon ? VillageUITheme.Body : VillageUITheme.Muted);
@@ -666,20 +680,18 @@ namespace Echi.Gameplay
             if (dev.Granary == null && GUILayout.Button("Costruisci granaio (+" + dev.GranaryBonus + " posti, durata doppia)", VillageUITheme.Button)) { dev.Build(VillageBuilding.Granary); GUIUtility.ExitGUI(); }
             if (dev.ResearchHall != null && !dev.ResearchHall.IsComplete) GUILayout.Label("Casa del sapere in costruzione", VillageUITheme.Muted);
             if (dev.Granary != null && !dev.Granary.IsComplete) GUILayout.Label("Granaio in costruzione", VillageUITheme.Muted);
+            if (dev.Production.MetallurgyUnlocked)
+            {
+                GUILayout.Label("Metallurgia", VillageUITheme.Title);
+                GUILayout.Label("La carbonaia produce carbone dal legno. La fonderia lo usa per fondere rame e ferro.", VillageUITheme.Muted);
+                DrawWorkshopButtons(dev, MetalWorkshops);
+            }
+            else GUILayout.Label("La metallurgia si sblocca alla prima consegna di rame o ferro.", VillageUITheme.Muted);
             if (dev.Production.Unlocked)
             {
                 GUILayout.Label("Dal grano alla tavola", VillageUITheme.Title);
                 GUILayout.Label("Mulino e forno producono pane. Il pollaio produce uova. Riserva per i pasti · 30 s.", VillageUITheme.Muted);
-                foreach (var kind in new[] { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop })
-                {
-                    var site = dev.Production.Site(VillageProduction.Job(kind));
-                    if (GUILayout.Button((site == null ? "Costruisci · " : "Apri · ") + VillageProduction.Title(kind), VillageUITheme.Button))
-                    {
-                        if (site == null) dev.Build(kind);
-                        else dev.Inspect(site);
-                        GUIUtility.ExitGUI();
-                    }
-                }
+                DrawWorkshopButtons(dev, GrainWorkshops);
             }
             else GUILayout.Label("Mulino, forno e pollaio si sbloccano alla prima consegna di grano.", VillageUITheme.Muted);
             if (dev.AgricultureUnlocked)
@@ -690,6 +702,23 @@ namespace Echi.Gameplay
                     GUILayout.Label(field.name + " - " + field.Status + (field.Stage == CropStage.Growing ? " " + field.RemainingGrowth.ToString("0") + " s" : "") + " | raccolto " + field.Stock, VillageUITheme.Muted);
             }
             GUILayout.Label(dev.Message, VillageUITheme.Muted);
+        }
+
+        private static readonly VillageBuilding[] GrainWorkshops = { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop };
+        private static readonly VillageBuilding[] MetalWorkshops = { VillageBuilding.Kiln, VillageBuilding.Foundry };
+
+        private static void DrawWorkshopButtons(VillageDevelopment dev, VillageBuilding[] kinds)
+        {
+            foreach (var kind in kinds)
+            {
+                var site = dev.Production.Site(VillageProduction.Job(kind));
+                if (GUILayout.Button((site == null ? "Costruisci · " : "Apri · ") + VillageProduction.Title(kind), VillageUITheme.Button))
+                {
+                    if (site == null) dev.Build(kind);
+                    else dev.Inspect(site);
+                    GUIUtility.ExitGUI();
+                }
+            }
         }
 
         private void DrawGovernment()

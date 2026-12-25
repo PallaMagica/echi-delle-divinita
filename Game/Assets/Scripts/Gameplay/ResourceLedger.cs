@@ -14,6 +14,9 @@ namespace Echi.Gameplay
                 data.stone = StoredStone;
                 data.copper = Copper;
                 data.iron = Iron;
+                data.charcoal = Charcoal;
+                data.copperIngots = CopperIngots;
+                data.ironIngots = IronIngots;
                 data.food = FoodUnits;
                 data.nextFood = nextFood;
                 data.berries = Berries;
@@ -40,6 +43,9 @@ namespace Echi.Gameplay
                 StoredStone = data.stone;
                 Copper = data.copper;
                 Iron = data.iron;
+                Charcoal = data.charcoal;
+                CopperIngots = data.copperIngots;
+                IronIngots = data.ironIngots;
                 FoodUnits = data.food;
                 nextFood = data.nextFood;
                 pantry.Restore(data);
@@ -60,6 +66,32 @@ namespace Echi.Gameplay
             public int TotalExtractedStoneDeposited { get; private set; }
             public int Copper { get; private set; }
             public int Iron { get; private set; }
+            public int Charcoal { get; private set; }
+            public int CopperIngots { get; private set; }
+            public int IronIngots { get; private set; }
+            internal const int CharcoalLimit = 8;
+            internal bool CanBurnWood => StoredWood >= 6 && Charcoal <= CharcoalLimit - 2;
+
+            internal bool BurnWood()
+            {
+                if (!CanBurnWood || !TryConsume(2, "kiln")) return false;
+                Charcoal += 2;
+                Flow?.Invoke("charcoal", 2, Charcoal, "kiln");
+                return true;
+            }
+
+            internal bool Smelt(bool iron)
+            {
+                if (Charcoal < 1 || (iron ? Iron : Copper) < 2) return false;
+                Charcoal--;
+                if (iron) { Iron -= 2; IronIngots++; }
+                else { Copper -= 2; CopperIngots++; }
+                Flow?.Invoke("charcoal", -1, Charcoal, "foundry");
+                Flow?.Invoke(iron ? "iron" : "copper", -2, iron ? Iron : Copper, "foundry");
+                Flow?.Invoke(iron ? "iron_ingot" : "copper_ingot", 1, iron ? IronIngots : CopperIngots, "foundry");
+                return true;
+            }
+
             internal void DeliverOre(Ore ore)
             {
                 if (ore == Ore.Copper) Copper += 2;
