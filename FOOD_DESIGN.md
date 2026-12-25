@@ -162,10 +162,12 @@ fase, raccolto in attesa, posti e contadini assegnati. I lavoratori sono dedicat
 a quel campo; i totali nel pannello lavori sono informativi.
 
 Con A tile, il limite iniziale dei contadini è `ceil(A / 6)`, quindi da 1 a 3.
-Il costo iniziale è `ceil(2 * A / 9)` legni. Il raccolto è `round(12 * A / 9)`
-grani. Preparazione, semina e raccolta richiedono rispettivamente `8 * A / 9`,
-`4 * A / 9` e `8 * A / 9` secondi-lavoratore. La crescita richiede 90 secondi
-simulati. Il trasporto avviene con carichi di massimo 12 cibi; i tempi effettivi
+Il costo iniziale è `ceil(2 * A / 9)` legni. Il raccolto base è `4 * A` grani.
+Le falci aggiungono `ceil(A / 3)` grani. Preparazione, semina e raccolta
+richiedono rispettivamente `8 * A / 9`, `4 * A / 9` e `8 * A / 9` secondi-lavoratore.
+La crescita richiede 90 secondi simulati di base. Dopo la prima consegna di
+grano la velocità varia con la stagione e il meteo.
+Ogni contadino trasporta al massimo 39 grani per viaggio. I tempi effettivi
 dipendono dal percorso. I contadini condividono il lavoro sullo stesso campo.
 La semina avvia la crescita e le fasi lavorate attendono quando manca personale.
 
@@ -271,13 +273,21 @@ temporanei tramite debug. Non aggiunge cibo. Impiega due taglialegna, un
 mugnaio, un fornaio, un allevatore e un trasportatore. Il 30% della popolazione
 raccoglie alimenti spontanei e il 20% coltiva, con un contadino per campo.
 
-La misurazione inizia all'assegnazione dell'ultimo campo e dura due giorni
-di gioco (720 secondi) in regime ordinario. La riga `FOOD_BALANCE` riporta
+Si possono variare gli incarichi con `-balanceGatherers` e `-balanceFields`,
+lasciando almeno sei lavoratori per legna e botteghe. La misurazione inizia
+all'assegnazione dell'ultimo campo e dura di norma due giorni di gioco
+(720 secondi) in regime ordinario. `-balanceDays` accetta da 1 a 4 giorni.
+La riga `FOOD_BALANCE` riporta
 le razioni intere disponibili all'inizio, al minimo e alla fine, le consegne
 e le perdite in unità fisiche, i secondi di fame e le razioni in attesa.
-Il grano trasformato può rientrare come pane o uova, quindi sommare tutte
-le consegne sovrastima l'apporto nutritivo. Le scorte iniziali dipendono
+Per confrontare la produzione con il fabbisogno (`demand`), `netMeals`
+sottrae dal grano consegnato quello destinato a mulino e pollaio
+(`processedGrain`), divide la differenza per due e somma gli alimenti
+spontanei, il pane e le uova consegnati. Le perdite (`spoiled`) sono separate.
+Le scorte iniziali dipendono
 dalla preparazione. La prova non misura la crescita naturale del villaggio.
+
+### Serie storica precedente alla nuova resa
 
 Prima serie sul seed 1234, una partita per dimensione:
 
@@ -299,3 +309,44 @@ otto campi e dodici raccoglitori, il grano è rimasto entro 80 unità nei
 terminato con 90 razioni e 130 posti occupati su 160. Sono stati consegnati
 125 pani e 24 uova, senza fame né deterioramento nei due giorni osservati.
 Una singola partita per configurazione non basta per stabilire un limite ottimale.
+
+### Taratura con stagioni e meteo
+
+In **Scorte** il saldo appare dopo 30 secondi. Alla produzione netta media
+degli ultimi 120 secondi al massimo si sottraggono le perdite medie per
+deterioramento e il fabbisogno attuale. Un cambio di politica alimentare
+aggiorna subito il fabbisogno. Un saldo negativo fra due consegne può essere
+temporaneo. Se nessun campo è pronto o in mietitura, un avviso segnala
+quando l'autonomia è inferiore al tempo stimato fino alla prima maturazione.
+Servono poi tempo per la mietitura e spazio per la consegna.
+
+Prova di stress con `RunSaveRegression` sul seme 1234. Dopo la prima consegna
+la popolazione passa a 40 abitanti. Per 600 secondi lavorano 9 contadini
+su 8 campi, senza raccoglitori né botteghe. La durata delle carenze somma
+gli intervalli in stato `Shortage` registrati dagli eventi `crisis_changed`.
+
+| Grani per campo 3 × 3 | Carico massimo | Razioni iniziali | Grani consegnati | Secondi di carenza | Razioni finali | Pasti in attesa alla fine |
+|---:|---:|---:|---:|---:|---:|---:|
+| 12 | 12 | 69 | 336 | 437,2 | 0 | 40 |
+| 36 | 39 | 82 | 756 | 7,7 | 61 | 0 |
+
+La nuova resa incide già sulle scorte iniziali. Restano due brevi carenze
+prima delle consegne. Per coprire queste pause conviene affiancare ai
+contadini alcuni raccoglitori e scaglionare le semine.
+
+Prove con botteghe per un ciclo completo di quattro stagioni. Usare
+`-balancePopulation 40 -balanceFields 8 -balanceDays 4 -balanceGatherers 6`
+e specificare il seme con `-balanceSeed`. Con un contadino per campo e
+politica ordinaria, il fabbisogno è di 960 razioni in 1.440 secondi.
+
+| Seme | Raccoglitori | Razioni iniziali | Minimo | Razioni finali | Produzione netta in razioni | Secondi di fame |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1234 | 6 | 30 | 5 | 69 | 999 | 0 |
+| 5678 | 6 | 59 | 13 | 80 | 981 | 0 |
+| 5678 | 12 | 80 | 15 | 79 | 959,5 | 0 |
+
+Nessuna razione arretrata o perdita per deterioramento nei tre cicli.
+Sul seme 1234 il minimo copre appena 7,5 secondi senza consegne. Sul seme
+5678 il grano occupa alla fine 158 e 159 posti su 160 rispettivamente.
+La capienza limita le consegne e le scorte di partenza variano. Queste
+singole partite non stabiliscono un numero ottimale di raccoglitori.

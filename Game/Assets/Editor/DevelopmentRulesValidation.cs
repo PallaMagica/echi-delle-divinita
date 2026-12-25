@@ -33,6 +33,17 @@ public static class DevelopmentRulesValidation
             Require(Mathf.Abs(population.ArrivalProgressSeconds - progress) < .001f && population.Current == 10, "arrival suspension preserves timer");
             population.SetArrivalsAllowed(true); population.AdvanceSimulation(40);
             Require(population.Current == 11, "arrival resumes from saved progress");
+            var defaults = new VillageDevelopment.Settings();
+            var standard = root.AddComponent<FieldPlot>();
+            standard.Initialize(defaults.fieldYield, defaults.fieldGrowthSeconds, null);
+            Require(standard.HarvestYield == 36, "standard field yields eighteen raw meals");
+            typeof(FieldPlot).GetProperty("HasSickles", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).SetValue(standard, true);
+            var capacity = (int)typeof(VillageSpecialWork).GetField("GrainCapacity",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetRawConstantValue();
+            Require(standard.HarvestYield == 39 && capacity >= standard.HarvestYield,
+                "sickles keep a standard harvest within one trip");
+
             var cropObject = new GameObject("Validation field"); cropObject.transform.SetParent(root.transform);
             var crop = cropObject.AddComponent<FieldPlot>(); crop.Initialize(18, 70, null);
             crop.Claim(1); crop.Work(1, 8); crop.Work(1, 4);

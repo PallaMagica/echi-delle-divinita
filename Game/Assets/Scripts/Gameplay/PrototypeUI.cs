@@ -650,6 +650,18 @@ namespace Echi.Gameplay
             }
         }
 
+        private void DrawHarvestReserve()
+        {
+            float next = float.PositiveInfinity;
+            foreach (var field in village.Development.Fields)
+            {
+                if (field.Stage == CropStage.Ready || field.Stage == CropStage.Harvesting) return;
+                if (field.Stage == CropStage.Growing) next = Mathf.Min(next, field.RemainingGrowth);
+            }
+            if (float.IsInfinity(next) || next <= population.FoodAutonomySeconds) return;
+            GUILayout.Label($"Il primo campo matura fra {Mathf.CeilToInt(next)} s, oltre l’autonomia delle scorte. Assegna raccoglitori per integrare le scorte.", VillageUITheme.Body);
+        }
+
         private void DrawSupplies()
         {
             GUILayout.Label("Economia e provviste", VillageUITheme.Title);
@@ -685,10 +697,17 @@ namespace Echi.Gameplay
                     " /min di gioco", VillageUITheme.Muted);
                 GUILayout.Label("Produzione netta " + population.DeliveredFoodPerMinute.ToString("0.#") +
                     " /min  ·  Consumo " + population.ConsumedFoodPerMinute.ToString("0.#") + " /min", VillageUITheme.Muted);
+                if (population.StatisticsDurationSeconds >= 30)
+                {
+                    GUILayout.Label($"Saldo sul fabbisogno attuale · {population.FoodBalancePerMinute:+0.#;-0.#;0} razioni/min", VillageUITheme.Body);
+                    GUILayout.Label($"Perdite per deterioramento · {population.SpoiledFoodPerMinute:0.#} razioni/min", VillageUITheme.Muted);
+                }
                 GUILayout.Label("Media su " + population.StatisticsDurationSeconds.ToString("0") + " s di gioco (max 120)",
                     VillageUITheme.Muted);
                 GUILayout.Label("Autonomia: " + population.FoodAutonomySeconds.ToString("0") +
                     " s senza consegne o perdite", VillageUITheme.Muted);
+                if (village.Development.AgricultureUnlocked)
+                    DrawHarvestReserve();
                 if (population.PendingRations > 0 || population.MissedRationsRecently > 0)
                     GUILayout.Label("Razioni in attesa: " + population.PendingRations + "  ·  Mancate: " +
                         population.MissedRationsRecently, VillageUITheme.Muted);

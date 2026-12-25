@@ -69,6 +69,8 @@ namespace Echi.Gameplay
         public float RecoverySecondsRemaining => (float)recoveryRemaining;
         public float RequiredFoodPerMinute => Current * 60f / FoodConsumptionIntervalSeconds;
         public float DeliveredFoodPerMinute => history.DeliveredPerMinute;
+        public float SpoiledFoodPerMinute => history.SpoiledPerMinute;
+        public float FoodBalancePerMinute => DeliveredFoodPerMinute - SpoiledFoodPerMinute - RequiredFoodPerMinute;
         public float ConsumedFoodPerMinute => history.ConsumedPerMinute;
         public long MissedRationsRecently => history.Missed;
         public float StatisticsDurationSeconds => (float)Math.Min(history.Elapsed, FoodStatisticsWindowSeconds);
@@ -195,7 +197,7 @@ namespace Echi.Gameplay
         private void AdvanceStep(double seconds)
         {
             history.Advance(seconds);
-            food?.AdvanceStorage(seconds);
+            int spoiled = food == null ? 0 : food.AdvanceStorage(seconds);
             for (int i = 0; i < recentMeals.Length; i++)
                 recentMeals[i] = Math.Max(0, recentMeals[i] - seconds);
             var delivered = food == null ? 0 : food.NetHalfRations - lastNetHalfRations;
@@ -211,7 +213,7 @@ namespace Echi.Gameplay
             var missing = due - paid;
             // At most one outstanding ration per resident. Older missed meals remain only in statistics.
             PendingRations = (int)Math.Min(Current, (long)PendingRations + missing);
-            history.Record(delivered, consumed, missing);
+            history.Record(delivered, consumed, missing, spoiled);
 
             var eligibleSeconds = seconds;
             if (Hungry)
@@ -248,21 +250,22 @@ namespace Echi.Gameplay
         /// <summary>Fixed one-second buckets: bounded memory and constant work on ordinary frames.</summary>
         private sealed class FoodHistory
         {
-            private struct Bucket { public long Delivered, Consumed, Missed; }
+            private struct Bucket { public long Delivered, Consumed, Missed, Spoiled; }
             private readonly Bucket[] buckets = new Bucket[(int)FoodStatisticsWindowSeconds];
             private long currentSecond;
             private long delivered;
-            private long consumed;
+            private long consumed, spoiled;
             public long Missed { get; private set; }
             public double Elapsed { get; private set; }
             private double Duration => Math.Max(1d, Math.Min(FoodStatisticsWindowSeconds, Elapsed));
             public float DeliveredPerMinute => (float)(delivered * 30d / Duration);
+            public float SpoiledPerMinute => (float)(spoiled * 30d / Duration);
             public float ConsumedPerMinute => (float)(consumed * 60d / Duration);
 
             public void Reset()
             {
                 Array.Clear(buckets, 0, buckets.Length);
-                currentSecond = delivered = consumed = Missed = 0;
+                currentSecond = delivered = consumed = spoiled = Missed = 0;
                 Elapsed = 0;
             }
             public void Advance(double seconds)
@@ -275,16 +278,19 @@ namespace Echi.Gameplay
                     var index = (int)(currentSecond % buckets.Length);
                     delivered -= buckets[index].Delivered;
                     consumed -= buckets[index].Consumed;
+                    spoiled -= buckets[index].Spoiled;
                     Missed -= buckets[index].Missed;
                     buckets[index] = default;
                 }
             }
-            public void Record(int received, int used, int missing)
+            public void Record(int received, int used, int missing, int lost)
             {
                 var index = (int)(currentSecond % buckets.Length);
                 buckets[index].Delivered += received;
                 buckets[index].Consumed += used;
                 buckets[index].Missed += missing;
+                buckets[index].Spoiled += lost;
+                spoiled += lost;
                 delivered += received;
                 consumed += used;
                 Missed += missing;

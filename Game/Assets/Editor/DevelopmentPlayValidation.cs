@@ -125,7 +125,8 @@ public static class DevelopmentPlayValidation
     private static int bread, eggs;
     private static int balancePopulation, initialFood, initialLoss, minimumFood, peakPending;
     private static double sampleStart, previousSample, hungrySeconds;
-    private static int grain, wildFood, grainLimit = -1;
+    private static int grain, wildFood, grainUsed, grainLimit = -1;
+    private static int balanceDays, balanceGatherers, balanceFields;
 
     public static void RunFoodBalance()
     {
@@ -136,6 +137,20 @@ public static class DevelopmentPlayValidation
             throw new ArgumentException("Specify -balancePopulation 20, 30 or 40");
         int limitIndex = Array.IndexOf(args, "-grainLimit");
         if (limitIndex >= 0) grainLimit = int.Parse(args[limitIndex + 1]);
+        int Option(string name, int fallback)
+        {
+            int position = Array.IndexOf(args, name);
+            if (position < 0) return fallback;
+            if (position + 1 >= args.Length || !int.TryParse(args[position + 1], out int value))
+                throw new ArgumentException("Missing integer for " + name);
+            return value;
+        }
+        balanceDays = Option("-balanceDays", 2);
+        balanceGatherers = Option("-balanceGatherers", balancePopulation * 3 / 10);
+        balanceFields = Option("-balanceFields", balancePopulation / 5);
+        if (balanceDays < 1 || balanceDays > 4 || balanceFields < 1 || balanceGatherers < 0 ||
+            balanceFields + balanceGatherers > balancePopulation - 6)
+            throw new ArgumentException("Use 1–4 days and leave six workers for wood and workshops");
         RunProduction();
     }
 
@@ -145,8 +160,8 @@ public static class DevelopmentPlayValidation
         var jobs = village.Jobs;
         var dev = village.Development;
         var stock = village.Resources;
-        int fields = balancePopulation / 5;
-        int gatherers = balancePopulation * 3 / 10;
+        int fields = balanceFields;
+        int gatherers = balanceGatherers;
         if (pop.Current < balancePopulation)
         {
             village.Reports.MarkDebug("validation_population_" + balancePopulation);
@@ -172,7 +187,9 @@ public static class DevelopmentPlayValidation
             initialLoss = stock.Spoiled;
             stock.Flow += TrackProduction;
             stock.Flow += (resource, amount, balance, cause) => {
-                if (resource != "food" || amount <= 0) return;
+                if (resource != "food") return;
+                if (amount < 0 && (cause == "mill" || cause == "coop")) grainUsed -= amount;
+                if (amount <= 0) return;
                 if (cause == "agriculture") grain += amount;
                 if (cause == "berries" || cause == "mushrooms") wildFood += amount;
             };
@@ -182,12 +199,14 @@ public static class DevelopmentPlayValidation
         previousSample = now;
         minimumFood = Math.Min(minimumFood, stock.StoredFood);
         peakPending = Math.Max(peakPending, pop.PendingRations);
-        if (now - sampleStart < 2 * VillageLife.DaySeconds) return;
+        if (now - sampleStart < balanceDays * VillageLife.DaySeconds) return;
+        double netMeals = (grain - grainUsed) * .5 + wildFood + bread + eggs;
         village.Reports.SaveNow();
         if (village.Reports.Error != null) throw new Exception(village.Reports.Error);
         Debug.Log($"FOOD_BALANCE seed={seed} residents={pop.Current} seconds={now - sampleStart:F2} " +
             $"gatherers={jobs.Gatherers} farmers={jobs.Farmers} start={initialFood} min={minimumFood} end={stock.StoredFood} " +
             $"wild={wildFood} grain={grain} grainLimit={stock.FoodLimit("agriculture")} storedGrain={stock.GrainStock} bread={bread} eggs={eggs} spoiled={stock.Spoiled - initialLoss} " +
+            $"processedGrain={grainUsed} netMeals={netMeals:F1} demand={(now - sampleStart) * pop.RequiredFoodPerMinute / 60:F1} " +
             $"hungrySeconds={hungrySeconds:F2} peakPending={peakPending} pending={pop.PendingRations}");
         EditorApplication.Exit(0);
     }
@@ -537,7 +556,7 @@ public static class DevelopmentPlayValidation
                 {
                     foreach (var job in new[] { Trade.Miller, Trade.Baker, Trade.Breeder, Trade.Porter })
                         if (!p.Assign(job, true) || p.Assign(job, true)) throw new Exception("Trade assignment " + job);
-                    if (j.Unassigned != 0 || j.TrySetAssignments(2,1,2,1,1,0))
+                    if (j.Unassigned != j.Workers.Count - 10 || j.TrySetAssignments(2 + j.Unassigned,1,2,1,1,0))
                         throw new Exception("Trade workers double counted");
                     if (dev.Build(VillageBuilding.Mill)) throw new Exception("Duplicate mill");
                     if (CheckWorkshop(p.Mill, 0) || CheckWorkshop(p.Bakery, 2) || CheckWorkshop(p.Coop, 4))

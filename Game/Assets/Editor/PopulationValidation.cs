@@ -37,6 +37,7 @@ public static class PopulationValidation
         CheckCapacityIsNotPopulationLimit();
         CheckStatistics();
         CheckNutrition();
+        CheckFoodBalance();
         CheckFoodPolicies();
         CheckStorage();
         CheckFoodLimits();
@@ -321,6 +322,33 @@ public static class PopulationValidation
             population.AdvanceSimulation(1);
             Require(fixture.Ledger.StoredFood == 14 && population.Variety == 0,
                 "half a ration at each rate pays one meal and generic supplies give no bonus");
+        }
+    }
+
+    private static void CheckFoodBalance()
+    {
+        using (var fixture = new Fixture(40, 40))
+        {
+            var population = fixture.Population;
+            var stock = fixture.Ledger;
+            stock.ConsumeFood(15);
+            stock.DepositFood(36, "agriculture");
+            population.AdvanceSimulation(60);
+            Require(population.ConsumedFoodPerMinute == 18 && population.FoodBalancePerMinute == -22 &&
+                population.PendingRations == 22, "balance uses full demand even when meals are missed");
+            typeof(VillageMorale).GetMethod("Activate", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).Invoke(population.Morale, null);
+            population.SetFoodPolicy(FoodPolicy.Rationing);
+            Require(population.FoodBalancePerMinute == -12, "policy changes update the projected balance");
+        }
+        using (var fixture = new Fixture(0, 0))
+        {
+            fixture.Ledger.DepositFood(3, "agriculture");
+            fixture.Population.AdvanceSimulation(720);
+            Require(fixture.Population.SpoiledFoodPerMinute == .75f && fixture.Population.FoodBalancePerMinute == -.75f,
+                "three expired grains cost one and a half meals over two minutes");
+            fixture.Population.AdvanceSimulation(120);
+            Require(fixture.Population.SpoiledFoodPerMinute == 0, "expired grain leaves the rolling window");
         }
     }
 

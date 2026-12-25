@@ -257,7 +257,7 @@ Il registro conserva anche le decisioni prese e viene salvato con il villaggio.
 
 Con le falci, il raccolto successivo rende un grano aggiuntivo per ogni
 gruppo di tre celle, arrotondando il numero di gruppi per eccesso. Un campo
-3 × 3 passa da 12 a 15 grani con le impostazioni iniziali. Il grano già
+3 × 3 passa da 36 a 39 grani con le impostazioni iniziali. Il grano già
 raccolto resta invariato. La scelta vale anche per i nuovi campi.
 
 ## Comunità
@@ -640,6 +640,19 @@ La coltivazione richiede preparazione, semina, crescita e raccolta. I contadini
 portano il cibo al deposito; il raccolto eccedente resta nel campo. La crescita
 continua anche senza lavoratori assegnati. Costi e tempi della seconda era sono
 valori iniziali configurabili nelle Development Settings di PrototypeBootstrap.
+
+Con le impostazioni iniziali ogni cella produce 4 grani. Un campo 3 × 3
+fornisce 36 grani, sufficienti per 18 pasti se consumati direttamente.
+Un contadino trasporta fino a 39 grani per viaggio, compreso il raccolto
+di un campo 3 × 3 migliorato con le falci. Serve spazio libero nel deposito.
+
+In **Scorte**, dopo 30 secondi, il saldo in razioni al minuto confronta
+la produzione recente con le perdite per deterioramento e il fabbisogno
+attuale. Un saldo negativo può essere temporaneo fra due raccolti.
+Se le scorte non bastano fino alla prossima maturazione, compare un avviso.
+La mietitura e il viaggio al deposito richiedono altro tempo. Conviene
+mantenere alcuni raccoglitori attivi mentre si avviano i campi.
+
 I campi mostrano tile 16×16 diverse per preparazione, semina, crescita, raccolta
 e prodotto pronto, con solchi continui. Durante la prima preparazione alcuni
 paletti delimitano il lotto e le colonne lavorate appaiono progressivamente;

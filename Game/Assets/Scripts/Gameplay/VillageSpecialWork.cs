@@ -12,7 +12,8 @@ namespace Echi.Gameplay
         private bool hasFieldCell;
         public Vector2? FieldVisualTarget => plot != null && hasFieldCell && movement != null
             ? (Vector2?)movement.FieldCellCenter(fieldCell) : null;
-        internal const int GrainCapacity = 12;
+        // One trip for a standard 3x3 harvest, including the three extra grains from sickles.
+        internal const int GrainCapacity = VillageDevelopment.StandardHarvest + 3;
         private int cargo;
         internal int CropCargo { get => cargo; set => cargo = value; }
         internal Vector2 ResumePosition => hallPresence == HallPresence.Outside ? (Vector2)transform.position : hallApproach;

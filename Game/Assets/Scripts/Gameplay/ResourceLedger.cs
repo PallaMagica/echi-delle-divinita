@@ -175,8 +175,10 @@ namespace Echi.Gameplay
                         $"Prima scadenza · {FoodPantry.Names[kind]} ×{units} fra {seconds} s";
                 }
             }
-            internal void AdvanceStorage(double seconds)
+            // Return losses in half rations so odd grain batches retain their exact food value.
+            internal int AdvanceStorage(double seconds)
             {
+                int lostHalfRations = 0;
                 pantry.Advance(seconds);
                 for (int kind = 0; kind < VillagePopulation.FoodKinds; kind++)
                 {
@@ -184,8 +186,10 @@ namespace Echi.Gameplay
                     if (lost == 0) continue;
                     FoodUnits -= lost;
                     Spoiled += lost;
+                    lostHalfRations += kind == FoodPantry.Grain ? lost : 2 * lost;
                     Flow?.Invoke("food", -lost, FoodUnits, "spoilage");
                 }
+                return lostHalfRations;
             }
             public int FoodUnits { get; private set; } = 15;
             public int StoredFood => MealsAfterProcessing(0);

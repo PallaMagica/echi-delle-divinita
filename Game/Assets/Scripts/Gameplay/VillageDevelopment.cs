@@ -6,6 +6,8 @@ namespace Echi.Gameplay
 {
     public sealed class VillageDevelopment : MonoBehaviour
     {
+        internal const int StandardHarvest = 36;
+
         [System.Serializable]
         public sealed class Settings
         {
@@ -13,7 +15,7 @@ namespace Echi.Gameplay
             [Range(1, 25)] public int upgradeStoneCost = 6;
             [Min(1)] public float agricultureWorkSeconds = 30;
             [Min(1)] public int granaryCapacity = 120;
-            [Min(1)] public int fieldYield = 12;
+            [Min(1)] public int fieldYield = StandardHarvest;
             [Min(1)] public float fieldGrowthSeconds = 90;
         }
         public int UpgradeCost => upgradeStoneCost;
@@ -31,7 +33,7 @@ namespace Echi.Gameplay
         [SerializeField, Min(1)] private int upgradeStoneCost = 6;
         [SerializeField, Min(1)] private float agricultureWorkSeconds = 30;
         [SerializeField, Min(1)] private int granaryCapacity = 120;
-        [SerializeField, Min(1)] private int fieldYield = 12;
+        [SerializeField, Min(1)] private int fieldYield = StandardHarvest;
         [SerializeField, Min(1)] private float fieldGrowthSeconds = 90;
         public int StoneReserve { get; set; } = 4;
         public bool WantsUpgradeFirst { get; set; } = true;
