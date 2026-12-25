@@ -184,6 +184,7 @@ namespace Echi.Gameplay
             gameObject.AddComponent<VillageSteward>().Initialize(this, coordinator);
             gameObject.AddComponent<VillageMessenger>().Initialize(this);
             gameObject.AddComponent<VillagePetitions>().Initialize(this);
+            gameObject.AddComponent<VillageCelebrations>().Initialize(this);
         }
 
         private void Update()
@@ -329,6 +330,7 @@ namespace Echi.Gameplay
             Exploration.Expedition.Restore(data);
             Exploration.Mining.Restore();
             Development.Production.RestoreStaff();
+            GetComponent<VillageCelebrations>().ResetProgress();
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
             messenger.AutoPauseUrgent = data.autoPause;
