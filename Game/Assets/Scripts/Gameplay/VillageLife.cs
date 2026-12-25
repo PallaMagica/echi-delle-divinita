@@ -452,6 +452,8 @@ namespace Echi.Gameplay
             var action = Resting ? (indoors ? "Dorme in casa" : "Riposa all’aperto") :
                 walking ? (indoors ? "Rientra a casa" : "Va al falò") :
                 ShouldRest ? "Conclude il turno" : worker.State == WorkerState.Building ? "Costruisce" :
+                worker.State == WorkerState.ImproveRoad ? "Migliora il sentiero" :
+                worker.State == WorkerState.MoveToRoad ? "Va al sentiero" :
                 worker.State == WorkerState.Clearing ? "Sgombera" : worker.VisualWork != VillagerActivity.Idle ? "Al lavoro" :
                 worker.GetComponent<VillagerVisual>().Activity == VillagerActivity.Walk ? "In cammino" :
                 Retired ? "Tempo libero" : IsChild ? (Age < 5 ? "Vicino a casa" : "Gioca") :

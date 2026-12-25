@@ -178,6 +178,9 @@ namespace Echi.Gameplay
             Reports.OnFounded();
             Development = gameObject.AddComponent<VillageDevelopment>();
             Development.Initialize(this, biomeWorld, developmentSettings);
+            villagePathMap = FindVillagePathMap();
+            if (villagePathMap != null)
+                coordinator.Roads = new VillageRoads(villagePathMap, villageCenter, Development);
             gameObject.AddComponent<VillageSteward>().Initialize(this, coordinator);
             gameObject.AddComponent<VillageMessenger>().Initialize(this);
             gameObject.AddComponent<VillagePetitions>().Initialize(this);
@@ -272,6 +275,7 @@ namespace Echi.Gameplay
                 center = villageCenter, seed = biomeWorld.Seed, terrainVersion = biomeWorld.TerrainVersion,
                 elapsedDaysSeconds = Life.Elapsed,
                 explored = Exploration.Capture(),
+                roads = coordinator.Roads?.Capture(),
                 familyProgress = Life.FamilyProgress,
                 deaths = Life.Deaths, memorial = Life.Memorial.ToArray(),
                 residents = workers.Select(w => w.Capture()).ToArray(),
@@ -316,6 +320,7 @@ namespace Echi.Gameplay
                 Development.RegisterBuilding(site, s.upgrading);
             }
             Development.Restore(data);
+            coordinator.Roads?.Restore(data.roads);
             GetComponent<VillagePetitions>().Restore(data);
             for (var i = 0; i < workers.Length; i++) workers[i].Restore(data.residents[i]);
             Life.Restore(data, workers);
@@ -551,8 +556,7 @@ namespace Echi.Gameplay
 
         private void OnHousePrepared(AutomaticVillageLayout.Plan plan, SpriteRenderer visual)
         {
-            if (villagePathMap != null && pathTile != null)
-                foreach (var cell in plan.PathCells) villagePathMap.SetTile(cell, pathTile);
+            coordinator.Roads?.Lay(plan.PathCells);
             if (visual != null) visual.enabled = true;
         }
 
@@ -757,6 +761,7 @@ namespace Echi.Gameplay
                 biomeWorld.TreeSpawned -= OnWorldTreeSpawned;
                 biomeWorld.TreeRemoved -= OnWorldTreeRemoved;
             }
+            coordinator?.Roads?.Dispose();
             if (square != null) Destroy(square);
         }
     }

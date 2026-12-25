@@ -13,7 +13,9 @@ namespace Echi.Gameplay
         MoveToClearance,
         Clearing,
         MoveToConstruction,
-        Building
+        Building,
+        MoveToRoad,
+        ImproveRoad
     }
 
     public sealed class WorkerController : MonoBehaviour
@@ -31,6 +33,7 @@ namespace Echi.Gameplay
         private Storage storage;
         private ConstructionSite construction;
         private WorkerMovement movement;
+        private VillageRoads.Segment road;
         private VillageExpedition expedition;
         private Ore ore;
         private bool mining;
@@ -79,6 +82,7 @@ namespace Echi.Gameplay
             {
                 if (Routine != null && (Routine.Resting || Routine.Returning)) return VillagerActivity.Idle;
                 if (mining) return VillagerActivity.MineStone;
+                if (State == WorkerState.ImproveRoad) return VillagerActivity.Build;
                 if (State == WorkerState.Building && construction != null && construction.IsClaimedBy(WorkerId))
                     return VillagerActivity.Build;
                 if (IsFarmer && specialWork != null && specialWork.isActiveAndEnabled)
@@ -125,6 +129,7 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (State == WorkerState.ImproveRoad) return targetPosition;
                 if (State == WorkerState.Building && construction != null)
                     return (Vector2)construction.transform.position + construction.VisualOffset;
                 if (IsFarmer && specialWork != null && specialWork.FieldVisualTarget.HasValue)
@@ -136,7 +141,7 @@ namespace Echi.Gameplay
             }
         }
         public int WorkerId { get { return GetInstanceID(); } }
-        public string TargetName { get { return target != null ? target.name : preparationTree != null ? preparationTree.name :
+        public string TargetName { get { return road != null ? "Sentiero" : target != null ? target.name : preparationTree != null ? preparationTree.name :
             State == WorkerState.MoveToClearance || State == WorkerState.Clearing ? "Sgombero" :
             State == WorkerState.MoveToConstruction || State == WorkerState.Building ? "Cantiere" : "nessuno"; } }
 
@@ -199,6 +204,7 @@ namespace Echi.Gameplay
         private FoodGathering foodGathering;
         internal void EndCareer()
         {
+            StopRoadWork();
             target = preparationTree = null;
             construction = null;
             State = WorkerState.Idle;
@@ -264,6 +270,8 @@ namespace Echi.Gameplay
                 return;
             }
             var rest = Routine != null && Routine.ShouldRest;
+            if (road != null && (rest || !coordinator.IsBuilder(this)))
+                StopRoadWork();
             if (expedition != null && expedition.Traveller == this)
             {
                 expedition.Travel(this, movement, Speed, rest || coordinator.TradeOf(this) != Trade.Explorer);
@@ -370,6 +378,18 @@ namespace Echi.Gameplay
                 case WorkerState.Clearing:
                     ClearObstacle();
                     break;
+                case WorkerState.MoveToRoad:
+                    stateTimer += Time.deltaTime;
+                    if (movement.MoveTo(targetPosition, Speed)) State = WorkerState.ImproveRoad;
+                    else if (movement.Unreachable || stateTimer >= TravelTimeout)
+                    {
+                        road.retryAt = Time.time + 10f;
+                        StopRoadWork();
+                    }
+                    break;
+                case WorkerState.ImproveRoad:
+                    if (coordinator.Roads.Advance(road, Time.deltaTime)) StopRoadWork();
+                    break;
                 case WorkerState.MoveToConstruction:
                     MoveToConstruction();
                     break;
@@ -413,6 +433,17 @@ namespace Echi.Gameplay
                 target = null;
                 stateTimer = 0;
                 State = WorkerState.MoveToConstruction;
+                return;
+            }
+
+            // Retry site jobs between segments, even if a site is currently waiting for materials.
+            if (carried == 0 && coordinator != null && coordinator.IsBuilder(this) &&
+                coordinator.Roads?.Claim(WorkerId) is VillageRoads.Segment segment)
+            {
+                road = segment;
+                targetPosition = movement.FieldCellCenter(road.cell);
+                stateTimer = 0;
+                State = WorkerState.MoveToRoad;
                 return;
             }
 
@@ -696,8 +727,18 @@ namespace Echi.Gameplay
             if (movement != null) movement.ClearRoute();
         }
 
+        private void StopRoadWork()
+        {
+            if (road == null) return;
+            road.owner = 0;
+            road = null;
+            movement.ClearRoute();
+            State = WorkerState.FindResource;
+        }
+
         private void OnDisable()
         {
+            StopRoadWork();
             if (coordinator != null) coordinator.ReleaseWorker(this);
         }
     }

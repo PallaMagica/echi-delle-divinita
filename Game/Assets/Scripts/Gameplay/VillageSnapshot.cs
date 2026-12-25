@@ -11,6 +11,7 @@ namespace Echi.Gameplay
         [NonSerialized] public bool fromBackup;
         public int seed;
         public int terrainVersion;
+        public VillageRoads.Segment[] roads;
         public Vector2Int[] explored;
         public ExpeditionState expedition;
         public ExpeditionSite[] discoveries;

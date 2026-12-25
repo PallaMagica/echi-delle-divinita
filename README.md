@@ -30,6 +30,19 @@ degli arrivi. Dalla seconda era gli abitanti possono presentare richieste al sov
 Le decisioni del sovrano influenzano la fiducia del villaggio e il ritmo degli arrivi.
 I rapporti fra gruppi restano uno sviluppo futuro.
 
+## Sentieri del villaggio
+
+Quando un cantiere viene sgomberato, il collegamento al villaggio nasce in
+terra battuta. Dalla seconda era i costruttori liberi migliorano i sentieri
+con terra ocra e pietre chiare, a partire dai tratti più vicini al falò.
+Ogni cella richiede due secondi di lavoro sul posto, senza prelievi dal deposito.
+Tra un tratto e il successivo i costruttori danno precedenza ai cantieri.
+Il riposo o un cambio di incarico interrompono il lavoro senza azzerarlo.
+
+I salvataggi conservano le migliorie e i lavori parziali. Nei villaggi salvati
+prima di questa modifica le strade ripartono dalla terra battuta.
+Il lastricato è predisposto per la terza era, ancora da introdurre.
+
 ## Dal grano alla tavola
 
 Dopo la prima consegna di grano, apri **Costruzioni** per autorizzare

@@ -10,6 +10,7 @@ namespace Echi.Gameplay
         private readonly List<WorkerController> waitingWorkers = new List<WorkerController>();
         private readonly List<TreeResource> trees = new List<TreeResource>();
         private readonly List<ConstructionSite> constructions = new List<ConstructionSite>();
+        internal VillageRoads Roads { get; set; }
         private Storage storage;
         private int nextTreeIndex;
         public int StoneGatherers { get; private set; }
