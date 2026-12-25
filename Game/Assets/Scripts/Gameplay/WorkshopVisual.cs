@@ -56,11 +56,9 @@ namespace Echi.Gameplay
             IsWorking = working;
             if (row == 0)
             {
-                // One column per 7.5 degrees. At rest only the loose sail edges move.
+                // Keep exactly the last working pose while the mill is stopped.
                 if (working) rotor = Mathf.Repeat(rotor + seconds * 10, Columns);
-                phase = Mathf.Repeat(phase + seconds, 3.2f);
-                var flutter = !working && (phase < .25f || (phase >= .45f && phase < .6f));
-                artwork.sprite = frames[flutter ? 1 : 0, (int)rotor];
+                artwork.sprite = frames[0, (int)rotor];
                 return;
             }
 

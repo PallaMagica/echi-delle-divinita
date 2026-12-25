@@ -16,7 +16,7 @@ def paint(image, x, y, *rows):
                 image.putpixel((x + i, y + j + 8), tuple(color))
 
 
-def mill(image, angle, flutter):
+def mill(image, angle, _idle):
     # Restore the tiles and plaster behind the original painted sails.
     paint(image, 4, 2, "................", "................", ".......22.......",
           ".....25442......", "....22554222....", "...2542552442...",
@@ -34,8 +34,7 @@ def mill(image, angle, flutter):
                     continue
                 if abs(across) <= .55:
                     paint(image, x, y, '2')
-                edge = 2.6 if flutter and along > 7 and arm in (0, 3) else 1.65
-                if along >= 3 and -.35 <= across < edge:
+                if along >= 3 and -.35 <= across < 1.65:
                     paint(image, x, y, '6' if across < .55 else '7')
     paint(image, 11, 9, "63", "32")
 

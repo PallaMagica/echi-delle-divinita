@@ -115,14 +115,21 @@ public static class HouseArtValidation
             var changes = false;
             for (var i = 0; i < 32; i++)
                 changes |= Step(.25f, false) != idle;
-            Require(changes, kind + " moves at rest");
+            Require(changes == (kind != VillageBuilding.Mill), kind + " has the expected resting behavior");
             var active = Step(.3f, true);
             var next = Step(.3f, true);
             Require(active != next && Step(0, true) == next, kind + " advances only with simulation time");
             var stopped = Step(.5f, false);
             if (kind == VillageBuilding.Mill)
-                Require(stopped.rect.x == next.rect.x && Step(2, false).rect.x == next.rect.x,
-                    "mill holds its angle between jobs");
+            {
+                Require(stopped == next, "mill holds the last working sprite");
+                for (int angle = 0; angle < 12; angle++)
+                {
+                    var pose = Step(.1f, true);
+                    for (int i = 0; i < 32; i++)
+                        Require(Step(.1f, false) == pose, "stationary sails never change pixels");
+                }
+            }
             else
                 Require(stopped.rect.y == idle.rect.y && stopped.rect.y != next.rect.y,
                     kind + " returns to the idle row");
