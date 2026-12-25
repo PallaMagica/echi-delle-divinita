@@ -153,6 +153,7 @@ public static class VillageResourceValidation
                 for (var x = -1; x <= 1; x++)
                     generate.Invoke(world, new object[] { center + new Vector2Int(x, y) });
                 var food = world.GetFoodAvailability(start);
+                if (seed == 1234) CheckLandscape(world);
                 rows.AppendLine(string.Join(",", seed, true,
                     start.x.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     start.y.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -171,6 +172,69 @@ public static class VillageResourceValidation
                 UnityEditor.SceneManagement.NewSceneMode.Single);
         }
     }
+    private static void CheckLandscape(InfiniteBiomeWorld world)
+    {
+        var motion = typeof(InfiniteBiomeWorld).GetField("landscape", Hidden).GetValue(world);
+        var draw = motion.GetType().GetMethod("Draw", Hidden);
+        var camera = Camera.main;
+        var tree = world.HarvestableTrees[0];
+        var renderer = tree.GetComponent<SpriteRenderer>();
+        var original = renderer.sprite;
+        var position = tree.transform.position;
+        var wood = tree.Remaining;
+        var sheet = Resources.Load<Texture2D>("landscape_motion");
+        Require(sheet != null && sheet.width == 160 && sheet.height == 368 &&
+            sheet.filterMode == FilterMode.Point && sheet.mipmapCount == 1, "crisp motion frames");
+        camera.orthographicSize = 5;
+        camera.transform.position = position + Vector3.back * 10;
+        void Draw(float time) => draw.Invoke(motion, new object[] { camera, time });
+        var moved = false;
+        for (int tick = 0; tick < 64; tick++)
+        {
+            Draw(tick / 8f);
+            if (renderer.sprite == original) continue;
+            var pose = renderer.sprite;
+            moved = true;
+            Require(pose.texture == sheet && pose.pivot == new Vector2(10, 0) &&
+                tree.transform.position == position && tree.Remaining == wood, "wind preserves roots and resources");
+            Draw(tick / 8f);
+            Require(renderer.sprite == pose, "paused wind stays still");
+            camera.transform.position += Vector3.right * 1000;
+            Draw(tick / 8f);
+            camera.transform.position -= Vector3.right * 1000;
+            Draw(tick / 8f);
+            Require(renderer.sprite == pose, "wind follows world coordinates after panning");
+            break;
+        }
+        Require(moved, "a gust reaches the canopy");
+        motion.GetType().GetMethod("Hide", Hidden).Invoke(motion, null);
+        foreach (var item in world.GetComponentsInChildren<SpriteRenderer>())
+            if (item.name == "Landscape detail") Require(!item.enabled, "regional map hides details");
+
+        // A separate patch on the coast exercises negative chunk coordinates and unloading.
+        var coast = new Vector2Int(52, -143);
+        typeof(InfiniteBiomeWorld).GetMethod("GenerateChunk", Hidden).Invoke(world, new object[] { coast });
+        camera.transform.position = new Vector3(1669, -4550, -10);
+        var foam = new HashSet<Sprite>();
+        var reflections = new HashSet<Sprite>();
+        for (int tick = 0; tick < 64; tick++)
+        {
+            Draw(tick / 8f);
+            foreach (var item in world.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!item.enabled || item.name != "Landscape detail") continue;
+                var row = 22 - (int)item.sprite.rect.y / 16;
+                if (row < 14) foam.Add(item.sprite);
+                if (row == 14) reflections.Add(item.sprite);
+            }
+        }
+        Require(foam.Count >= 8 && reflections.Count == 8, "shoreline foam and water reflections animate");
+        motion.GetType().GetMethod("Remove", Hidden).Invoke(motion, new object[] { coast });
+        Draw(0);
+        foreach (var item in world.GetComponentsInChildren<SpriteRenderer>())
+            if (item.name == "Landscape detail") Require(!item.enabled, "unloaded coast leaves no floating details");
+    }
+
     private static void Require(bool condition, string message)
     { if (!condition) throw new InvalidOperationException("Village resources: " + message); }
 }

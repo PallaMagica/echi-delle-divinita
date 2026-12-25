@@ -15,6 +15,8 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     [SerializeField] private Tilemap decorationTilemap;
     private Tilemap pathTilemap;
     [SerializeField] private Transform viewer;
+    private LandscapeMotion landscape;
+    private WorldCameraController worldCamera;
 
     [Header("Streaming")]
     [SerializeField, Min(8)] private int chunkSize = 32;
@@ -165,6 +167,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             var renderer = root.AddComponent<SpriteRenderer>();
             renderer.sprite = tile.sprite;
             renderer.sortingOrder = 21;
+            landscape.AddTree(GetChunkAt(center), cell, renderer);
             var tree = root.AddComponent<TreeResource>();
             tree.Initialize(3);
             tree.Depleted += OnDebugTreeDepleted;
@@ -714,6 +717,19 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         Debug.Log($"InfiniteBiomeWorld generated verified initial chunk {viewerChunk}.", this);
     }
 
+    private void LateUpdate()
+    {
+        if (landscape == null) return;
+        var cam = Camera.main;
+        if (cam == null || !cam.orthographic) return;
+        if (worldCamera == null || worldCamera.gameObject != cam.gameObject)
+            worldCamera = cam.GetComponent<WorldCameraController>();
+        if (worldCamera != null && worldCamera.IsMapView) landscape.Hide();
+        else landscape.Draw(cam, Time.time);
+    }
+
+    private void OnDisable() => landscape?.Hide();
+
     private void Update()
     {
         UpdateBerryRegrowth(Time.deltaTime);
@@ -808,6 +824,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         layerTiles = new TileBase[chunkSize * chunkSize];
         FindDecorationTilemap();
         FindPathTilemap();
+        landscape = new LandscapeMotion(this, pathTilemap, chunkSize);
         ClearRuntimeMaps();
         initialized = true;
         return true;
@@ -843,6 +860,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
 
     private void GenerateChunk(Vector2Int chunk)
     {
+        landscape.Begin(chunk);
         var originX = chunk.x * chunkSize;
         var originY = chunk.y * chunkSize;
         var cornerWidth = chunkSize + 1;
@@ -859,6 +877,8 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             {
                 var biomeId = GetLowestCornerBiome(x, y);
                 baseTiles[y * chunkSize + x] = GetGroundVariant(biomeId, originX + x, originY + y);
+                landscape.AddCell(chunk, originX + x, originY + y, biomeId,
+                    biomeId < 2 ? GetTransitionMask(x, y, 2) : 0);
             }
         }
         baseTilemap.SetTilesBlock(bounds, baseTiles);
@@ -1059,6 +1079,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         var renderer = treeObject.AddComponent<SpriteRenderer>();
         renderer.sprite = sprite;
         renderer.sortingOrder = 21;
+        landscape.AddTree(GetChunkAt(treeObject.transform.position), cell, renderer);
         var resource = treeObject.AddComponent<TreeResource>();
         resource.Initialize(villageTreeStock.TryGetValue(cell, out var stock) ? stock : 3);
         resource.Depleted += OnTreeDepleted;
@@ -1201,6 +1222,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             if (decorationTilemap != null)
                 decorationTilemap.SetTilesBlock(bounds, layerTiles);
             loadedChunks.Remove(chunk);
+            landscape.Remove(chunk);
             placementRevision++;
         }
     }
@@ -1264,6 +1286,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
 
     private void ClearRuntimeMaps()
     {
+        landscape.Clear();
         foreach (var source in stoneSources.Values) { source.Loaded = false; source.Release(source.Owner); }
         foreach (var source in foodSources.Values) { source.Loaded = false; source.Release(source.Owner); }
         foreach (var tree in harvestableTrees)
