@@ -8,6 +8,7 @@ namespace Echi.Gameplay
             private SpriteRenderer artwork;
             private Sprite[] loadStages;
             private int displayedStage = -1;
+            internal float WorkRate(ForgedTool tool) => ledger == null ? 1f : ledger.WorkRate(tool);
             public int FreeStoneSpace => ledger == null ? 0 : ledger.FreeStoneSpace;
             public int DepositStone(int amount) => ledger == null ? 0 : ledger.DepositStone(amount);
             public int DepositStone(int amount, StoneSourceKind kind) =>

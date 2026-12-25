@@ -17,6 +17,7 @@ namespace Echi.Gameplay
                 data.charcoal = Charcoal;
                 data.copperIngots = CopperIngots;
                 data.ironIngots = IronIngots;
+                data.forge = Tools;
                 data.food = FoodUnits;
                 data.nextFood = nextFood;
                 data.berries = Berries;
@@ -46,6 +47,7 @@ namespace Echi.Gameplay
                 Charcoal = data.charcoal;
                 CopperIngots = data.copperIngots;
                 IronIngots = data.ironIngots;
+                Tools = data.forge ?? new ForgeState();
                 FoodUnits = data.food;
                 nextFood = data.nextFood;
                 pantry.Restore(data);
@@ -69,6 +71,29 @@ namespace Echi.Gameplay
             public int Charcoal { get; private set; }
             public int CopperIngots { get; private set; }
             public int IronIngots { get; private set; }
+            internal ForgeState Tools { get; private set; } = new();
+            public float WorkRate(ForgedTool tool) => 1f + .25f * (int)Tools.Equipped(tool);
+
+            internal bool ForgeTools()
+            {
+                bool iron = Tools.metal == ToolMetal.Iron;
+                if (Charcoal == 0 || (iron ? IronIngots : CopperIngots) == 0 ||
+                    Tools.metal <= Tools.Equipped(Tools.order)) return false;
+                switch (Tools.order)
+                {
+                    case ForgedTool.Axes: Tools.axes = Tools.metal; break;
+                    case ForgedTool.Picks: Tools.picks = Tools.metal; break;
+                    case ForgedTool.Sickles: Tools.sickles = Tools.metal; break;
+                    default: return false;
+                }
+                Charcoal--;
+                if (iron) IronIngots--;
+                else CopperIngots--;
+                Flow?.Invoke("charcoal", -1, Charcoal, "forge");
+                Flow?.Invoke(iron ? "iron_ingot" : "copper_ingot", -1, iron ? IronIngots : CopperIngots, "forge");
+                return true;
+            }
+
             internal const int CharcoalLimit = 8;
             internal bool CanBurnWood => StoredWood >= 6 && Charcoal <= CharcoalLimit - 2;
 

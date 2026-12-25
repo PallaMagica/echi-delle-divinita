@@ -75,7 +75,7 @@ namespace Echi.Gameplay
                 }
                 return true;
             }
-            timer += Time.deltaTime;
+            timer += Time.deltaTime * (source.Kind == StoneSourceKind.Rock ? storage.WorkRate(ForgedTool.Picks) : 1f);
             if (timer < .8f) return true;
             if (world.HarvestStone(source, GetInstanceID()))
             {

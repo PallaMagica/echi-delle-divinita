@@ -498,7 +498,7 @@ namespace Echi.Gameplay
                 return;
             }
 
-            workTimer += Time.deltaTime;
+            workTimer += Time.deltaTime * storage.WorkRate(ForgedTool.Axes);
             stateTimer += Time.deltaTime;
             if (stateTimer >= GatherTimeout)
             {

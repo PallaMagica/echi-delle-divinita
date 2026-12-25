@@ -145,7 +145,7 @@ namespace Echi.Gameplay
                 cargo = plot.Take(Owner, Mathf.Min(GrainCapacity, space));
                 ReleasePlot();
             }
-            else plot.Work(Owner, Time.deltaTime);
+            else plot.Work(Owner, Time.deltaTime * (plot.Stage == CropStage.Harvesting ? storage.WorkRate(ForgedTool.Sickles) : 1f));
             return true;
         }
         private void ReleasePlot()

@@ -97,6 +97,20 @@ def foundry(image, frame, idle):
         paint(image, 9, 20, '4565' if frame % 2 else '5654')
 
 
+def forge(image, frame, idle):
+    smoke(image, 6, 3, frame, idle)
+    if idle:
+        return
+    paint(image, 5, 15, *[(' 4 ', '455', '576'), ('4 4', '545', '657')][frame % 2])
+    # Hammer drops onto the hot billet twice per loop.
+    beat = frame % 6
+    y = (12, 12, 14, 16, 15, 13)[beat]
+    paint(image, 14, y, '731  ', '11122')
+    paint(image, 14, 18, '655' if beat == 3 else '544')
+    if beat in (3, 4):
+        paint(image, 12, 16 - (beat - 3) * 2, '6    7', ' 5  6')
+
+
 # Pixel coordinates share the same 24 px lot and palette as the grain workshops.
 for name, top, rows in [
     ('kiln', 6, [
@@ -105,6 +119,13 @@ for name, top, rows in [
         '  013223232232232110', '  012223220002222210', '  013222203331022310',
         '  012232013001102210', '  012222010000102210', '  013222010000102110',
         ' 06262620133331011000', ' 02222220000000001010', '  000000  1111  0000']),
+    ('forge', 3, [
+        '    00000', '    07310', '    01310  00', '    0731000640',
+        '    01300664440', '   00066444244400', '  0644442444442440',
+        ' 064424444424444440', '06644424444444244440', '02222222222222222220',
+        '  033331310      060', '  031113610      030', '  013000310      030',
+        '  031000110      020', '  013000310      020', '  033111310  00000000',
+        '  013333110  07333310', '  031113310   011100', '  000000000  0133310']),
     ('foundry', 2, [
         '             000000', '             033310', '              0310', '              0130',
         '      00      0310', '     0640    013310', '    064440   033110', '   06424440 01313110',
@@ -117,8 +138,8 @@ for name, top, rows in [
     canvas.crop((0, 8, 24, 32)).save(ROOT / (name + '.png'))
 
 
-atlas = Image.new("RGBA", (12 * 24, 10 * 32))
-for row, draw in enumerate((mill, bakery, coop, kiln, foundry)):
+atlas = Image.new("RGBA", (12 * 24, 12 * 32))
+for row, draw in enumerate((mill, bakery, coop, kiln, foundry, forge)):
     base = Image.open(ROOT / (draw.__name__ + ".png")).convert("RGBA")
     for idle in (False, True):
         for frame in range(12):

@@ -84,7 +84,8 @@ public static class ExpeditionDemoValidation
             var production = village.Development.Production;
             if (stage >= 4)
             {
-                TestMetallurgy(village, production, stock);
+                if (stage >= 8) TestForge(village, production, stock);
+                else TestMetallurgy(village, production, stock);
                 return;
             }
             if (!village.Jobs.Staffed(Trade.Miner)) throw new Exception("Lost miner");
@@ -117,6 +118,8 @@ public static class ExpeditionDemoValidation
         {
             // Supply construction materials only. All ore comes from the two mine trips.
             stock.TryDeposit(stock.FreeWoodSpace);
+            if (production.Smithy.Unlocked || village.Development.Build(VillageBuilding.Forge))
+                throw new Exception("Forge available before the first ingot");
             if (production.Kiln == null) { village.Development.Build(VillageBuilding.Kiln); return; }
             if (!production.Kiln.IsComplete) return;
             if (production.Foundry == null) { village.Development.Build(VillageBuilding.Foundry); return; }
@@ -151,6 +154,66 @@ public static class ExpeditionDemoValidation
             stock.StoredWood != 4 || stock.Charcoal != 2 || !production.MetallurgyUnlocked)
             throw new Exception("Incorrect metallurgy balance");
         Debug.Log("METALLURGY_PASS both workshops, reserve, ingots and mid-cycle reload");
+        if (!production.Assign(Trade.CharcoalBurner, false) || !production.Assign(Trade.Smelter, false) ||
+            !village.Jobs.TrySetAssignments(0, 1)) throw new Exception("Could not free the construction crew");
+        stage++;
+    }
+
+    private static void TestForge(PrototypeBootstrap village, VillageProduction production, ResourceLedger stock)
+    {
+        var smithy = production.Smithy;
+        if (stage == 8)
+        {
+            stock.TryDeposit(stock.FreeWoodSpace);
+            if (production.Forge == null) { village.Development.Build(VillageBuilding.Forge); return; }
+            if (!production.Forge.IsComplete) return;
+            if (!village.Jobs.TrySetAssignments(0, 0) || village.Development.Build(VillageBuilding.Forge) ||
+                !production.Assign(Trade.Smith, true) || !smithy.Commission(ForgedTool.Picks, ToolMetal.Copper) ||
+                smithy.Commission(ForgedTool.Sickles, ToolMetal.Iron))
+                throw new Exception("Forge setup or order exclusivity failed");
+            stage++;
+            return;
+        }
+        if (!village.Jobs.Staffed(Trade.Smith)) throw new Exception("Lost smith");
+        if (stage == 9)
+        {
+            if (smithy.Progress < .3f) return;
+            savedProgress = smithy.Progress;
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            if (stock.CopperIngots != 1 || stock.Charcoal != 2 || !save.SaveVillage() || !save.LoadVillage())
+                throw new Exception("Mid-order save failed");
+            stage++;
+            return;
+        }
+        if (stage == 10)
+        {
+            if (smithy.Order != ForgedTool.Picks || smithy.Progress < savedProgress - .001f)
+                throw new Exception("Lost forge order");
+            stage++;
+        }
+        if (smithy.Order != ForgedTool.None) return;
+        if (stage == 11)
+        {
+            if (stock.WorkRate(ForgedTool.Picks) != 1.25f || stock.CopperIngots != 0 || stock.Charcoal != 1 ||
+                !smithy.Commission(ForgedTool.Axes, ToolMetal.Iron))
+                throw new Exception("Incorrect copper tool delivery");
+            stage++;
+            return;
+        }
+        if (stage == 12)
+        {
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            if (!save.SaveVillage() || !save.LoadVillage()) throw new Exception("Finished tools save failed");
+            stage++;
+            return;
+        }
+        if (!smithy.Unlocked || !production.MetallurgyUnlocked || stock.IronIngots != 0 || stock.Charcoal != 0 ||
+            stock.WorkRate(ForgedTool.Axes) != 1.5f || stock.WorkRate(ForgedTool.Picks) != 1.25f ||
+            stock.WorkRate(ForgedTool.Sickles) != 1f || smithy.Commission(ForgedTool.Sickles, ToolMetal.Copper))
+            throw new Exception("Tool effects, cost or unlock lost on reload");
+        Debug.Log("FORGE_PASS copper picks, iron axes, stock and order restoration");
         EditorApplication.Exit(0);
     }
 }

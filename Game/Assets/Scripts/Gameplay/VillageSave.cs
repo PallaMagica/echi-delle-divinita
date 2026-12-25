@@ -71,10 +71,11 @@ namespace Echi.Gameplay
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
-                data.production.staff.Any(job => job <= Trade.None || job > Trade.Smelter ||
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.Smith ||
                     job >= Trade.Explorer && data.era < 2)) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
+            if (data.forge != null && !data.forge.Valid(data)) throw new InvalidDataException();
             if (data.charcoal < 0 || data.charcoal > ResourceLedger.CharcoalLimit ||
                 data.copperIngots < 0 || data.ironIngots < 0 ||
                 data.production != null && (!(data.production.burning >= 0 && data.production.burning < VillageProduction.BurnSeconds) ||

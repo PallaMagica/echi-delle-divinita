@@ -26,21 +26,22 @@ namespace Echi.Gameplay
                 VillageBuilding.Coop => 4,
                 VillageBuilding.Kiln => 6,
                 VillageBuilding.Foundry => 8,
+                VillageBuilding.Forge => 10,
                 _ => -1
             };
             if (frames == null || frames[0, 0] == null)
             {
                 var sheet = Resources.Load<Texture2D>("Buildings/workshop_animation");
-                if (sheet == null || sheet.width != Columns * 24 || sheet.height != 10 * 32)
+                if (sheet == null || sheet.width != Columns * 24 || sheet.height != 12 * 32)
                 {
                     Debug.LogError("Missing or invalid workshop animation sheet", this);
                     enabled = false;
                     return;
                 }
-                frames = new Sprite[10, Columns];
-                for (var y = 0; y < 10; y++)
+                frames = new Sprite[12, Columns];
+                for (var y = 0; y < 12; y++)
                 for (var x = 0; x < Columns; x++)
-                    frames[y, x] = Sprite.Create(sheet, new Rect(x * 24, (9 - y) * 32, 24, 32),
+                    frames[y, x] = Sprite.Create(sheet, new Rect(x * 24, (11 - y) * 32, 24, 32),
                         new Vector2(.5f, 12f / 32), 16, 0, SpriteMeshType.FullRect);
             }
             if (kind == VillageBuilding.Mill) visitor = new MillBird(artwork);

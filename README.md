@@ -529,7 +529,31 @@ tutto il ciclo.
 Gli abitanti lavorano presso gli edifici. Al termine di ogni ciclo i
 materiali e i prodotti si aggiornano direttamente in **Scorte**. Non serve
 un trasportatore. Puoi sospendere il lavoro liberando l’addetto e riprenderlo
-anche dopo un salvataggio. Per ora i lingotti restano in deposito.
+anche dopo un salvataggio.
+
+### Fucina e utensili
+
+Al primo lingotto apri **Costruzioni → Metallurgia** e autorizza la fucina
+per 6 legni e 4 pietre. A edificio completato, scegli **Lavori → Metallurgia
+→ Fucina**, assegna un fabbro e premi **rame** o **ferro** accanto alla
+dotazione che vuoi ordinare. Ogni ordine richiede 20 secondi di lavoro,
+1 lingotto del metallo scelto e 1 carbone.
+
+- Le **asce** velocizzano il taglio dei boscaioli.
+- I **picconi** velocizzano l’estrazione di pietra dalle rocce e di minerale
+  dalle miniere. La raccolta di ciottoli resta invariata.
+- Le **falci** velocizzano la mietitura. Il bonus di resa delle falci ottenute
+  tramite le Udienze continua a valere separatamente.
+
+Il rame aumenta la velocità di lavoro del 25%, il ferro del 50%. I tempi di
+viaggio restano invariati. Ogni dotazione vale per tutti gli addetti presenti
+e futuri. Puoi scegliere direttamente il ferro o sostituire il rame con il
+ferro. I due bonus non si sommano. In **Scorte** trovi le dotazioni in uso.
+
+La fucina accetta un ordine alla volta e consuma i materiali al completamento.
+Senza carbone il lavoro si ferma. Liberare il fabbro conserva i progressi,
+annullare l’ordine li azzera. Il salvataggio conserva l’ordine in corso e gli
+utensili già consegnati.
 
 ## Food balance and world seeds
 

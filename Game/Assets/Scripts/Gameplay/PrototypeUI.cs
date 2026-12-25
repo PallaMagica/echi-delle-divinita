@@ -496,6 +496,8 @@ namespace Echi.Gameplay
                 {
                     GUILayout.Label("Metallurgia", VillageUITheme.Title);
                     DrawWorkshops(true, locationStyle);
+                    if (production.Smithy.Unlocked && production.Forge == null)
+                        GUILayout.Label("Puoi autorizzare la fucina in Costruzioni.", VillageUITheme.Muted);
                     if (production.Kiln == null || production.Foundry == null)
                         GUILayout.Label("Autorizza carbonaia e fonderia in Costruzioni.", VillageUITheme.Muted);
                 }
@@ -575,6 +577,8 @@ namespace Echi.Gameplay
                 GUILayout.Label($"Minerale grezzo · Rame {ledger.Copper}   |   Ferro {ledger.Iron}", VillageUITheme.Body);
             if (village.Development.Production.MetallurgyUnlocked)
                 GUILayout.Label(village.Development.Production.MetalInventory, VillageUITheme.Muted);
+            if (village.Development.Production.Smithy.Unlocked)
+                GUILayout.Label(village.Development.Production.Smithy.Inventory, VillageUITheme.Muted);
             GUILayout.Label($"Razioni intere {ledger.StoredFood}   |   Deposito {ledger.FoodUnits} / {ledger.CurrentFoodCapacity}", VillageUITheme.Body);
             GUILayout.Label($"Bacche {ledger.Berries}   ·   Funghi {ledger.Mushrooms}   ·   Provviste {ledger.Supplies}", VillageUITheme.Muted);
             GUILayout.Label(ledger.ExpiryStatus, ExpiringSoon ? VillageUITheme.Body : VillageUITheme.Muted);
@@ -705,12 +709,17 @@ namespace Echi.Gameplay
         }
 
         private static readonly VillageBuilding[] GrainWorkshops = { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop };
-        private static readonly VillageBuilding[] MetalWorkshops = { VillageBuilding.Kiln, VillageBuilding.Foundry };
+        private static readonly VillageBuilding[] MetalWorkshops = { VillageBuilding.Kiln, VillageBuilding.Foundry, VillageBuilding.Forge };
 
         private static void DrawWorkshopButtons(VillageDevelopment dev, VillageBuilding[] kinds)
         {
             foreach (var kind in kinds)
             {
+                if (kind == VillageBuilding.Forge && !dev.Production.Smithy.Unlocked)
+                {
+                    GUILayout.Label("La fucina si sblocca al primo lingotto.", VillageUITheme.Muted);
+                    continue;
+                }
                 var site = dev.Production.Site(VillageProduction.Job(kind));
                 if (GUILayout.Button((site == null ? "Costruisci · " : "Apri · ") + VillageProduction.Title(kind), VillageUITheme.Button))
                 {

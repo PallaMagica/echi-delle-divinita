@@ -74,7 +74,7 @@ namespace Echi.Gameplay
                 return Ore.None;
             }
             mining = true;
-            active.work += Time.deltaTime;
+            active.work += Time.deltaTime * Stock.WorkRate(ForgedTool.Picks);
             Status = "Estrae minerale";
             if (active.work < Cycle) return Ore.None;
             active.work = 0;
@@ -97,7 +97,7 @@ namespace Echi.Gameplay
                     Camera.main.GetComponent<WorldCameraController>()?.FocusVillage(position);
                 bool assigned = active == site && Staffed;
                 if (site.open)
-                    GUILayout.Label((assigned ? Status : "Miniera aperta") + $" · {site.work:0}/{Cycle} s", VillageUITheme.Body);
+                    GUILayout.Label((assigned ? Status : "Miniera aperta") + $" · {Mathf.FloorToInt(100 * site.work / Cycle)}%", VillageUITheme.Body);
                 bool previous = GUI.enabled;
                 GUI.enabled = previous && (site.open ? Staffed || Jobs.Unassigned > 0 : Affordable);
                 string action = !site.open ? $"Apri · {Wood} legni e {Stone} pietre" :

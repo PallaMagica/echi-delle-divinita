@@ -26,6 +26,7 @@ namespace Echi.Gameplay
         public int[] foodLimits;
         public double[] shelfLife;
         public int berries, mushrooms, bread, eggs;
+        public ForgeState forge;
         public ProductionState production;
         public int capacity, pending;
         public FoodPolicy foodPolicy;
