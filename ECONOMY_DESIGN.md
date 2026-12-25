@@ -48,10 +48,10 @@ spedizione è stata richiamata. Dalla terza era, con il mercato aperto, la
 scheda della città permette di stabilire una rotta. I rapporti precedenti
 restano validi senza un secondo viaggio.
 
-Il seme determina posizione e specializzazione di ciascuna città. Per la prova
+Il seme determina posizione e specializzazione iniziale di ciascuna città. Per la prova
 cercare almeno un sito avvistabile lungo un percorso di esplorazione valido
 entro gli attuali 56 passi, con accesso terrestre dal deposito. Nome, posizione
-e specializzazione persistono fra le visite. Esempi di partner possibili:
+e specializzazione corrente persistono fra le visite. Esempi di partner possibili:
 
 | Città | Specializzazione | Vende al villaggio | Compra dal villaggio |
 |---|---|---|---|
@@ -95,7 +95,8 @@ Scorrere la carta lascia attiva la simulazione aggregata. Il villaggio del
 giocatore continua le attività con lo stesso orologio e la stessa pausa.
 
 Alla prima visita generare una disposizione stabile di case, botteghe e
-mercato a partire dal seme e dall'identità della città. Distribuire gli
+mercato a partire dal seme e dall'identità della città, includendo edifici
+e cantieri già avviati durante la simulazione a distanza. Distribuire gli
 addetti già conteggiati fra i luoghi di lavoro. Gli abitanti raggiungono
 le botteghe, ritirano materiali e consegnano prodotti. Se manca lana, il
 tessitore attende e la scheda della città spiega perché la prossima carovana
@@ -117,6 +118,57 @@ potrebbe offrire meno tuniche. **Torna al villaggio** riporta al falò.
   ogni lotto e ogni pagamento siano registrati una sola volta. Ripetere
   entrata e uscita in pausa e controllare che saldi e progressi siano identici.
   Misurare separatamente l'effetto dei tempi di trasporto sulla produzione.
+
+### Decisione — Evoluzione autonoma delle città
+
+L'obiettivo finale è un mondo in cui le città possano prosperare, cambiare
+vocazione, entrare in crisi e anche scomparire. Lo sviluppo procede per ere.
+
+#### Terza era — Crescita economica
+
+Le città gestiscono autonomamente popolazione, incarichi, costruzioni e
+nuove produzioni. La specializzazione iniziale orienta le priorità. Una
+città tessile può avviare un allevamento se dipende troppo dalla lana
+importata. Il sovrano può influenzare queste decisioni attraverso gli scambi.
+La città conserva la facoltà di scegliere come impiegare le proprie risorse.
+
+Per la prima prova, a ogni alba entrambe le modalità di simulazione applicano
+le stesse priorità una sola volta per città.
+
+1. **Proteggere le scorte.** Se il cibo scende sotto la riserva locale,
+   sospendere le esportazioni alimentari, spostare addetti sulla produzione
+   di cibo e rinviare nuovi investimenti finché la riserva si ricostituisce.
+2. **Accogliere nuovi abitanti.** Consentire arrivi quando ci sono letti e
+   cibo sufficienti. Se mancano letti e le scorte sono stabili, valutare
+   la costruzione di una casa prima di ampliare le botteghe.
+3. **Investire.** Per una domanda rimasta insoddisfatta per più giorni,
+   verificare prima se mancano addetti, materie prime o capacità produttiva.
+   Riassegnare personale, cercare forniture o avviare un cantiere in base
+   alla causa. Un nuovo edificio richiede terreno adatto, materiali liberi
+   e lavoro di costruzione. Solo dopo il completamento può produrre.
+
+La scheda della città riporta la decisione più recente, la sua causa e
+l'effetto sulle offerte. Salvare anche la domanda inevasa, l'ultima alba
+elaborata e i progressi dei cantieri. Una crisi economica può interrompere
+le forniture. La città resta sulla carta e può riprendersi.
+
+#### Quarta era e sviluppi successivi — Territori e conflitti
+
+Dalla quarta era si prevede di introdurre fondazione di nuovi insediamenti,
+espansione territoriale e conflitti fra potenze. Conquiste, trasformazione
+della vocazione prevalente e possibile scomparsa di una città completano
+l'obiettivo di lungo periodo. Restano da progettare le condizioni di questi
+eventi e il destino degli abitanti, dei carichi in viaggio e delle rotte.
+
+#### Prova di sviluppo a Thalassia
+
+Preparare due partite con la stessa richiesta di tuniche e scorte di lana
+insufficienti. Nella prima il sovrano rifornisce Thalassia. Nella seconda
+interrompe le consegne. Verificare che la città distingua la carenza di lana
+da quella di telai. Se decide di costruire un ovile, visitarla a cantiere
+aperto, salvare e tornare dopo la prima tosatura. Controllare che materiali
+e lavoro siano conteggiati una sola volta e che l'offerta di tuniche aumenti
+solo dopo le effettive consegne della filiera.
 
 ### Mandato commerciale
 
