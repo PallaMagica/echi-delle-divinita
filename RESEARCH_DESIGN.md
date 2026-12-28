@@ -159,12 +159,13 @@ Una prova a 40 abitanti deve poi misurare quanti lavoratori alimentari servono,
 comprendendo preparazione e trasporto, e verificare che rimanga una quota
 sostanziale della popolazione disponibile per gli altri lavori.
 
-Il passaggio alla terza era resta da progettare. Popolazione, produzione agricola
-e specializzazione sono possibili traguardi, ma non costituiscono requisiti già
-fissati; nessun ulteriore passaggio deve attivarsi con obiettivi segnaposto.
+### Passaggio alla terza era
 
-La [bozza economica della terza era](ECONOMY_DESIGN.md) esplora mercato,
-commercio esterno e tesoreria come prime possibilità dopo il passaggio.
+Implementato con soglie iniziali di 40 abitanti e 10 case di pietra completate.
+Servono inoltre una prima infornata, una dotazione metallica completata e
+un amministratore nominato. Il passaggio è automatico e permanente. Sblocca
+[lastricato e tesoreria](README.md#terza-era-e-tesoreria).
+La [bozza economica](ECONOMY_DESIGN.md) descrive le estensioni previste.
 
 ### Sblocco delle politiche di governo
 

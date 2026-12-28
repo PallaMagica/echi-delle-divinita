@@ -41,7 +41,28 @@ Il riposo o un cambio di incarico interrompono il lavoro senza azzerarlo.
 
 I salvataggi conservano le migliorie e i lavori parziali. Nei villaggi salvati
 prima di questa modifica le strade ripartono dalla terra battuta.
-Il lastricato è predisposto per la terza era, ancora da introdurre.
+Nella terza era i costruttori liberi passano al lastricato.
+
+## Terza era e tesoreria
+
+In **Sapere** controlla i requisiti dell'Era della città. Dalla seconda era
+il passaggio avviene automaticamente quando hai almeno 40 abitanti e 10 case
+di pietra, hai prodotto pane e forgiato un utensile metallico e hai nominato
+un amministratore. Un mandato sospeso conta. La città conserva l'era raggiunta
+anche se in seguito perdi abitanti o revochi la nomina.
+
+Apri **Governo → Tesoreria**. Il saldo iniziale è zero. Con la prima offerta
+puoi vendere fino a 6 legni per una dracma ciascuno e acquistare fino a 2
+pietre per 3 dracme ciascuna. Prova a vendere 3 legni e comprare una pietra
+con un posto libero al deposito. Il registro mostra gli ultimi tre movimenti.
+Ricaricare conserva saldo e quantità residue. L'offerta è unica per villaggio.
+
+Nei salvataggi precedenti la prima infornata viene riconosciuta se il pane
+è al forno, in viaggio, al deposito o nei pasti recenti. Se è già stato
+consumato e non ne resta traccia, occorre una nuova infornata.
+
+Il [piano di sviluppo](ERA_3_IMPLEMENTATION.md) distingue le funzioni
+disponibili dalle fasi successive, inclusi salari, mercato e carovane.
 
 ## Dal grano alla tavola
 

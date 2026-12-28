@@ -1,8 +1,8 @@
 # Terza era — Economia della città
 
-Bozza di progettazione. La terza era seguirà una direzione mista, a partire
-dall'economia. Il nome dell'era, le regole e i valori qui proposti sono
-provvisori. Nessuna di queste meccaniche è attiva nel prototipo.
+Il prototipo comprende la [tesoreria e una prima offerta unica](README.md#terza-era-e-tesoreria).
+Il mercato con personale, le carovane, i salari e gli altri sistemi descritti
+qui sono ancora in progettazione. Prezzi e soglie sono provvisori.
 
 ## Direzione scelta — Economia ibrida
 
