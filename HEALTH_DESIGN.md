@@ -5,6 +5,50 @@ fame della comunità e morte naturale per età. L'esposizione al freddo,
 le visite e le politiche sanitarie descritte qui sono ancora da implementare.
 Soglie, tempi e tariffe sono valori di prova.
 
+## Decisione — Gravità e conseguenze delle malattie
+
+L'obiettivo finale comprende malattie gravi, decessi per malattia ed epidemie
+con conseguenze sulle famiglie, sulla popolazione e sull'economia. La gravità
+aumenterà per fasi. La sequenza seguente è una proposta di sviluppo, senza
+assegnare le fasi successive a un'era specifica.
+
+1. **Malesseri temporanei.** Provare riposo, prevenzione e visite domiciliari
+   con il freddo invernale. Misurare quanto tempo passa tra l'avviso e l'arrivo
+   del medico. In questa fase si muore soltanto per le cause naturali già
+   presenti nel prototipo.
+2. **Malattie gravi.** Introdurre peggioramento, assistenza prolungata e
+   convalescenza. Le assenze possono richiedere sostituti nei servizi
+   essenziali. Provare questa fase senza decessi per verificare che gli
+   avvisi lascino tempo sufficiente per intervenire.
+3. **Rischio di morte.** Solo le condizioni indicate come critiche possono
+   avere esito fatale. Prima di attivare il rischio, il sovrano deve aver
+   ricevuto un avviso e avuto tempo per attuare almeno una misura accessibile.
+   Un decesso libera letto e incarico, aggiorna il registro dei defunti e
+   attiva le regole di eredità. Chiudere le visite pendenti e restituire
+   le risorse prenotate una sola volta.
+4. **Epidemie.** Gestire più casi contemporanei e la pressione sui servizi.
+   Il sovrano può potenziare l'assistenza, garantire scorte alle famiglie
+   e destinare sostituti alla produzione di cibo. Mostrare nella Cronaca
+   durata della crisi, guarigioni, decessi e attività rimaste scoperte.
+
+### Un avviso che permette di intervenire
+
+In **Comunità → Salute** distinguere rischio, peggioramento e stato critico.
+Il messaggero segnala il passaggio a una nuova gravità. Per una crisi
+collettiva raggruppa le segnalazioni e permette di aprire l'elenco dei casi.
+Mostrare quale servizio manca, il tempo stimato prima del prossimo peggioramento
+e l'effetto previsto delle azioni disponibili.
+
+Per esempio, se l'unico medico si ammala mentre tre persone attendono una
+visita, l'avviso apre la gestione dell'infermeria e indica se c'è un adulto
+disponibile per sostituirlo. Se manca personale, il sovrano vede da quale
+squadra potrebbe spostarlo e le conseguenze per quella produzione.
+
+Prima di introdurre i decessi, provare la stessa crisi con e senza intervento,
+anche a velocità tripla, con tesoreria vuota e dopo un salvataggio durante
+l'allerta. Verificare che il caricamento conservi il tempo residuo e che
+la misura proposta possa cambiare l'esito prima della scadenza.
+
 ## Una mattina d'inverno
 
 Due boscaioli rientrano al falò per il freddo. Il medico può visitarne uno
