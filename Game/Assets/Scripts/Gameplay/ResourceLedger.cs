@@ -247,6 +247,14 @@ namespace Echi.Gameplay
                 }
                 return deposited;
             }
+            internal void SellBread(int count)
+            {
+                if (count < 1 || count > Bread) throw new ArgumentOutOfRangeException(nameof(count));
+                pantry.Take(3, count);
+                FoodUnits -= count;
+                NetHalfRations -= 2 * count;
+                Flow?.Invoke("food", -count, FoodUnits, "market");
+            }
             public bool ConsumeFood(int amount) => ConsumeFood(amount, null);
             internal bool ConsumeFood(int amount, double[] recentMeals, string cause = "rations")
             {

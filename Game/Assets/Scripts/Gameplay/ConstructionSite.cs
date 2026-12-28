@@ -5,7 +5,7 @@ using UnityEngine.Tilemaps;
 
 namespace Echi.Gameplay
 {
-    public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop, Kiln, Foundry, Forge }
+    public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop, Kiln, Foundry, Forge, Market }
 
     public enum ConstructionState { NotStarted, Building, Complete }
 
@@ -287,7 +287,7 @@ namespace Echi.Gameplay
                 {
                     visual.sprite = sprite;
                     visual.color = Color.white;
-                    if (VillageProduction.Job(Kind) != Trade.None && Workshop == null)
+                    if (Kind != VillageBuilding.Market && VillageProduction.Job(Kind) != Trade.None && Workshop == null)
                     {
                         Workshop = visual.gameObject.AddComponent<WorkshopVisual>();
                         Workshop.Initialize(Kind);

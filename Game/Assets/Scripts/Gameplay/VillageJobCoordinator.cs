@@ -41,6 +41,37 @@ namespace Echi.Gameplay
         public bool IsResearcher(WorkerController worker) => InRole(worker, Lumberjacks + Builders + Gatherers + StoneGatherers + Farmers, Researchers);
         private int RegularJobs => Lumberjacks + Builders + Gatherers + StoneGatherers + Farmers + Researchers;
         private readonly List<Trade> trades = new List<Trade>();
+        internal int WorkforceCount => workers.Count;
+        private int EconomicJob(int slot)
+        {
+            if (slot < Lumberjacks) return 1;
+            slot -= Lumberjacks;
+            if (slot < Builders) return 2;
+            slot -= Builders;
+            if (slot < Gatherers) return 3;
+            slot -= Gatherers;
+            if (slot < StoneGatherers) return 4;
+            slot -= StoneGatherers;
+            if (slot < Farmers) return 5;
+            slot -= Farmers;
+            if (slot < Researchers) return 6;
+            slot -= Researchers;
+            return slot < trades.Count ? 6 + (int)trades[slot] : 0;
+        }
+
+        internal void AccrueWages(VillagePayroll payroll, double seconds)
+        {
+            for (int i = 0; i < workers.Count; i++)
+                payroll.Accrue(workers[i].Routine.EconomyId, EconomicJob(i), seconds);
+        }
+
+        internal int[] EconomicCounts()
+        {
+            var counts = new int[7 + (int)Trade.Merchant];
+            for (int i = 0; i < workers.Count; i++) counts[EconomicJob(i)]++;
+            return counts;
+        }
+
         public int Unassigned => Mathf.Max(0, workers.Count - RegularJobs - trades.Count);
         public Trade TradeOf(WorkerController worker)
         {

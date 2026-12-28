@@ -12,8 +12,8 @@ namespace Echi.Gameplay
         public bool CanSellWood(ResourceLedger ledger) =>
             WoodSold < WoodLimit && ledger.StoredWood > 0 && Treasury.BalanceCents <= long.MaxValue - WoodPrice;
 
-        public bool CanBuyStone(ResourceLedger ledger) =>
-            StoneBought < StoneLimit && ledger.FreeStoneSpace > 0 && Treasury.BalanceCents >= StonePrice;
+        public bool CanBuyStone(ResourceLedger ledger, long reserved = 0) =>
+            StoneBought < StoneLimit && ledger.FreeStoneSpace > 0 && Treasury.BalanceCents - reserved >= StonePrice;
 
         public bool SellWood(ResourceLedger ledger)
         {
@@ -23,9 +23,9 @@ namespace Echi.Gameplay
             return true;
         }
 
-        public bool BuyStone(ResourceLedger ledger)
+        public bool BuyStone(ResourceLedger ledger, long reserved = 0)
         {
-            if (!CanBuyStone(ledger) || !Treasury.TryDebit(StonePrice, "Acquistata 1 pietra")) return false;
+            if (!CanBuyStone(ledger, reserved) || !Treasury.TryDebit(StonePrice, "Acquistata 1 pietra")) return false;
             StoneBought++;
             ledger.DepositStone(1);
             return true;

@@ -56,7 +56,7 @@ namespace Echi.Gameplay
                 if ((int)data.tutorial == 5) data.tutorial = TutorialStage.Completed;
                 data.version = 2;
             }
-            if (data == null || data.version != 2 || data.era < 1 || data.era > 3 || !VillageTrade.Valid(data) ||
+            if (data == null || data.version != 2 || data.era < 1 || data.era > 3 || !VillageTrade.Valid(data) || !VillageEconomy.Valid(data) ||
                 !(data.elapsedDaysSeconds >= 0 && data.elapsedDaysSeconds < (int.MaxValue - 8d) * VillageClimate.PeriodSeconds) ||
                 (uint)data.tutorial > (uint)TutorialStage.Completed || data.residents == null ||
                 data.deaths < 0 || data.residents.Length + data.deaths < PrototypeBootstrap.InitialResidents || data.sites == null ||
@@ -73,7 +73,7 @@ namespace Echi.Gameplay
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
-                data.production.staff.Any(job => job <= Trade.None || job > Trade.Smith ||
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.Merchant || job == Trade.Merchant && data.era < 3 ||
                     job >= Trade.Explorer && data.era < 2)) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();

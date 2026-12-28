@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    // One economic day runs from 06:00 to 06:00, independently of the midnight season change.
+    public sealed class VillageEconomy
+    {
+        private readonly PrototypeBootstrap village;
+        private VillageTreasury Treasury => village.TradeOffer.Treasury;
+        public VillageHouseholds Families { get; } = new VillageHouseholds();
+        public VillageMarket Market { get; } = new VillageMarket();
+        public VillagePayroll Payroll { get; } = new VillagePayroll();
+        public bool WagesActive { get; private set; }
+        public const int DailyExportLimit = 50;
+        public int ExportedBread { get; private set; }
+        public int BreadReserve { get; private set; }
+        private bool openedToday;
+        private float serviceSeconds;
+        private int lastServiceFrame = -2;
+        private IReadOnlyList<WorkerController> knownResidents;
+        private int knownAdults, knownRetirees;
+        private bool FoodSafe => !village.Population.Hungry && village.Population.RecoverySecondsRemaining <= 0;
+        public bool Open => village.Jobs.Staffed(Trade.Merchant) && Time.frameCount - lastServiceFrame <= 1;
+        public int AvailableBread => !FoodSafe ? 0 : Math.Max(0, Math.Min(village.Resources.Bread - BreadReserve,
+            village.Resources.StoredFood - Mathf.CeilToInt(village.Population.RequiredFoodPerMinute * .5f)));
+
+        internal VillageEconomy(PrototypeBootstrap owner) => village = owner;
+
+        public bool Activate()
+        {
+            if (WagesActive || village.Development.Era < 3 || village.Development.Production.Market?.IsComplete != true)
+                return false;
+            WagesActive = true;
+            Sync();
+            return true;
+        }
+
+        // Residents is replaced on every arrival, birth and death. Age transitions change workforce counts.
+        private void Sync()
+        {
+            var people = village.Residents;
+            int adults = village.Jobs.WorkforceCount;
+            if (knownResidents == people && knownAdults == adults && knownRetirees == village.Life.Retirees) return;
+            knownResidents = people;
+            knownAdults = adults;
+            knownRetirees = village.Life.Retirees;
+            Families.Sync(people, Treasury);
+        }
+
+        internal void Advance(double elapsed, double seconds)
+        {
+            if (WagesActive) Sync();
+            while (seconds > 0)
+            {
+                double remaining = VillageLife.DaySeconds - elapsed % VillageLife.DaySeconds;
+                double step = Math.Min(remaining, seconds);
+                if (WagesActive) village.Jobs.AccrueWages(Payroll, step);
+                elapsed += step;
+                seconds -= step;
+                if (step < remaining) break;
+                Market.CloseDay(openedToday && FoodSafe, AvailableBread);
+                ExportedBread = 0;
+                openedToday = false;
+                Payroll.CloseDay();
+                Settle();
+            }
+        }
+
+        internal void Settle()
+        {
+            if (!WagesActive) return;
+            Sync();
+            Payroll.Settle(Treasury, Pay);
+        }
+
+        private void Pay(int id, long amount) => Families.Pay(id, amount, Treasury);
+
+        public void SetBreadReserve(int count) =>
+            BreadReserve = Mathf.Clamp(count, 0, village.Resources.CurrentFoodCapacity);
+
+        // Interim external buyer until caravans arrive. Never consume a reserved ration.
+        public int ExportLimit => Open ? Math.Min(AvailableBread, DailyExportLimit - ExportedBread) : 0;
+
+        public bool Export(int count)
+        {
+            if (count < 1 || count > ExportLimit || !Treasury.TryCredit(200L * count, $"Esportazione · {count} pane"))
+                return false;
+            ExportedBread += count;
+            village.Resources.SellBread(count);
+            Settle();
+            return true;
+        }
+
+        internal void Serve(float seconds)
+        {
+            if (seconds <= 0) return;
+            lastServiceFrame = Time.frameCount;
+            if (!WagesActive || !FoodSafe) return;
+            openedToday = true;
+            serviceSeconds += seconds;
+            if (serviceSeconds < 3) return;
+            serviceSeconds %= 3;
+            Sync();
+            for (int group = 0; group < 3; group++)
+            {
+                var people = village.Residents;
+                for (int i = 0; i < people.Count; i++)
+                {
+                    var person = people[i].Routine;
+                    if ((person.IsChild ? 0 : person.Retired ? 1 : 2) != group) continue;
+                    int id = person.EconomyId;
+                    Market.TryBuy(id, Families.Available(id), AvailableBread, price => Purchase(id, price));
+                }
+            }
+            Settle();
+        }
+
+        private bool Purchase(int id, long price)
+        {
+            if (AvailableBread == 0 || price > long.MaxValue - Treasury.BalanceCents || !Families.TrySpend(id, price))
+                return false;
+            Treasury.TryCredit(price, "Mercato · pane extra");
+            village.Resources.SellBread(1);
+            return true;
+        }
+
+        internal void Capture(VillageSnapshot data)
+        {
+            if (village.Development.Era < 3) return;
+            if (WagesActive) Sync();
+            data.wagesActive = WagesActive;
+            data.households = Families.ExportJson();
+            data.payroll = Payroll.ExportJson();
+            data.market = Market.ExportJson();
+            data.bankOpenedToday = openedToday;
+            data.exportedBread = ExportedBread;
+            data.breadReserve = BreadReserve;
+            data.serviceSeconds = serviceSeconds;
+        }
+
+        internal static bool Valid(VillageSnapshot data)
+        {
+            if (data.wagesActive && (data.era < 3 || string.IsNullOrEmpty(data.households) ||
+                string.IsNullOrEmpty(data.payroll) || string.IsNullOrEmpty(data.market))) return false;
+            return (uint)data.exportedBread <= DailyExportLimit && data.breadReserve >= 0 &&
+                data.breadReserve <= data.foodCapacity && data.serviceSeconds >= 0 && data.serviceSeconds < 3 &&
+                VillageHouseholds.IsValid(data.households) && VillagePayroll.IsValid(data.payroll) &&
+                VillageMarket.IsValid(data.market);
+        }
+
+        internal void Restore(VillageSnapshot data)
+        {
+            if (!Families.TryRestore(data.households) || !Payroll.TryRestore(data.payroll) || !Market.TryRestore(data.market))
+                throw new System.IO.InvalidDataException();
+            WagesActive = data.wagesActive;
+            openedToday = data.bankOpenedToday;
+            ExportedBread = data.exportedBread;
+            BreadReserve = data.breadReserve;
+            serviceSeconds = data.serviceSeconds;
+            if (WagesActive) Sync();
+        }
+    }
+}

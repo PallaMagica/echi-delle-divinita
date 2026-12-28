@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum Trade { None, Miller, Baker, Breeder, Porter, Explorer, Miner, CharcoalBurner, Smelter, Smith }
+    public enum Trade { None, Miller, Baker, Breeder, Porter, Explorer, Miner, CharcoalBurner, Smelter, Smith, Merchant }
     public enum Freight { None, Flour, Bread, Eggs }
 
     [System.Serializable]
@@ -27,12 +27,14 @@ namespace Echi.Gameplay
         public bool Unlocked => village.Development.Era >= 2 && Stock.TotalGrainDeposited > 0;
         public ConstructionSite Kiln { get; private set; }
         public VillageForge Smithy { get; }
+        public ConstructionSite Market { get; private set; }
         public ConstructionSite Forge { get; private set; }
         public ConstructionSite Foundry { get; private set; }
         public bool MetallurgyUnlocked => village.Development.Era >= 2 &&
             (Stock.Copper > 0 || Stock.Iron > 0 || Smithy.Unlocked);
         internal static bool IsMetal(Trade job) => job == Trade.CharcoalBurner || job == Trade.Smelter || job == Trade.Smith;
-        internal bool Available(Trade job) => job == Trade.Smith ? Smithy.Unlocked : IsMetal(job) ? MetallurgyUnlocked : Unlocked;
+        internal bool Available(Trade job) => job == Trade.Merchant ? village.Development.Era >= 3 :
+            job == Trade.Smith ? Smithy.Unlocked : IsMetal(job) ? MetallurgyUnlocked : Unlocked;
         internal string MetalInventory => $"Carbone {Stock.Charcoal}/{ResourceLedger.CharcoalLimit} · Lingotti di rame {Stock.CopperIngots} · di ferro {Stock.IronIngots}";
         // Alternate when both ores are available. Only this workshop can withdraw ore.
         private bool UseIron => Stock.Iron >= 2 && (Stock.Copper < 2 || state.preferIron);
@@ -47,12 +49,14 @@ namespace Echi.Gameplay
 
         public static string Role(Trade trade) => trade switch
         {
+            Trade.Merchant => "Mercante",
             Trade.Smith => "Fabbro", Trade.CharcoalBurner => "Carbonaio", Trade.Smelter => "Fonditore",
             Trade.Miller => "Mugnaio", Trade.Baker => "Fornaio", Trade.Breeder => "Allevatore",
             Trade.Porter => "Trasportatore", Trade.Miner => "Minatore", Trade.Explorer => "Esploratore", _ => "Nessun incarico"
         };
         public static string Title(VillageBuilding kind) => kind switch
         {
+            VillageBuilding.Market => "Mercato",
             VillageBuilding.Forge => "Fucina", VillageBuilding.Kiln => "Carbonaia", VillageBuilding.Foundry => "Fonderia",
             VillageBuilding.Mill => "Mulino", VillageBuilding.Bakery => "Forno",
             VillageBuilding.Coop => "Pollaio", VillageBuilding.ResearchHall => "Casa del sapere",
@@ -60,17 +64,20 @@ namespace Echi.Gameplay
         };
         internal static Trade Job(VillageBuilding kind) => kind switch
         {
+            VillageBuilding.Market => Trade.Merchant,
             VillageBuilding.Forge => Trade.Smith, VillageBuilding.Kiln => Trade.CharcoalBurner, VillageBuilding.Foundry => Trade.Smelter,
             VillageBuilding.Mill => Trade.Miller, VillageBuilding.Bakery => Trade.Baker,
             VillageBuilding.Coop => Trade.Breeder, _ => Trade.None
         };
         public ConstructionSite Site(Trade job) => job switch
         {
+            Trade.Merchant => Market,
             Trade.Smith => Forge, Trade.CharcoalBurner => Kiln, Trade.Smelter => Foundry,
             Trade.Miller => Mill, Trade.Baker => Bakery, Trade.Breeder => Coop, _ => null
         };
         internal void Register(ConstructionSite site)
         {
+            if (site.Kind == VillageBuilding.Market) Market = site;
             if (site.Kind == VillageBuilding.Forge) Forge = site;
             if (site.Kind == VillageBuilding.Kiln) Kiln = site;
             if (site.Kind == VillageBuilding.Foundry) Foundry = site;
@@ -113,6 +120,7 @@ namespace Echi.Gameplay
 
         internal string Blocked(Trade job)
         {
+            if (job == Trade.Merchant) return null;
             if (job == Trade.Smith) return Smithy.Blocked;
             if (job == Trade.CharcoalBurner)
                 return Stock.CanBurnWood ? null : Stock.Charcoal > ResourceLedger.CharcoalLimit - 2 ?
@@ -146,6 +154,9 @@ namespace Echi.Gameplay
             if (seconds > 0) Site(job).Workshop?.MarkWorking();
             switch (job)
             {
+                case Trade.Merchant:
+                    village.Economy.Serve(seconds);
+                    break;
                 case Trade.Smith:
                     Smithy.Work(seconds);
                     break;
@@ -239,6 +250,7 @@ namespace Echi.Gameplay
             if (worker.Cargo == Freight.Bread) return "Consegna pane";
             if (worker.Cargo == Freight.Eggs) return "Consegna uova";
             var role = Jobs.TradeOf(worker);
+            if (role == Trade.Merchant) return "Servizio al mercato";
             if (role == Trade.Miner) return village.Exploration.Mining.Status;
             if (role == Trade.Explorer) return village.Exploration.Expedition.Status;
             if (role == Trade.None) return null;
@@ -255,7 +267,8 @@ namespace Echi.Gameplay
         internal void DrawSite(ConstructionSite site)
         {
             var job = Job(site.Kind);
-            GUILayout.Label(job == Trade.Smith ? $"1 lingotto e 1 carbone · {VillageForge.Seconds} s" :
+            GUILayout.Label(job == Trade.Merchant ? "Pane extra · una porzione a persona al giorno" :
+                job == Trade.Smith ? $"1 lingotto e 1 carbone · {VillageForge.Seconds} s" :
                 job == Trade.CharcoalBurner ? $"2 legni → 2 carboni · {BurnSeconds} s" :
                 job == Trade.Smelter ? $"2 minerali e 1 carbone → 1 lingotto · {SmeltSeconds} s" :
                 job == Trade.Miller ? "2 grani → 2 farine · 12 s" :
@@ -264,6 +277,12 @@ namespace Echi.Gameplay
             {
                 GUILayout.Label("Cantiere · 6 legni e 4 pietre", VillageUITheme.Muted);
                 VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale), site.Progress);
+                return;
+            }
+            if (job == Trade.Merchant)
+            {
+                DrawAssignment(job);
+                GUILayout.Label("Governo → Mercato per prezzi e riserve. Attiva le paghe in Governo → Stipendi.", VillageUITheme.Muted);
                 return;
             }
             if (IsMetal(job))

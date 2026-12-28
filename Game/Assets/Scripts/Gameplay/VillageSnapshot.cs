@@ -9,6 +9,10 @@ namespace Echi.Gameplay
     {
         public int version = 2;
         public string treasury;
+        public string households, payroll, market;
+        public bool wagesActive, bankOpenedToday;
+        public int exportedBread, breadReserve;
+        public float serviceSeconds;
         public int woodSold, stoneBought;
         [NonSerialized] public bool fromBackup;
         public int seed;

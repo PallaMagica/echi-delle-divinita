@@ -55,6 +55,8 @@ namespace Echi.Gameplay
                 float growth = SeasonalGrowth ? Climate.Growth(Elapsed, seconds) : seconds;
                 foreach (var field in Village.Development.Fields) field.AdvanceGrowth(growth);
             }
+            if (Village.Development != null && Village.Development.Era >= 3)
+                Village.Economy.Advance(Elapsed, seconds);
             Elapsed += seconds;
             if (previousDay != Forecast.Day)
                 Village.GetComponent<VillageMessenger>()?.Report("Inizia la stagione · " + Forecast.SeasonName,
@@ -249,6 +251,7 @@ namespace Echi.Gameplay
         private readonly VillageLife life;
         private readonly WorkerController worker;
         private int index;
+        public int EconomyId => index + 1;
         private readonly SpriteRenderer sprite;
         private Vector2 destination;
         private bool walking, indoors;
@@ -484,6 +487,11 @@ namespace Echi.Gameplay
                 Jobs.IsResearcher(worker) && !sprite.enabled ? "Nella casa del sapere" : "In attesa";
             GUILayout.BeginVertical(VillageUITheme.Card);
             GUILayout.Label(Name + " · " + (Age == 0 ? "Meno di un anno" : Age == 1 ? "1 anno" : Age + " anni"), VillageUITheme.Body);
+            if (life.Village.Economy.WagesActive)
+            {
+                GUILayout.Label(life.Village.Economy.Families.Describe(EconomyId), VillageUITheme.Muted);
+                if (!IsChild) GUILayout.Label(life.Village.Economy.Payroll.Describe(EconomyId), VillageUITheme.Muted);
+            }
             if (BornHere) GUILayout.Label("Genitori · " + Parents, VillageUITheme.Muted);
             if (IsChild)
             {

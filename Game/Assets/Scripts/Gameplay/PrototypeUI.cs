@@ -18,7 +18,7 @@ namespace Echi.Gameplay
         private bool researchOpen;
         private bool confirmStoneDiscard;
         private bool familiesOnly;
-        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast, Treasury }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast, Treasury, Payroll, Market }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
@@ -181,7 +181,7 @@ namespace Echi.Gameplay
                 var label = labels[i];
                 if (i == 4 && Petitions != null && Petitions.PendingCount > 0) label += " · " + Petitions.PendingCount;
                 var active = i == 5 ? researchOpen : operationOpen && (section == targets[i] ||
-                    i == 3 && section == VillageSection.Community || i == 4 && (section == VillageSection.Audiences || section == VillageSection.Treasury));
+                    i == 3 && section == VillageSection.Community || i == 4 && (section == VillageSection.Audiences || section == VillageSection.Treasury || section == VillageSection.Payroll || section == VillageSection.Market));
                 var buttonStyle = active ? VillageUITheme.ScreenButton : VillageUITheme.ScreenQuietButton;
                 if (!GUI.Button(button, label, buttonStyle)) continue;
                 if (i == 5 && village?.Development?.PlacingField == true) village.Development.CancelFieldPlacement();
@@ -497,13 +497,24 @@ namespace Echi.Gameplay
                 case VillageSection.Supplies: DrawSupplies(); break;
                 case VillageSection.Construction: DrawConstruction(); break;
                 case VillageSection.Government:
+                case VillageSection.Payroll:
+                case VillageSection.Market:
                 case VillageSection.Treasury:
                 case VillageSection.Audiences:
                     GUILayout.BeginHorizontal();
                     DrawSectionButton("Politiche", VillageSection.Government);
                     DrawSectionButton("Udienze" + (Petitions == null ? "" : " · " + Petitions.PendingCount), VillageSection.Audiences);
-                    if (village.Development.Era >= 3) DrawSectionButton("Tesoreria", VillageSection.Treasury);
                     GUILayout.EndHorizontal();
+                    if (village.Development.Era >= 3)
+                    {
+                        GUILayout.BeginHorizontal();
+                        DrawSectionButton("Tesoreria", VillageSection.Treasury);
+                        DrawSectionButton("Stipendi", VillageSection.Payroll);
+                        DrawSectionButton("Mercato", VillageSection.Market);
+                        GUILayout.EndHorizontal();
+                        if (section == VillageSection.Payroll) { DrawPayroll(); break; }
+                        if (section == VillageSection.Market) { DrawMarket(); break; }
+                    }
                     if (section == VillageSection.Treasury && village.Development.Era >= 3) DrawTreasury();
                     else if (section == VillageSection.Audiences) Petitions?.DrawPanel();
                     else DrawGovernment();
@@ -568,7 +579,7 @@ namespace Echi.Gameplay
             foreach (var site in coordinator.Constructions)
             {
                 var role = VillageProduction.Job(site.Kind);
-                if (role == Trade.None || VillageProduction.IsMetal(role) != metal) continue;
+                if (role == Trade.None || role == Trade.Merchant || VillageProduction.IsMetal(role) != metal) continue;
                 if (GUILayout.Button(VillageProduction.Title(site.Kind) + " · " +
                     (site.IsComplete ? VillageProduction.Role(role) + (coordinator.Staffed(role) ? " 1/1" : " 0/1") : "Cantiere"), locationStyle))
                 { village.Development.Inspect(site); GUIUtility.ExitGUI(); }
@@ -591,6 +602,9 @@ namespace Echi.Gameplay
                 village.Exploration?.Expedition.Draw();
                 village.Exploration?.Mining.Draw();
                 var production = village.Development.Production;
+                if (production.Market != null && GUILayout.Button("Mercato · " +
+                    (production.Market.IsComplete ? "Mercante " + (coordinator.Staffed(Trade.Merchant) ? "1/1" : "0/1") : "Cantiere"), locationStyle))
+                { village.Development.Inspect(production.Market); GUIUtility.ExitGUI(); }
                 if (production.MetallurgyUnlocked)
                 {
                     GUILayout.Label("Metallurgia", VillageUITheme.Title);
@@ -798,6 +812,8 @@ namespace Echi.Gameplay
             }
             if (dev.Era < 2) return;
             GUILayout.Label("Edifici: 6 legni e 4 pietre ciascuno", VillageUITheme.Muted);
+            if (dev.Era >= 3 && dev.Production.Market == null && GUILayout.Button("Costruisci mercato", VillageUITheme.Button))
+            { dev.Build(VillageBuilding.Market); GUIUtility.ExitGUI(); }
             if (dev.ResearchHall == null && GUILayout.Button("Costruisci casa del sapere", VillageUITheme.Button)) { dev.Build(VillageBuilding.ResearchHall); GUIUtility.ExitGUI(); }
             if (dev.Granary == null && GUILayout.Button("Costruisci granaio (+" + dev.GranaryBonus + " posti, durata doppia)", VillageUITheme.Button)) { dev.Build(VillageBuilding.Granary); GUIUtility.ExitGUI(); }
             if (dev.ResearchHall != null && !dev.ResearchHall.IsComplete) GUILayout.Label("Casa del sapere in costruzione", VillageUITheme.Muted);
@@ -848,12 +864,58 @@ namespace Echi.Gameplay
             }
         }
 
+        private void DrawPayroll()
+        {
+            var economy = village.Economy;
+            if (!economy.WagesActive)
+            {
+                if (village.Development.Production.Market?.IsComplete != true)
+                    GUILayout.Label("Completa il mercato per attivare gli stipendi.", VillageUITheme.Muted);
+                else
+                {
+                    GUILayout.Label("Dall’attivazione ogni incarico matura una paga. Alle 06:00 i fondi mancanti diventano arretrati.", VillageUITheme.Body);
+                    if (GUILayout.Button("Attiva gli stipendi", VillageUITheme.Button))
+                    { economy.Activate(); GUIUtility.ExitGUI(); }
+                }
+            }
+            economy.Payroll.DrawPanel(coordinator.EconomicCounts(), village.TradeOffer.Treasury);
+        }
+
+        private void DrawMarket()
+        {
+            var economy = village.Economy;
+            var production = village.Development.Production;
+            if (production.Market?.IsComplete != true)
+                GUILayout.Label("Completa il mercato in Costruzioni.", VillageUITheme.Muted);
+            else
+            {
+                production.DrawAssignment(Trade.Merchant);
+                GUILayout.Label(!economy.Open ? "Banco chiuso · in attesa del mercante" :
+                    !economy.WagesActive ? "Per gli acquisti interni attiva gli stipendi." : "Banco aperto", VillageUITheme.Body);
+                GUILayout.Label(population.Hungry || population.RecoverySecondsRemaining > 0 ?
+                    "Vendite sospese durante fame e recupero." : "I pasti conservano almeno 30 secondi di autonomia.", VillageUITheme.Muted);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("−1", VillageUITheme.QuietButton))
+                    economy.SetBreadReserve(economy.BreadReserve - 1);
+                GUILayout.Label($"Riserva · {economy.BreadReserve} pani", VillageUITheme.Body);
+                if (GUILayout.Button("+1", VillageUITheme.QuietButton))
+                    economy.SetBreadReserve(economy.BreadReserve + 1);
+                GUILayout.EndHorizontal();
+                GUILayout.Label($"Pane vendibile · {economy.AvailableBread}   Esportato · {economy.ExportedBread}/{VillageEconomy.DailyExportLimit}", VillageUITheme.Muted);
+                int lot = Mathf.Min(5, economy.ExportLimit);
+                if (lot > 0 && GUILayout.Button($"Esporta {lot} · +{lot * 2} dracme", VillageUITheme.Button))
+                { economy.Export(lot); GUIUtility.ExitGUI(); }
+            }
+            economy.Market.DrawPanel();
+        }
+
         private void DrawTreasury()
         {
             var trade = village.TradeOffer;
             var ledger = village.Resources;
             var balance = trade.Treasury.BalanceCents / 100m;
             GUILayout.Label($"Saldo · {balance:0.00} dracme", VillageUITheme.Title);
+            GUILayout.Label($"Riserva paghe · {village.Economy.Payroll.ReservedCents / 100m:0.00} dracme", VillageUITheme.Muted);
             GUILayout.Label("Prima offerta commerciale", VillageUITheme.Body);
             GUILayout.Label($"Deposito · {ledger.StoredWood} legni · {ledger.StoredStone}/{ResourceLedger.StoneCapacity} pietre", VillageUITheme.Muted);
             var wood = VillageTrade.WoodLimit - trade.WoodSold;
@@ -862,13 +924,13 @@ namespace Echi.Gameplay
             GUI.enabled = enabled && trade.CanSellWood(ledger);
             if (GUILayout.Button($"Vendi 1 legno · +1 dracma ({wood} rimasti)", VillageUITheme.Button))
             {
-                trade.SellWood(ledger);
+                if (trade.SellWood(ledger)) village.Economy.Settle();
                 GUIUtility.ExitGUI();
             }
-            GUI.enabled = enabled && trade.CanBuyStone(ledger);
+            GUI.enabled = enabled && trade.CanBuyStone(ledger, village.Economy.Payroll.ReservedCents);
             if (GUILayout.Button($"Compra 1 pietra · −3 dracme ({stone} rimaste)", VillageUITheme.Button))
             {
-                trade.BuyStone(ledger);
+                trade.BuyStone(ledger, village.Economy.Payroll.ReservedCents);
                 GUIUtility.ExitGUI();
             }
             GUI.enabled = enabled;

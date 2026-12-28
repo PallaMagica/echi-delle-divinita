@@ -24,6 +24,7 @@ namespace Echi.Gameplay
         };
         private PrototypeUI ui;
         private ResourceLedger ledger;
+        public VillageEconomy Economy { get; private set; }
         public VillageTrade TradeOffer { get; } = new VillageTrade();
         private VillagePopulation population;
         private VillageJobCoordinator coordinator;
@@ -168,6 +169,7 @@ namespace Echi.Gameplay
                 foreach (var tree in biomeWorld.HarvestableTrees) coordinator.RegisterTree(tree);
             }
 
+            Economy = new VillageEconomy(this);
             Life = new VillageLife(this, biomeWorld == null ? 0 : biomeWorld.Seed);
             workers = new WorkerController[initialCount];
             for (var i = 0; i < workers.Length; i++) workers[i] = CreateVillager(i);
@@ -290,6 +292,7 @@ namespace Echi.Gameplay
                 mandate = new VillageSnapshot.Steward()
             };
             ledger.Capture(data);
+            Economy.Capture(data);
             TradeOffer.Capture(data);
             Exploration.Expedition.Capture(data);
             population.Capture(data);
@@ -334,6 +337,7 @@ namespace Echi.Gameplay
             Exploration.Expedition.Restore(data);
             Exploration.Mining.Restore();
             Development.Production.RestoreStaff();
+            Economy.Restore(data);
             GetComponent<VillageCelebrations>().ResetProgress();
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
