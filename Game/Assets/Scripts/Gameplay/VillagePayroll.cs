@@ -9,8 +9,24 @@ namespace Echi.Gameplay
         public enum Tax { None, Flat, Progressive }
 
         // Base jobs followed by Trade in enum order, including the merchant.
-        private static readonly int[] Defaults =
-            { 0, 200, 300, 200, 200, 200, 400, 300, 300, 300, 200, 400, 400, 300, 400, 400, 300 };
+        private static readonly int[] Defaults = InitialRates();
+        private const int PreviousJobs = 17;
+
+        private static int[] InitialRates()
+        {
+            int[] rates = { 0, 200, 300, 200, 200, 200, 400, 300, 300, 300, 200, 400, 400, 300, 400, 400, 300 };
+            Array.Resize(ref rates, 7 + (int)Trade.CraftPorter);
+            for (int i = PreviousJobs; i < rates.Length; i++) rates[i] = 300;
+            return rates;
+        }
+
+        private static void Upgrade(Policy policy)
+        {
+            if (policy?.rates?.Length != PreviousJobs) return;
+            var rates = (int[])Defaults.Clone();
+            policy.rates.CopyTo(rates, 0);
+            policy.rates = rates;
+        }
         private const int MaxRate = 9900;
 
         [Serializable]
@@ -247,8 +263,10 @@ namespace Echi.Gameplay
             if (string.IsNullOrEmpty(json)) return true;
             try { saved = JsonUtility.FromJson<State>(json); }
             catch (ArgumentException) { return false; }
-            if (saved?.current?.Valid != true || saved.next?.Valid != true ||
-                saved.today == null || saved.days == null || JsonUtility.ToJson(saved) != json) return false;
+            if (saved == null || saved.today == null || saved.days == null || JsonUtility.ToJson(saved) != json) return false;
+            Upgrade(saved.current);
+            Upgrade(saved.next);
+            if (saved.current?.Valid != true || saved.next?.Valid != true) return false;
 
             var ids = new HashSet<int>();
             foreach (var entry in saved.today)

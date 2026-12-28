@@ -5,7 +5,9 @@ using UnityEngine.Tilemaps;
 
 namespace Echi.Gameplay
 {
-    public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop, Kiln, Foundry, Forge, Market }
+    public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop, Kiln, Foundry, Forge, Market,
+        Sheepfold, Weaver, Tailor, Dairy, OliveGrove, OilPress, Vineyard, Winery, Apiary, ClayPit,
+        HerbGarden, Carpenter, Pottery, SoapWorks, Perfumer, Jeweller }
 
     public enum ConstructionState { NotStarted, Building, Complete }
 
@@ -266,7 +268,7 @@ namespace Echi.Gameplay
                 if (visual == null || completedSprite == null) return;
                 // Stakes before payment, then five equal phases of the actual build timer.
                 int column = State == ConstructionState.NotStarted ? 0 : Mathf.Clamp(1 + (int)(Progress * 5), 1, 5);
-                var frame = ArtFrame(upgrading ? 9 : (int)Kind, column);
+                var frame = ArtFrame(upgrading ? 9 : Kind >= VillageBuilding.Market ? (int)VillageBuilding.Mill : (int)Kind, column);
                 if (visual.sprite == frame) return;
                 visual.sprite = frame;
                 visual.color = Color.white;
@@ -287,7 +289,7 @@ namespace Echi.Gameplay
                 {
                     visual.sprite = sprite;
                     visual.color = Color.white;
-                    if (Kind != VillageBuilding.Market && VillageProduction.Job(Kind) != Trade.None && Workshop == null)
+                    if (Kind < VillageBuilding.Market && VillageProduction.Job(Kind) != Trade.None && Workshop == null)
                     {
                         Workshop = visual.gameObject.AddComponent<WorkshopVisual>();
                         Workshop.Initialize(Kind);

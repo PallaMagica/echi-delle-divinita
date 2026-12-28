@@ -179,6 +179,23 @@ namespace Echi.Gameplay
             return available;
         }
 
+        internal int Home(int id)
+        {
+            var a = accounts[id];
+            return NewFund(a)?.id ?? (a.Open ? id : -id);
+        }
+
+        internal long HomeBalance(int home) => home > 0 ? accounts[home].originFund : Available(-home);
+
+        internal bool Furnish(int home, long price)
+        {
+            if (home < 0) return TrySpend(-home, price);
+            if (price <= 0 || price > HomeBalance(home)) return false;
+            accounts[home].originFund -= price;
+            TotalCents -= price;
+            return true;
+        }
+
         public long Available(int id)
         {
             if (!accounts.TryGetValue(id, out var account) || account.dead) return 0;

@@ -244,7 +244,13 @@ namespace Echi.Gameplay
         {
             if (food == null || requested <= 0) return 0;
             var paid = Math.Min(requested, food.StoredFood);
-            return paid > 0 && food.ConsumeFood(paid, recentMeals) ? paid : 0;
+            if (paid > 0 && !food.ConsumeFood(paid, recentMeals)) return 0;
+            if (paid < requested)
+            {
+                var crafts = GetComponent<PrototypeBootstrap>()?.Economy?.Crafts;
+                while (paid < requested && crafts?.Take(Good.Cheese) == true) paid++;
+            }
+            return paid;
         }
 
         /// <summary>Fixed one-second buckets: bounded memory and constant work on ordinary frames.</summary>

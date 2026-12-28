@@ -490,6 +490,7 @@ namespace Echi.Gameplay
             if (life.Village.Economy.WagesActive)
             {
                 GUILayout.Label(life.Village.Economy.Families.Describe(EconomyId), VillageUITheme.Muted);
+                GUILayout.Label(life.Village.Economy.Shopping.Describe(EconomyId), VillageUITheme.Muted);
                 if (!IsChild) GUILayout.Label(life.Village.Economy.Payroll.Describe(EconomyId), VillageUITheme.Muted);
             }
             if (BornHere) GUILayout.Label("Genitori · " + Parents, VillageUITheme.Muted);

@@ -44,14 +44,14 @@ namespace Echi.Gameplay
             return true;
         }
 
-        public void DrawPanel()
+        public void DrawPanel(string product = "Pane extra")
         {
             VillageUITheme.Ensure();
-            GUILayout.Label("Pane extra · " + Amount(PriceCents) + " dracme", Title);
+            GUILayout.Label(product + " · " + Amount(PriceCents) + " dracme", Title);
             GUILayout.Label($"Oggi · {Describe(state.current)} · mercato {Amount(state.market)}", Body);
             GUILayout.Label($"Venduti {Sales} · Possono pagare {Sales + BlockedByStock}", Muted);
             GUILayout.Label($"In attesa per prezzo {BlockedByPrice} · per scorte {BlockedByStock}", Muted);
-            GUILayout.Label("Un pane a persona al giorno. La stima cambia all’alba con le scorte e la domanda.", Muted);
+            GUILayout.Label("La stima cambia all’alba con le scorte e la domanda.", Muted);
 
             GUILayout.Label("Dalla prossima alba · " + Describe(state.next), Body);
             GUILayout.Label("Indica i limiti in dracme o solo il prezzo fisso. Lascia vuoti i vincoli da togliere.", Muted);

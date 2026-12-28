@@ -67,7 +67,7 @@ namespace Echi.Gameplay
 
         internal int[] EconomicCounts()
         {
-            var counts = new int[7 + (int)Trade.Merchant];
+            var counts = new int[7 + (int)Trade.CraftPorter];
             for (int i = 0; i < workers.Count; i++) counts[EconomicJob(i)]++;
             return counts;
         }

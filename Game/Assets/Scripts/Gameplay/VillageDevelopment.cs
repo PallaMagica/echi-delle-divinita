@@ -360,6 +360,8 @@ namespace Echi.Gameplay
                         if (inhabitant.Routine.HouseNumber == number)
                         {
                             GUILayout.Label(inhabitant.Routine.Name, VillageUITheme.Muted);
+                            if (village.Economy.WagesActive)
+                                GUILayout.Label(village.Economy.Shopping.Comfort(inhabitant.Routine.EconomyId), VillageUITheme.Muted);
                             free--;
                         }
                     if (free > 0) GUILayout.Label("Posti liberi · " + free, VillageUITheme.Muted);

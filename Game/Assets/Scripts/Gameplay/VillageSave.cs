@@ -73,7 +73,7 @@ namespace Echi.Gameplay
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
-                data.production.staff.Any(job => job <= Trade.None || job > Trade.Merchant || job == Trade.Merchant && data.era < 3 ||
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.CraftPorter || job >= Trade.Merchant && data.era < 3 ||
                     job >= Trade.Explorer && data.era < 2)) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
@@ -114,6 +114,8 @@ namespace Echi.Gameplay
                     (person.parentA != 0 && person.parentA == person.parentB))
                     throw new InvalidDataException();
             }
+            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.Jeweller ||
+                s.kind >= VillageBuilding.Market && data.era < 3)) throw new InvalidDataException();
             var houses = data.sites.Count(s => s.kind == VillageBuilding.House);
             if (data.campaign.Any(i => i < 0 || i >= houses) ||
                 data.fields.Any(f => f.width < 1 || f.height < 1 || f.width > 15 || f.height > 15 ||

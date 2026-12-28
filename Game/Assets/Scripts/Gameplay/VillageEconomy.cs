@@ -10,6 +10,8 @@ namespace Echi.Gameplay
         private readonly PrototypeBootstrap village;
         private VillageTreasury Treasury => village.TradeOffer.Treasury;
         public VillageHouseholds Families { get; } = new VillageHouseholds();
+        public VillageCrafts Crafts { get; } = new VillageCrafts();
+        public CityShopping Shopping { get; } = new CityShopping();
         public VillageMarket Market { get; } = new VillageMarket();
         public VillagePayroll Payroll { get; } = new VillagePayroll();
         public bool WagesActive { get; private set; }
@@ -49,6 +51,7 @@ namespace Echi.Gameplay
             knownAdults = adults;
             knownRetirees = village.Life.Retirees;
             Families.Sync(people, Treasury);
+            Shopping.Sync(people, Families);
         }
 
         internal void Advance(double elapsed, double seconds)
@@ -59,10 +62,13 @@ namespace Echi.Gameplay
                 double remaining = VillageLife.DaySeconds - elapsed % VillageLife.DaySeconds;
                 double step = Math.Min(remaining, seconds);
                 if (WagesActive) village.Jobs.AccrueWages(Payroll, step);
+                Crafts.Advance(step, village.Life.Climate.At(elapsed).Season, village.Resources.GranaryActive);
+                Shopping.Advance(step);
                 elapsed += step;
                 seconds -= step;
                 if (step < remaining) break;
                 Market.CloseDay(openedToday && FoodSafe, AvailableBread);
+                Shopping.CloseDay(openedToday, Crafts);
                 ExportedBread = 0;
                 openedToday = false;
                 Payroll.CloseDay();
@@ -101,12 +107,14 @@ namespace Echi.Gameplay
         {
             if (seconds <= 0) return;
             lastServiceTime = Time.timeAsDouble;
-            if (!WagesActive || !FoodSafe) return;
+            if (!WagesActive) return;
             openedToday = true;
             serviceSeconds += seconds;
             if (serviceSeconds < 3) return;
             serviceSeconds %= 3;
             Sync();
+            Shopping.Serve(this, Treasury, village.Life.Forecast.Season,
+                village.Development.Production.Site(Trade.Tailor)?.IsComplete == true, FoodSafe);
             earmarked.Clear();
             for (int group = 0; group < 3; group++)
             {
@@ -116,12 +124,14 @@ namespace Echi.Gameplay
                     var person = people[i].Routine;
                     if ((person.IsChild ? 0 : person.Retired ? 1 : 2) != group) continue;
                     int id = person.EconomyId;
-                    if (Market.AlreadyBought(id)) continue;
+                    if (!FoodSafe || Market.AlreadyBought(id) || Shopping.HadExtra(id)) continue;
                     int bread = AvailableBread;
                     long funds = bread > 0 ? Families.Available(id) : Families.QuoteDemand(id, Market.PriceCents, earmarked);
-                    Market.TryBuy(id, funds, bread, price => Purchase(id, price));
+                    if (Market.TryBuy(id, Shopping.Spendable(id, funds), bread, price => Purchase(id, price)))
+                        Shopping.RecordBread(id);
                 }
             }
+            Shopping.EndService(Families);
             Settle();
         }
 
@@ -142,6 +152,8 @@ namespace Echi.Gameplay
             data.households = Families.ExportJson();
             data.payroll = Payroll.ExportJson();
             data.market = Market.ExportJson();
+            data.crafts = Crafts.ExportJson();
+            data.shopping = Shopping.ExportJson();
             data.marketOpenedToday = openedToday;
             data.exportedBread = ExportedBread;
             data.breadReserve = BreadReserve;
@@ -154,6 +166,7 @@ namespace Echi.Gameplay
             if ((uint)data.exportedBread > DailyExportLimit || data.breadReserve < 0 ||
                 data.breadReserve > data.foodCapacity || (uint)data.marketReserveSeconds > 300 ||
                  !(data.serviceSeconds >= 0 && data.serviceSeconds < 3) ||
+                !VillageCrafts.IsValid(data.crafts) || !new CityShopping().TryRestore(data.shopping) ||
                 !VillageMarket.IsValid(data.market)) return false;
             if (data.wagesActive && (data.era < 3 || string.IsNullOrEmpty(data.households) ||
                 string.IsNullOrEmpty(data.payroll) || string.IsNullOrEmpty(data.market) ||
@@ -166,7 +179,8 @@ namespace Echi.Gameplay
 
         internal void Restore(VillageSnapshot data)
         {
-            if (!Families.TryRestore(data.households) || !Payroll.TryRestore(data.payroll) || !Market.TryRestore(data.market))
+            if (!Crafts.TryRestore(data.crafts) || !Shopping.TryRestore(data.shopping) ||
+                !Families.TryRestore(data.households) || !Payroll.TryRestore(data.payroll) || !Market.TryRestore(data.market))
                 throw new System.IO.InvalidDataException();
             WagesActive = data.wagesActive;
             openedToday = data.marketOpenedToday;

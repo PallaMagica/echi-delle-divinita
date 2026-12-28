@@ -74,6 +74,17 @@ namespace Echi.Gameplay
             internal ForgeState Tools { get; private set; } = new();
             public float WorkRate(ForgedTool tool) => 1f + .25f * (int)Tools.Equipped(tool);
 
+            public bool TryConsumeCopper(int amount, bool ingot)
+            {
+                if (amount <= 0) return false;
+                int reserved = ingot && Tools.metal == ToolMetal.Copper ? 1 : 0;
+                if ((ingot ? CopperIngots : Copper) - reserved < amount) return false;
+                if (ingot) CopperIngots -= amount;
+                else Copper -= amount;
+                Flow?.Invoke(ingot ? "copper_ingot" : "copper", -amount, ingot ? CopperIngots : Copper, "craft");
+                return true;
+            }
+
             internal bool ForgeTools()
             {
                 bool iron = Tools.metal == ToolMetal.Iron;

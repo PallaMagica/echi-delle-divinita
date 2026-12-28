@@ -243,6 +243,17 @@ namespace Echi.Gameplay
                 return;
             }
             var production = coordinator.GetComponent<VillageDevelopment>().Production;
+            if (job == Trade.CraftPorter)
+            {
+                var crafts = coordinator.GetComponent<PrototypeBootstrap>().Economy.Crafts;
+                if (crafts.HasCargo)
+                {
+                    if (movement.MoveTo(storage.transform.position, Speed)) crafts.Deliver();
+                }
+                else if (crafts.NextPickup() is VillageBuilding source && AtWorkshop(production.Site(CityGoods.Job(source))))
+                    crafts.PickUp(source);
+                return;
+            }
             if (job != Trade.Porter)
             {
                 if (AtWorkshop(production.Site(job))) production.Work(job, Time.deltaTime);

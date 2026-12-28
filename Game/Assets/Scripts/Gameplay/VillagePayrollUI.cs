@@ -44,7 +44,8 @@ namespace Echi.Gameplay
                 int rate = draft.rates[job];
                 int current = state.current.rates[job];
                 GUILayout.Space(Px(8));
-                GUILayout.Label($"{Titles[job]} · {count} " + (count == 1 ? "addetto" : "addetti"), Body);
+                string title = job < Titles.Length ? Titles[job] : CityGoods.Role((Trade)(job - 6));
+                GUILayout.Label($"{title} · {count} " + (count == 1 ? "addetto" : "addetti"), Body);
                 GUILayout.Label($"Oggi {Money(current)} · all’alba {Money(state.next.rates[job])}", Muted);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("−", QuietButton, GUILayout.Width(Px(44)))) rate = Math.Max(0, rate - 100);

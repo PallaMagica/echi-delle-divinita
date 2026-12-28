@@ -6,7 +6,13 @@ namespace Echi.Gameplay
 {
     public sealed partial class VillageMarket
     {
-        private const int BasePrice = 100;
+        private readonly int BasePrice;
+
+        public VillageMarket(int basePrice = 100)
+        {
+            if (basePrice < 2 || basePrice > 1000000) throw new ArgumentOutOfRangeException(nameof(basePrice));
+            BasePrice = state.market = basePrice;
+        }
 
         [Serializable]
         private struct Prices
@@ -29,7 +35,7 @@ namespace Echi.Gameplay
         [Serializable]
         private sealed class State
         {
-            public int market = BasePrice;
+            public int market;
             public Prices current, next;
             public List<int> buyers = new List<int>();
             public List<int> tooExpensive = new List<int>();
@@ -107,7 +113,7 @@ namespace Echi.Gameplay
 
         public string ExportJson() => JsonUtility.ToJson(state);
 
-        public static bool IsValid(string json) => TryRead(json, out _);
+        public static bool IsValid(string json) => new VillageMarket().TryRead(json, out _);
 
         public bool TryRestore(string json)
         {
@@ -117,9 +123,9 @@ namespace Echi.Gameplay
             return true;
         }
 
-        private static bool TryRead(string json, out State saved)
+        private bool TryRead(string json, out State saved)
         {
-            saved = new State();
+            saved = new State { market = BasePrice };
             if (string.IsNullOrEmpty(json)) return true;
             try
             {

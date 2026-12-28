@@ -113,6 +113,7 @@ namespace Echi.Gameplay
             G.Milk => 120, G.Cheese => 480, G.Olives or G.Grapes => Day, _ => 0
         };
 
+        internal bool Started(G good) => Stock(good).labor > 0;
         public int Count(G good) => Stock(good).count;
         public double OldestCheeseSeconds => Count(G.Cheese) == 0 ? 0 : Stock(G.Cheese).life[0];
         public bool HasCargo => data.cargo != 0;
