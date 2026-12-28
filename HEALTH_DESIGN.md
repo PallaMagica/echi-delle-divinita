@@ -110,22 +110,67 @@ In **Comunità → Salute** distinguere chi riposa, chi attende una visita,
 chi è già assistito e le dosi disponibili o in viaggio. Segnalare la causa
 di un servizio fermo senza chiedere al sovrano di assegnare ogni paziente.
 
-## Decisione aperta — Chi paga la visita
+## Decisione — Politiche sanitarie
 
-Il personale percepisce uno stipendio pubblico. Per il primo confronto
-il servizio comprende anche l'eventuale rimedio.
+In **Governo → Sanità** il sovrano può scegliere e cambiare durante la
+partita una delle tre politiche ordinarie. Durante un'epidemia può inoltre
+dichiarare l'emergenza sanitaria. Le tariffe e le modalità operative proposte
+di seguito sono da verificare in partita.
+
+### Assistenza ordinaria
+
+Il personale percepisce uno stipendio pubblico in tutti e tre i regimi.
+La tariffa di prova è 1 dracma per visita, incluso l'eventuale rimedio.
 
 - **Assistenza pubblica.** Visite gratuite per tutti.
-- **Contributo familiare.** Tariffa di 1 dracma. La famiglia versa fino a
-  quanto può permettersi e la città rinuncia alla parte mancante.
-- **Cure a pagamento.** La visita richiede l'intera dracma. Chi non può
-  pagarla continua il riposo e conserva la priorità se trova i fondi.
+- **Assistenza sovvenzionata.** Il paziente o la famiglia versa quanto ha a
+  disposizione fino alla tariffa intera. Anche chi non ha nulla riceve la visita.
+- **Assistenza privata.** Il paziente o la famiglia paga la tariffa intera.
+  Chi non può pagarla continua il riposo e conserva il tempo di attesa senza
+  bloccare gli altri. Il medico rivaluta la richiesta quando cambiano i fondi
+  o la copertura.
 
-Per le tariffe usare le regole del vestiario per borsellino e fondo familiare.
-Riservare la quota alla partenza e versarla alla tesoreria solo al termine.
-Annullare la prenotazione se la visita salta. Una modifica della politica
-vale dalla partenza successiva. La rinuncia all'incasso non genera una seconda
+Per borsellino e fondo familiare valgono le regole del vestiario. Riservare
+la quota alla partenza del medico e versarla alla tesoreria solo al termine.
+Liberare la quota se la visita salta. Un cambio di regime ordinario vale
+dalla partenza successiva. La rinuncia all'incasso non genera una seconda
 spesa oltre a salari e materiali.
+
+### Emergenza sanitaria
+
+Il sovrano può attivarla dall'avviso di epidemia o da **Governo → Sanità**.
+Prima della conferma mostrare le persone in attesa, quante sono escluse per
+mancanza di fondi, i medici disponibili e le scorte di rimedi.
+
+- Rendere gratuite tutte le visite ancora da completare. Liberare subito le
+  quote prenotate senza interrompere i viaggi o le cure in corso. Le visite
+  concluse restano contabilizzate. Riammettere chi era in attesa per motivi
+  economici rispettando gravità e tempo già trascorso in coda.
+- Dare precedenza all'erboristeria sulle profumerie per le erbe ancora
+  disponibili. Le lavorazioni già iniziate proseguono. Mostrare al sovrano
+  eventuali carenze di personale e lasciare a lui le nuove assegnazioni.
+- Conservare la politica ordinaria e le priorità di produzione precedenti.
+  Proporre la revoca manuale in qualunque momento e la cessazione automatica
+  alla fine dell'epidemia. Al termine ripristinare le impostazioni precedenti
+  e avvisare il sovrano. Le visite già partite restano gratuite. Per chi
+  attende ancora vale la tariffa vigente alla partenza del medico.
+
+L'emergenza modifica l'accesso alle cure e la destinazione delle erbe anche
+con tesoreria vuota. La capacità di assistenza dipende ancora dai lavoratori
+e dalle dosi disponibili. In **Cronaca** riepilogare durata, visite gratuite,
+rimedi consumati e persone ancora in attesa.
+
+### Prova del passaggio fra politiche
+
+Con assistenza privata, avviare una visita con 1 dracma prenotata e lasciare
+in attesa una persona con 0,40 dracme. Dichiarare l'emergenza, salvare e
+ricaricare. Verificare che la prima dracma sia di nuovo disponibile una sola
+volta e che la seconda persona possa ricevere assistenza. Revocare l'emergenza
+durante la seconda visita. Entrambe devono concludersi gratuitamente.
+Verificare il ripristino delle priorità delle erbe e della tariffa intera.
+Ripetere con cessazione automatica e assistenza sovvenzionata iniziale.
+Alla prima visita successiva, con 0,40 dracme disponibili, la tesoreria deve
+incassare esattamente 0,40.
 
 ## Prima prova giocabile
 
