@@ -16,6 +16,7 @@ namespace Echi.Gameplay
         public const int DailyExportLimit = 50;
         public int ExportedBread { get; private set; }
         public int BreadReserve { get; private set; }
+        public int ReserveSeconds { get; private set; } = 30;
         private bool openedToday;
         private float serviceSeconds;
         private double lastServiceTime = -1;
@@ -25,7 +26,7 @@ namespace Echi.Gameplay
         private bool FoodSafe => !village.Population.Hungry && village.Population.RecoverySecondsRemaining <= 0;
         public bool Open => village.Jobs.Staffed(Trade.Merchant) && Time.timeAsDouble - lastServiceTime <= Time.deltaTime + .00001;
         public int AvailableBread => !FoodSafe ? 0 : Math.Max(0, Math.Min(village.Resources.Bread - BreadReserve,
-            village.Resources.StoredFood - Mathf.CeilToInt(village.Population.RequiredFoodPerMinute * .5f)));
+            village.Resources.StoredFood - Mathf.CeilToInt(village.Population.RequiredFoodPerMinute * (ReserveSeconds / 60f))));
 
         internal VillageEconomy(PrototypeBootstrap owner) => village = owner;
 
@@ -77,6 +78,8 @@ namespace Echi.Gameplay
         }
 
         private void Pay(int id, long amount) => Families.Pay(id, amount, Treasury);
+
+        public void SetReserveSeconds(int seconds) => ReserveSeconds = Mathf.Clamp(seconds, 30, 300);
 
         public void SetBreadReserve(int count) =>
             BreadReserve = Mathf.Clamp(count, 0, village.Resources.CurrentFoodCapacity);
@@ -139,16 +142,18 @@ namespace Echi.Gameplay
             data.households = Families.ExportJson();
             data.payroll = Payroll.ExportJson();
             data.market = Market.ExportJson();
-            data.bankOpenedToday = openedToday;
+            data.marketOpenedToday = openedToday;
             data.exportedBread = ExportedBread;
             data.breadReserve = BreadReserve;
+            data.marketReserveSeconds = ReserveSeconds;
             data.serviceSeconds = serviceSeconds;
         }
 
         internal static bool Valid(VillageSnapshot data)
         {
             if ((uint)data.exportedBread > DailyExportLimit || data.breadReserve < 0 ||
-                data.breadReserve > data.foodCapacity || !(data.serviceSeconds >= 0 && data.serviceSeconds < 3) ||
+                data.breadReserve > data.foodCapacity || (uint)data.marketReserveSeconds > 300 ||
+                 !(data.serviceSeconds >= 0 && data.serviceSeconds < 3) ||
                 !VillageMarket.IsValid(data.market)) return false;
             if (data.wagesActive && (data.era < 3 || string.IsNullOrEmpty(data.households) ||
                 string.IsNullOrEmpty(data.payroll) || string.IsNullOrEmpty(data.market) ||
@@ -164,9 +169,10 @@ namespace Echi.Gameplay
             if (!Families.TryRestore(data.households) || !Payroll.TryRestore(data.payroll) || !Market.TryRestore(data.market))
                 throw new System.IO.InvalidDataException();
             WagesActive = data.wagesActive;
-            openedToday = data.bankOpenedToday;
+            openedToday = data.marketOpenedToday;
             ExportedBread = data.exportedBread;
             BreadReserve = data.breadReserve;
+            SetReserveSeconds(data.marketReserveSeconds);
             serviceSeconds = data.serviceSeconds;
             if (WagesActive) Sync();
         }

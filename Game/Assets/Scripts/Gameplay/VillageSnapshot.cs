@@ -10,8 +10,8 @@ namespace Echi.Gameplay
         public int version = 2;
         public string treasury;
         public string households, payroll, market;
-        public bool wagesActive, bankOpenedToday;
-        public int exportedBread, breadReserve;
+        public bool wagesActive, marketOpenedToday;
+        public int exportedBread, breadReserve, marketReserveSeconds;
         public float serviceSeconds;
         public int woodSold, stoneBought;
         [NonSerialized] public bool fromBackup;

@@ -892,8 +892,15 @@ namespace Echi.Gameplay
                 production.DrawAssignment(Trade.Merchant);
                 GUILayout.Label(!economy.Open ? "Banco chiuso · in attesa del mercante" :
                     !economy.WagesActive ? "Per gli acquisti interni attiva gli stipendi." : "Banco aperto", VillageUITheme.Body);
-                GUILayout.Label(population.Hungry || population.RecoverySecondsRemaining > 0 ?
-                    "Vendite sospese durante fame e recupero." : "I pasti conservano almeno 30 secondi di autonomia.", VillageUITheme.Muted);
+                if (population.Hungry || population.RecoverySecondsRemaining > 0)
+                    GUILayout.Label("Vendite sospese durante fame e recupero.", VillageUITheme.Muted);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("−30", VillageUITheme.QuietButton))
+                    economy.SetReserveSeconds(economy.ReserveSeconds - 30);
+                GUILayout.Label($"Autonomia · {economy.ReserveSeconds} s", VillageUITheme.Body);
+                if (GUILayout.Button("+30", VillageUITheme.QuietButton))
+                    economy.SetReserveSeconds(economy.ReserveSeconds + 30);
+                GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("−1", VillageUITheme.QuietButton))
                     economy.SetBreadReserve(economy.BreadReserve - 1);
@@ -903,8 +910,16 @@ namespace Echi.Gameplay
                 GUILayout.EndHorizontal();
                 GUILayout.Label($"Pane vendibile · {economy.AvailableBread}   Esportato · {economy.ExportedBread}/{VillageEconomy.DailyExportLimit}", VillageUITheme.Muted);
                 int lot = Mathf.Min(5, economy.ExportLimit);
-                if (lot > 0 && GUILayout.Button($"Esporta {lot} · +{lot * 2} dracme", VillageUITheme.Button))
-                { economy.Export(lot); GUIUtility.ExitGUI(); }
+                if (lot > 0)
+                {
+                    GUILayout.Label("Acquirente esterno · 2 dracme per pane", VillageUITheme.Muted);
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Esporta 1", VillageUITheme.Button))
+                    { economy.Export(1); GUIUtility.ExitGUI(); }
+                    if (lot > 1 && GUILayout.Button($"Esporta {lot}", VillageUITheme.Button))
+                    { economy.Export(lot); GUIUtility.ExitGUI(); }
+                    GUILayout.EndHorizontal();
+                }
             }
             economy.Market.DrawPanel();
         }
