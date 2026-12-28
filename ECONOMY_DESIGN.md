@@ -1,9 +1,12 @@
 # Terza era — Economia della città
 
 Il prototipo comprende la [tesoreria](README.md#terza-era-e-tesoreria) e
-[stipendi, famiglie e mercato del pane](README.md#stipendi-famiglie-e-mercato).
-Per provare gli stipendi, una prima offerta giornaliera consente di esportare
-pane al banco. Carovane, città autonome, rotte e filiere ulteriori restano
+[stipendi, famiglie e mercato](README.md#stipendi-famiglie-e-mercato).
+La terza fase introduce [filiere e vestiario](README.md#filiere-e-vestiario).
+Il prototipo usa un trasportatore condiviso, una cava e un orto dedicati.
+In caso di carenza il formaggio viene prelevato direttamente per le razioni
+mancanti. I capi si usurano, gli effetti sanitari arriveranno con la fase 4.
+Per ora si esporta pane al banco. Carovane, città autonome e rotte restano
 in progettazione. Prezzi e soglie sono provvisori.
 
 ## Direzione scelta — Economia ibrida

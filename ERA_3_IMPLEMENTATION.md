@@ -43,10 +43,28 @@ vendite, conservazione delle dracme e ripresa dopo il caricamento.
 Restano da bilanciare il ricavo delle esportazioni e la sostenibilità
 delle paghe in città di grandi dimensioni.
 
+## Fase 3 — Produzione e filiere
+
+- [x] 06 Produzione. Sedici strutture con ricette, priorità, riserve,
+  deterioramento, colture stagionali e un trasportatore condiviso.
+- [x] Coordinamento. Incarichi e paghe, mercato, politiche invernali,
+  acquisti personali e familiari, usura dei capi e salvataggi.
+- [x] Verifica. Dal pascolo alla consegna e all’acquisto in partita.
+  Controlli separati per scadenza del capo e cambio di politica.
+
+Dal menu Echi eseguire Check Crafts e Check City Shopping. Su una copia
+di prova in batch eseguire `CityCraftsPlayValidation.Run`. Il test imposta
+la terza era, fornisce materiali, cibo e quattro dracme e usa tre abitanti
+facendoli cambiare di mestiere. Verifica anche il caricamento dopo la vendita.
+Ripetere `CityEconomyValidation.Run` per il mercato del pane.
+
+Rimangono da bilanciare i tempi di trasporto, le capienze e i prezzi su
+più cicli stagionali. Il prototipo usa un solo trasportatore delle botteghe.
+L’abbigliamento è visibile nel registro. Gli effetti del freddo appartengono
+alla fase successiva.
+
 ## Fasi successive e responsabilità
 
-- [ ] Fase 3, dopo il mercato interno. 06 Produzione realizza le filiere dalla
-  lana al lusso. Seguire un capo dal pascolo all'acquisto e all'usura.
 - [ ] Fase 4, dopo il vestiario. 07 Sanità gestisce esposizione, assistenza
   e politiche. 08 Urbanistica gestisce servizi, rete idrica e manutenzione.
   Provare un inverno e la copertura di un quartiere periferico.

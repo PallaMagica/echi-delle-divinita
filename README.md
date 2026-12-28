@@ -90,21 +90,60 @@ I minori conservano le eredità fino ai 18 anni. Senza eredi il patrimonio
 ritorna alla comunità.
 
 Con gli stipendi attivi, al banco presidiato si compra automaticamente al
-massimo un pane extra a persona tra due albe. Hanno precedenza minori e
+massimo un extra alimentare a persona tra due albe. Hanno precedenza minori e
 pensionati. Gli acquisti trasferiscono denaro alla tesoreria. Le razioni
 ordinarie restano gratuite. In **Governo → Mercato** imposta quanti pani
 conservare e l'autonomia minima per i pasti (30–300 secondi). Entrambi i
 limiti proteggono sia dalle vendite interne sia dalle esportazioni. Fame e
 ripresa sospendono entrambe.
 
-Il prezzo interno parte da 1 dracma. All'alba il prezzo di mercato aumenta
+Il prezzo interno del pane parte da 1 dracma. All'alba il prezzo di mercato aumenta
 del 10% in caso di domanda solvibile rimasta senza pane o scende del 10%
 in caso di eccedenza, fra 0,50 e 2 dracme. Puoi imporre un minimo, un
 massimo, entrambi oppure un prezzo fisso. **Libero** svuota i campi.
 **Conferma** programma le nuove regole per l'alba successiva.
 
-I vecchi salvataggi partono senza paghe attive. Il [piano di sviluppo](ERA_3_IMPLEMENTATION.md)
-distingue il primo mercato dalle filiere e dalle rotte commerciali previste.
+Le partite precedenti agli stipendi partono senza paghe attive. Chi aveva
+già impostato le paghe conserva le tariffe e riceve quelle dei nuovi mestieri.
+
+## Filiere e vestiario
+
+In terza era apri **Costruzioni → Filiere e botteghe**. Ogni edificio
+costa 6 legni e 4 pietre. Per vestire gli abitanti parti da tre edifici.
+
+1. Nell’**ovile** assegna il pastore. La tosatura fornisce 2 lane.
+2. In **tessitoria** il tessitore usa 2 lane per preparare una pezza.
+3. In **sartoria** il sarto trasforma la pezza in una tunica.
+
+Assegna da una delle botteghe il **trasportatore delle botteghe**. Serve
+tutte le nuove filiere, ritira prima i lotti in scadenza e porta i prodotti
+al deposito. Se lo riassegni, il carico rimane in attesa e continua a
+invecchiare. Puoi riaprire gli edifici da **Lavori**. La priorità 0 sospende
+i nuovi lotti. In **Scorte → Scorte delle botteghe** regola limiti e riserve
+di legno, tessuto, olio, rame e lingotti. Ogni nuovo mestiere parte da
+3 dracme al giorno, modificabili in **Governo → Stipendi**.
+
+Con paghe attive e mercante al banco, una tunica parte da 4 dracme e dura
+8 giorni dalla consegna. In **Governo → Vestiario e botteghe** scegli fra
+mercato libero, sussidio fino al 50% e distribuzione gratuita. Gli ultimi
+due valgono in autunno e inverno. Controlla la stima di consegne e incassi
+prima di confermare. Nello stesso pannello scorri i prodotti per regolare
+i prezzi. Gli abiti ricamati si pagano sempre per intero.
+
+Il caseificio trasforma il latte in formaggio. Oliveto e frantoio producono
+olio, vigneto e cantina vino, l’apiario miele e cera. Le raccolte seguono
+le stagioni. Formaggio, olio, miele e vino competono con il pane per l’unico
+extra giornaliero. Il vino è riservato agli adulti. Se mancano razioni,
+si usa anche il formaggio, una porzione per razione.
+
+Falegnameria, tessitoria e vasaio forniscono arredi. La cava produce argilla.
+L’orto aromatico e la cenere della carbonaia alimentano profumeria e
+saponeria. L’orafo lavora i lingotti per bracciali e ornamenti da ricamo.
+In **Abitanti** trovi abiti, durata residua, prodotti di cura e comfort.
+La scheda della casa riporta gli arredi delle famiglie che vi abitano.
+
+Gli effetti sanitari del freddo e le carovane sono previsti nelle
+[fasi successive](ERA_3_IMPLEMENTATION.md).
 
 ## Dal grano alla tavola
 
