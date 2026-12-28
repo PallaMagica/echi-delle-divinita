@@ -5,7 +5,7 @@ namespace Echi.Gameplay
     {
         public const int WoodLimit = 6, StoneLimit = 2;
         public const long WoodPrice = 100, StonePrice = 300;
-        public VillageTreasury Treasury { get; private set; } = new VillageTreasury();
+        public VillageTreasury Treasury { get; } = new VillageTreasury();
         public int WoodSold { get; private set; }
         public int StoneBought { get; private set; }
 
@@ -40,6 +40,7 @@ namespace Echi.Gameplay
 
         internal static bool Valid(VillageSnapshot data) =>
             (uint)data.woodSold <= WoodLimit && (uint)data.stoneBought <= StoneLimit &&
+            (!string.IsNullOrEmpty(data.treasury) || data.woodSold == 0 && data.stoneBought == 0) &&
             VillageTreasury.IsValid(data.treasury);
 
         internal void Restore(VillageSnapshot data)
