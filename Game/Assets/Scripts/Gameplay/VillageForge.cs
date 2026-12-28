@@ -39,8 +39,9 @@ namespace Echi.Gameplay
         private static readonly string[] Names = { "", "Asce", "Picconi", "Falci" };
         public float Progress => State.work / Seconds;
         public ForgedTool Order => State.order;
+        public bool HasMetalTools => State.axes != 0 || State.picks != 0 || State.sickles != 0;
         public bool Unlocked => village.Development.Era >= 2 && (Stock.CopperIngots > 0 ||
-            Stock.IronIngots > 0 || State.axes != 0 || State.picks != 0 || State.sickles != 0);
+            Stock.IronIngots > 0 || HasMetalTools);
         internal VillageForge(PrototypeBootstrap village) => this.village = village;
         private static string Material(ToolMetal metal) => metal == ToolMetal.Iron ? "ferro" :
             metal == ToolMetal.Copper ? "rame" : "base";

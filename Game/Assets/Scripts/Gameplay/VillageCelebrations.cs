@@ -6,10 +6,10 @@ namespace Echi.Gameplay
     /// <summary>One-shot visual cues independent of tutorial progress and the chronicle.</summary>
     public sealed class VillageCelebrations : MonoBehaviour
     {
-        private enum Milestone { None, Tools, Masonry, StoneHouse, Era, Agriculture, Harvest }
+        private enum Milestone { None, Tools, Masonry, StoneHouse, Era, Agriculture, Harvest, City }
         private static readonly string[] Titles = {
             "", "Utensili primitivi", "Muratura", "Prima casa di pietra",
-            "Seconda era · Era del villaggio", "Agricoltura", "Primo raccolto al deposito"
+            "Seconda era · Era del villaggio", "Agricoltura", "Primo raccolto al deposito", "Terza era · Era della città"
         };
 
         private PrototypeBootstrap village;
@@ -19,7 +19,8 @@ namespace Echi.Gameplay
         private Milestone reached, current;
         private float age;
         private Vector2 origin;
-        private bool Major => current == Milestone.Era || current == Milestone.Harvest;
+        private bool EraChange => current == Milestone.Era || current == Milestone.City;
+        private bool Major => EraChange || current == Milestone.Harvest;
         private float Duration => Major ? 3.6f : 2.6f;
 
         internal void Initialize(PrototypeBootstrap owner)
@@ -41,6 +42,7 @@ namespace Echi.Gameplay
         private Milestone Progress()
         {
             var dev = village.Development;
+            if (dev.Era >= 3) return Milestone.City;
             if (village.Resources.TotalGrainDeposited > 0) return Milestone.Harvest;
             if (dev.AgricultureUnlocked) return Milestone.Agriculture;
             if (dev.Era >= 2) return Milestone.Era;
@@ -51,7 +53,7 @@ namespace Echi.Gameplay
 
         private void LateUpdate()
         {
-            if (reached != Milestone.Harvest)
+            if (reached != Milestone.City)
             {
                 var next = Progress();
                 if (next > reached)
@@ -73,11 +75,11 @@ namespace Echi.Gameplay
             current = pending.Dequeue();
             age = 0;
             origin = village.Jobs.SharedStorage.transform.position;
-            if (current == Milestone.Era) origin = village.VillageCenter;
+            if (EraChange) origin = village.VillageCenter;
             if (current == Milestone.Agriculture && village.Development.ResearchHall != null)
                 origin = village.Development.ResearchHall.transform.position;
             if (Major) VillageReactions.Nearby(village, origin, Gesture.Cheer,
-                current == Milestone.Era ? 5 : 2, current == Milestone.Era ? 7f : 4f);
+                EraChange ? 5 : 2, EraChange ? 7f : 4f);
             if (current == Milestone.StoneHouse)
                 foreach (var house in village.Houses)
                     if (house != null && house.IsStone) { origin = house.transform.position; break; }

@@ -30,6 +30,7 @@ namespace Echi.Gameplay
         public int berries, mushrooms, bread, eggs;
         public ForgeState forge;
         public ProductionState production;
+        public bool tracksBreadProduction, breadProduced;
         public int capacity, pending;
         public FoodPolicy foodPolicy;
         public double[] recentMeals;

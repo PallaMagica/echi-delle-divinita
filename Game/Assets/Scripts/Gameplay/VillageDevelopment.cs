@@ -42,6 +42,11 @@ namespace Echi.Gameplay
         public int CampaignRemaining => authorized.Count;
         public int Era { get; private set; } = 1;
         public int EraPopulation => eraPopulation;
+        public const int CityPopulation = 40;
+        public const int CityStoneHouses = 10;
+        public bool StewardNominated => village.GetComponent<VillageSteward>() is VillageSteward steward && steward.IsNominated;
+        private bool CityReady => village.Population.Current >= CityPopulation && Production.BreadProduced &&
+            Production.Smithy.HasMetalTools && StewardNominated && StoneHouseCount >= CityStoneHouses;
         public bool UpgradeInProgress => upgrading != null && !upgrading.IsStone;
         public bool AgricultureUnlocked { get; private set; }
         public bool ResearchPaid { get; private set; }
@@ -469,6 +474,27 @@ namespace Echi.Gameplay
             Log("construction_changed", next.GetInstanceID().ToString(), "upgrade_started");
             return true;
         }
+        private void AdvanceEra()
+        {
+            if (Era == 1 && village.Research.PrimitiveToolsUnlocked && village.Research.StoneHousesUnlocked &&
+                StoneHouseCount > 0 && village.Population.Current >= eraPopulation)
+            {
+                Era = 2;
+                village.Population.Morale.Activate();
+                Message = "Seconda era: Era del villaggio";
+                Log("progression_changed", "era_2", "completed");
+            }
+            else if (Era == 2 && CityReady)
+            {
+                Era = 3;
+                Message = "Terza era · Era della città";
+                Log("progression_changed", "era_3", "completed");
+                village.GetComponent<VillageMessenger>().Report(Message,
+                    "Il villaggio è diventato una città. I costruttori liberi possono lastricare le strade.",
+                    village.VillageCenter, false);
+            }
+        }
+
         private void Update()
         {
             if (village == null) return;
@@ -480,14 +506,7 @@ namespace Echi.Gameplay
             }
             if (CampaignPaused && upgrading == null) CampaignStatus = "Campagna sospesa";
             if (Time.timeScale > 0f) TryBeginUpgrade();
-            if (Era == 1 && village.Research.PrimitiveToolsUnlocked && village.Research.StoneHousesUnlocked &&
-                StoneHouseCount > 0 && village.Population.Current >= eraPopulation)
-            {
-                Era = 2;
-                village.Population.Morale.Activate();
-                Message = "Seconda era: Era del villaggio";
-                Log("progression_changed", "era_2", "completed");
-            }
+            AdvanceEra();
             if (Mouse.current == null || Camera.main == null) return;
             var cameraController = Camera.main.GetComponent<WorldCameraController>();
             if (cameraController != null && cameraController.IsMapView)

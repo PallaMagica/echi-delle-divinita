@@ -259,9 +259,23 @@ namespace Echi.Gameplay
             if (village.Development != null)
             {
                 var dev = village.Development;
-                GUILayout.Label("Passaggio d'era", VillageUITheme.Title);
-                GUILayout.Label(dev.EraRequirements, VillageUITheme.Body);
-                GUILayout.Label(dev.Era == 1 ? "La seconda era abilita sapere, agricoltura, granaio e accoglienza" : "Era del villaggio raggiunta", VillageUITheme.Body);
+                if (dev.Era == 1)
+                {
+                    GUILayout.Label("Passaggio all’Era del villaggio", VillageUITheme.Title);
+                    GUILayout.Label(dev.EraRequirements, VillageUITheme.Body);
+                    GUILayout.Label("La seconda era abilita sapere, agricoltura, granaio e accoglienza", VillageUITheme.Body);
+                }
+                else if (dev.Era == 2)
+                {
+                    GUILayout.Label("Era del villaggio · Verso l’Era della città", VillageUITheme.Title);
+                    GUILayout.Label($"Abitanti {village.Population.Current}/{VillageDevelopment.CityPopulation}  |  " +
+                        $"Case di pietra {dev.StoneHouseCount}/{VillageDevelopment.CityStoneHouses}", VillageUITheme.Body);
+                    GUILayout.Label("Pane prodotto " + (dev.Production.BreadProduced ? "sì" : "no") +
+                        "  |  Utensile metallico forgiato " + (dev.Production.Smithy.HasMetalTools ? "sì" : "no") +
+                        "  |  Amministratore nominato " + (dev.StewardNominated ? "sì" : "no"), VillageUITheme.Body);
+                    GUILayout.Label("Il passaggio è automatico e permanente quando tutti i requisiti sono soddisfatti.", VillageUITheme.Muted);
+                }
+                else GUILayout.Label("Terza era · Era della città raggiunta", VillageUITheme.Title);
                 if (dev.Era >= 2)
                 {
                     GUILayout.Label("Agricoltura - campi e contadini", VillageUITheme.Title);

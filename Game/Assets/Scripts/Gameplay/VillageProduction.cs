@@ -23,6 +23,7 @@ namespace Echi.Gameplay
         public ConstructionSite Coop { get; private set; }
         private ResourceLedger Stock => village.Resources;
         private VillageJobCoordinator Jobs => village.Jobs;
+        public bool BreadProduced { get; private set; }
         public bool Unlocked => village.Development.Era >= 2 && Stock.TotalGrainDeposited > 0;
         public ConstructionSite Kiln { get; private set; }
         public VillageForge Smithy { get; }
@@ -81,10 +82,17 @@ namespace Echi.Gameplay
         {
             state.staff = Jobs.CaptureTrades();
             data.production = state;
+            data.tracksBreadProduction = true;
+            data.breadProduced = BreadProduced;
         }
         internal void Restore(VillageSnapshot data)
         {
             state = data.production ?? new ProductionState();
+            // Older villages only retain evidence of baking while bread is present or recently eaten.
+            BreadProduced = data.tracksBreadProduction ? data.breadProduced :
+                state.bread > 0 || data.bread > 0 || data.recentMeals?.Length > 3 && data.recentMeals[3] > 0 ||
+                data.residents != null && System.Array.Exists(data.residents,
+                    r => r != null && r.freight == Freight.Bread && r.parcels > 0);
         }
         internal void RestoreStaff()
         {
@@ -166,6 +174,7 @@ namespace Echi.Gameplay
                     state.baking = 0;
                     state.ovenFlour -= 2;
                     state.bread = 5;
+                    BreadProduced = true;
                     break;
                 case Trade.Breeder:
                     state.feeding += seconds;
