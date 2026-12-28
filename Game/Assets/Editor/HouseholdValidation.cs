@@ -64,6 +64,16 @@ public static class HouseholdValidation
             money.Pay(2, 400, treasury);
             Require(money.Available(1) == 142 && money.Available(2) == 200 &&
                 money.Available(3) == 300 && money.TotalCents == 642, "savings and first odd cent");
+            Set(first.Routine, "Retired", true);
+            Set(second.Routine, "Retired", true);
+            money.Sync(new[] { first, second, child }, treasury);
+            var held = new System.Collections.Generic.Dictionary<int, long>();
+            var quote = typeof(VillageHouseholds).GetMethod("QuoteDemand", Instance);
+            long Demand(int id) => (long)quote.Invoke(money, new object[] { id, 300L, held });
+            Require(Demand(3) == 300 && Demand(1) == 142 && Demand(2) == 200 && money.TotalCents == 642,
+                "A single fund covers only one unmet order");
+            Set(first.Routine, "Retired", false);
+            Set(second.Routine, "Retired", false);
             money = Reload(money);
             Set(first.Routine, "HouseNumber", 9);
             money.Sync(new[] { child, second, first }, treasury);

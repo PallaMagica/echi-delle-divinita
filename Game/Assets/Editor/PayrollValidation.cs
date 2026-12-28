@@ -88,6 +88,12 @@ public static class PayrollValidation
             !VillagePayroll.IsValid(saved.Replace("\"withheld\":0", "\"withheld\":1")) &&
             !VillagePayroll.IsValid("{}") && payroll.ExportJson() == saved, "Reject corrupt data atomically");
         Require(payroll.TryRestore(null) && payroll.ReservedCents == 0 && VillagePayroll.IsValid(""), "Legacy saves");
+        treasury = new VillageTreasury();
+        treasury.TryCredit(100, "Test");
+        payroll.Accrue(1, 1, 360);
+        payroll.CloseDay();
+        payroll.Settle(treasury, (id, cents) => treasury.TryCredit(cents, "Eredità senza eredi"));
+        Require(payroll.ReservedCents == 0 && treasury.BalanceCents == 100, "Returned funds settle remaining debt");
         Debug.Log("Village payroll validation passed");
     }
 

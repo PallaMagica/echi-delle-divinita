@@ -57,7 +57,7 @@ public static class CityEconomyValidation
                 EditorApplication.Exit(0);
                 return;
             }
-            Time.timeScale = 15;
+            if (step != 5) Time.timeScale = 15;
             v.Population.SetArrivalsAllowed(false);
             if (step == 0)
             {
@@ -97,6 +97,21 @@ public static class CityEconomyValidation
                 Require(economy.Market.Sales == 2 && economy.Families.TotalCents == paid - 200 &&
                     economy.Families.TotalCents + treasury.BalanceCents == 2400, "bread transfer");
                 Time.timeScale = 0;
+                step = 5;
+                return;
+            }
+            else if (step == 5)
+            {
+                Require(economy.Open, "paused market");
+                var flags = System.Reflection.BindingFlags.NonPublic;
+                var snapshot = typeof(PrototypeBootstrap).GetMethod("CaptureVillage",
+                    flags | System.Reflection.BindingFlags.Instance).Invoke(v, null);
+                var unknown = new VillagePayroll();
+                unknown.Accrue(9999, 2, 360);
+                unknown.CloseDay();
+                snapshot.GetType().GetField("payroll").SetValue(snapshot, unknown.ExportJson());
+                Require(!(bool)typeof(VillageEconomy).GetMethod("Valid", flags | System.Reflection.BindingFlags.Static)
+                    .Invoke(null, new[] { snapshot }), "reject unknown payroll recipient");
                 balance = treasury.BalanceCents;
                 households = economy.Families.ExportJson();
                 payroll = economy.Payroll.ExportJson();
@@ -104,7 +119,7 @@ public static class CityEconomyValidation
                 original = v.GetInstanceID();
                 var save = v.GetComponent<VillageSave>();
                 Require(save.SaveVillage() && save.LoadVillage(), "reload");
-                step++;
+                step = 4;
             }
         }
         catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }

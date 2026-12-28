@@ -188,9 +188,19 @@ namespace Echi.Gameplay
                     if (amount > 0) payNet(claim.id, amount);
                 }
                 day.claims.RemoveAll(claim => claim.paid == claim.gross);
-                if (day.claims.Count > 0) return;
-                state.days.RemoveAt(0);
+                // An estate without heirs may immediately return this payment to the treasury.
+                if (day.claims.Count == 0) state.days.RemoveAt(0);
             }
+        }
+
+        internal bool AllClaimsKnown(VillageHouseholds families)
+        {
+            foreach (var entry in state.today)
+                if (!families.Contains(entry.id)) return false;
+            foreach (var day in state.days)
+                foreach (var claim in day.claims)
+                    if (!families.Contains(claim.id)) return false;
+            return true;
         }
 
         public string Describe(int id)

@@ -18,11 +18,12 @@ namespace Echi.Gameplay
         public int BreadReserve { get; private set; }
         private bool openedToday;
         private float serviceSeconds;
-        private int lastServiceFrame = -2;
+        private double lastServiceTime = -1;
+        private readonly Dictionary<int, long> earmarked = new Dictionary<int, long>();
         private IReadOnlyList<WorkerController> knownResidents;
         private int knownAdults, knownRetirees;
         private bool FoodSafe => !village.Population.Hungry && village.Population.RecoverySecondsRemaining <= 0;
-        public bool Open => village.Jobs.Staffed(Trade.Merchant) && Time.frameCount - lastServiceFrame <= 1;
+        public bool Open => village.Jobs.Staffed(Trade.Merchant) && Time.timeAsDouble - lastServiceTime <= Time.deltaTime + .00001;
         public int AvailableBread => !FoodSafe ? 0 : Math.Max(0, Math.Min(village.Resources.Bread - BreadReserve,
             village.Resources.StoredFood - Mathf.CeilToInt(village.Population.RequiredFoodPerMinute * .5f)));
 
@@ -96,13 +97,14 @@ namespace Echi.Gameplay
         internal void Serve(float seconds)
         {
             if (seconds <= 0) return;
-            lastServiceFrame = Time.frameCount;
+            lastServiceTime = Time.timeAsDouble;
             if (!WagesActive || !FoodSafe) return;
             openedToday = true;
             serviceSeconds += seconds;
             if (serviceSeconds < 3) return;
             serviceSeconds %= 3;
             Sync();
+            earmarked.Clear();
             for (int group = 0; group < 3; group++)
             {
                 var people = village.Residents;
@@ -111,7 +113,10 @@ namespace Echi.Gameplay
                     var person = people[i].Routine;
                     if ((person.IsChild ? 0 : person.Retired ? 1 : 2) != group) continue;
                     int id = person.EconomyId;
-                    Market.TryBuy(id, Families.Available(id), AvailableBread, price => Purchase(id, price));
+                    if (Market.AlreadyBought(id)) continue;
+                    int bread = AvailableBread;
+                    long funds = bread > 0 ? Families.Available(id) : Families.QuoteDemand(id, Market.PriceCents, earmarked);
+                    Market.TryBuy(id, funds, bread, price => Purchase(id, price));
                 }
             }
             Settle();
@@ -142,12 +147,16 @@ namespace Echi.Gameplay
 
         internal static bool Valid(VillageSnapshot data)
         {
+            if ((uint)data.exportedBread > DailyExportLimit || data.breadReserve < 0 ||
+                data.breadReserve > data.foodCapacity || !(data.serviceSeconds >= 0 && data.serviceSeconds < 3) ||
+                !VillageMarket.IsValid(data.market)) return false;
             if (data.wagesActive && (data.era < 3 || string.IsNullOrEmpty(data.households) ||
-                string.IsNullOrEmpty(data.payroll) || string.IsNullOrEmpty(data.market))) return false;
-            return (uint)data.exportedBread <= DailyExportLimit && data.breadReserve >= 0 &&
-                data.breadReserve <= data.foodCapacity && data.serviceSeconds >= 0 && data.serviceSeconds < 3 &&
-                VillageHouseholds.IsValid(data.households) && VillagePayroll.IsValid(data.payroll) &&
-                VillageMarket.IsValid(data.market);
+                string.IsNullOrEmpty(data.payroll) || string.IsNullOrEmpty(data.market) ||
+                string.IsNullOrEmpty(data.treasury))) return false;
+            var families = new VillageHouseholds();
+            var payroll = new VillagePayroll();
+            return families.TryRestore(data.households) && payroll.TryRestore(data.payroll) &&
+                (!data.wagesActive || families.Matches(data.residents)) && payroll.AllClaimsKnown(families);
         }
 
         internal void Restore(VillageSnapshot data)

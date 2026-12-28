@@ -41,6 +41,7 @@ namespace Echi.Gameplay
 
         public long PriceCents => state.current.Apply(state.market);
         public long MarketPriceCents => state.market;
+        internal bool AlreadyBought(int id) => state.buyers.Contains(id);
         public int Sales => state.buyers.Count;
         public int BlockedByPrice => state.tooExpensive.Count;
         public int BlockedByStock => state.soldOut.Count;

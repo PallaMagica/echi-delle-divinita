@@ -149,6 +149,36 @@ namespace Echi.Gameplay
             account.originFund += contribution;
         }
 
+        internal bool Contains(int id) => accounts.ContainsKey(id);
+        internal bool Matches(VillageSnapshot.Resident[] residents)
+        {
+            if (residents == null) return false;
+            int living = 0;
+            foreach (var a in accounts.Values) if (!a.dead) living++;
+            var seen = new HashSet<int>();
+            foreach (var person in residents)
+                if (person == null || !seen.Add(person.identity) ||
+                    !accounts.TryGetValue(person.identity, out var a) || a.dead) return false;
+            return living == residents.Length;
+        }
+
+        // Shadow only the shared portions of unmet requests, without actually debiting the family.
+        internal long QuoteDemand(int id, long price, Dictionary<int, long> earmarked)
+        {
+            var a = accounts[id];
+            if (!a.minor && !a.retired) return a.personal;
+            var next = NewFund(a);
+            earmarked.TryGetValue(id, out var used);
+            long other = 0;
+            if (next != null) earmarked.TryGetValue(next.id, out other);
+            long available = Available(id) - used - other;
+            if (available < price) return available;
+            long first = Math.Min(price, a.originFund - used);
+            earmarked[id] = used + first;
+            if (next != null) earmarked[next.id] = other + Math.Min(price - first, next.originFund - other);
+            return available;
+        }
+
         public long Available(int id)
         {
             if (!accounts.TryGetValue(id, out var account) || account.dead) return 0;
