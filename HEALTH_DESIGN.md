@@ -59,7 +59,14 @@ occorre risalire fino al guado. Le famiglie chiedono una fontana. Il sovrano
 può autorizzare un secondo pozzo o estendere la distribuzione dal primo,
 se dispone ancora di acqua sufficiente.
 
-### Accesso all'acqua e servizi
+### Decisione — Modello B, fonti e rete di distribuzione
+
+Ogni fonte ha una capacità giornaliera condivisa fra i punti di distribuzione
+collegati. Pozzi e sorgenti alimentano la rete. Le fontane estendono la
+copertura e gli acquedotti rendono disponibile la portata di nuove sorgenti.
+Il modello scelto non prevede trasporto o stoccaggio di acqua come merce.
+
+### Capacità e priorità proposte
 
 Per la prima prova misurare quante persone possono usare un servizio ogni
 giorno. La capacità rappresenta gli abitanti serviti, senza aggiungere litri
@@ -70,7 +77,7 @@ il lavoro e non comporta penalità immediate.
 | Opera | Funzione proposta | Limite |
 |---|---|---|
 | Pozzo | Serve direttamente gli abitanti vicini e alimenta le fontane | 24 persone al giorno in totale |
-| Fontana pubblica | Avvicina un punto d'acqua alle case lontane | Fino a 12 persone al giorno, a carico del pozzo collegato |
+| Fontana pubblica | Avvicina un punto d'acqua alle case lontane | Fino a 12 persone al giorno, a carico della rete collegata |
 | Latrine pubbliche | Offrono un servizio igienico di quartiere | 16 persone al giorno con manutenzione regolare |
 | Terme | Offrono un bagno e un luogo di ritrovo | Richiedono acqua disponibile, legna e un addetto |
 | Acquedotto | Collega una nuova sorgente alla rete di fontane e terme | La portata dipende dalla sorgente |
@@ -80,10 +87,16 @@ Iniziare da pozzi, fontane e latrine. Provare le terme quando il villaggio
 può destinare legna e personale al servizio. Riservare acquedotto e fognature
 alla città più estesa. I tre valori di capacità sono ipotesi da bilanciare.
 
+Per ogni rete sommare una sola volta le capacità delle fonti collegate.
+Servire prima le abitazioni, poi destinare alle terme la capacità residua.
+Le reti separate mantengono bilanci indipendenti. La capacità inutilizzata
+non si accumula per il giorno successivo.
+
 ### Come decide il sovrano
 
 In **Comunità → Igiene** mostrare separatamente accesso all'acqua, accesso
-alle latrine e manutenzioni in attesa. Selezionando una casa si vedono il
+alle latrine e manutenzioni in attesa. Per ogni rete indicare la capacità
+totale, quella assegnata agli abitanti e quella disponibile per le terme. Selezionando una casa si vedono il
 percorso fino al servizio e il motivo di un'eventuale esclusione. Una carenza
 di capacità richiede un intervento diverso da un tragitto troppo lungo.
 
@@ -120,7 +133,8 @@ dopo traslochi, nuovi arrivi, variazioni di capacità e modifiche ai percorsi.
 Con 18 abitanti serviti dal pozzo e 6 fuori portata, la nuova fontana deve
 portare la copertura da 18 a 24. Se il pozzo serve già 24 persone, la stessa
 fontana non aumenta la copertura totale. L'anteprima deve indicare che serve
-una nuova fonte. Ripetere dopo un trasloco in una casa di pietra e salvare
+una nuova fonte. Collegare una seconda fontana alla stessa rete e verificare
+che la capacità totale resti di 24 persone. Ripetere dopo un trasloco in una casa di pietra e salvare
 durante la manutenzione. Verificare che ogni persona occupi un solo posto
 per servizio e che alla ripresa restino valide le priorità e le scadenze.
 
