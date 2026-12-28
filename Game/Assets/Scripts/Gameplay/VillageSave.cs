@@ -56,7 +56,7 @@ namespace Echi.Gameplay
                 if ((int)data.tutorial == 5) data.tutorial = TutorialStage.Completed;
                 data.version = 2;
             }
-            if (data == null || data.version != 2 ||
+            if (data == null || data.version != 2 || !VillageTrade.Valid(data) ||
                 !(data.elapsedDaysSeconds >= 0 && data.elapsedDaysSeconds < (int.MaxValue - 8d) * VillageClimate.PeriodSeconds) ||
                 (uint)data.tutorial > (uint)TutorialStage.Completed || data.residents == null ||
                 data.deaths < 0 || data.residents.Length + data.deaths < PrototypeBootstrap.InitialResidents || data.sites == null ||

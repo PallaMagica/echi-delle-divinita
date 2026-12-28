@@ -24,6 +24,7 @@ namespace Echi.Gameplay
         };
         private PrototypeUI ui;
         private ResourceLedger ledger;
+        public VillageTrade TradeOffer { get; } = new VillageTrade();
         private VillagePopulation population;
         private VillageJobCoordinator coordinator;
         private Storage storage;
@@ -289,6 +290,7 @@ namespace Echi.Gameplay
                 mandate = new VillageSnapshot.Steward()
             };
             ledger.Capture(data);
+            TradeOffer.Capture(data);
             Exploration.Expedition.Capture(data);
             population.Capture(data);
             Research.Capture(data);
@@ -304,6 +306,7 @@ namespace Echi.Gameplay
         {
             FoundAt(data.center, data.residents.Length, data.explored);
             ledger.Restore(data);
+            TradeOffer.Restore(data);
             population.Restore(data);
             Research.Restore(data);
             tutorial.Restore(data);

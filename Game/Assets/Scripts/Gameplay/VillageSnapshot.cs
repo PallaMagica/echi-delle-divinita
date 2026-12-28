@@ -8,6 +8,8 @@ namespace Echi.Gameplay
     internal sealed class VillageSnapshot
     {
         public int version = 2;
+        public string treasury;
+        public int woodSold, stoneBought;
         [NonSerialized] public bool fromBackup;
         public int seed;
         public int terrainVersion;

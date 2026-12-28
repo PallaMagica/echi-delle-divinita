@@ -18,7 +18,7 @@ namespace Echi.Gameplay
         private bool researchOpen;
         private bool confirmStoneDiscard;
         private bool familiesOnly;
-        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast, Treasury }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
@@ -181,7 +181,7 @@ namespace Echi.Gameplay
                 var label = labels[i];
                 if (i == 4 && Petitions != null && Petitions.PendingCount > 0) label += " · " + Petitions.PendingCount;
                 var active = i == 5 ? researchOpen : operationOpen && (section == targets[i] ||
-                    i == 3 && section == VillageSection.Community || i == 4 && section == VillageSection.Audiences);
+                    i == 3 && section == VillageSection.Community || i == 4 && (section == VillageSection.Audiences || section == VillageSection.Treasury));
                 var buttonStyle = active ? VillageUITheme.ScreenButton : VillageUITheme.ScreenQuietButton;
                 if (!GUI.Button(button, label, buttonStyle)) continue;
                 if (i == 5 && village?.Development?.PlacingField == true) village.Development.CancelFieldPlacement();
@@ -483,12 +483,15 @@ namespace Echi.Gameplay
                 case VillageSection.Supplies: DrawSupplies(); break;
                 case VillageSection.Construction: DrawConstruction(); break;
                 case VillageSection.Government:
+                case VillageSection.Treasury:
                 case VillageSection.Audiences:
                     GUILayout.BeginHorizontal();
                     DrawSectionButton("Politiche", VillageSection.Government);
                     DrawSectionButton("Udienze" + (Petitions == null ? "" : " · " + Petitions.PendingCount), VillageSection.Audiences);
+                    if (village.Development.Era >= 3) DrawSectionButton("Tesoreria", VillageSection.Treasury);
                     GUILayout.EndHorizontal();
-                    if (section == VillageSection.Audiences) Petitions?.DrawPanel();
+                    if (section == VillageSection.Treasury && village.Development.Era >= 3) DrawTreasury();
+                    else if (section == VillageSection.Audiences) Petitions?.DrawPanel();
                     else DrawGovernment();
                     break;
                 case VillageSection.Community:
@@ -829,6 +832,36 @@ namespace Echi.Gameplay
                     GUIUtility.ExitGUI();
                 }
             }
+        }
+
+        private void DrawTreasury()
+        {
+            var trade = village.TradeOffer;
+            var ledger = village.Resources;
+            var balance = trade.Treasury.BalanceCents / 100m;
+            GUILayout.Label($"Saldo · {balance:0.00} dracme", VillageUITheme.Title);
+            GUILayout.Label("Prima offerta commerciale", VillageUITheme.Body);
+            GUILayout.Label($"Deposito · {ledger.StoredWood} legni · {ledger.StoredStone}/{ResourceLedger.StoneCapacity} pietre", VillageUITheme.Muted);
+            var wood = VillageTrade.WoodLimit - trade.WoodSold;
+            var stone = VillageTrade.StoneLimit - trade.StoneBought;
+            var enabled = GUI.enabled;
+            GUI.enabled = enabled && trade.CanSellWood(ledger);
+            if (GUILayout.Button($"Vendi 1 legno · +1 dracma ({wood} rimasti)", VillageUITheme.Button))
+            {
+                trade.SellWood(ledger);
+                GUIUtility.ExitGUI();
+            }
+            GUI.enabled = enabled && trade.CanBuyStone(ledger);
+            if (GUILayout.Button($"Compra 1 pietra · −3 dracme ({stone} rimaste)", VillageUITheme.Button))
+            {
+                trade.BuyStone(ledger);
+                GUIUtility.ExitGUI();
+            }
+            GUI.enabled = enabled;
+            GUILayout.Label(wood + stone == 0 ? "Offerta conclusa." :
+                "Offerta unica. Per comprare servono fondi e spazio nel deposito.", VillageUITheme.Muted);
+            GUILayout.Label("Ultimi movimenti", VillageUITheme.Body);
+            GUILayout.Label(trade.Treasury.Summary, VillageUITheme.Muted);
         }
 
         private void DrawGovernment()
