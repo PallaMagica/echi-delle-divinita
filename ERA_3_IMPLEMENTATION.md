@@ -27,11 +27,24 @@ la terza era per isolare il salvataggio di un'offerta parziale. Le cinque
 condizioni di passaggio sono verificate nel controllo City Era. Resta da
 bilanciare la progressione con una partita completa senza aiuti.
 
+## Fase 2 — Economia interna
+
+- [x] 03 Famiglie. Borsellini, fondi condivisi, eredità e tutela dei minori.
+- [x] 04 Governo. Stipendi per incarico, imposte, riserve e arretrati.
+- [x] 05 Mercato. Prezzi dinamici, limiti, acquisti e domanda insoddisfatta.
+- [x] Coordinamento. Mercato costruibile, mercante, gestione del pane,
+  collegamento con il calendario, registro abitanti e salvataggi.
+
+Dal menu Echi eseguire Check Village Households, Check Village Payroll
+e Check Village Market. Su copia di prova in batch eseguire
+`CityEconomyValidation.Run`. Il controllo imposta la terza era e fornisce
+risorse per isolare costruzione, assegnazione del mercante, prima paga,
+vendite, conservazione delle dracme e ripresa dopo il caricamento.
+Restano da bilanciare il ricavo delle esportazioni e la sostenibilità
+delle paghe in città di grandi dimensioni.
+
 ## Fasi successive e responsabilità
 
-- [ ] Fase 2, dopo la tesoreria. 03 Famiglie gestisce borsellini ed eredità.
-  04 Governo gestisce salari e imposte. 05 Mercato integra gli acquisti e i
-  prezzi dinamici. Verificare la conservazione del denaro tra famiglie e città.
 - [ ] Fase 3, dopo il mercato interno. 06 Produzione realizza le filiere dalla
   lana al lusso. Seguire un capo dal pascolo all'acquisto e all'usura.
 - [ ] Fase 4, dopo il vestiario. 07 Sanità gestisce esposizione, assistenza

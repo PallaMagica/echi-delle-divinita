@@ -1,8 +1,10 @@
 # Terza era — Economia della città
 
-Il prototipo comprende la [tesoreria e una prima offerta unica](README.md#terza-era-e-tesoreria).
-Il mercato con personale, le carovane, i salari e gli altri sistemi descritti
-qui sono ancora in progettazione. Prezzi e soglie sono provvisori.
+Il prototipo comprende la [tesoreria](README.md#terza-era-e-tesoreria) e
+[stipendi, famiglie e mercato del pane](README.md#stipendi-famiglie-e-mercato).
+Per provare gli stipendi, una prima offerta giornaliera consente di esportare
+pane al banco. Carovane, città autonome, rotte e filiere ulteriori restano
+in progettazione. Prezzi e soglie sono provvisori.
 
 ## Direzione scelta — Economia ibrida
 

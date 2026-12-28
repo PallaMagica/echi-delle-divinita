@@ -61,8 +61,50 @@ Nei salvataggi precedenti la prima infornata viene riconosciuta se il pane
 è al forno, in viaggio, al deposito o nei pasti recenti. Se è già stato
 consumato e non ne resta traccia, occorre una nuova infornata.
 
-Il [piano di sviluppo](ERA_3_IMPLEMENTATION.md) distingue le funzioni
-disponibili dalle fasi successive, inclusi salari, mercato e carovane.
+## Stipendi, famiglie e mercato
+
+1. Nell'Era della città autorizza il **Mercato** in **Costruzioni**. Un
+   costruttore usa 6 legni e 4 pietre. In **Governo → Mercato** assegna
+   un adulto al banco. Il servizio inizia quando il mercante arriva sul posto.
+2. Puoi finanziare la città con la prima offerta della Tesoreria e con
+   l'esportazione di pane. Il primo acquirente esterno paga 2 dracme a pane,
+   fino a 50 pani al giorno. Premi **Esporta 1** o vendi un lotto fino a 5.
+   Questa offerta provvisoria permette di provare le paghe prima delle carovane.
+3. In **Governo → Stipendi** verifica la spesa prevista, poi attiva le paghe.
+   L'attivazione è permanente. Gli stipendi maturano da quel momento anche
+   se il mercato chiude. Ogni incarico ha una tariffa giornaliera modificabile
+   da 0 a 99 dracme. Puoi scegliere nessuna imposta, aliquota uniforme del
+   10% o progressiva (prime 2 dracme esenti, 20% sulla terza, 30% sull'eccedenza).
+   Conferma in fondo al pannello. Tariffe e imposte cambiano alle 06:00 dopo
+   la liquidazione del giorno precedente.
+4. Consulta **Abitanti → Registro** per borsellino, fondi familiari, lordo,
+   imposte e arretrati. La paga tiene conto del tempo in ciascun incarico.
+   In caso di fondi insufficienti il pagamento è proporzionale e gli arretrati
+   più vecchi hanno priorità. La tesoreria protegge il maturato dagli acquisti
+   di pietra. I cambi di imposta non modificano le giornate già chiuse.
+
+Chi ha famiglia conserva metà del netto e versa il resto al fondo condiviso.
+I figli adulti che formano una nuova famiglia dividono il contributo tra i
+due fondi. Gli altri lavoratori senza legami familiari tengono tutto il netto.
+I minori conservano le eredità fino ai 18 anni. Senza eredi il patrimonio
+ritorna alla comunità.
+
+Con gli stipendi attivi, al banco presidiato si compra automaticamente al
+massimo un pane extra a persona tra due albe. Hanno precedenza minori e
+pensionati. Gli acquisti trasferiscono denaro alla tesoreria. Le razioni
+ordinarie restano gratuite. In **Governo → Mercato** imposta quanti pani
+conservare e l'autonomia minima per i pasti (30–300 secondi). Entrambi i
+limiti proteggono sia dalle vendite interne sia dalle esportazioni. Fame e
+ripresa sospendono entrambe.
+
+Il prezzo interno parte da 1 dracma. All'alba il prezzo di mercato aumenta
+del 10% in caso di domanda solvibile rimasta senza pane o scende del 10%
+in caso di eccedenza, fra 0,50 e 2 dracme. Puoi imporre un minimo, un
+massimo, entrambi oppure un prezzo fisso. **Libero** svuota i campi.
+**Conferma** programma le nuove regole per l'alba successiva.
+
+I vecchi salvataggi partono senza paghe attive. Il [piano di sviluppo](ERA_3_IMPLEMENTATION.md)
+distingue il primo mercato dalle filiere e dalle rotte commerciali previste.
 
 ## Dal grano alla tavola
 
