@@ -49,6 +49,81 @@ anche a velocità tripla, con tesoreria vuota e dopo un salvataggio durante
 l'allerta. Verificare che il caricamento conservi il tempo residuo e che
 la misura proposta possa cambiare l'esito prima della scadenza.
 
+## Igiene e prevenzione — Proposta per la terza era
+
+### Il primo quartiere che cresce
+
+Il pozzo vicino al falò serve ancora le famiglie del centro. Oltre il ruscello
+sono sorte sei case. Dalla mappa il pozzo sembra vicino, ma per raggiungerlo
+occorre risalire fino al guado. Le famiglie chiedono una fontana. Il sovrano
+può autorizzare un secondo pozzo o estendere la distribuzione dal primo,
+se dispone ancora di acqua sufficiente.
+
+### Accesso all'acqua e servizi
+
+Per la prima prova misurare quante persone possono usare un servizio ogni
+giorno. La capacità rappresenta gli abitanti serviti, senza aggiungere litri
+al deposito o viaggi obbligatori per ogni pasto. L'acqua per bere resta
+disponibile come nelle prime ere. L'ingresso nella terza era non interrompe
+il lavoro e non comporta penalità immediate.
+
+| Opera | Funzione proposta | Limite |
+|---|---|---|
+| Pozzo | Serve direttamente gli abitanti vicini e alimenta le fontane | 24 persone al giorno in totale |
+| Fontana pubblica | Avvicina un punto d'acqua alle case lontane | Fino a 12 persone al giorno, a carico del pozzo collegato |
+| Latrine pubbliche | Offrono un servizio igienico di quartiere | 16 persone al giorno con manutenzione regolare |
+| Terme | Offrono un bagno e un luogo di ritrovo | Richiedono acqua disponibile, legna e un addetto |
+| Acquedotto | Collega una nuova sorgente alla rete di fontane e terme | La portata dipende dalla sorgente |
+| Fognature | Collegano le latrine e riducono il lavoro di manutenzione locale | Richiedono tratti costruiti lungo le strade |
+
+Iniziare da pozzi, fontane e latrine. Provare le terme quando il villaggio
+può destinare legna e personale al servizio. Riservare acquedotto e fognature
+alla città più estesa. I tre valori di capacità sono ipotesi da bilanciare.
+
+### Come decide il sovrano
+
+In **Comunità → Igiene** mostrare separatamente accesso all'acqua, accesso
+alle latrine e manutenzioni in attesa. Selezionando una casa si vedono il
+percorso fino al servizio e il motivo di un'eventuale esclusione. Una carenza
+di capacità richiede un intervento diverso da un tragitto troppo lungo.
+
+Il sovrano indica la zona e l'opera desiderata. Il sistema di
+[disposizione automatica](AUTOMATIC_VILLAGE_LAYOUT.md) propone un lotto
+collegato ai sentieri che lasci liberi gli accessi esistenti. Prima di
+autorizzare il cantiere, mostrare quanti abitanti in più saranno serviti e
+quanta capacità resterà alla fonte. I costruttori realizzano l'opera.
+
+Per la prima prova contare al massimo 12 passi percorribili fra ingresso
+di casa e servizio. Per chi dorme al falò usare il falò come riferimento.
+Contare gli occupanti effettivi, inclusi i minori. Assegnare ogni abitante
+a un solo punto d'acqua e a una sola latrina. Dare precedenza a chi dispone
+di meno alternative e, a parità, a chi attende da più tempo. Ricalcolare
+dopo traslochi, nuovi arrivi, variazioni di capacità e modifiche ai percorsi.
+
+### Prevenzione e lavoro quotidiano
+
+- Gli abitanti curano la propria igiene in autonomia. Il sapone personale
+  già previsto nell'[economia](ECONOMY_DESIGN.md) dura due giorni e offre
+  comfort aggiuntivo. L'accesso di base alle opere pubbliche è gratuito.
+- Un addetto alla manutenzione percorre i quartieri e serve prima le latrine
+  in attesa da più tempo. Provare un intervento al giorno per struttura e
+  una giornata di preavviso prima di ridurre il servizio. Il sovrano sceglie
+  quanti addetti assegnare. Le fognature permetteranno di servire più latrine
+  con un unico intervento sulla rete.
+- Nella prima prova registrare soltanto giorni senza servizio e richieste
+  degli abitanti. In seguito una carenza persistente potrà contribuire ai
+  malesseri individuali dopo un avviso. Evitare effetti cumulativi su tutta
+  la città e distinguere queste carenze dall'esposizione al freddo.
+
+### Prova con sei case oltre il guado
+
+Con 18 abitanti serviti dal pozzo e 6 fuori portata, la nuova fontana deve
+portare la copertura da 18 a 24. Se il pozzo serve già 24 persone, la stessa
+fontana non aumenta la copertura totale. L'anteprima deve indicare che serve
+una nuova fonte. Ripetere dopo un trasloco in una casa di pietra e salvare
+durante la manutenzione. Verificare che ogni persona occupi un solo posto
+per servizio e che alla ripresa restino valide le priorità e le scadenze.
+
 ## Una mattina d'inverno
 
 Due boscaioli rientrano al falò per il freddo. Il medico può visitarne uno
