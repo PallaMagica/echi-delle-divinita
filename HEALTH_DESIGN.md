@@ -128,6 +128,32 @@ dopo traslochi, nuovi arrivi, variazioni di capacità e modifiche ai percorsi.
   malesseri individuali dopo un avviso. Evitare effetti cumulativi su tutta
   la città e distinguere queste carenze dall'esposizione al freddo.
 
+### Decisione — Modello B per la gestione dei rifiuti
+
+Le abitazioni e le botteghe generano sporcizia. Gli stessi addetti che
+curano le latrine percorrono le strade e puliscono le zone servite.
+Le fognature riducono il lavoro necessario. La sporcizia si misura sul
+posto, senza creare carichi da trasportare o scorte da smaltire.
+
+Per la prima prova attribuire la sporcizia al tratto di strada davanti
+all'ingresso. Il contributo delle case dipende dagli occupanti, quello delle
+botteghe dal tempo di attività. Case vuote e botteghe ferme smettono di
+contribuire. Lo sporco già accumulato resta fino alla pulizia.
+
+Il sovrano assegna il personale e indica i quartieri prioritari. Gli addetti
+alternano pulizia e manutenzione delle latrine, dando precedenza ai servizi
+che rischiano la sospensione. A parità di urgenza e priorità scelgono il
+tratto in attesa da più tempo. Sui tratti collegati alle fognature provare
+a dimezzare il tempo di pulizia a parità di sporco. La durata del tragitto
+resta invariata.
+
+In **Comunità → Igiene** mostrare le strade in attesa, il tempo dall'ultima
+pulizia e gli addetti disponibili. Per verificare l'effetto delle fognature,
+confrontare lo stesso quartiere prima e dopo l'allaccio a parità di abitanti,
+produzione e personale. Misurare il tempo dedicato a spostamenti, pulizia e
+latrine. Controllare che le vie periferiche ricevano il servizio anche nelle
+giornate di maggiore attività delle botteghe.
+
 ### Prova con sei case oltre il guado
 
 Con 18 abitanti serviti dal pozzo e 6 fuori portata, la nuova fontana deve
