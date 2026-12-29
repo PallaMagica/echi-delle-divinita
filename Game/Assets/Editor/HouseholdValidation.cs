@@ -67,6 +67,17 @@ public static class HouseholdValidation
             Set(first.Routine, "Retired", true);
             Set(second.Routine, "Retired", true);
             money.Sync(new[] { first, second, child }, treasury);
+            var medical = Reload(money);
+            var clinic = new VillageTreasury();
+            Require(medical.TrySpend(3, 260) && medical.ReserveVisit(1, 100) &&
+                medical.Available(3) == 0 && !medical.TrySpend(2, 201), "shared visit hold");
+            medical.Pay(2, 200, clinic);
+            medical = Reload(medical);
+            medical.Sync(new[] { first, second, child }, clinic);
+            Require(medical.Available(3) == 100 && medical.CompleteVisit(clinic) &&
+                medical.Available(3) == 100 && clinic.BalanceCents == 100, "visit preserves original split across payday");
+            medical.ReleaseVisit();
+            Require(medical.Available(1) == 182 && medical.TotalCents == 482, "single debit");
             var held = new System.Collections.Generic.Dictionary<int, long>();
             var quote = typeof(VillageHouseholds).GetMethod("QuoteDemand", Instance);
             long Demand(int id) => (long)quote.Invoke(money, new object[] { id, 300L, held });

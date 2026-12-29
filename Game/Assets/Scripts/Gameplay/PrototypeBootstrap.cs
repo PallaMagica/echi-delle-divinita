@@ -24,6 +24,9 @@ namespace Echi.Gameplay
         };
         private PrototypeUI ui;
         private ResourceLedger ledger;
+        public VillageHealth Health { get; private set; }
+        public VillageHygiene Hygiene { get; private set; }
+        public VillageDispensary Dispensary { get; private set; }
         public VillageEconomy Economy { get; private set; }
         public VillageTrade TradeOffer { get; } = new VillageTrade();
         private VillagePopulation population;
@@ -171,6 +174,9 @@ namespace Echi.Gameplay
 
             Economy = new VillageEconomy(this);
             Life = new VillageLife(this, biomeWorld == null ? 0 : biomeWorld.Seed);
+            Health = new VillageHealth(this);
+            Hygiene = new VillageHygiene(this);
+            Dispensary = new VillageDispensary(this);
             workers = new WorkerController[initialCount];
             for (var i = 0; i < workers.Length; i++) workers[i] = CreateVillager(i);
 
@@ -293,6 +299,12 @@ namespace Echi.Gameplay
             };
             ledger.Capture(data);
             Economy.Capture(data);
+            if (Development.Era >= 3)
+            {
+                data.health = Health.ExportJson();
+                data.hygiene = Hygiene.ExportJson();
+                data.dispensary = Dispensary.ExportJson();
+            }
             TradeOffer.Capture(data);
             Exploration.Expedition.Capture(data);
             population.Capture(data);
@@ -338,6 +350,8 @@ namespace Echi.Gameplay
             Exploration.Mining.Restore();
             Development.Production.RestoreStaff();
             Economy.Restore(data);
+            if (!Health.TryRestore(data.health) || !Hygiene.TryRestore(data.hygiene) || !Dispensary.TryRestore(data.dispensary))
+                throw new System.IO.InvalidDataException();
             GetComponent<VillageCelebrations>().ResetProgress();
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();
@@ -425,13 +439,21 @@ namespace Echi.Gameplay
             HousingLotBlocked = !started;
             return started;
         }
-        public bool TryStartBuilding(VillageBuilding kind, out ConstructionSite created)
+        public bool TryStartBuilding(VillageBuilding kind, out ConstructionSite created,
+            Vector3? district = null, Vector3? expected = null)
         {
             created = null;
-            if (!CanOrderHouse) return false;
+            if (!CanOrderHouse || !PlanBuilding(kind, district, out var plan, out var housePosition)) return false;
+            if (expected.HasValue && expected.Value != housePosition) return false;
+            created = CreateSite(kind, housePosition, plan);
+            return true;
+        }
 
-            AutomaticVillageLayout.Plan plan = null;
-            Vector3 housePosition;
+        internal bool PlanBuilding(VillageBuilding kind, Vector3? district, out AutomaticVillageLayout.Plan plan,
+            out Vector3 housePosition)
+        {
+            plan = null;
+            housePosition = default;
             if (biomeWorld != null)
             {
                 villagePathMap = FindVillagePathMap();
@@ -439,13 +461,15 @@ namespace Echi.Gameplay
                     !AutomaticVillageLayout.TryPlanHouse(villageCenter, storage.transform.position, biomeWorld,
                         biomeWorld.GroundTilemap, biomeWorld.DecorationTilemap, villagePathMap,
                         biomeWorld.HarvestableTrees, reservedHouseCells, reservedPathCells, out plan,
-                        southEntranceOnly: kind == VillageBuilding.ResearchHall, residential: kind == VillageBuilding.House)) return false;
+                        southEntranceOnly: kind == VillageBuilding.ResearchHall, residential: kind == VillageBuilding.House, district: district)) return false;
                 housePosition = plan.HouseWorldPosition;
             }
             else if (!TryFindFallbackHousePosition(out housePosition)) return false;
-            created = CreateSite(kind, housePosition, plan);
             return true;
         }
+
+        internal Vector3 Entrance(AutomaticVillageLayout.Plan plan, Vector3 center) =>
+            plan?.PathCells?.Count > 0 ? biomeWorld.GroundTilemap.GetCellCenterWorld(plan.PathCells[0]) : center + Vector3.down;
 
         private ConstructionSite CreateSite(VillageBuilding kind, Vector3 housePosition, AutomaticVillageLayout.Plan plan)
         {

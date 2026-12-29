@@ -231,6 +231,16 @@ namespace Echi.Gameplay
         public string ExportJson() => JsonUtility.ToJson(data);
         public static bool IsValid(string json) => Decode(json) != null;
 
+        internal static bool ValidSites(string json, VillageSnapshot.Site[] sites)
+        {
+            var state = Decode(json);
+            if (state == null || sites == null) return false;
+            bool Is(int id, B kind) => id > 0 && id <= sites.Length && sites[id - 1]?.kind == kind &&
+                sites[id - 1].state == ConstructionState.Complete;
+            return state.links.All(l => Is(l.fountain, B.Fountain) && Is(l.well, B.Well)) &&
+                state.maintenance.tasks.All(t => t.latrine == 0 || Is(t.latrine, B.Latrine));
+        }
+
         private static State Decode(string json)
         {
             if (string.IsNullOrEmpty(json)) return new State { version = 1 };

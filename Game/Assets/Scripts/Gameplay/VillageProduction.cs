@@ -4,7 +4,7 @@ namespace Echi.Gameplay
 {
     public enum Trade { None, Miller, Baker, Breeder, Porter, Explorer, Miner, CharcoalBurner, Smelter, Smith, Merchant,
         Shepherd, Weaver, Tailor, Cheesemaker, OliveGrower, Presser, VineGrower, Winemaker, Beekeeper,
-        ClayDigger, Herbalist, Carpenter, Potter, SoapMaker, Perfumer, Jeweller, CraftPorter }
+        ClayDigger, Herbalist, Carpenter, Potter, SoapMaker, Perfumer, Jeweller, CraftPorter, Doctor, Apothecary, Caretaker }
     public enum Freight { None, Flour, Bread, Eggs }
 
     [System.Serializable]
@@ -30,6 +30,8 @@ namespace Echi.Gameplay
         public ConstructionSite Kiln { get; private set; }
         public VillageForge Smithy { get; }
         private readonly ConstructionSite[] shops = new ConstructionSite[Trade.CraftPorter - Trade.Shepherd];
+        public ConstructionSite Infirmary { get; private set; }
+        public ConstructionSite Apothecary { get; private set; }
         public ConstructionSite Market { get; private set; }
         public ConstructionSite Forge { get; private set; }
         public ConstructionSite Foundry { get; private set; }
@@ -65,7 +67,9 @@ namespace Echi.Gameplay
             VillageBuilding.Coop => "Pollaio", VillageBuilding.ResearchHall => "Casa del sapere",
             VillageBuilding.Granary => "Granaio", _ => "Abitazione"
         };
-        internal static Trade Job(VillageBuilding kind) => kind >= VillageBuilding.Sheepfold ? CityGoods.Job(kind) : kind switch
+        internal static Trade Job(VillageBuilding kind) => kind >= VillageBuilding.Well ? Trade.Caretaker :
+            kind == VillageBuilding.Infirmary ? Trade.Doctor : kind == VillageBuilding.Apothecary ? Trade.Apothecary :
+            kind >= VillageBuilding.Sheepfold ? CityGoods.Job(kind) : kind switch
         {
             VillageBuilding.Market => Trade.Merchant,
             VillageBuilding.Forge => Trade.Smith, VillageBuilding.Kiln => Trade.CharcoalBurner, VillageBuilding.Foundry => Trade.Smelter,
@@ -74,13 +78,15 @@ namespace Echi.Gameplay
         };
         public ConstructionSite Site(Trade job) => job >= Trade.Shepherd && job < Trade.CraftPorter ? shops[job - Trade.Shepherd] : job switch
         {
-            Trade.Merchant => Market,
+            Trade.Doctor => Infirmary, Trade.Apothecary => Apothecary, Trade.Merchant => Market,
             Trade.Smith => Forge, Trade.CharcoalBurner => Kiln, Trade.Smelter => Foundry,
             Trade.Miller => Mill, Trade.Baker => Bakery, Trade.Breeder => Coop, _ => null
         };
         internal void Register(ConstructionSite site)
         {
-            if (site.Kind >= VillageBuilding.Sheepfold) shops[site.Kind - VillageBuilding.Sheepfold] = site;
+            if (site.Kind == VillageBuilding.Infirmary) Infirmary = site;
+            if (site.Kind == VillageBuilding.Apothecary) Apothecary = site;
+            if (site.Kind >= VillageBuilding.Sheepfold && site.Kind <= VillageBuilding.Jeweller) shops[site.Kind - VillageBuilding.Sheepfold] = site;
             if (site.Kind == VillageBuilding.Market) Market = site;
             if (site.Kind == VillageBuilding.Forge) Forge = site;
             if (site.Kind == VillageBuilding.Kiln) Kiln = site;
@@ -114,8 +120,9 @@ namespace Echi.Gameplay
         private bool Ready(Trade job) => Site(job) != null && Site(job).IsComplete;
         public bool Assign(Trade job, bool enable)
         {
+            if (job == Trade.Caretaker) return (!enable || Available(job)) && Jobs.SetTrade(job, enable);
             if (job == Trade.CraftPorter)
-                return (!enable || Available(job) && System.Array.Exists(shops, site => site != null && site.IsComplete)) &&
+                return (!enable || Available(job) && (Ready(Trade.Apothecary) || System.Array.Exists(shops, site => site != null && site.IsComplete))) &&
                     Jobs.SetTrade(job, enable);
             if (job == Trade.Miner) return village.Exploration.Mining.SetStaff(enable);
             if (job == Trade.Explorer)
@@ -158,11 +165,16 @@ namespace Echi.Gameplay
         internal void Work(Trade job, float seconds)
         {
             if (!Ready(job) || !Jobs.Staffed(job) || Blocked(job) != null) return;
+            if (job == Trade.Apothecary) { village.Dispensary.Work(seconds); return; }
+            if (job == Trade.Doctor) { village.Health.DoctorWork(seconds); return; }
             if (job >= Trade.Shepherd)
             {
+                village.Economy.Crafts.HerbReserve = village.Dispensary.Reserve;
                 village.Economy.Crafts.Work(CityGoods.Building(job), seconds, Stock);
+                village.Hygiene.Activity(Site(job).Kind, (float)village.Economy.Crafts.LastWork);
                 return;
             }
+            if (village.Development.Era >= 3) village.Hygiene.Activity(Site(job).Kind, seconds);
             if (seconds > 0) Site(job).Workshop?.MarkWorking();
             switch (job)
             {
@@ -266,6 +278,10 @@ namespace Echi.Gameplay
             if (worker.Cargo == Freight.Bread) return "Consegna pane";
             if (worker.Cargo == Freight.Eggs) return "Consegna uova";
             var role = Jobs.TradeOf(worker);
+            if (role == Trade.Doctor) return village.Health.Destination.HasValue ? "Visita domiciliare" : "Infermeria";
+            if (role == Trade.Caretaker) return "Igiene e manutenzione";
+            if (role == Trade.Apothecary) return village.Dispensary.Status;
+            if (role == Trade.CraftPorter && village.Dispensary.Carrying) return "Consegna rimedio";
             if (role == Trade.CraftPorter) return village.Economy.Crafts.HasCargo ? "Consegna al deposito" : "Ritiro dalle botteghe";
             if (role >= Trade.Shepherd) return village.Economy.Crafts.Status(CityGoods.Building(role));
             if (role == Trade.Merchant) return "Servizio al mercato";
@@ -285,6 +301,19 @@ namespace Echi.Gameplay
         internal void DrawSite(ConstructionSite site)
         {
             var job = Job(site.Kind);
+            if (job >= Trade.Doctor)
+            {
+                if (!site.IsComplete) { GUILayout.Label("Cantiere · 6 legni e 4 pietre", VillageUITheme.Muted); return; }
+                DrawAssignment(job);
+                if (job == Trade.Caretaker) village.Hygiene.DrawSite(site);
+                else
+                {
+                    if (job == Trade.Apothecary) DrawAssignment(Trade.CraftPorter);
+                    village.Dispensary.Draw();
+                    if (job == Trade.Doctor) village.Health.DrawHealth();
+                }
+                return;
+            }
             if (job >= Trade.Shepherd)
             {
                 if (!site.IsComplete) GUILayout.Label("Cantiere · 6 legni e 4 pietre", VillageUITheme.Muted);

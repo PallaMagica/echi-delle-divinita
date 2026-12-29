@@ -9,7 +9,7 @@ namespace Echi.Gameplay
     {
         public int version = 2;
         public string treasury;
-        public string households, payroll, market, crafts, shopping;
+        public string households, payroll, market, crafts, shopping, health, hygiene, dispensary;
         public bool wagesActive, marketOpenedToday;
         public int exportedBread, breadReserve, marketReserveSeconds;
         public float serviceSeconds;

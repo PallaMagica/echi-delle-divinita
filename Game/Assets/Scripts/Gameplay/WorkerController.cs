@@ -230,11 +230,17 @@ namespace Echi.Gameplay
             return false;
         }
 
+        internal bool UnderRoof => indoorsAtWork || specialWork != null && specialWork.InsideHall;
+        private bool indoorsAtWork;
+        private float ManualSeconds => Time.deltaTime * (Routine?.OutdoorRate ?? 1);
+        private static bool Outdoor(Trade job) => job == Trade.Breeder || job == Trade.Shepherd || job == Trade.OliveGrower ||
+            job == Trade.VineGrower || job == Trade.Beekeeper || job == Trade.ClayDigger || job == Trade.Herbalist;
+
         private void WorkTrade(Trade job)
         {
             if (job == Trade.Miner)
             {
-                ore = coordinator.GetComponent<VillageExploration>().Mining.Work(movement, Speed, out mining);
+                ore = coordinator.GetComponent<VillageExploration>().Mining.Work(movement, Speed, out mining, ManualSeconds);
                 return;
             }
             if (job == Trade.Explorer)
@@ -243,12 +249,40 @@ namespace Echi.Gameplay
                 return;
             }
             var production = coordinator.GetComponent<VillageDevelopment>().Production;
+            var village = coordinator.GetComponent<PrototypeBootstrap>();
+            if (job == Trade.Doctor && village.Health.Destination is Vector3 patient)
+            {
+                if (movement.MoveTo(patient, Speed))
+                {
+                    indoorsAtWork = true;
+                    village.Health.DoctorWork(Time.deltaTime);
+                }
+                return;
+            }
+            if (job == Trade.Caretaker)
+            {
+                if (village.Hygiene.Destination is Vector3 service)
+                {
+                    if (movement.MoveTo(service, Speed)) village.Hygiene.Maintain(ManualSeconds);
+                    else village.Hygiene.Travel(Time.deltaTime);
+                }
+                return;
+            }
             if (job == Trade.CraftPorter)
             {
-                var crafts = coordinator.GetComponent<PrototypeBootstrap>().Economy.Crafts;
-                if (crafts.HasCargo)
+                var crafts = village.Economy.Crafts;
+                var pharmacy = village.Dispensary;
+                if (pharmacy.Carrying)
+                {
+                    if (AtWorkshop(production.Infirmary)) pharmacy.Deliver();
+                }
+                else if (crafts.HasCargo)
                 {
                     if (movement.MoveTo(storage.transform.position, Speed)) crafts.Deliver();
+                }
+                else if (pharmacy.Ready && production.Infirmary?.IsComplete == true && village.Health.Doses < 12)
+                {
+                    if (AtWorkshop(production.Apothecary)) pharmacy.PickUp();
                 }
                 else if (crafts.NextPickup() is VillageBuilding source && AtWorkshop(production.Site(CityGoods.Job(source))))
                     crafts.PickUp(source);
@@ -256,7 +290,11 @@ namespace Echi.Gameplay
             }
             if (job != Trade.Porter)
             {
-                if (AtWorkshop(production.Site(job))) production.Work(job, Time.deltaTime);
+                if (AtWorkshop(production.Site(job)))
+                {
+                    indoorsAtWork = !Outdoor(job);
+                    production.Work(job, indoorsAtWork ? Time.deltaTime : ManualSeconds);
+                }
                 return;
             }
             var next = production.NextPickup();
@@ -269,6 +307,7 @@ namespace Echi.Gameplay
         {
             if (Time.timeScale == 0f) return;
             mining = false;
+            indoorsAtWork = false;
             // Deliver before changing jobs or resting. The load belongs to this resident.
             if (CarryingOre)
             {
@@ -281,6 +320,8 @@ namespace Echi.Gameplay
                 return;
             }
             var rest = Routine != null && Routine.ShouldRest;
+            if (rest && !Routine.Sick && coordinator.TradeOf(this) == Trade.Doctor &&
+                coordinator.GetComponent<PrototypeBootstrap>().Health.Destination.HasValue) rest = false;
             if (road != null && (rest || !coordinator.IsBuilder(this)))
                 StopRoadWork();
             if (expedition != null && expedition.Traveller == this)
@@ -346,6 +387,18 @@ namespace Echi.Gameplay
                 specialWork = gameObject.AddComponent<VillageSpecialWork>();
                 specialWork.Initialize(development, movement, storage);
             }
+            if (rest && Routine.Sick && !Routine.Returning && !Routine.Resting)
+            {
+                if (State == WorkerState.MoveToClearance || State == WorkerState.Clearing) AbandonPreparationJob();
+                if (State == WorkerState.MoveToConstruction || State == WorkerState.Building) ReleaseConstructionClaim();
+                ReleaseTreeReservation();
+                State = WorkerState.FindResource;
+                if (carried > 0 && storage.FreeWoodSpace > 0)
+                {
+                    if (movement.MoveTo(storage.transform.position, Speed)) DepositWood();
+                    return;
+                }
+            }
             if (rest && (State == WorkerState.FindResource || State == WorkerState.Idle))
             {
                 if (specialWork != null && !specialWork.HasCargo) specialWork.Tick(false, false);
@@ -399,7 +452,7 @@ namespace Echi.Gameplay
                     }
                     break;
                 case WorkerState.ImproveRoad:
-                    if (coordinator.Roads.Advance(road, Time.deltaTime)) StopRoadWork();
+                    if (coordinator.Roads.Advance(road, ManualSeconds)) StopRoadWork();
                     break;
                 case WorkerState.MoveToConstruction:
                     MoveToConstruction();
@@ -509,7 +562,7 @@ namespace Echi.Gameplay
                 return;
             }
 
-            workTimer += Time.deltaTime * storage.WorkRate(ForgedTool.Axes);
+            workTimer += ManualSeconds * storage.WorkRate(ForgedTool.Axes);
             stateTimer += Time.deltaTime;
             if (stateTimer >= GatherTimeout)
             {
@@ -608,7 +661,7 @@ namespace Echi.Gameplay
                 return;
             }
 
-            workTimer += Time.deltaTime;
+            workTimer += ManualSeconds;
             stateTimer += Time.deltaTime;
             if (stateTimer >= GatherTimeout)
             {
@@ -694,7 +747,7 @@ namespace Echi.Gameplay
                 return;
             }
 
-            if (!construction.AdvanceBuild(WorkerId, Time.deltaTime))
+            if (!construction.AdvanceBuild(WorkerId, ManualSeconds))
             {
                 State = WorkerState.FindResource;
                 return;

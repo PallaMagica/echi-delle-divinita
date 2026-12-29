@@ -12,10 +12,10 @@ namespace Echi.Gameplay
         private static readonly int[] Prices = { 0,0,0,4,1,0,1,0,2,1,0,0,0,0,5,6,4,1,3,2,8,10,0,12 };
         private static readonly string[] Shops = { "Ovile", "Tessitoria", "Sartoria", "Caseificio", "Oliveto",
             "Frantoio", "Vigneto", "Cantina", "Apiario", "Cava di argilla", "Orto aromatico", "Falegnameria",
-            "Bottega del vasaio", "Saponeria", "Profumeria", "Bottega dell’orafo" };
+            "Bottega del vasaio", "Saponeria", "Profumeria", "Bottega dell’orafo", "Infermeria", "Erboristeria", "Pozzo", "Fontana", "Latrine" };
         private static readonly string[] Roles = { "Pastore", "Tessitore", "Sarto", "Casaro", "Olivicoltore",
             "Frantoiano", "Viticoltore", "Vignaiolo", "Apicoltore", "Cavatore", "Erborista", "Falegname",
-            "Vasaio", "Saponaio", "Profumiere", "Orafo", "Trasportatore delle botteghe" };
+            "Vasaio", "Saponaio", "Profumiere", "Orafo", "Trasportatore delle botteghe", "Medico", "Speziale", "Addetto all’igiene" };
         public static string Name(Good item) => Names[(int)item];
         public static int Price(Good item) => Prices[(int)item] * 100;
         internal static string Title(VillageBuilding kind) => Shops[kind - VillageBuilding.Sheepfold];

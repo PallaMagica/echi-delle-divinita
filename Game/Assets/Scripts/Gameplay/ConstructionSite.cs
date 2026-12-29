@@ -7,7 +7,7 @@ namespace Echi.Gameplay
 {
     public enum VillageBuilding { House, ResearchHall, Granary, Mill, Bakery, Coop, Kiln, Foundry, Forge, Market,
         Sheepfold, Weaver, Tailor, Dairy, OliveGrove, OilPress, Vineyard, Winery, Apiary, ClayPit,
-        HerbGarden, Carpenter, Pottery, SoapWorks, Perfumer, Jeweller }
+        HerbGarden, Carpenter, Pottery, SoapWorks, Perfumer, Jeweller, Infirmary, Apothecary, Well, Fountain, Latrine }
 
     public enum ConstructionState { NotStarted, Building, Complete }
 

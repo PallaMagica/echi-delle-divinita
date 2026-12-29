@@ -15,14 +15,15 @@ namespace Echi.Gameplay
         private static int[] InitialRates()
         {
             int[] rates = { 0, 200, 300, 200, 200, 200, 400, 300, 300, 300, 200, 400, 400, 300, 400, 400, 300 };
-            Array.Resize(ref rates, 7 + (int)Trade.CraftPorter);
+            Array.Resize(ref rates, 7 + (int)Trade.Caretaker);
             for (int i = PreviousJobs; i < rates.Length; i++) rates[i] = 300;
+            rates[6 + (int)Trade.Doctor] = 400;
             return rates;
         }
 
         private static void Upgrade(Policy policy)
         {
-            if (policy?.rates?.Length != PreviousJobs) return;
+            if (policy?.rates?.Length != PreviousJobs && policy?.rates?.Length != 7 + (int)Trade.CraftPorter) return;
             var rates = (int[])Defaults.Clone();
             policy.rates.CopyTo(rates, 0);
             policy.rates = rates;
@@ -263,7 +264,7 @@ namespace Echi.Gameplay
             if (string.IsNullOrEmpty(json)) return true;
             try { saved = JsonUtility.FromJson<State>(json); }
             catch (ArgumentException) { return false; }
-            if (saved == null || saved.today == null || saved.days == null || JsonUtility.ToJson(saved) != json) return false;
+            if (saved == null || saved.today == null || saved.days == null || !SnapshotTimes.Match(json, JsonUtility.ToJson(saved))) return false;
             Upgrade(saved.current);
             Upgrade(saved.next);
             if (saved.current?.Valid != true || saved.next?.Valid != true) return false;

@@ -56,7 +56,11 @@ namespace Echi.Gameplay
                 foreach (var field in Village.Development.Fields) field.AdvanceGrowth(growth);
             }
             if (Village.Development != null && Village.Development.Era >= 3)
+            {
+                Village.Health.Advance(Elapsed, seconds);
+                Village.Hygiene.Advance(Elapsed, seconds);
                 Village.Economy.Advance(Elapsed, seconds);
+            }
             Elapsed += seconds;
             if (previousDay != Forecast.Day)
                 Village.GetComponent<VillageMessenger>()?.Report("Inizia la stagione · " + Forecast.SeasonName,
@@ -280,10 +284,14 @@ namespace Echi.Gameplay
         public bool Returning => walking;
         private ConstructionSite Home => HouseNumber == 0 ? null : life.Village.Houses[HouseNumber - 1];
         private VillageJobCoordinator Jobs => life.Village.Jobs;
+        internal bool Sheltered => Resting || worker.UnderRoof;
+        internal bool Sick => life.Village?.Health?.Resting(EconomyId) == true;
+        internal float OutdoorRate => life.Village?.Health?.OutdoorRate(EconomyId) ?? 1f;
         public bool ShouldRest
         {
             get
             {
+                if (Sick) return true;
                 var hour = life.Hour - index % 6 * .2f;
                 if (hour < 21 && hour >= 4) return false;
                 // Keep emergency food supply running through the night.
@@ -487,6 +495,11 @@ namespace Echi.Gameplay
                 Jobs.IsResearcher(worker) && !sprite.enabled ? "Nella casa del sapere" : "In attesa";
             GUILayout.BeginVertical(VillageUITheme.Card);
             GUILayout.Label(Name + " · " + (Age == 0 ? "Meno di un anno" : Age == 1 ? "1 anno" : Age + " anni"), VillageUITheme.Body);
+            if (life.Village.Development.Era >= 3)
+            {
+                GUILayout.Label(life.Village.Health.Describe(EconomyId), VillageUITheme.Muted);
+                GUILayout.Label(life.Village.Hygiene.Describe(EconomyId), VillageUITheme.Muted);
+            }
             if (life.Village.Economy.WagesActive)
             {
                 GUILayout.Label(life.Village.Economy.Families.Describe(EconomyId), VillageUITheme.Muted);

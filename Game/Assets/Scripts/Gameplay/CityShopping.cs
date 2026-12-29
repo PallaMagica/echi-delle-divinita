@@ -98,6 +98,7 @@ namespace Echi.Gameplay
             foreach (var g in Products) markets[g].CloseDay(open, stock.Count(g));
         }
 
+        public double WearRemaining(int id) => people.TryGetValue(id, out var p) ? p.wear : 0;
         internal bool HadExtra(int id) => Array.IndexOf(people[id].last, state.day) >= 0;
         internal void RecordBread(int id) => people[id].last[0] = state.day;
         internal long Spendable(int id, long funds) => Math.Max(0, funds - people[id].reserve);
@@ -284,7 +285,7 @@ namespace Echi.Gameplay
             try { saved = string.IsNullOrEmpty(json) ? new State { markets = new string[Products.Length] } :
                 JsonUtility.FromJson<State>(json); }
             catch (ArgumentException) { return false; }
-            if (saved == null || !string.IsNullOrEmpty(json) && JsonUtility.ToJson(saved) != json ||
+            if (saved == null || !string.IsNullOrEmpty(json) && !SnapshotTimes.Match(json, JsonUtility.ToJson(saved)) ||
                 saved.markets?.Length != Products.Length || saved.people == null || saved.homes == null ||
                 (uint)saved.policy > 2 || saved.day <= 0 || saved.receipts < 0 || saved.discounts < 0) return false;
             var ids = new HashSet<int>();

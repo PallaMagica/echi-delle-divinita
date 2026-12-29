@@ -51,7 +51,7 @@ public static class CityCraftsPlayValidation
             if (step == 6)
             {
                 Require(v.Jobs.Staffed(Trade.CraftPorter) && production.Site(Trade.Tailor).IsComplete, "staff and sites");
-                Require(economy.Shopping.ExportJson() == shopping && crafts.ExportJson() == stock, "stock and clothing");
+                Require(SnapshotTimes.Match(shopping, economy.Shopping.ExportJson()) && SnapshotTimes.Match(stock, crafts.ExportJson()), "stock and clothing");
                 Require(treasury.BalanceCents == balance && economy.Families.TotalCents == paid, "balances");
                 Debug.Log("CITY_CRAFTS_PASS construction, porter, wool, weaving, tailoring, purchase and reload");
                 EditorApplication.Exit(0);

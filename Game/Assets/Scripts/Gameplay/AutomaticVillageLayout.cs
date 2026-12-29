@@ -128,12 +128,13 @@ namespace Echi.Gameplay
         public static bool TryPlanHouse(Vector3 campfireWorld, Vector3 storageWorld,
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
-            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan, bool southEntranceOnly = false, bool residential = true)
+            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan, bool southEntranceOnly = false, bool residential = true, Vector3? district = null)
         {
             var terrainCache = new Dictionary<Vector3Int, bool>();
             foreach (var radius in SearchRadii)
-                if (TryPlanHouseInRadius(campfireWorld, storageWorld, world, baseMap, decorMap, pathMap,
-                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan, southEntranceOnly, residential)) return true;
+                if ((!district.HasValue || radius == SearchRadii[SearchRadii.Length - 1]) &&
+                    TryPlanHouseInRadius(campfireWorld, storageWorld, world, baseMap, decorMap, pathMap,
+                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan, southEntranceOnly, residential, district)) return true;
             plan = null;
             return false;
         }
@@ -142,7 +143,7 @@ namespace Echi.Gameplay
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
             IReadOnlyCollection<Vector3Int> reservedPathCells, int searchRadius,
-            Dictionary<Vector3Int, bool> terrainCache, out Plan plan, bool southEntranceOnly, bool residential)
+            Dictionary<Vector3Int, bool> terrainCache, out Plan plan, bool southEntranceOnly, bool residential, Vector3? district)
         {
             plan = null;
             if (world == null || baseMap == null || pathMap == null) return false;
@@ -206,6 +207,7 @@ namespace Echi.Gameplay
                 };
                 var interest = SettlementInterest(origin, campfire, reserved, world.Seed) +
                     decorations * 2f + coveredTrees.Count * 5f;
+                if (district.HasValue) interest += 16f * Vector3.Distance(baseMap.GetCellCenterWorld(origin), district.Value);
                 foreach (var entrance in entrances)
                 {
                     if (southEntranceOnly && entrance != origin + Vector3Int.down) continue;

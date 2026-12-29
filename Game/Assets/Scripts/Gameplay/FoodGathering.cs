@@ -104,7 +104,7 @@ namespace Echi.Gameplay
                 }
                 return true;
             }
-            timer += Time.deltaTime;
+            timer += Time.deltaTime * (GetComponent<WorkerController>()?.Routine?.OutdoorRate ?? 1);
             if (timer < world.FoodGatherSeconds) return true;
             var sourceKind = source.Regrows ? "berries" : "mushrooms";
             if (world.HarvestFood(source, GetInstanceID())) { cargo++; cargoSource = sourceKind; }

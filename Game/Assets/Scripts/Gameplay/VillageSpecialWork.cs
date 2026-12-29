@@ -21,6 +21,7 @@ namespace Echi.Gameplay
         public bool HasCargo => cargo > 0;
         private ConstructionSite approachedHall;
         private Vector2 hallApproach;
+        internal bool InsideHall => hallPresence == HallPresence.Inside;
         private enum HallPresence { Outside, Entering, Inside, Leaving }
         private HallPresence hallPresence;
         private SpriteRenderer villagerRenderer;
@@ -146,7 +147,7 @@ namespace Echi.Gameplay
                 cargo = plot.Take(Owner, Mathf.Min(GrainCapacity, space));
                 ReleasePlot();
             }
-            else plot.Work(Owner, Time.deltaTime * (plot.Stage == CropStage.Harvesting ? storage.WorkRate(ForgedTool.Sickles) : 1f));
+            else plot.Work(Owner, Time.deltaTime * (worker.Routine?.OutdoorRate ?? 1) * (plot.Stage == CropStage.Harvesting ? storage.WorkRate(ForgedTool.Sickles) : 1f));
             return true;
         }
         private void ReleasePlot()

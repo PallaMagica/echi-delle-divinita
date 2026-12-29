@@ -360,6 +360,7 @@ namespace Echi.Gameplay
                         if (inhabitant.Routine.HouseNumber == number)
                         {
                             GUILayout.Label(inhabitant.Routine.Name, VillageUITheme.Muted);
+                            if (Era >= 3) GUILayout.Label(village.Hygiene.Describe(inhabitant.Routine.EconomyId), VillageUITheme.Muted);
                             if (village.Economy.WagesActive)
                                 GUILayout.Label(village.Economy.Shopping.Comfort(inhabitant.Routine.EconomyId), VillageUITheme.Muted);
                             free--;
@@ -548,7 +549,9 @@ namespace Echi.Gameplay
             if (Mouse.current.leftButton.wasPressedThisFrame && !overUi) SelectBuilding(worldPosition);
         }
 
-        public bool Build(VillageBuilding kind)
+        public bool Build(VillageBuilding kind) => BuildNear(kind, null, null);
+
+        internal bool BuildNear(VillageBuilding kind, Vector3? district, Vector3? expected)
         {
             if (Era < 2 || kind == VillageBuilding.House) return false;
             var job = VillageProduction.Job(kind);
@@ -557,7 +560,7 @@ namespace Echi.Gameplay
                 if (!Production.Available(job) || Production.Site(job) != null) return false;
             }
             else if (kind == VillageBuilding.ResearchHall ? ResearchHall != null : Granary != null) return false;
-            if (!village.TryStartBuilding(kind, out var site)) { Message = "Servono costruttori, 4 legni per pianificare e un lotto libero"; return false; }
+            if (!village.TryStartBuilding(kind, out var site, district, expected)) { Message = "Servono costruttori, 4 legni per pianificare e un lotto libero"; return false; }
             RegisterBuilding(site, false);
             Log("player_decision", kind.ToString(), "authorized");
             return true;

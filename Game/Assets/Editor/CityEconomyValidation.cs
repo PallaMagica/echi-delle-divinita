@@ -51,7 +51,7 @@ public static class CityEconomyValidation
             {
                 Require(economy.WagesActive && v.Jobs.Staffed(Trade.Merchant) && production.Market.IsComplete, "staff");
                 Require(balance == treasury.BalanceCents && households == economy.Families.ExportJson() &&
-                    market == economy.Market.ExportJson() && payroll == economy.Payroll.ExportJson(), "financial state on reload");
+                    market == economy.Market.ExportJson() && SnapshotTimes.Match(payroll, economy.Payroll.ExportJson()), "financial state on reload");
                 Require(economy.ExportedBread == 2 && economy.BreadReserve == 2 && economy.ReserveSeconds == 60, "export limits");
                 Debug.Log("CITY_ECONOMY_PASS construction, wages, bread, reserves, conservation and reload");
                 EditorApplication.Exit(0);

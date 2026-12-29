@@ -18,7 +18,7 @@ namespace Echi.Gameplay
         private bool researchOpen;
         private bool confirmStoneDiscard;
         private bool familiesOnly;
-        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast, Treasury, Payroll, Market, Shops }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast, Treasury, Payroll, Market, Shops, Health, Hygiene, Care }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
@@ -181,7 +181,7 @@ namespace Echi.Gameplay
                 var label = labels[i];
                 if (i == 4 && Petitions != null && Petitions.PendingCount > 0) label += " · " + Petitions.PendingCount;
                 var active = i == 5 ? researchOpen : operationOpen && (section == targets[i] ||
-                    i == 3 && section == VillageSection.Community || i == 4 && (section == VillageSection.Audiences || section == VillageSection.Treasury || section == VillageSection.Payroll || section == VillageSection.Market || section == VillageSection.Shops));
+                    i == 3 && (section == VillageSection.Community || section == VillageSection.Health || section == VillageSection.Hygiene) || i == 4 && (section == VillageSection.Audiences || section == VillageSection.Treasury || section == VillageSection.Payroll || section == VillageSection.Market || section == VillageSection.Shops || section == VillageSection.Care));
                 var buttonStyle = active ? VillageUITheme.ScreenButton : VillageUITheme.ScreenQuietButton;
                 if (!GUI.Button(button, label, buttonStyle)) continue;
                 if (i == 5 && village?.Development?.PlacingField == true) village.Development.CancelFieldPlacement();
@@ -472,7 +472,7 @@ namespace Echi.Gameplay
         private string SectionTitle => section == VillageSection.Forecast ? "Stagioni e meteo" :
             section == VillageSection.Work ? "Lavori" :
             section == VillageSection.Supplies ? "Scorte" : section == VillageSection.Construction ? "Costruzioni" :
-            section == VillageSection.Residents || section == VillageSection.Community ? "Abitanti" :
+            section == VillageSection.Residents || section == VillageSection.Community || section == VillageSection.Health || section == VillageSection.Hygiene ? "Abitanti" :
             section == VillageSection.Chronicle ? "Cronaca" : section == VillageSection.Menu ? "Partita" : "Governo";
 
         private void DrawWorkAssignments()
@@ -491,6 +491,7 @@ namespace Echi.Gameplay
             switch (section)
             {
                 case VillageSection.Forecast:
+                    if (village.Development.Era >= 3) village.Health.DrawForecast();
                     village.Life.Climate.DrawForecast(village.Life.Elapsed, village.Life.SeasonalGrowth);
                     break;
                 case VillageSection.Work: DrawJobs(); break;
@@ -498,6 +499,7 @@ namespace Echi.Gameplay
                 case VillageSection.Construction: DrawConstruction(); break;
                 case VillageSection.Government:
                 case VillageSection.Payroll:
+                case VillageSection.Care:
                 case VillageSection.Shops:
                 case VillageSection.Market:
                 case VillageSection.Treasury:
@@ -513,7 +515,16 @@ namespace Echi.Gameplay
                         DrawSectionButton("Stipendi", VillageSection.Payroll);
                         DrawSectionButton("Mercato", VillageSection.Market);
                         GUILayout.EndHorizontal();
+                        GUILayout.BeginHorizontal();
                         DrawSectionButton("Vestiario e botteghe", VillageSection.Shops);
+                        DrawSectionButton("Sanità", VillageSection.Care);
+                        GUILayout.EndHorizontal();
+                        if (section == VillageSection.Care)
+                        {
+                            village.Health.DrawPolicy();
+                            village.Dispensary.Draw();
+                            break;
+                        }
                         if (section == VillageSection.Shops) { village.Economy.Shopping.Draw(village.Economy, village.Life.Forecast.Season); break; }
                         if (section == VillageSection.Payroll) { DrawPayroll(); break; }
                         if (section == VillageSection.Market) { DrawMarket(); break; }
@@ -522,12 +533,34 @@ namespace Echi.Gameplay
                     else if (section == VillageSection.Audiences) Petitions?.DrawPanel();
                     else DrawGovernment();
                     break;
+                case VillageSection.Health:
+                case VillageSection.Hygiene:
                 case VillageSection.Community:
                 case VillageSection.Residents:
                     GUILayout.BeginHorizontal();
                     DrawSectionButton("Registro", VillageSection.Residents);
                     DrawSectionButton("Comunità", VillageSection.Community);
                     GUILayout.EndHorizontal();
+                    if (village.Development.Era >= 3)
+                    {
+                        GUILayout.BeginHorizontal();
+                        DrawSectionButton("Salute", VillageSection.Health);
+                        DrawSectionButton("Igiene", VillageSection.Hygiene);
+                        GUILayout.EndHorizontal();
+                        if (section == VillageSection.Health)
+                        {
+                            if (village.Development.Production.Infirmary?.IsComplete == true)
+                                village.Development.Production.DrawAssignment(Trade.Doctor);
+                            village.Health.DrawHealth();
+                            break;
+                        }
+                        if (section == VillageSection.Hygiene)
+                        {
+                            village.Development.Production.DrawAssignment(Trade.Caretaker);
+                            village.Hygiene.DrawPanel();
+                            break;
+                        }
+                    }
                     if (section == VillageSection.Community) population?.Morale.DrawPanel();
                     else DrawResidents();
                     break;
@@ -609,7 +642,9 @@ namespace Echi.Gameplay
                 {
                     foreach (var site in coordinator.Constructions)
                         if (site.Kind >= VillageBuilding.Sheepfold && GUILayout.Button(CityGoods.Title(site.Kind) + " · " +
-                            (site.IsComplete ? village.Economy.Crafts.Status(site.Kind) : "Cantiere"), locationStyle))
+                            (!site.IsComplete ? "Cantiere" : site.Kind >= VillageBuilding.Infirmary ?
+                                (coordinator.Staffed(VillageProduction.Job(site.Kind)) ? "Presidiato" : "Senza addetto") :
+                                village.Economy.Crafts.Status(site.Kind)), locationStyle))
                         { village.Development.Inspect(site); GUIUtility.ExitGUI(); }
                 }
                 if (production.Market != null && GUILayout.Button("Mercato · " +
@@ -832,6 +867,9 @@ namespace Echi.Gameplay
             { dev.Build(VillageBuilding.Market); GUIUtility.ExitGUI(); }
             if (dev.Era >= 3)
             {
+                if (GUILayout.Button(showServices ? "Chiudi servizi" : "Sanità e igiene", VillageUITheme.QuietButton))
+                { showServices = !showServices; GUIUtility.ExitGUI(); }
+                if (showServices) DrawServices(dev);
                 if (GUILayout.Button(showShops ? "Chiudi filiere" : "Filiere e botteghe", VillageUITheme.QuietButton))
                 { showShops = !showShops; GUIUtility.ExitGUI(); }
                 if (showShops) DrawWorkshopButtons(dev, CityShops);
@@ -864,9 +902,51 @@ namespace Echi.Gameplay
             GUILayout.Label(dev.Message, VillageUITheme.Muted);
         }
 
-        private bool showShops, showGoods;
+        private bool showShops, showGoods, showServices;
+        private int district;
+        private VillageBuilding? proposal;
+        private string proposalError;
+        private Vector3 proposedCenter, proposedDoor;
+        private static readonly VillageBuilding[] Clinics = { VillageBuilding.Infirmary, VillageBuilding.Apothecary };
+        private static readonly VillageBuilding[] Works = { VillageBuilding.Well, VillageBuilding.Fountain, VillageBuilding.Latrine };
+
+        private void DrawServices(VillageDevelopment dev)
+        {
+            DrawWorkshopButtons(dev, Clinics);
+            int zones = village.Houses.Count + 1;
+            district %= zones;
+            int previous = district;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("‹", VillageUITheme.QuietButton)) district = (district + zones - 1) % zones;
+            GUILayout.Label(district == 0 ? "Vicino al falò" : $"Zona casa {district}", VillageUITheme.Body);
+            if (GUILayout.Button("›", VillageUITheme.QuietButton)) district = (district + 1) % zones;
+            GUILayout.EndHorizontal();
+            if (previous != district) { proposal = null; proposalError = null; }
+            Vector3 center = district == 0 ? (Vector3)village.VillageCenter : village.Houses[district - 1].transform.position;
+            foreach (var kind in Works)
+                if (GUILayout.Button("Valuta · " + VillageProduction.Title(kind), VillageUITheme.Button))
+                {
+                    if (village.PlanBuilding(kind, center, out var plan, out proposedCenter))
+                    {
+                        proposalError = null;
+                        proposal = kind;
+                        proposedDoor = village.Entrance(plan, proposedCenter);
+                    }
+                    else { proposal = null; proposalError = "Nessun lotto disponibile"; }
+                    GUIUtility.ExitGUI();
+                }
+            if (proposalError != null) GUILayout.Label(proposalError, VillageUITheme.Muted);
+            if (!proposal.HasValue) return;
+            GUILayout.Label(VillageProduction.Title(proposal.Value) + " · " + village.Hygiene.Preview(proposal.Value, proposedDoor), VillageUITheme.Body);
+            if (GUILayout.Button("Autorizza · 6 legni e 4 pietre", VillageUITheme.Button))
+            {
+                if (dev.BuildNear(proposal.Value, center, proposedCenter)) proposal = null;
+                else proposalError = "Controlla costruttori e materiali. Se il lotto è cambiato, ripeti la valutazione.";
+                GUIUtility.ExitGUI();
+            }
+        }
         private static readonly VillageBuilding[] CityShops = System.Array.FindAll(
-            (VillageBuilding[])System.Enum.GetValues(typeof(VillageBuilding)), k => k >= VillageBuilding.Sheepfold);
+            (VillageBuilding[])System.Enum.GetValues(typeof(VillageBuilding)), k => k >= VillageBuilding.Sheepfold && k <= VillageBuilding.Jeweller);
         private static readonly VillageBuilding[] GrainWorkshops = { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop };
         private static readonly VillageBuilding[] MetalWorkshops = { VillageBuilding.Kiln, VillageBuilding.Foundry, VillageBuilding.Forge };
 

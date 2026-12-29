@@ -50,7 +50,7 @@ namespace Echi.Gameplay
                 GUILayout.Label(village.Jobs.Staffed(Trade.Doctor) ? "Medico indisposto. Assegna un sostituto." :
                     "Assegna un medico all’infermeria.", Muted);
             if (!village.Jobs.Staffed(Trade.Apothecary))
-                GUILayout.Label("Manca un erborista. Il medico può visitare anche senza rimedi.", Muted);
+                GUILayout.Label("Manca uno speziale. Il medico può visitare anche senza rimedi.", Muted);
             if (state.patient != 0)
                 GUILayout.Label($"Visita in corso · quota prenotata {Families.VisitFee / 100d:0.00} dracme", Muted);
         }

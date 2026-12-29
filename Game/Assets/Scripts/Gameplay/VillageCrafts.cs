@@ -155,6 +155,7 @@ namespace Echi.Gameplay
                 (r.product == G.Honey && Count(G.Wax) + lots > Stock(G.Wax).limit);
         }
 
+        internal int HerbReserve { get; set; }
         private bool Materials(Recipe r, ResourceLedger stock)
         {
             if ((r.wood > 0 || r.copper || r.ingot) && stock == null) return false;
@@ -166,7 +167,7 @@ namespace Echi.Gameplay
             {
                 G good = r.inputs[i];
                 units = i > 0 && r.inputs[i - 1] == good ? units + 1 : 1;
-                int reserve = good == G.Oil ? data.oil :
+                int reserve = good == G.Herbs ? HerbReserve : good == G.Oil ? data.oil :
                     good == G.Cloth && r.product != G.Tunic ? data.cloth : 0;
                 if (Count(good) < units + reserve) return false;
             }
@@ -192,8 +193,11 @@ namespace Echi.Gameplay
             return null;
         }
 
+        internal double LastWork { get; private set; }
+
         public void Work(B kind, float seconds, ResourceLedger stock)
         {
+            LastWork = 0;
             if ((uint)Index(kind) >= Sites || !(seconds > 0) || float.IsInfinity(seconds)) return;
             var site = Workshop(kind);
             if (Crop(kind) && site.growth < Day)
@@ -206,6 +210,7 @@ namespace Echi.Gameplay
             if (r == null) return;
             site.active = r.Id;
             double work = Math.Min(seconds, r.seconds - site.progress);
+            LastWork = work;
             site.progress += work;
             Stock(r.product).labor += work;
             if (site.progress < r.seconds) return;

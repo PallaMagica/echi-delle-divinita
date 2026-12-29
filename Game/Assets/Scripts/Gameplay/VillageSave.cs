@@ -57,6 +57,7 @@ namespace Echi.Gameplay
                 data.version = 2;
             }
             if (data == null || data.version != 2 || data.era < 1 || data.era > 3 || !VillageTrade.Valid(data) || !VillageEconomy.Valid(data) ||
+                !VillageHygiene.ValidSites(data.hygiene, data.sites) || !VillageDispensary.Valid(data.dispensary) ||
                 !(data.elapsedDaysSeconds >= 0 && data.elapsedDaysSeconds < (int.MaxValue - 8d) * VillageClimate.PeriodSeconds) ||
                 (uint)data.tutorial > (uint)TutorialStage.Completed || data.residents == null ||
                 data.deaths < 0 || data.residents.Length + data.deaths < PrototypeBootstrap.InitialResidents || data.sites == null ||
@@ -73,7 +74,7 @@ namespace Echi.Gameplay
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
-                data.production.staff.Any(job => job <= Trade.None || job > Trade.CraftPorter || job >= Trade.Merchant && data.era < 3 ||
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.Caretaker || job >= Trade.Merchant && data.era < 3 ||
                     job >= Trade.Explorer && data.era < 2)) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
@@ -114,7 +115,7 @@ namespace Echi.Gameplay
                     (person.parentA != 0 && person.parentA == person.parentB))
                     throw new InvalidDataException();
             }
-            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.Jeweller ||
+            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.Latrine ||
                 s.kind >= VillageBuilding.Market && data.era < 3)) throw new InvalidDataException();
             var houses = data.sites.Count(s => s.kind == VillageBuilding.House);
             if (data.campaign.Any(i => i < 0 || i >= houses) ||

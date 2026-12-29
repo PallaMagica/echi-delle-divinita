@@ -245,6 +245,16 @@ namespace Echi.Gameplay
                 village.VillageCenter, false);
         }
 
+        internal bool Matches(VillageHouseholds accounts) => state.fee == accounts.VisitFee &&
+            (state.fee == 0 || state.patient == accounts.Patient);
+
+        internal void Reconcile()
+        {
+            if (state.patient == 0) return;
+            Sync();
+            if (!DoctorAvailable(state.doctor) || !Resting(state.patient) || !Matches(Families)) Cancel();
+        }
+
         public string ExportJson() => JsonUtility.ToJson(state);
         public static bool IsValid(string json) => new VillageHealth(null).TryRestore(json);
 
@@ -253,7 +263,7 @@ namespace Echi.Gameplay
             State saved;
             try { saved = string.IsNullOrEmpty(json) ? new State() : JsonUtility.FromJson<State>(json); }
             catch (ArgumentException) { return false; }
-            if (saved == null || !string.IsNullOrEmpty(json) && JsonUtility.ToJson(saved) != json ||
+            if (saved == null || !string.IsNullOrEmpty(json) && !SnapshotTimes.Match(json, JsonUtility.ToJson(saved)) ||
                 saved.fee < 0 || saved.fee > 100 || (saved.emergency || saved.patient == 0) && saved.fee != 0 ||
                 saved.version != 1 || saved.people == null ||
                 (uint)saved.policy > (uint)Policy.Private || saved.doses < 0 ||

@@ -148,6 +148,7 @@ namespace Echi.Gameplay
         {
             if (village.Development.Era < 3) return;
             if (WagesActive) Sync();
+            village.Health.Reconcile();
             data.wagesActive = WagesActive;
             data.households = Families.ExportJson();
             data.payroll = Payroll.ExportJson();
@@ -173,7 +174,9 @@ namespace Echi.Gameplay
                 string.IsNullOrEmpty(data.treasury))) return false;
             var families = new VillageHouseholds();
             var payroll = new VillagePayroll();
-            return families.TryRestore(data.households) && payroll.TryRestore(data.payroll) &&
+            var health = new VillageHealth(null);
+            return families.TryRestore(data.households) && health.TryRestore(data.health) && health.Matches(families) &&
+                payroll.TryRestore(data.payroll) &&
                 (!data.wagesActive || families.Matches(data.residents)) && payroll.AllClaimsKnown(families);
         }
 

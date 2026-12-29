@@ -16,6 +16,8 @@ namespace Echi.Gameplay
             public bool extraToFamily, extraToNewFund;
             [NonSerialized] public int livingParents;
             [NonSerialized] public Account lastParent;
+            [NonSerialized] public long heldPersonal, heldFund;
+            public long FreeFund => originFund - heldFund;
             public bool Open => livingParents + (dead ? 0 : 1) >= 2;
 
             public void AddParent(Account parent)
@@ -26,9 +28,89 @@ namespace Echi.Gameplay
         }
 
         [Serializable]
-        private sealed class Register
+        private class Register
         {
             public List<Account> accounts = new List<Account>();
+        }
+
+        [Serializable]
+        private sealed class WithVisit : Register
+        {
+            public int patient;
+            public long fee, ownFund, otherFund;
+        }
+
+        // One travelling doctor. A hold stays in the original accounts until the visit ends.
+        public int Patient { get; private set; }
+        public long VisitFee { get; private set; }
+        private Account patient, family;
+
+        public bool ReserveVisit(int id, long cents)
+        {
+            if (VisitFee != 0 || cents < 0 || cents > 100 || cents > Available(id)) return false;
+            if (cents == 0) return true;
+            Patient = id;
+            VisitFee = cents;
+            patient = accounts[id];
+            if (patient.minor || patient.retired)
+            {
+                patient.heldFund = Math.Min(cents, patient.originFund);
+                cents -= patient.heldFund;
+                family = NewFund(patient);
+                if (family != null)
+                {
+                    family.heldFund = Math.Min(cents, family.originFund);
+                    cents -= family.heldFund;
+                }
+            }
+            patient.heldPersonal = cents;
+            return true;
+        }
+
+        private WithVisit Hold() => VisitFee == 0 ? null : new WithVisit
+        {
+            patient = Patient, fee = VisitFee, ownFund = patient.heldFund, otherFund = family?.heldFund ?? 0
+        };
+
+        // Preserve the original split even if a wage arrives during the trip.
+        private bool RestoreHold(WithVisit h)
+        {
+            if (h.fee <= 0 || h.fee > 100 || h.ownFund < 0 || h.ownFund > h.fee ||
+                h.otherFund < 0 || h.otherFund > h.fee - h.ownFund ||
+                !accounts.TryGetValue(h.patient, out var a) || a.dead) return false;
+            var next = NewFund(a);
+            long personal = h.fee - h.ownFund - h.otherFund;
+            if (h.ownFund > a.originFund || h.otherFund > (next?.originFund ?? 0) ||
+                personal > a.personal || a.minor && personal > 0) return false;
+            patient = a;
+            family = next;
+            VisitFee = h.fee;
+            Patient = h.patient;
+            a.heldPersonal = personal;
+            a.heldFund = h.ownFund;
+            if (next != null) next.heldFund = h.otherFund;
+            return true;
+        }
+
+        public void ReleaseVisit()
+        {
+            if (patient != null) patient.heldPersonal = patient.heldFund = 0;
+            if (family != null) family.heldFund = 0;
+            patient = family = null;
+            Patient = 0;
+            VisitFee = 0;
+        }
+
+        public bool CompleteVisit(VillageTreasury treasury)
+        {
+            if (VisitFee == 0) return true;
+            if (!treasury.TryCredit(VisitFee, "Visita medica")) return false;
+            patient.personal -= patient.heldPersonal;
+            patient.originFund -= patient.heldFund;
+            if (family != null) family.originFund -= family.heldFund;
+            TotalCents -= VisitFee;
+            ReleaseVisit();
+            return true;
         }
 
         private Dictionary<int, Account> accounts = new Dictionary<int, Account>();
@@ -64,6 +146,9 @@ namespace Echi.Gameplay
                     names.TryGetValue(person.ChildName, out account.childId);
             }
 
+            // A death can dissolve a fund. Reconcile the hold after inheritance.
+            var held = Hold();
+            ReleaseVisit();
             // Resolve simultaneous deaths against the same set of survivors.
             foreach (var account in accounts.Values)
             {
@@ -87,6 +172,7 @@ namespace Echi.Gameplay
                 else survivor.personal += account.originFund;
                 account.originFund = 0;
             }
+            if (held != null && living.Contains(held.patient) && !RestoreHold(held)) ReserveVisit(held.patient, held.fee);
         }
 
         private void ReturnToVillage(long cents, VillageTreasury treasury)
@@ -166,16 +252,16 @@ namespace Echi.Gameplay
         internal long QuoteDemand(int id, long price, Dictionary<int, long> earmarked)
         {
             var a = accounts[id];
-            if (!a.minor && !a.retired) return a.personal;
+            if (!a.minor && !a.retired) return a.personal - a.heldPersonal;
             var next = NewFund(a);
             earmarked.TryGetValue(id, out var used);
             long other = 0;
             if (next != null) earmarked.TryGetValue(next.id, out other);
             long available = Available(id) - used - other;
             if (available < price) return available;
-            long first = Math.Min(price, a.originFund - used);
+            long first = Math.Min(price, a.FreeFund - used);
             earmarked[id] = used + first;
-            if (next != null) earmarked[next.id] = other + Math.Min(price - first, next.originFund - other);
+            if (next != null) earmarked[next.id] = other + Math.Min(price - first, next.FreeFund - other);
             return available;
         }
 
@@ -185,7 +271,7 @@ namespace Echi.Gameplay
             return NewFund(a)?.id ?? (a.Open ? id : -id);
         }
 
-        internal long HomeBalance(int home) => home > 0 ? accounts[home].originFund : Available(-home);
+        internal long HomeBalance(int home) => home > 0 ? accounts[home].FreeFund : Available(-home);
 
         internal bool Furnish(int home, long price)
         {
@@ -199,9 +285,9 @@ namespace Echi.Gameplay
         public long Available(int id)
         {
             if (!accounts.TryGetValue(id, out var account) || account.dead) return 0;
-            long personal = account.minor ? 0 : account.personal;
+            long personal = account.minor ? 0 : account.personal - account.heldPersonal;
             if (!account.minor && !account.retired) return personal;
-            return personal + account.originFund + (NewFund(account)?.originFund ?? 0);
+            return personal + account.FreeFund + (NewFund(account)?.FreeFund ?? 0);
         }
 
         public bool TrySpend(int id, long cents)
@@ -221,7 +307,7 @@ namespace Echi.Gameplay
 
         private static long Withdraw(Account fund, long cents)
         {
-            long payment = Math.Min(cents, fund.originFund);
+            long payment = Math.Min(cents, fund.FreeFund);
             fund.originFund -= payment;
             return payment;
         }
@@ -236,11 +322,16 @@ namespace Echi.Gameplay
             if (account.Open) text += $" · Fondo d'origine {Money(account.originFund)}";
             var next = NewFund(account);
             if (next != null) text += $" · Fondo familiare {Money(next.originFund)}";
+            if (id == Patient) text += $" · Visita prenotata {Money(VisitFee)}";
             return text + $" · Ultima quota {Money(account.lastContribution)}";
         }
 
-        public string ExportJson() =>
-            JsonUtility.ToJson(new Register { accounts = new List<Account>(accounts.Values) });
+        public string ExportJson()
+        {
+            Register data = Hold() ?? new Register();
+            data.accounts = new List<Account>(accounts.Values);
+            return JsonUtility.ToJson(data);
+        }
 
         public static bool IsValid(string json) => new VillageHouseholds().TryRestore(json);
 
@@ -248,10 +339,15 @@ namespace Echi.Gameplay
         {
             var restored = new Dictionary<int, Account>();
             long total = 0;
+            WithVisit hold = null;
             if (!string.IsNullOrEmpty(json))
             {
                 Register saved;
-                try { saved = JsonUtility.FromJson<Register>(json); }
+                try
+                {
+                    if (json.Contains("\"patient\"")) saved = hold = JsonUtility.FromJson<WithVisit>(json);
+                    else saved = JsonUtility.FromJson<Register>(json);
+                }
                 catch (ArgumentException) { return false; }
                 if (saved?.accounts == null || JsonUtility.ToJson(saved) != json) return false;
                 foreach (var a in saved.accounts)
@@ -283,7 +379,14 @@ namespace Echi.Gameplay
                 foreach (var a in restored.Values)
                     if (a.livingParents > 2 || (!a.Open && a.originFund != 0)) return false;
             }
+            var copy = new VillageHouseholds { accounts = restored };
+            if (hold != null && !copy.RestoreHold(hold)) return false;
+            ReleaseVisit();
             accounts = restored;
+            Patient = copy.Patient;
+            VisitFee = copy.VisitFee;
+            patient = copy.patient;
+            family = copy.family;
             TotalCents = total;
             return true;
         }

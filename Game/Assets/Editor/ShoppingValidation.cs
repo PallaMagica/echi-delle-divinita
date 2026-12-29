@@ -115,10 +115,17 @@ public static class ShoppingValidation
             Require(e.Crafts.Count(Good.Table) == 1 && e.Families.Available(3) == 500 &&
                 e.Crafts.Count(Good.Bracelet) == 0 && shop.Describe(1).Contains("Bracciale"), "proprietà e acquisto personale");
             string oldRates = System.Text.RegularExpressions.Regex.Replace(new VillagePayroll().ExportJson(),
-                @"(""rates"":\[(?:[0-9]+,){16}[0-9]+)(?:,[0-9]+){17}\]", "$1]");
+                @"(""rates"":\[(?:[0-9]+,){16}[0-9]+)(?:,[0-9]+){20}\]", "$1]");
             var migrated = new VillagePayroll();
             Require(oldRates != migrated.ExportJson() && migrated.TryRestore(oldRates) &&
                 migrated.ExportJson() == new VillagePayroll().ExportJson(), "vecchie tariffe");
+            string workshopRates = System.Text.RegularExpressions.Regex.Replace(new VillagePayroll().ExportJson(),
+                @"(""rates"":\[(?:[0-9]+,){33}[0-9]+)(?:,[0-9]+){3}\]", "$1]");
+            Require(workshopRates != migrated.ExportJson() && migrated.TryRestore(workshopRates) &&
+                migrated.ExportJson() == new VillagePayroll().ExportJson(), "tariffe delle botteghe");
+            Require(SnapshotTimes.Match("{\"waiting\":21.457386253401638}", "{\"waiting\":21.45738625340164}") &&
+                !SnapshotTimes.Match("{\"waiting\":21.0}", "{\"waiting\":22.0}") &&
+                !SnapshotTimes.Match("{\"fee\":1.0}", "{\"fee\":1.000000000000001}"), "precisione tempi");
             foreach (var kind in (B[])Enum.GetValues(typeof(B)))
                 if (kind >= B.Sheepfold)
                     Require(Resources.Load<Sprite>("Buildings/" + kind.ToString().ToLowerInvariant()) != null, kind.ToString());

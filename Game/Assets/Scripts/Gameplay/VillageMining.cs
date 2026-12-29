@@ -64,7 +64,7 @@ namespace Echi.Gameplay
 
         internal bool SetStaff(bool enable) => (!enable || active != null) && Jobs.SetTrade(Trade.Miner, enable);
 
-        internal Ore Work(WorkerMovement movement, float speed, out bool mining)
+        internal Ore Work(WorkerMovement movement, float speed, out bool mining, float workSeconds)
         {
             mining = false;
             if (active == null) return Ore.None;
@@ -74,7 +74,7 @@ namespace Echi.Gameplay
                 return Ore.None;
             }
             mining = true;
-            active.work += Time.deltaTime * Stock.WorkRate(ForgedTool.Picks);
+            active.work += workSeconds * Stock.WorkRate(ForgedTool.Picks);
             Status = "Estrae minerale";
             if (active.work < Cycle) return Ore.None;
             active.work = 0;
