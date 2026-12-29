@@ -36,6 +36,13 @@ namespace Echi.Gameplay
             }
             GUILayout.Label("Progressiva · esenti le prime 2 dracme, 20% sulla terza e 30% sulla parte restante.", Muted);
 
+            GUILayout.Label("Tariffe per tutti gli incarichi", Title);
+            GUILayout.Label("Modifica la proposta e confermala in fondo alla scheda. L’imposta selezionata resta invariata.", Muted);
+            if (GUILayout.Button("Proponi 1 dracma per incarico", QuietButton))
+                Array.Fill(draft.rates, 100, 1, draft.rates.Length - 1);
+            if (GUILayout.Button("Proponi tariffe predefinite", QuietButton))
+                Array.Copy(Defaults, draft.rates, Defaults.Length);
+
             long gross = 0, taxes = 0, currentNet = DailyNetCents(counts);
             bool changed = draft.tax != state.next.tax;
             for (int job = 1; job < Defaults.Length; job++)
