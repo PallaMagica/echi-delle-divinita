@@ -163,13 +163,17 @@ public sealed class VillageUICaptureRunner : MonoBehaviour
         Require(ui.BlocksWorldInput(VillageUILayout.Header.center), "header intercepts clicks");
         Require(ui.BlocksWorldInput(VillageUILayout.Navigation.center), "navigation intercepts clicks");
         Require(ui.BlocksWorldInput(VillageUILayout.Operation(true).center), "work panel intercepts clicks");
-        Require(!ui.BlocksWorldInput(new Vector2(Screen.width * .55f, Screen.height * .5f)), "map stays interactive");
-        foreach (var section in new[] { "Forecast", "Supplies", "Construction", "Residents", "Government", "Audiences", "Community", "Chronicle", "Menu" })
+        Require(ui.BlocksWorldInput(new Vector2(Screen.width * .55f, Screen.height * .5f)), "gallery intercepts map clicks");
+        foreach (var section in new[] { "Forecast", "Supplies", "Construction", "Residents", "Government", "Audiences", "Chronicle", "Menu" })
         {
             Open(ui, section);
             yield return new WaitForEndOfFrame();
             Save(section.ToLowerInvariant());
         }
+        Open(ui, "Residents");
+        SelectCategory(ui, "residentPage", 3);
+        yield return new WaitForEndOfFrame();
+        Save("community");
         var life = GetComponent<PrototypeBootstrap>().Life;
         var elapsed = typeof(VillageLife).GetProperty("Elapsed");
         var savedTime = life.Elapsed;
@@ -185,9 +189,16 @@ public sealed class VillageUICaptureRunner : MonoBehaviour
             Save("forecast-" + weather);
         }
         elapsed.SetValue(life, savedTime);
-        typeof(PrototypeUI).GetField("researchOpen", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(ui, true);
+        Open(ui, "Knowledge");
+        Require(ui.IsResearchOpen && !ui.ShowInspector && !ui.ShowTutorialPanel, "knowledge gallery");
         yield return new WaitForEndOfFrame();
         Save("sapere");
+        SelectCategory(ui, "knowledgePage", 1);
+        yield return new WaitForEndOfFrame();
+        Save("ricercatori");
+        SelectCategory(ui, "knowledgePage", 2);
+        yield return new WaitForEndOfFrame();
+        Save("ere");
         Open(ui, "Work");
         VillageUILayoutValidation.SetResolution(1280, 720);
         yield return new WaitForSecondsRealtime(.5f);
@@ -246,6 +257,12 @@ public sealed class VillageUICaptureRunner : MonoBehaviour
         File.WriteAllBytes(Path.Combine(output, name + ".png"), image.EncodeToPNG());
         Destroy(image);
     }
+    private static void SelectCategory(PrototypeUI ui, string field, int index)
+    {
+        var selection = typeof(PrototypeUI).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(ui);
+        selection.GetType().GetField("category").SetValue(selection, index);
+    }
+
     private static void Open(PrototypeUI ui, string name)
     {
         var type = typeof(PrototypeUI).GetNestedType("VillageSection", BindingFlags.NonPublic);

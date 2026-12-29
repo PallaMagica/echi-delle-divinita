@@ -118,14 +118,14 @@ namespace Echi.Gameplay
             return Click(x, y, 306, 290);
         }
 
-        public void TwoLineCaption(int x, int y, bool selected, string title, string subtitle)
+        public void TwoLineCaption(int x, int y, bool selected, string title, string subtitle, Color? stateColor = null)
         {
             int u = selected ? 320 : 0;
             // Move the divider up to make room for the second line.
             Patch(u + 33, 970, 240, 76, x + 33, y + 150);
             Patch(u + 40, 1129, 227, 2, x + 40, y + 168);
             Text(title, x + 12, y + 201, 282, 39, true, true, selected ? Cream : CardText);
-            Text(subtitle, x + 12, y + 248, 282, 30, false);
+            Text(subtitle, x + 12, y + 248, 282, 30, false, true, stateColor);
         }
 
         public void Tile(Texture2D sheet, int column, int row, int columns, int rows, int x, int y, int width, int height)
@@ -168,6 +168,15 @@ namespace Echi.Gameplay
             Text(title, x + 5, y + 28, width - 10, title.Length == 1 ? 42 : 31);
             GUI.color = previous;
             return enabled && Click(x, y, width, 60);
+        }
+
+        public void Panel(int x, int y, int width, int height) =>
+            GUI.Box(Area(x, y, width, height), GUIContent.none, VillageUITheme.Card);
+
+        public void Meter(int x, int y, int width, float fraction)
+        {
+            VillageUITheme.Fill(Area(x, y, width, 20), VillageUITheme.Plum);
+            VillageUITheme.Fill(Area(x + 4, y + 4, (width - 8) * Mathf.Clamp01(fraction), 12), VillageUITheme.Gold);
         }
 
         public void Details(System.Action draw)
@@ -257,7 +266,7 @@ namespace Echi.Gameplay
             PaintSprite(path, x, y, small, kind);
         }
 
-        public void Workplace(string path, int x, int y) => PaintSprite(path, x, y, false, pixelSize: 5);
+        public void Workplace(string path, int x, int y, int pixelSize = 5) => PaintSprite(path, x, y, false, pixelSize: pixelSize);
 
         private void PaintSprite(string path, int x, int y, bool small, B? kind = null, int pixelSize = 0)
         {
