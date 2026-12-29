@@ -245,17 +245,79 @@ namespace Echi.Gameplay
             private readonly GUIStyle label = new GUIStyle();
             private readonly GUIContent content = new GUIContent();
             private float scale, left, top;
+            private const string SizeKey = "ConstructionMenu.Size";
+            private const float DefaultSize = .76f;
+            private float size = PlayerPrefs.GetFloat(SizeKey, DefaultSize);
+            private Vector2 dragStart;
+            private float initialSize;
+            private int dragControl;
+
+            public void FinishResize()
+            {
+                if (dragControl == 0) return;
+                if (GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
+                dragControl = 0;
+                SaveSize(size);
+            }
 
             public void Begin()
             {
                 float start = VillageUILayout.Top + 8;
                 float height = VillageUILayout.Navigation.y - start - 8;
-                scale = Mathf.Min((Screen.width - 24) / 1440f, Mathf.Max(1, height) / 904f);
+                float fit = Mathf.Max(.01f, Mathf.Min((Screen.width - 24) / 1440f, height / 904f));
+                float minimum = Mathf.Clamp(.47f / fit, .55f, .68f);
+                scale = fit * Mathf.Clamp(size, minimum, 1f);
                 left = Mathf.Round((Screen.width - 1440 * scale) / 2);
                 top = Mathf.Round(start + (height - 904 * scale) / 2);
                 Patch(0, 0, 1440, 904, 0, 0);
+                Resize(fit, minimum);
                 Text("Costruzioni", 520, 66, 400, 64);
                 Text("C A T E G O R I E", 66, 145, 300, 22, true, false, VillageUITheme.Gold);
+            }
+
+            private void Resize(float fit, float minimum)
+            {
+                var grip = Area(1386, 850, 54, 54);
+                int id = GUIUtility.GetControlID("ConstructionResize".GetHashCode(), FocusType.Passive, grip);
+                var e = Event.current;
+                bool hover = grip.Contains(e.mousePosition);
+                switch (e.GetTypeForControl(id))
+                {
+                    case EventType.MouseDown when hover && e.button == 0:
+                        if (e.clickCount == 2) SaveSize(DefaultSize);
+                        else
+                        {
+                            dragControl = GUIUtility.hotControl = id;
+                            dragStart = e.mousePosition;
+                            initialSize = scale / fit;
+                        }
+                        e.Use();
+                        break;
+                    case EventType.MouseDrag when GUIUtility.hotControl == id:
+                        // The centre stays fixed, so the corner moves by half the size delta.
+                        var corner = new Vector2(720, 452) * fit;
+                        float delta = Vector2.Dot(e.mousePosition - dragStart, corner) / corner.sqrMagnitude;
+                        size = Mathf.Clamp(initialSize + delta, minimum, 1f);
+                        e.Use();
+                        break;
+                    case EventType.MouseUp when GUIUtility.hotControl == id:
+                        FinishResize();
+                        e.Use();
+                        break;
+                    case EventType.Repaint:
+                        var tint = hover || GUIUtility.hotControl == id ? Cream : VillageUITheme.Gold;
+                        for (int row = 0; row < 3; row++)
+                        for (int col = 0; col <= row; col++)
+                            VillageUITheme.Fill(Area(1410 - col * 9, 854 + row * 9, 6, 6), tint);
+                        break;
+                }
+            }
+
+            private void SaveSize(float value)
+            {
+                size = value;
+                PlayerPrefs.SetFloat(SizeKey, size);
+                PlayerPrefs.Save();
             }
 
             private Rect Area(float x, float y, float w, float h) =>
