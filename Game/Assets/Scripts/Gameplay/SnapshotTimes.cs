@@ -9,7 +9,7 @@ namespace Echi.Gameplay
     public static class SnapshotTimes
     {
         private static readonly Regex Timer = new Regex(
-            @"(""(?:weightedSeconds|wear|soap|scent|waiting|cold|duration|progress|winter|work|life|growth|labor|recovery|age|travel|cleaning|repairs)"":)([0-9]+\.[0-9]+(?:[Ee][+-]?[0-9]+)?)");
+            @"(""(?:time|weightedSeconds|wear|soap|scent|waiting|cold|duration|progress|winter|work|life|growth|labor|recovery|age|travel|cleaning|repairs)"":)([0-9]+\.[0-9]+(?:[Ee][+-]?[0-9]+)?)");
 
         public static bool Match(string original, string restored)
         {

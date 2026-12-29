@@ -202,6 +202,11 @@ public static class CaravanValidation
 
     public static void Check()
     {
+        const string saved = @"{""time"":26.802366137504579,""cash"":1234}";
+        const string rounded = @"{""time"":26.80236613750458,""cash"":1234}";
+        Require(SnapshotTimes.Match(saved, rounded), "arrotondamento timer Unity");
+        Require(!SnapshotTimes.Match(saved, rounded.Replace("1234", "1235")) &&
+            !SnapshotTimes.Match(saved, rounded.Replace("26.", "27.")), "saldo e durata del viaggio");
         FirstVisit();
         Catalogue();
         Winter();
