@@ -301,8 +301,8 @@ namespace Echi.Gameplay
                     case TutorialStage.StoneHouse:
                         var dev = village.Development;
                         if (dev.UpgradeInProgress) return "Il miglioramento è in corso. Mantieni un Costruttore al lavoro fino al termine.";
-                        var action = !dev.CampaignActive ? "In Costruzioni scegli Avvia miglioramenti." :
-                            dev.CampaignPaused ? "In Costruzioni scegli Riprendi campagna." : dev.CampaignStatus + ".";
+                        var action = !dev.CampaignActive ? "In Costruzioni → Abitazioni scegli Avvia miglioramenti." :
+                            dev.CampaignPaused ? "In Costruzioni → Abitazioni scegli Riprendi campagna." : dev.CampaignStatus + ".";
                         return action + " La campagna riguarda tutte le case già pronte. Puoi sospenderla dopo la prima.\n" +
                             "Servono un Costruttore e " + dev.UpgradeCost + " pietre oltre alla riserva di " + dev.StoneReserve +
                             ". In deposito: " + village.Resources.StoredStone + "/" + (dev.UpgradeCost + dev.StoneReserve) + ".";
@@ -313,7 +313,7 @@ namespace Echi.Gameplay
                             "Servono posti liberi. Mantieni Boscaioli e Costruttori o migliora altre case di legno.");
                     case TutorialStage.ResearchHall:
                         var hall = village.Development.ResearchHall;
-                        if (hall == null) return "In Costruzioni scegli Costruisci casa del sapere. Servono un Costruttore, 6 legni e 4 pietre. " +
+                        if (hall == null) return "In Costruzioni → Sapere seleziona la casa del sapere e scegli Costruisci. Servono un Costruttore, 6 legni e 4 pietre. " +
                             "Se un altro cantiere è aperto, attendi che finisca. Puoi sospendere i miglioramenti.";
                         return "Mantieni un Costruttore. " + (hall.State == ConstructionState.Building ?
                             "Costruzione: " + Mathf.FloorToInt(hall.Progress * 100) + "%." :
@@ -327,7 +327,7 @@ namespace Echi.Gameplay
                             "Agricoltura: " + Mathf.FloorToInt(study.ResearchProgress * 100) + "%. I ricercatori lavorano dentro la casa.");
                     case TutorialStage.Harvest:
                         if (village.Development.Fields.Count == 0)
-                            return "In Costruzioni scegli Traccia campo. Trascina su terreno verde libero vicino al villaggio. " +
+                            return "In Costruzioni → Alimentazione passa alla seconda pagina e scegli Traccia campo. Trascina su terreno verde libero vicino al villaggio. " +
                                 "Un campo di 3 × 3 costa 2 legni. Poi cliccalo per assegnare i contadini.";
                         if (village.GetComponent<VillageSteward>() is VillageSteward steward && steward.ManagesFields)
                             return "L’amministratore gestisce i contadini. In Governo controlla il limite di lavoratori e le ultime decisioni. " +

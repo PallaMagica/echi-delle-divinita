@@ -26,10 +26,10 @@ namespace Echi.Gameplay
         public bool IsResearchOpen => researchOpen;
         private bool operationOpen = true;
         private bool locationsOpen;
-        public bool ShowTutorialPanel => !researchOpen;
+        public bool ShowTutorialPanel => !researchOpen && !ConstructionOpen;
         public bool IsOperationOpen => operationOpen;
         public void CloseOperation() { operationOpen = false; }
-        public bool ShowInspector => !Visiting && !researchOpen && !DebugOpen &&
+        public bool ShowInspector => !ConstructionOpen && !Visiting && !researchOpen && !DebugOpen &&
             (!VillageUILayout.Compact || !operationOpen && (tutorial == null || !tutorial.IsExpanded));
         private bool DebugOpen => village != null && village.GetComponent<DebugToolsUI>() is DebugToolsUI debug && debug.IsOpen;
         private bool HasGuide => tutorial != null && tutorial.CanShowGuide;
@@ -46,7 +46,7 @@ namespace Echi.Gameplay
         private bool HasMandateWarning => village != null && village.TryGetComponent<VillageSteward>(out var steward) && steward.IsNominated && !steward.IsPaused;
         private float WorkContentWidth => WorkPanelRect.width - 48 * VillageUILayout.Scale - (WorkNeedsScroll ? GUI.skin.verticalScrollbar.fixedWidth + 4 : 0);
 
-        public bool BlocksWorldInput(Vector2 guiPoint) => Visiting || researchOpen ||
+        public bool BlocksWorldInput(Vector2 guiPoint) => Visiting || ConstructionOpen || researchOpen ||
             (village != null && village.Development != null && village.Development.BlocksWorldInput(guiPoint)) ||
             VillageUILayout.Header.Contains(guiPoint) || VillageUILayout.Navigation.Contains(guiPoint) ||
             MessageToggleRect.Contains(guiPoint) || (HasNotice && VillageUILayout.Notice.Contains(guiPoint)) ||
@@ -81,6 +81,7 @@ namespace Echi.Gameplay
         private void OpenSection(VillageSection target)
         {
             if (village?.Development != null && village.Development.PlacingField) village.Development.CancelFieldPlacement();
+            if (target == VillageSection.Construction) ResetConstructionSelection();
             section = target;
             operationOpen = true;
             researchOpen = false;
@@ -136,6 +137,7 @@ namespace Echi.Gameplay
                 DrawMessageToggle();
                 return;
             }
+            if (ConstructionOpen) { DrawConstruction(); return; }
             if (ShowWorkPanel) DrawWorkAssignments();
             var debug = village == null ? null : village.GetComponent<DebugToolsUI>();
             if (tutorial == null && (debug == null || !debug.IsOpen)) DrawIntroduction();
@@ -498,7 +500,6 @@ namespace Echi.Gameplay
                     break;
                 case VillageSection.Work: DrawJobs(); break;
                 case VillageSection.Supplies: DrawSupplies(); break;
-                case VillageSection.Construction: DrawConstruction(); break;
                 case VillageSection.Government:
                 case VillageSection.Payroll:
                 case VillageSection.Care:
@@ -849,132 +850,7 @@ namespace Echi.Gameplay
             else confirmStoneDiscard = false;
         }
 
-        private void DrawConstruction()
-        {
-            var dev = village == null ? null : village.Development;
-            GUILayout.Label("Costruzioni e territorio", VillageUITheme.Title);
-            if (dev == null) return;
-            GUILayout.Label(village.HousingStatus, VillageUITheme.Body);
-            if (village.Research != null && village.Research.StoneHousesUnlocked)
-            {
-                GUILayout.Label("Case di pietra: +1 posto, costo " + dev.UpgradeCost + " pietre per casa", VillageUITheme.Body);
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Riserva −", VillageUITheme.QuietButton)) { dev.StoneReserve = Mathf.Max(0, dev.StoneReserve - 1); GUIUtility.ExitGUI(); }
-                GUILayout.Label(dev.StoneReserve.ToString(), VillageUITheme.Body);
-                if (GUILayout.Button("Riserva +", VillageUITheme.QuietButton)) { dev.StoneReserve = Mathf.Min(ResourceLedger.StoneCapacity - dev.UpgradeCost, dev.StoneReserve + 1); GUIUtility.ExitGUI(); }
-                GUILayout.EndHorizontal();
-                if (!dev.CampaignActive && GUILayout.Button("Avvia miglioramenti", VillageUITheme.Button)) { dev.StartCampaign(); GUIUtility.ExitGUI(); }
-                if (dev.CampaignActive && GUILayout.Button(dev.CampaignPaused ? "Riprendi campagna" : "Sospendi campagna", VillageUITheme.Button)) { dev.ToggleCampaign(); GUIUtility.ExitGUI(); }
-                if (GUILayout.Button(dev.WantsUpgradeFirst ? "Priorità: miglioramenti" : "Priorità: nuove case", VillageUITheme.QuietButton)) { dev.WantsUpgradeFirst = !dev.WantsUpgradeFirst; GUIUtility.ExitGUI(); }
-                GUILayout.Label(dev.CampaignStatus + " | Restano " + dev.CampaignRemaining, VillageUITheme.Muted);
-            }
-            if (dev.Era < 2) return;
-            GUILayout.Label("Edifici: 6 legni e 4 pietre ciascuno", VillageUITheme.Muted);
-            if (dev.Era >= 3 && dev.Production.Market == null && GUILayout.Button("Costruisci mercato", VillageUITheme.Button))
-            { dev.Build(VillageBuilding.Market); GUIUtility.ExitGUI(); }
-            if (dev.Era >= 3)
-            {
-                if (GUILayout.Button(showServices ? "Chiudi servizi" : "Sanità e igiene", VillageUITheme.QuietButton))
-                { showServices = !showServices; GUIUtility.ExitGUI(); }
-                if (showServices) DrawServices(dev);
-                if (GUILayout.Button(showShops ? "Chiudi filiere" : "Filiere e botteghe", VillageUITheme.QuietButton))
-                { showShops = !showShops; GUIUtility.ExitGUI(); }
-                if (showShops) DrawWorkshopButtons(dev, CityShops);
-            }
-            if (dev.ResearchHall == null && GUILayout.Button("Costruisci casa del sapere", VillageUITheme.Button)) { dev.Build(VillageBuilding.ResearchHall); GUIUtility.ExitGUI(); }
-            if (dev.Granary == null && GUILayout.Button("Costruisci granaio (+" + dev.GranaryBonus + " posti, durata doppia)", VillageUITheme.Button)) { dev.Build(VillageBuilding.Granary); GUIUtility.ExitGUI(); }
-            if (dev.ResearchHall != null && !dev.ResearchHall.IsComplete) GUILayout.Label("Casa del sapere in costruzione", VillageUITheme.Muted);
-            if (dev.Granary != null && !dev.Granary.IsComplete) GUILayout.Label("Granaio in costruzione", VillageUITheme.Muted);
-            if (dev.Production.MetallurgyUnlocked)
-            {
-                GUILayout.Label("Metallurgia", VillageUITheme.Title);
-                GUILayout.Label("La carbonaia produce carbone dal legno. La fonderia lo usa per fondere rame e ferro.", VillageUITheme.Muted);
-                DrawWorkshopButtons(dev, MetalWorkshops);
-            }
-            else GUILayout.Label("La metallurgia si sblocca alla prima consegna di rame o ferro.", VillageUITheme.Muted);
-            if (dev.Production.Unlocked)
-            {
-                GUILayout.Label("Dal grano alla tavola", VillageUITheme.Title);
-                GUILayout.Label("Mulino e forno producono pane. Il pollaio produce uova. Riserva per i pasti · 30 s.", VillageUITheme.Muted);
-                DrawWorkshopButtons(dev, GrainWorkshops);
-            }
-            else GUILayout.Label("Mulino, forno e pollaio si sbloccano alla prima consegna di grano.", VillageUITheme.Muted);
-            if (dev.AgricultureUnlocked)
-            {
-                if (GUILayout.Button("Traccia campo (max 15 tile)", VillageUITheme.Button)) { dev.BeginFieldPlacement(); CloseOperation(); GUIUtility.ExitGUI(); }
-                GUILayout.Label(dev.FieldDescription, VillageUITheme.Muted);
-                foreach (var field in dev.Fields)
-                    GUILayout.Label(field.name + " - " + field.Status + (field.Stage == CropStage.Growing ? " " + field.RemainingGrowth.ToString("0") + " s" : "") + " | raccolto " + field.Stock, VillageUITheme.Muted);
-            }
-            GUILayout.Label(dev.Message, VillageUITheme.Muted);
-        }
-
-        private bool showShops, showGoods, showServices;
-        private int district;
-        private VillageBuilding? proposal;
-        private string proposalError;
-        private Vector3 proposedCenter, proposedDoor;
-        private static readonly VillageBuilding[] Clinics = { VillageBuilding.Infirmary, VillageBuilding.Apothecary };
-        private static readonly VillageBuilding[] Works = { VillageBuilding.Well, VillageBuilding.Fountain, VillageBuilding.Latrine };
-
-        private void DrawServices(VillageDevelopment dev)
-        {
-            DrawWorkshopButtons(dev, Clinics);
-            int zones = village.Houses.Count + 1;
-            district %= zones;
-            int previous = district;
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("‹", VillageUITheme.QuietButton)) district = (district + zones - 1) % zones;
-            GUILayout.Label(district == 0 ? "Vicino al falò" : $"Zona casa {district}", VillageUITheme.Body);
-            if (GUILayout.Button("›", VillageUITheme.QuietButton)) district = (district + 1) % zones;
-            GUILayout.EndHorizontal();
-            if (previous != district) { proposal = null; proposalError = null; }
-            Vector3 center = district == 0 ? (Vector3)village.VillageCenter : village.Houses[district - 1].transform.position;
-            foreach (var kind in Works)
-                if (GUILayout.Button("Valuta · " + VillageProduction.Title(kind), VillageUITheme.Button))
-                {
-                    if (village.PlanBuilding(kind, center, out var plan, out proposedCenter))
-                    {
-                        proposalError = null;
-                        proposal = kind;
-                        proposedDoor = village.Entrance(plan, proposedCenter);
-                    }
-                    else { proposal = null; proposalError = "Nessun lotto disponibile"; }
-                    GUIUtility.ExitGUI();
-                }
-            if (proposalError != null) GUILayout.Label(proposalError, VillageUITheme.Muted);
-            if (!proposal.HasValue) return;
-            GUILayout.Label(VillageProduction.Title(proposal.Value) + " · " + village.Hygiene.Preview(proposal.Value, proposedDoor), VillageUITheme.Body);
-            if (GUILayout.Button("Autorizza · 6 legni e 4 pietre", VillageUITheme.Button))
-            {
-                if (dev.BuildNear(proposal.Value, center, proposedCenter)) proposal = null;
-                else proposalError = "Controlla costruttori e materiali. Se il lotto è cambiato, ripeti la valutazione.";
-                GUIUtility.ExitGUI();
-            }
-        }
-        private static readonly VillageBuilding[] CityShops = System.Array.FindAll(
-            (VillageBuilding[])System.Enum.GetValues(typeof(VillageBuilding)), k => k >= VillageBuilding.Sheepfold && k <= VillageBuilding.Jeweller);
-        private static readonly VillageBuilding[] GrainWorkshops = { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop };
-        private static readonly VillageBuilding[] MetalWorkshops = { VillageBuilding.Kiln, VillageBuilding.Foundry, VillageBuilding.Forge };
-
-        private static void DrawWorkshopButtons(VillageDevelopment dev, VillageBuilding[] kinds)
-        {
-            foreach (var kind in kinds)
-            {
-                if (kind == VillageBuilding.Forge && !dev.Production.Smithy.Unlocked)
-                {
-                    GUILayout.Label("La fucina si sblocca al primo lingotto.", VillageUITheme.Muted);
-                    continue;
-                }
-                var site = dev.Production.Site(VillageProduction.Job(kind));
-                if (GUILayout.Button((site == null ? "Costruisci · " : "Apri · ") + VillageProduction.Title(kind), VillageUITheme.Button))
-                {
-                    if (site == null) dev.Build(kind);
-                    else dev.Inspect(site);
-                    GUIUtility.ExitGUI();
-                }
-            }
-        }
+        private bool showGoods;
 
         private void DrawPayroll()
         {
