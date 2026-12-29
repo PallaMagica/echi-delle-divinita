@@ -24,11 +24,11 @@ Il problema è la classificazione dei contenuti oltre alla loro posizione.
 | Estremità superiore destra | Giorno, ora, pausa e velocità | Sempre |
 | Menu partita in alto a sinistra | Salva, carica, impostazioni | Su apertura |
 | Barra inferiore centrale | Lavori, Costruzioni, Scorte, Abitanti, Governo, Sapere | Sempre dopo la fondazione |
-| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni, Scorte o Governo |
+| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni, Scorte, Abitanti o Governo |
 | Sinistra, sopra la barra inferiore | Una vista operativa richiudibile | Altre funzioni di gestione |
 | Destra, sotto la fascia superiore | Scheda della persona, casa, campo o edificio selezionato | Solo con selezione |
 | Angolo inferiore sinistro | Accesso permanente alla Cronaca, non letti e breve avviso recente | Fuori dalle gallerie centrali, avviso quando serve |
-| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle quattro finestre centrali e in Sapere |
+| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle cinque finestre centrali e in Sapere |
 
 La mappa è lo spazio principale. A pannelli chiusi restano solo fascia, barra
 comandi e accessi compatti. La scheda destra non ospita più i registri globali.
@@ -53,8 +53,13 @@ posizioni stabili. I valori del mockup sono illustrativi.
   direttamente gli alimenti. Ogni scheda mostra la quantità in unità.
   La barra indica la quota sul totale degli alimenti presenti. A deposito
   vuoto tutte le barre restano vuote. Le medie conservano l'indicazione del periodo osservato.
-- **Abitanti:** registro, famiglie, alloggi; sottovista Comunità con benessere,
-  fiducia, malcontento e cause. Il pulsante Mostra centra la visuale.
+- In **Abitanti → Registro** e **Famiglie** le schede usano gli stessi sprite
+  della mappa, senza distinzioni visive di genere. Età, mestiere e oggetti
+  distinguono le figure. Il nome completo compare in basso con l’età, la
+  casa e l’attività o il legame familiare. **Alloggi** mostra le case e i
+  posti occupati. **Mostra** centra la visuale e apre la scheda della persona
+  o della casa. **Comunità** raccoglie benessere, fiducia, malcontento e
+  memoria del villaggio. **Salute** e **Igiene** si attivano nella terza era.
 - In **Governo → Politiche** i ritratti di Clea, Doro e Mirto permettono
   di confrontare le priorità prima di assegnare il mandato. Da qui si apre
   anche **Accoglienza**. Il contatore delle richieste appare su Governo e

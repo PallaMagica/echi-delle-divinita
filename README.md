@@ -507,10 +507,10 @@ La fascia superiore mostra legno, pietra, cibo, abitanti e letti; giorno, ora,
 pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
 **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere**.
 
-**Lavori**, **Costruzioni**, **Scorte** e **Governo** condividono una finestra centrale.
+**Lavori**, **Costruzioni**, **Scorte**, **Abitanti** e **Governo** condividono una finestra centrale.
 Scegli una categoria a sinistra e una scheda a destra. Per cambiare pagina
 usa le frecce o la rotella. Trascina l’angolo inferiore destro per regolare
-la dimensione delle quattro finestre. Un doppio clic sullo stesso angolo
+la dimensione delle cinque finestre. Un doppio clic sullo stesso angolo
 ripristina quella iniziale.
 
 In **Lavori → Villaggio** usa **−** e **+** per cambiare gli incarichi.
@@ -520,8 +520,14 @@ In **Scorte → Alimenti** il numero indica le unità in deposito. La barra
 mostra la quota di ciascun alimento sul totale presente, comprese le
 provviste. A deposito vuoto tutte le barre sono vuote.
 
-**Abitanti** raccoglie registro,
-famiglie e **Comunità**; **Governo** separa politiche e **Udienze**.
+In **Abitanti → Registro** scegli una persona per vedere nome completo, età,
+alloggio e attività. **Mostra** centra la mappa e apre la scheda personale.
+**Famiglie** mostra chi ha legami familiari e **Alloggi** elenca le case
+con i posti occupati e i nomi degli abitanti. In **Comunità** trovi il
+benessere e la memoria del villaggio. **Salute** e **Igiene** sono disponibili
+dalla terza era.
+
+**Governo** separa politiche e **Udienze**.
 **Sapere** apre le ricerche. Selezionando una persona, una casa, un campo o un
 edificio, la sua scheda compare in una posizione fissa a destra. Sui piccoli
 schermi gestione e selezione si alternano. Il tutorial resta un obiettivo
