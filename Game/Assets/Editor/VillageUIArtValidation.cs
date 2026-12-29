@@ -7,14 +7,11 @@ public static class VillageUIArtValidation
     [MenuItem("Echi/Check Village UI Art")]
     public static void Check()
     {
+        CheckImport("construction_menu", 1440, 1216);
+        CheckImport("gallery_items", 6 * 224, 4 * 192);
         foreach (var name in new[] { "panel", "card", "button", "hover", "pressed", "quiet" })
         {
-            var path = "Assets/Art/Resources/VillageUI/" + name + ".png";
-            var texture = Resources.Load<Texture2D>("VillageUI/" + name);
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            Require(texture != null && texture.width == 16 && texture.height == 16, name + ": texture 16x16");
-            Require(importer != null && importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
-                importer.textureCompression == TextureImporterCompression.Uncompressed, name + ": importazione nitida");
+            var path = CheckImport(name, 16, 16);
             var image = new Texture2D(2, 2);
             try
             {
@@ -31,6 +28,17 @@ public static class VillageUIArtValidation
             finally { UnityEngine.Object.DestroyImmediate(image); }
         }
         Debug.Log("Village UI art validation PASS: textures, import, alpha and nine-slice centers.");
+    }
+
+    private static string CheckImport(string name, int width, int height)
+    {
+        var path = "Assets/Art/Resources/VillageUI/" + name + ".png";
+        var texture = Resources.Load<Texture2D>("VillageUI/" + name);
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        Require(texture != null && texture.width == width && texture.height == height, $"{name}: texture {width}x{height}");
+        Require(importer != null && importer.filterMode == FilterMode.Point && !importer.mipmapEnabled &&
+            importer.textureCompression == TextureImporterCompression.Uncompressed, name + ": importazione nitida");
+        return path;
     }
 
     private static void Require(bool condition, string message)
