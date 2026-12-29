@@ -6,7 +6,7 @@ using UnityEngine;
 using B = Echi.Gameplay.VillageBuilding;
 
 // Exercise the same decisions available to the sovereign, without seeding stock or residents.
-public static class CityProgressionValidation
+public static partial class CityProgressionValidation
 {
     private static int attempts, seed, candidate;
     private static double started, next, report, city, previous, hungry;
@@ -25,7 +25,8 @@ public static class CityProgressionValidation
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run on a batch copy.");
         var args = Environment.GetCommandLineArgs();
-        funded = Array.IndexOf(args, "-fundPayroll") >= 0;
+        districtReserve = integrated && Array.IndexOf(args, "-districtReserve") >= 0;
+        funded = integrated || Array.IndexOf(args, "-fundPayroll") >= 0;
         int i = Array.IndexOf(args, "-balanceSeed");
         seed = i < 0 ? 1234 : int.Parse(args[i + 1]);
         EditorSceneManager.OpenScene("Assets/Scenes/IslandBiomeDemo.unity");
@@ -54,6 +55,7 @@ public static class CityProgressionValidation
                     restored.Commerce.Balance != cash || restored.Economy.Families.TotalCents != revenue - cash ||
                     restored.Economy.Payroll.ArrearsCents != debt)
                     throw new Exception("City ledger changed on reload");
+                if (integrated && ResumeCampaign(restored)) return;
                 Debug.Log($"PROGRESSION_PASS seed={seed} funded={funded} city={firstCity:F0} citizens={firstCityPopulation} " +
                     $"market={city:F0} wages={wages:F0} end={previous:F0} pop={restored.Population.Current} food={restored.Resources.StoredFood} minimum={low} " +
                     $"hunger={hungry:F1} " +
@@ -101,7 +103,7 @@ public static class CityProgressionValidation
                 $"ore={r.Copper+r.Iron} ingots={r.CopperIngots+r.IronIngots} tools={p.Smithy.HasMetalTools} " +
                 $"cash={v.Commerce.Balance} reserved={v.Economy.Payroll.ReservedCents} {d.Message}");
         }
-        if (now > 9000) throw new Exception("Campaign stalled");
+        if (now > (integrated ? 16000 : 9000)) throw new Exception("Campaign stalled");
         int n = j.Workers.Count;
         if (!v.Research.StoneHousesUnlocked && r.FreeStoneSpace == 0) r.TryConsumeStone(5);
         if (v.Research.StoneHousesUnlocked && !d.CampaignActive && d.StoneHouseCount < 10) d.StartCampaign();
@@ -109,6 +111,15 @@ public static class CityProgressionValidation
         int stone = n < 4 || v.Research.StoneHousesUnlocked && r.StoredStone >= 20 ? 0 : n >= 15 ? 2 : 1;
         int free = j.Unassigned + j.Gatherers + j.Lumberjacks + j.Builders + j.StoneGatherers;
         int gather = Math.Max(0, Math.Min(n >= 12 ? n / 3 : (n + 1) / 2, free - wood - stone - 1));
+        if (integrated && d.Era >= 3)
+        {
+            if (districtReserve)
+            {
+                wood = 2;
+                stone = Math.Min(stone, 1);
+            }
+            gather = Math.Min(gather, districtReserve ? 9 : 7);
+        }
         if (!j.TrySetAssignments(wood, 1, gather, stone))
             throw new Exception($"Invalid staffing at {now:F0} s");
         if (d.Era < 2) return;
@@ -119,7 +130,8 @@ public static class CityProgressionValidation
         if (d.Granary == null) d.Build(B.Granary);
         if (!d.AgricultureUnlocked) return;
         if (j.Researchers > 0) d.SetResearchWorkers(0);
-        if (d.Fields.Count < n / 5)
+        int targetFields = districtReserve && d.Era >= 3 ? Math.Max(n / 5, pop.Current / 5) : n / 5;
+        if (d.Fields.Count < targetFields)
         {
             for (int k = 0; k < 16; k++)
             {
@@ -181,7 +193,12 @@ public static class CityProgressionValidation
         var j = v.Jobs;
         var r = v.Resources;
         var pop = v.Population;
-        if (firstCity == 0) { firstCity = now; firstCityPopulation = pop.Current; }
+        if (firstCity == 0)
+        {
+            firstCity = now;
+            firstCityPopulation = pop.Current;
+            if (integrated) Observe();
+        }
         if (p.Market == null) v.Development.Build(B.Market);
         if (!j.Staffed(Trade.Merchant) && j.Unassigned > 0) p.Assign(Trade.Merchant, true);
         if (v.Commerce.Open)
@@ -198,11 +215,16 @@ public static class CityProgressionValidation
             long before = v.Commerce.Balance + v.Economy.Families.TotalCents;
             if (r.StoredWood > 6 && routes.Trade(TradeItem.Wood, 1, v.Commerce)) exports++;
             if (v.Economy.ExportLimit > 0 && routes.Trade(TradeItem.Bread, 1, v.Commerce)) exports++;
-            revenue += v.Commerce.Balance + v.Economy.Families.TotalCents - before;
+            if (!integrated) revenue += v.Commerce.Balance + v.Economy.Families.TotalCents - before;
             bool ready = !funded || now - city >= VillageLife.DaySeconds && v.Commerce.Balance >= 100L * (j.Workers.Count - j.Unassigned);
+            if (districtReserve) ready &= v.Commerce.Balance >= 200L * (j.Workers.Count - j.Unassigned);
             if (ready && v.Commerce.Balance > 0 && !v.Economy.WagesActive && v.Economy.Activate()) wages = now;
         }
-        if (wages == 0 || now - wages < 4 * VillageLife.DaySeconds) return;
+        if (integrated)
+        {
+            if (!RunDistrict(now)) return;
+        }
+        else if (wages == 0 || now - wages < 4 * VillageLife.DaySeconds) return;
         cash = v.Commerce.Balance;
         residents = pop.Current;
         food = r.StoredFood;

@@ -317,12 +317,15 @@ namespace Echi.Gameplay
             return true;
         }
 
+        public event Action<G, int> Delivered;
+
         public void Deliver()
         {
             if (!HasCargo) return;
             var r = Find(data.cargo);
             var item = Stock(r.product);
             item.count += r.amount;
+            Delivered?.Invoke(r.product, r.amount);
             if (r.product == G.Honey) Stock(G.Wax).count++;
             if (data.cargoLife > 0)
             {

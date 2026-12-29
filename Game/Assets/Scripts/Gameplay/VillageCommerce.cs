@@ -15,6 +15,7 @@ namespace Echi.Gameplay
         private VillageCrafts Crafts => Economy.Crafts;
         public CaravanTrade Caravans { get; private set; }
         public bool Open => village.Development.Era >= 3 && Economy.Open;
+        public event Action<string, T, int, long> Exchanged;
         public long Balance => Treasury.BalanceCents;
         public long FreeCash => Math.Max(0, Balance - Economy.Payroll.ReservedCents);
 
@@ -100,6 +101,7 @@ namespace Echi.Gameplay
                 }
                 Economy.Settle();
             }
+            Exchanged?.Invoke(partner, item, quantity, import ? -total : total);
             return true;
         }
 

@@ -42,6 +42,10 @@ namespace Echi.Gameplay
         private readonly List<Task> occupied = new List<Task>();
         private readonly Dictionary<B, Task> workshops = new Dictionary<B, Task>();
         private VillageHygieneNetwork water, sanitation;
+        public double CleaningSeconds => Crew.cleaning;
+        public double RepairSeconds => Crew.repairs;
+        public int WaterUsers => water?.Count ?? 0;
+        public int SanitationUsers => sanitation?.Count ?? 0;
         private double refresh;
         private int siteCount;
         private int[] homes = Array.Empty<int>();

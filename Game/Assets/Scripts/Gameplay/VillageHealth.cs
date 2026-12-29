@@ -58,6 +58,7 @@ namespace Echi.Gameplay
         private IReadOnlyList<WorkerController> residents;
         private VillageHouseholds Families => village.Economy.Families;
         public VillageHealth(PrototypeBootstrap village) => this.village = village;
+        public event Action<bool> VisitCompleted;
         public bool Emergency => state.emergency;
         // The dispensary uses this total to stop production even while a dose is on the road.
         public int Doses => state.doses + (state.carrying ? 1 : 0);
@@ -199,6 +200,7 @@ namespace Echi.Gameplay
                 return;
             }
             patient.care = state.carrying ? 2 : 1;
+            VisitCompleted?.Invoke(state.carrying);
             if (Emergency)
             {
                 state.visits++;
