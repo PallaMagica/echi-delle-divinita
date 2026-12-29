@@ -979,18 +979,27 @@ namespace Echi.Gameplay
         private void DrawPayroll()
         {
             var economy = village.Economy;
+            var counts = coordinator.EconomicCounts();
+            var treasury = village.TradeOffer.Treasury;
             if (!economy.WagesActive)
             {
                 if (village.Development.Production.Market?.IsComplete != true)
                     GUILayout.Label("Completa il mercato per attivare gli stipendi.", VillageUITheme.Muted);
                 else
                 {
-                    GUILayout.Label("Dall’attivazione ogni incarico matura una paga. Alle 06:00 i fondi mancanti diventano arretrati.", VillageUITheme.Body);
+                    long daily = economy.Payroll.DailyNetCents(counts);
+                    long missing = daily - treasury.BalanceCents;
+                    GUILayout.Label($"Paghe nette per un giorno · {daily / 100m:0.00} dracme con incarichi e tariffe attuali. " +
+                        $"Tesoreria · {treasury.BalanceCents / 100m:0.00} dracme.", VillageUITheme.Body);
+                    if (missing > 0)
+                        GUILayout.Label($"Mancano {missing / 100m:0.00} dracme per coprire un giorno intero. " +
+                            "Puoi vendere eccedenze o programmare nuove tariffe per l’alba.", VillageUITheme.Eyebrow);
+                    GUILayout.Label("L’attivazione è permanente. Alle 06:00 le paghe non versate diventano arretrati.", VillageUITheme.Body);
                     if (GUILayout.Button("Attiva gli stipendi", VillageUITheme.Button))
                     { economy.Activate(); GUIUtility.ExitGUI(); }
                 }
             }
-            economy.Payroll.DrawPanel(coordinator.EconomicCounts(), village.TradeOffer.Treasury);
+            economy.Payroll.DrawPanel(counts, treasury);
         }
 
         private void DrawLocalMarket()

@@ -80,6 +80,20 @@ namespace Echi.Gameplay
         private readonly Dictionary<int, Accrual> workers = new Dictionary<int, Accrual>();
         private VillageTreasury lastTreasury;
         private long accrued, overdue;
+        public long ArrearsCents => overdue;
+
+        public long DailyNetCents(int[] counts)
+        {
+            if (counts == null) return 0;
+            long cost = 0;
+            for (int i = 1; i < Math.Min(counts.Length, state.current.rates.Length); i++)
+            {
+                int rate = state.current.rates[i];
+                cost += (long)Math.Max(0, counts[i]) * (rate - Withholding(rate, state.current.tax));
+            }
+            return cost;
+        }
+
         public long ReservedCents => accrued + overdue;
 
         public bool TryScheduleRate(int job, int cents)

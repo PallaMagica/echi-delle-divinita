@@ -19,8 +19,14 @@ public static class PayrollValidation
         payroll.Accrue(2, 16, 360);
         Require(payroll.ReservedCents == 600, "Mixed jobs, merchant and unemployment");
         Require(payroll.TryScheduleRate(5, 300) && payroll.TryScheduleTax(Tax.Progressive), "Schedule");
+        var staff = new int[17];
+        staff[0] = 4;
+        staff[5] = 2;
+        staff[16] = 1;
+        Require(payroll.DailyNetCents(staff) == 700 && payroll.ArrearsCents == 0, "Today's rates before dawn");
         payroll = Reload(payroll);
         payroll.CloseDay();
+        Require(payroll.DailyNetCents(staff) == 840 && payroll.ArrearsCents == 600, "Net forecast after dawn");
         payroll.Accrue(3, 5, 360);
         Require(payroll.ReservedCents == 900, "Deferred rate");
         payroll.CloseDay();

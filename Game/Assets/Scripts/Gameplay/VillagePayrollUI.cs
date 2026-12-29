@@ -36,7 +36,7 @@ namespace Echi.Gameplay
             }
             GUILayout.Label("Progressiva · esenti le prime 2 dracme, 20% sulla terza e 30% sulla parte restante.", Muted);
 
-            long gross = 0, taxes = 0, currentNet = 0;
+            long gross = 0, taxes = 0, currentNet = DailyNetCents(counts);
             bool changed = draft.tax != state.next.tax;
             for (int job = 1; job < Defaults.Length; job++)
             {
@@ -58,7 +58,6 @@ namespace Echi.Gameplay
                 GUILayout.Label($"Costo proposto · {Money(rate * count)} al giorno", Muted);
                 gross += rate * count;
                 taxes += Withholding(rate, draft.tax) * count;
-                currentNet += (current - Withholding(current, state.current.tax)) * count;
             }
 
             long net = gross - taxes;
