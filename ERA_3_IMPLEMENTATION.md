@@ -103,5 +103,54 @@ Ripetere anche `CityEconomyValidation.Run` per paghe e riserve di pane.
 La visita mostra un quartiere schematico. Tempi di viaggio, prezzi e
 disponibilità delle merci richiedono ancora prove su più stagioni.
 
+## Fase 6 — Collaudo della progressione e delle paghe
+
+- [x] Partire dalla scelta della regione con tre fondatori. Raggiungere la
+  città tramite lavori, spedizioni, produzione e nomina dell’amministratore.
+- [x] Osservare quattro stagioni dall’attivazione degli stipendi. Verificare
+  che gli incassi esterni corrispondano alla somma di cassa e fondi privati.
+- [x] Salvare e ricaricare la città. Controllare popolazione, cibo, era,
+  paghe attive, tesoreria, fondi privati e arretrati.
+- [x] Mostrare la copertura giornaliera prima dell’attivazione e consentire
+  una proposta uniforme senza cambiare le tariffe predefinite.
+
+### Ripetere le partite
+
+Su copia di prova avviare Unity con `-batchmode -nographics -projectPath`
+seguito dal percorso assoluto della copia di Game e aggiungere
+`-executeMethod CityProgressionValidation.Run -balanceSeed 1234`.
+Ripetere con `-fundPayroll`, poi eseguire entrambe le configurazioni sul
+seme 5678. Usare processi separati in sequenza perché le prove condividono
+il salvataggio temporaneo. Omettere `-quit`. Il controllo termina da solo.
+Il log contiene campioni `PROGRESSION` ogni 180 secondi simulati e il
+riepilogo `PROGRESSION_PASS`. Gli importi nel log sono in centesimi.
+Il successo indica progressione e coerenza dei dati. Fame e arretrati
+sono misure economiche e vanno letti anche quando il controllo passa.
+
+Entrambe le strategie vendono pane e legno alle carovane itineranti,
+programmano l’imposta progressiva e sospendono gli arrivi a 42 persone.
+Le nascite continuano. La strategia immediata attiva le paghe predefinite
+al primo incasso. Con `-fundPayroll` si propone una dracma per ogni lavoro
+e si attende almeno un giorno dall’apertura del mercato, con fondi per
+una giornata intera agli incarichi correnti. Il test usa il normale deposito,
+senza aggiungere abitanti, denaro o risorse e senza forzare l’era.
+
+### Esiti in Unity 6000.3.28f1
+
+| Seme | Paghe | Terza era (s) | Inizio paghe (s) | Abitanti finali | Minimo razioni dal mercato | Tesoreria (dr.) | Arretrati lordi (dr.) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1234 | Immediate | 3089 | 3245 | 45 | 16 | 0,00 | 117,38 |
+| 1234 | Con riserva | 3089 | 3734 | 47 | 13 | 41,87 | 0,00 |
+| 5678 | Immediate | 3329 | 3358 | 46 | 16 | 0,00 | 111,62 |
+| 5678 | Con riserva | 3329 | 3997 | 47 | 13 | 5,94 | 0,00 |
+
+Tutte e quattro le partite hanno raggiunto la terza era con 40 abitanti
+e trascorso zero secondi in stato di fame. Gli arretrati riguardano solo
+giornate chiuse. Il saldo include quanto accantonato per il giorno in corso.
+La strategia con riserva modifica sia la paga sia la durata della raccolta
+di fondi. Il confronto non isola i due effetti. Sul seme 5678 la cassa finale
+è inferiore al costo di un’altra giornata. La tenuta su più anni di paghe,
+con rotte regolari, sanità e botteghe attive insieme, resta da verificare.
+
 Riferimenti di progetto: [economia](ECONOMY_DESIGN.md), [salute](HEALTH_DESIGN.md),
 [progressione](RESEARCH_DESIGN.md) e [governo](GOVERNANCE_DESIGN.md).

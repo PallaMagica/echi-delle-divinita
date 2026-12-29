@@ -89,6 +89,12 @@ denaro della carovana rientrano nella città di origine.
    Gli arrivi successivi hanno prezzi e disponibilità variabili. Il limite
    complessivo di esportazione è di 50 pani al giorno.
 3. In **Governo → Stipendi** verifica la spesa prevista, poi attiva le paghe.
+   Prima di attivarle, confronta il saldo con il netto di una giornata
+   a organico invariato. Se mancano fondi puoi aspettare altre vendite.
+   **Proponi 1 dracma per incarico** prepara una tariffa uniforme modificabile.
+   **Proponi tariffe predefinite** ripristina le differenze fra i mestieri
+   nella proposta. Conferma in fondo alla scheda e attendi l’alba per
+   applicare la modifica. Puoi scegliere l’imposta separatamente.
    L'attivazione è permanente. Gli stipendi maturano da quel momento anche
    se il mercato chiude. Ogni incarico ha una tariffa giornaliera modificabile
    da 0 a 99 dracme. Puoi scegliere nessuna imposta, aliquota uniforme del
