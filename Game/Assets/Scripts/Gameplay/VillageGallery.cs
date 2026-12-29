@@ -113,13 +113,26 @@ namespace Echi.Gameplay
         {
             int u = selected ? 320 : 0;
             Patch(u, 912, 306, 290, x, y);
+            TwoLineCaption(x, y, selected, name, subtitle);
+            StripIcon(strip, index, x + 69, y - 1, 168);
+            return Click(x, y, 306, 290);
+        }
+
+        public void TwoLineCaption(int x, int y, bool selected, string title, string subtitle)
+        {
+            int u = selected ? 320 : 0;
             // Move the divider up to make room for the second line.
             Patch(u + 33, 970, 240, 76, x + 33, y + 150);
             Patch(u + 40, 1129, 227, 2, x + 40, y + 168);
-            StripIcon(strip, index, x + 69, y - 1, 168);
-            Text(name, x + 12, y + 201, 282, 39, true, true, selected ? Cream : CardText);
+            Text(title, x + 12, y + 201, 282, 39, true, true, selected ? Cream : CardText);
             Text(subtitle, x + 12, y + 248, 282, 30, false);
-            return Click(x, y, 306, 290);
+        }
+
+        public void Tile(Texture2D sheet, int column, int row, int columns, int rows, int x, int y, int width, int height)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            GUI.DrawTextureWithTexCoords(Area(x, y, width, height), sheet,
+                new Rect((float)column / columns, (float)(rows - row - 1) / rows, 1f / columns, 1f / rows));
         }
 
         public void Caption(int index, int x, int y, string name, string amount = null)
@@ -136,9 +149,7 @@ namespace Echi.Gameplay
         // Export-GalleryItems.py packs six illustrations per row, each 224 × 192.
         public void Illustration(int row, int column, int x, int y)
         {
-            if (Event.current.type != EventType.Repaint) return;
-            GUI.DrawTextureWithTexCoords(Area(x + 41, y + 15, 224, 192), items,
-                new Rect(column / 6f, (3 - row) / 4f, 1f / 6, 1f / 4));
+            Tile(items, column, row, 6, 4, x + 41, y + 15, 224, 192);
         }
 
         public void Share(int index, int x, int y, float fraction)
@@ -246,14 +257,16 @@ namespace Echi.Gameplay
             PaintSprite(path, x, y, small, kind);
         }
 
-        private void PaintSprite(string path, int x, int y, bool small, B? kind = null)
+        public void Workplace(string path, int x, int y) => PaintSprite(path, x, y, false, pixelSize: 5);
+
+        private void PaintSprite(string path, int x, int y, bool small, B? kind = null, int pixelSize = 0)
         {
             if (Event.current.type != EventType.Repaint) return;
             Texture2D image = field;
             if (path != null && !pictures.TryGetValue(path, out image))
                 pictures[path] = image = Resources.Load<Texture2D>("Buildings/" + path);
             // Centre the painted pixels, excluding transparent sprite padding.
-            int pixel = small ? 2 : kind switch
+            int pixel = pixelSize > 0 ? pixelSize : small ? 2 : kind switch
             {
                 null => 10,
                 B.Granary or B.Mill or B.Bakery or B.Coop or B.Apiary or B.House or

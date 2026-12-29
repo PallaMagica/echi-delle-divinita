@@ -17,8 +17,7 @@ namespace Echi.Gameplay
         private bool introductionDismissed;
         private bool researchOpen;
         private bool confirmStoneDiscard;
-        private bool familiesOnly;
-        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Community, Residents, Chronicle, Menu, Forecast, Treasury, Payroll, Market, Shops, Health, Hygiene, Care }
+        private enum VillageSection { Work, Supplies, Construction, Government, Audiences, Residents, Chronicle, Menu, Forecast, Treasury, Payroll, Market, Shops, Care }
         private VillagePetitions Petitions => village == null ? null : village.GetComponent<VillagePetitions>();
         private VillageSection section;
         private Vector2 workScroll;
@@ -34,7 +33,7 @@ namespace Echi.Gameplay
         private bool HasGuide => tutorial != null && tutorial.CanShowGuide;
         private VillageGallery menu;
         private bool GalleryOpen => ShowWorkPanel && (section == VillageSection.Construction || section == VillageSection.Work ||
-            section == VillageSection.Supplies || section == VillageSection.Government);
+            section == VillageSection.Supplies || section == VillageSection.Government || section == VillageSection.Residents);
         private bool ShowWorkPanel => coordinator != null && !DebugOpen && operationOpen && !researchOpen;
         private float PanelsTop => VillageUILayout.Top + 12 * VillageUILayout.Scale;
         private Rect MessageToggleRect => VillageUILayout.Chronicle;
@@ -159,6 +158,7 @@ namespace Echi.Gameplay
             {
                 VillageSection.Work => menu.Begin(SectionTitle, workPage, WorkTabs),
                 VillageSection.Supplies => menu.Begin(SectionTitle, suppliesPage, SupplyTabs, ResetSupplyDetails),
+                VillageSection.Residents => menu.Begin(SectionTitle, residentPage, ResidentTabs, ResetResidentSelection),
                 VillageSection.Government => menu.Begin(SectionTitle, governmentPage, GovernmentTabs, ResetPolicyView),
                 _ => menu.Begin(SectionTitle, constructionPage, ConstructionTabs, ResetConstructionSelection, 1, 1)
             };
@@ -173,6 +173,7 @@ namespace Echi.Gameplay
                 case VillageSection.Supplies: DrawSupplies(); break;
                 case VillageSection.Construction: DrawConstruction(); break;
                 case VillageSection.Government: DrawGovernment(); break;
+                case VillageSection.Residents: DrawResidents(); break;
             }
         }
 
@@ -217,8 +218,7 @@ namespace Echi.Gameplay
                 var button = new Rect(rect.x + 16 * s + i % columns * width, rect.y + (VillageUILayout.Compact ? 7 : 12) * s + i / columns * (height + 5 * s), width - 5 * s, height);
                 var label = labels[i];
                 if (i == 4 && Petitions != null && Petitions.PendingCount > 0) label += " · " + Petitions.PendingCount;
-                var active = i == 5 ? researchOpen : operationOpen && (section == targets[i] ||
-                    i == 3 && (section == VillageSection.Community || section == VillageSection.Health || section == VillageSection.Hygiene));
+                var active = i == 5 ? researchOpen : operationOpen && section == targets[i];
                 var buttonStyle = active ? VillageUITheme.ScreenButton : VillageUITheme.ScreenQuietButton;
                 if (!GUI.Button(button, label, buttonStyle)) continue;
                 if (i == 5 && village?.Development?.PlacingField == true) village.Development.CancelFieldPlacement();
@@ -464,6 +464,12 @@ namespace Echi.Gameplay
                 var style = new GUIStyle(VillageUITheme.Inline) { fontSize = VillageUITheme.Px(i == 3 ? 22 : 24) };
                 if (GUI.Button(new Rect(cell.x + 43 * s, cell.y, cell.width - 43 * s, cell.height), labels[i], style))
                 {
+                    if (i == 3)
+                    {
+                        residentPage.category = (int)ResidentTab.Register;
+                        residentPage.entry = 0;
+                        ResetResidentSelection();
+                    }
                     if (i < 3) SelectSupply(i == 2 ? 1 : 0, i == 1 ? 1 : 0);
                     OpenSection(i == 3 ? VillageSection.Residents : VillageSection.Supplies);
                     GUIUtility.ExitGUI();
@@ -510,7 +516,7 @@ namespace Echi.Gameplay
         private string SectionTitle => section == VillageSection.Forecast ? "Stagioni e meteo" :
             section == VillageSection.Work ? "Lavori" :
             section == VillageSection.Supplies ? "Scorte" : section == VillageSection.Construction ? "Costruzioni" :
-            section == VillageSection.Residents || section == VillageSection.Community || section == VillageSection.Health || section == VillageSection.Hygiene ? "Abitanti" :
+            section == VillageSection.Residents ? "Abitanti" :
             section == VillageSection.Chronicle ? "Cronaca" : section == VillageSection.Menu ? "Partita" : "Governo";
 
         private void DrawWorkAssignments()
@@ -531,37 +537,6 @@ namespace Echi.Gameplay
                     if (village.Development.Era >= 3) village.Health.DrawForecast();
                     village.Life.Climate.DrawForecast(village.Life.Elapsed, village.Life.SeasonalGrowth);
                     break;
-                case VillageSection.Health:
-                case VillageSection.Hygiene:
-                case VillageSection.Community:
-                case VillageSection.Residents:
-                    GUILayout.BeginHorizontal();
-                    DrawSectionButton("Registro", VillageSection.Residents);
-                    DrawSectionButton("Comunità", VillageSection.Community);
-                    GUILayout.EndHorizontal();
-                    if (village.Development.Era >= 3)
-                    {
-                        GUILayout.BeginHorizontal();
-                        DrawSectionButton("Salute", VillageSection.Health);
-                        DrawSectionButton("Igiene", VillageSection.Hygiene);
-                        GUILayout.EndHorizontal();
-                        if (section == VillageSection.Health)
-                        {
-                            if (village.Development.Production.Infirmary?.IsComplete == true)
-                                village.Development.Production.DrawAssignment(Trade.Doctor);
-                            village.Health.DrawHealth();
-                            break;
-                        }
-                        if (section == VillageSection.Hygiene)
-                        {
-                            village.Development.Production.DrawAssignment(Trade.Caretaker);
-                            village.Hygiene.DrawPanel();
-                            break;
-                        }
-                    }
-                    if (section == VillageSection.Community) population?.Morale.DrawPanel();
-                    else DrawResidents();
-                    break;
                 case VillageSection.Chronicle: Messenger?.DrawPanel(false); break;
                 case VillageSection.Menu:
                     village?.GetComponent<VillageSave>()?.DrawPanel();
@@ -574,38 +549,6 @@ namespace Echi.Gameplay
             GUILayout.EndVertical();
             GUILayout.EndScrollView();
             GUILayout.EndArea();
-        }
-
-        private void DrawResidents()
-        {
-            if (village?.Life == null) return;
-            GUILayout.Label($"In età lavorativa {coordinator.Workers.Count} · Minori {village.Life.Children} · In pensione {village.Life.Retirees}", VillageUITheme.Body);
-            GUILayout.Label("A 65 anni si lascia il lavoro. Un adulto libero subentra se disponibile.", VillageUITheme.Muted);
-            GUILayout.Label(village.Life.FamilyStatus, VillageUITheme.Muted);
-            if (GUILayout.Button(familiesOnly ? "Tutti gli abitanti" : "Solo famiglie", VillageUITheme.QuietButton))
-            { familiesOnly = !familiesOnly; workScroll = Vector2.zero; GUIUtility.ExitGUI(); }
-            var displayed = 0;
-            foreach (var worker in workers)
-            {
-                if (worker == null || familiesOnly && !worker.Routine.HasFamily) continue;
-                worker.Routine.Draw();
-                displayed++;
-            }
-            if (displayed == 0) GUILayout.Label("Nessuna famiglia formata finora.", VillageUITheme.Muted);
-            if (!familiesOnly && village.Life.Deaths > 0)
-            {
-                GUILayout.Label("In memoria · " + village.Life.Deaths, VillageUITheme.Title);
-                foreach (var entry in village.Life.Memorial) GUILayout.Label(entry, VillageUITheme.Muted);
-            }
-        }
-
-        private void DrawSectionButton(string label, VillageSection target)
-        {
-            if (!GUILayout.Button(label, section == target ? VillageUITheme.Button : VillageUITheme.QuietButton)) return;
-            section = target;
-            workScroll = Vector2.zero;
-            confirmStoneDiscard = false;
-            GUIUtility.ExitGUI();
         }
 
         private void DrawPayroll()

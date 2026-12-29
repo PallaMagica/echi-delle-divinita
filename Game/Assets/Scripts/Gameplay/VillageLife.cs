@@ -478,25 +478,53 @@ namespace Echi.Gameplay
             if (indoors) sprite.enabled = false;
         }
 
+        internal string Role => Retired ? "In pensione" : IsChild ? (Age < 12 ? "Infanzia" : "Adolescenza") :
+            Jobs.IsLumberjack(worker) ? "Boschi" : Jobs.IsBuilder(worker) ? "Costruzioni" :
+            Jobs.IsGatherer(worker) ? "Raccolta" : Jobs.IsStoneGatherer(worker) ? "Rocce" :
+            Jobs.IsFarmer(worker) ? "Campi" : Jobs.IsResearcher(worker) ? "Ricerca" : VillageProduction.Role(Jobs.TradeOf(worker));
+
+        internal string AgeLabel => Age == 0 ? "Meno di un anno" : Age == 1 ? "1 anno" : Age + " anni";
+
+        internal string Activity(bool compact)
+        {
+            if (Resting) return compact ? "Riposa" : indoors ? "Dorme in casa" : "Riposa all’aperto";
+            if (walking) return indoors ? "Rientra a casa" : "Va al falò";
+            if (ShouldRest) return "Conclude il turno";
+            if (worker.State == WorkerState.ImproveRoad) return "Migliora il sentiero";
+            if (worker.State == WorkerState.MoveToRoad) return "Va al sentiero";
+            if (worker.State == WorkerState.Clearing) return "Sgombera";
+            switch (worker.VisualWork)
+            {
+                case VillagerActivity.Build: return "Costruisce";
+                case VillagerActivity.ChopWood: return "Taglia legna";
+                case VillagerActivity.GatherFood: return "Cerca cibo";
+                case VillagerActivity.GatherPebbles: return "Raccoglie ciottoli";
+                case VillagerActivity.MineStone: return "Scava";
+                case VillagerActivity.PrepareField: return "Prepara il terreno";
+                case VillagerActivity.SowField: return "Semina";
+                case VillagerActivity.HarvestField:
+                    var field = compact ? null : life.Village.Development.AssignedField(worker);
+                    return field == null ? "Miete" : "Miete · " + field.name;
+            }
+            if (worker.GetComponent<VillagerVisual>()?.Activity == VillagerActivity.Walk) return "In cammino";
+            if (Retired) return "Tempo libero";
+            if (IsChild) return Age < 5 ? "Vicino a casa" : "Gioca";
+            string task = life.Village.Development.Production.Activity(worker);
+            if (task != null) return task;
+            return Jobs.IsResearcher(worker) && !sprite.enabled ? "Nella casa del sapere" : "In attesa";
+        }
+
+        internal void Focus()
+        {
+            if (Camera.main != null && Camera.main.TryGetComponent<WorldCameraController>(out var camera))
+                camera.FocusVillage(SleepingInside && Home != null ? Home.transform.position : worker.transform.position);
+        }
+
         internal void Draw()
         {
-            var role = Retired ? "In pensione" : IsChild ? (Age < 12 ? "Infanzia" : "Adolescenza") :
-                Jobs.IsLumberjack(worker) ? "Boschi" : Jobs.IsBuilder(worker) ? "Costruzioni" :
-                Jobs.IsGatherer(worker) ? "Raccolta" : Jobs.IsStoneGatherer(worker) ? "Pietra" :
-                Jobs.IsFarmer(worker) ? "Campi" : Jobs.IsResearcher(worker) ? "Ricerca" : VillageProduction.Role(Jobs.TradeOf(worker));
             var home = Home == null ? "Senza alloggio" : $"Casa {HouseNumber} · {(Home.IsStone ? "pietra" : "legno")}";
-            var action = Resting ? (indoors ? "Dorme in casa" : "Riposa all’aperto") :
-                walking ? (indoors ? "Rientra a casa" : "Va al falò") :
-                ShouldRest ? "Conclude il turno" : worker.State == WorkerState.Building ? "Costruisce" :
-                worker.State == WorkerState.ImproveRoad ? "Migliora il sentiero" :
-                worker.State == WorkerState.MoveToRoad ? "Va al sentiero" :
-                worker.State == WorkerState.Clearing ? "Sgombera" : worker.VisualWork != VillagerActivity.Idle ? "Al lavoro" :
-                worker.GetComponent<VillagerVisual>().Activity == VillagerActivity.Walk ? "In cammino" :
-                Retired ? "Tempo libero" : IsChild ? (Age < 5 ? "Vicino a casa" : "Gioca") :
-                life.Village.Development.Production.Activity(worker) is string task ? task :
-                Jobs.IsResearcher(worker) && !sprite.enabled ? "Nella casa del sapere" : "In attesa";
             GUILayout.BeginVertical(VillageUITheme.Card);
-            GUILayout.Label(Name + " · " + (Age == 0 ? "Meno di un anno" : Age == 1 ? "1 anno" : Age + " anni"), VillageUITheme.Body);
+            GUILayout.Label(Name + " · " + AgeLabel, VillageUITheme.Body);
             if (life.Village.Development.Era >= 3)
             {
                 GUILayout.Label(life.Village.Health.Describe(EconomyId), VillageUITheme.Muted);
@@ -523,10 +551,8 @@ namespace Echi.Gameplay
                     }
             }
             if (!string.IsNullOrEmpty(child)) GUILayout.Label($"Famiglia · {partner} e {child}", VillageUITheme.Muted);
-            GUILayout.Label(home + "\n" + role + " · " + action, VillageUITheme.Muted);
-            if (GUILayout.Button("Mostra", VillageUITheme.QuietButton) && Camera.main != null &&
-                Camera.main.TryGetComponent<WorldCameraController>(out var camera))
-                camera.FocusVillage(Resting && indoors ? Home.transform.position : worker.transform.position);
+            GUILayout.Label(home + "\n" + Role + " · " + Activity(false), VillageUITheme.Muted);
+            if (GUILayout.Button("Mostra", VillageUITheme.QuietButton)) Focus();
             GUILayout.EndVertical();
         }
     }
