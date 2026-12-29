@@ -136,6 +136,17 @@ namespace Echi.Gameplay
         }
 
         private Route Find(int id) => state.routes.Find(r => r.id == id);
+        // A city’s usual specialisation is not a commitment for this journey.
+        public int OfferPrice(int id, TradeItem item, bool import)
+        {
+            var route = Find(id);
+            if ((uint)item >= Size || route == null || route.revoked || route.processed ||
+                route.phase != Phase.Outbound && route.phase != Phase.Visiting) return 0;
+            int i = (int)item;
+            if (import) return route.cargo.stock[i] > 0 ? route.cargo.sell[i] : 0;
+            return route.cargo.buy[i];
+        }
+
         public bool HasJourney(int id) => Find(id) != null;
         public bool HasRoute(int id) => Find(id)?.revoked == false;
         private static double Leg(int id, ITradePort port) => Math.Max(1, port.Distance(id)) * 2d;

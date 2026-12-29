@@ -76,7 +76,7 @@ namespace Echi.Gameplay
             double leg = route?.leg ?? Leg(id, port);
             GUILayout.Label($"Rotta · {port.Name(id)}", Title);
             GUILayout.Label($"Tratta {leg:0} s · arrivi ogni {2 * leg + Visit:0} s", Body);
-            GUILayout.Label(port.Staples(id), Muted);
+            GUILayout.Label("Scambi abituali · " + port.Staples(id), Muted);
             if (route == null)
             {
                 if (!port.Open) GUILayout.Label("Presidia il banco per aprire la rotta.", Muted);
@@ -111,6 +111,30 @@ namespace Echi.Gameplay
             if (route.phase == Phase.Visiting && route.processed)
                 GUILayout.Label("Visita conclusa. Le modifiche valgono dal prossimo arrivo.", Muted);
             if (selectedCity != id) Select(route, TradeItem.Bread);
+            if (route.phase == Phase.Outbound || route.phase == Phase.Visiting && !route.processed)
+            {
+                GUILayout.Label("Offerte di questo viaggio", Body);
+                bool any = false;
+                for (int i = 0; i < Size; i++)
+                {
+                    var item = (TradeItem)i;
+                    int price = OfferPrice(id, item, true);
+                    bool import = price > 0;
+                    if (!import) price = OfferPrice(id, item, false);
+                    if (price == 0) continue;
+                    any = true;
+                    string offer = import ? $"Compra fino a {route.cargo.stock[i]}" : "Vendi";
+                    if (GUILayout.Button($"{offer} · {TradeCatalog.Name(item)} · {price / 100m:0.00} dr.", QuietButton))
+                    {
+                        Select(route, item);
+                        buying = import;
+                        threshold = price.ToString();
+                        GUIUtility.ExitGUI();
+                    }
+                }
+                if (!any) GUILayout.Label("La città non propone scambi in questo viaggio.", Muted);
+            }
+            GUILayout.Label("Ordini permanenti", Body);
             foreach (var order in route.orders)
             {
                 if (GUILayout.Button($"{(order.import ? "Compra" : "Vendi")} {order.quantity} " +
@@ -127,10 +151,10 @@ namespace Echi.Gameplay
             selectedCity = route.id;
             selected = item;
             var order = route.orders.Find(o => o.item == item);
-            int offer = route.cargo.sell[(int)item];
+            int offer = OfferPrice(route.id, item, true);
             buying = order?.import ?? (offer > 0);
             units = (order?.quantity ?? 1).ToString();
-            int price = order?.price ?? Math.Max(offer, route.cargo.buy[(int)item]);
+            int price = order?.price ?? Math.Max(offer, OfferPrice(route.id, item, false));
             threshold = price > 0 ? price.ToString() : "";
             rank = (order?.priority ?? 5).ToString();
             GUI.FocusControl(null);
@@ -151,11 +175,12 @@ namespace Echi.Gameplay
                 threshold = "";
                 GUIUtility.ExitGUI();
             }
-            int price = (buying ? route.cargo.sell : route.cargo.buy)[(int)selected];
+            int price = OfferPrice(route.id, selected, buying);
             int available = price == 0 ? 0 : buying ? route.cargo.stock[(int)selected] :
                 (int)Math.Min(int.MaxValue, route.cargo.cash / price);
             GUILayout.Label(price > 0 ? $"Carovana · fino a {available} a {price / 100d:0.00} dr." :
-                "Nessuna offerta nel carico.", Muted);
+                route.phase == Phase.Returning || route.processed || route.phase == Phase.Idle ?
+                "Le offerte si aggiornano alla partenza dalla città." : "Nessuna offerta nel carico.", Muted);
             units = Field("Unità massime", units);
             threshold = Field(buying ? "Massimo (cent.)" : "Minimo (cent.)", threshold);
             rank = Field("Priorità (1–9)", rank);

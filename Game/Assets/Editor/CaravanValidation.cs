@@ -150,7 +150,13 @@ public static class CaravanValidation
     {
         var port = new Port();
         var trade = Start(port);
+        Require(trade.OfferPrice(0, TradeItem.Tunic, true) == 300 &&
+            trade.OfferPrice(0, TradeItem.Tunic, false) == 0 &&
+            trade.OfferPrice(0, TradeItem.Bread, false) == 200 &&
+            trade.OfferPrice(0, TradeItem.Wool, false) == 0, "offerte reali del viaggio");
         trade.Advance(6, port);
+        Require(trade.OfferPrice(0, TradeItem.Tunic, true) == 0 &&
+            trade.OfferPrice(0, TradeItem.Bread, false) == 0, "offerte concluse");
         Require(port.Balance == 800 && port.Count(TradeItem.Tunic) == 4 && port.returns == 0 &&
             trade.ExportJson().Contains("4/5"), "salari e lotto parziale");
         trade = Reload(trade);
