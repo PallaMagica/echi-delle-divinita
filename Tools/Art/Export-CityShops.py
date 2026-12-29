@@ -48,6 +48,31 @@ def fence(y):
     line(2,y-1,21,y-1,2); line(2,y-2,21,y-2,5)
 def shop(kind):
     rect(2,18,21,20,1);rect(4,21,19,21,1)
+    if kind=='well':
+        for x in (4,17):tile(x,6,3,13,2,5)
+        roof(1,2,22,4)
+        line(6,10,17,10,2);line(10,9,10,15,6)
+        tile(3,14,18,7,1,6)
+        rect(5,15,18,16,0);line(6,16,16,16,11)
+        for x in (7,12,17):line(x,18,x,19,0)
+        tile(14,11,5,5,2,5)
+        jug(20,18,4);return
+    if kind=='fountain':
+        tile(3,13,18,8,1,7);tile(1,15,22,5,1,6)
+        rect(3,16,20,17,11)
+        tile(9,3,6,13,1,7);tile(8,5,8,4,3,6)
+        for x,d in ((10,-1),(13,1)):
+            dot(x,9,0);line(x,10,x+d*3,11,11)
+            line(x+d*3,12,x+d*3,16,11)
+            line(x+d*2,16,x+d*4,16,7);dot(x+d*3,13,7)
+        return
+    if kind=='latrine':
+        tile(2,8,20,13,3,6)
+        roof(1,4,22,2)
+        for x in (4,10,16):
+            tile(x,11,5,10,2,5);dot(x+2,13,0);dot(x+1,16,6)
+        for x in (2,20):line(x,12,x,19,8);dot(x+1,17,9)
+        return
     if kind in ('olivegrove','vineyard','herbgarden','apiary','claypit','sheepfold'):
         rect(2,10,21,18,8 if kind!='claypit' else 4)
         for y in range(11,19,3):
@@ -90,6 +115,19 @@ def shop(kind):
         for x,c in [(4,11),(8,4),(12,9),(16,7)]:
             rect(x,10,x+3,17,0);rect(x+1,10,x+2,16,c);line(x+1,15,x+2,15,6)
         if kind=='tailor':line(5,11,18,11,2);rect(10,12,13,18,7);rect(9,12,14,13,7);line(10,16,13,16,4)
+    elif kind=='infirmary':
+        tile(11,2,9,9,7,6)
+        rect(15,4,15,8,11);rect(13,6,17,6,11)
+        for x in (4,11):line(x,11,x,19,3)
+        tile(12,16,10,5,2,6);rect(13,16,20,17,7)
+        dot(14,15,6);dot(15,15,6)
+    elif kind=='apothecary':
+        tile(10,12,12,9,2,5)
+        for x,c in ((12,8),(16,4),(20,10)):jug(x,14,c)
+        line(11,17,20,17,6)
+        for x in (4,6,8):
+            line(x,11,x,13,8);dot(x-1,12,9);dot(x+1,13,10)
+        jug(5,18,3)
     elif kind=='carpenter':
         for y in [15,17,19]:line(9,y,22,y,2);line(10,y-1,22,y-1,5);dot(10,y-1,6)
         line(6,18,3,11,5);line(3,11,6,12,1)
@@ -112,7 +150,7 @@ def shop(kind):
         for x in [7,11,15]:line(x,16,x+2,16,5);dot(x+1,15,7)
         line(16,10,16,13,5);rect(15,12,17,13,6)
 if __name__ == '__main__':
-    for name in 'sheepfold weaver tailor dairy olivegrove oilpress vineyard winery apiary claypit herbgarden carpenter pottery soapworks perfumer jeweller'.split():
+    for name in 'sheepfold weaver tailor dairy olivegrove oilpress vineyard winery apiary claypit herbgarden carpenter pottery soapworks perfumer jeweller infirmary apothecary well fountain latrine'.split():
         image=Image.new('RGBA',(24,24))
         pen=ImageDraw.Draw(image)
         shop(name)
