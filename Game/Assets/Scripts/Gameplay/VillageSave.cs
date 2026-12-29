@@ -12,6 +12,7 @@ namespace Echi.Gameplay
     {
         internal static VillageSnapshot Pending;
         private PrototypeBootstrap village;
+        private PlaytestScenario scenario;
         private string path, status, caption;
         private bool confirmLoad, confirmSave;
         private static Rect ResumeRect => new Rect(Screen.width - 12 - 264 * VillageUILayout.Scale, 8,
@@ -26,7 +27,8 @@ namespace Echi.Gameplay
             village = owner;
             path = Path.Combine(Application.isBatchMode ? Application.temporaryCachePath : Application.persistentDataPath,
                 Application.isBatchMode ? "validation-village.save" : "villaggio.save");
-            if (owner.TryGetComponent<ExpeditionDemo>(out _)) path += ".spedizioni";
+            if (owner.TryGetComponent(out scenario)) path += ".playtest-" + gameObject.scene.name;
+            else if (owner.TryGetComponent<ExpeditionDemo>(out _)) path += ".spedizioni";
             RefreshCaption();
         }
 
@@ -42,9 +44,10 @@ namespace Echi.Gameplay
             return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(json)));
         }
 
-        private static VillageSnapshot Read(string file)
+        private static VillageSnapshot Read(string file) => Decode(File.ReadAllText(file));
+
+        internal static VillageSnapshot Decode(string text)
         {
-            var text = File.ReadAllText(file);
             var split = text.IndexOf('\n');
             if (split != 44) throw new InvalidDataException();
             var json = text.Substring(split + 1);
@@ -169,10 +172,17 @@ namespace Echi.Gameplay
                 return false;
             }
             data.fromBackup = backup;
+            return ReloadScene(data);
+        }
+
+        public bool RestartPlaytest() => scenario != null && Pending == null && ReloadScene(null);
+
+        private bool ReloadScene(VillageSnapshot data)
+        {
             Pending = data;
             try
             {
-                if (backup) Debug.LogWarning("Ripristino dalla copia di riserva.");
+                if (data?.fromBackup == true) Debug.LogWarning("Ripristino dalla copia di riserva.");
 #if UNITY_EDITOR
                 if (gameObject.scene.buildIndex < 0)
                     UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(gameObject.scene.path,
@@ -217,6 +227,7 @@ namespace Echi.Gameplay
                 GUILayout.EndHorizontal();
                 return;
             }
+            if (scenario != null) scenario.DrawPanel(this);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Salva villaggio", VillageUITheme.Button))
             {
