@@ -88,6 +88,15 @@ namespace Echi.Gameplay
             }
         }
 
+        internal static B Producer(G good)
+        {
+            if (good == G.Wax) return B.Apiary;
+            if (good == G.Ash) return B.Kiln;
+            foreach (var recipe in Recipes)
+                if (recipe.product == good) return recipe.site;
+            throw new ArgumentOutOfRangeException(nameof(good));
+        }
+
         public void DrawStock()
         {
             GUILayout.Label("Riserve per gli usi essenziali", Title);

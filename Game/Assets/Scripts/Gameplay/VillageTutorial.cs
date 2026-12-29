@@ -292,7 +292,7 @@ namespace Echi.Gameplay
                     case TutorialStage.Masonry:
                         var stone = village.Research;
                         if (village.Resources.FreeStoneSpace == 0)
-                            return "Il deposito è pieno. In Scorte puoi scegliere Scarta 5 pietre per fare posto alla pietra estratta. " +
+                            return "Il deposito è pieno. In Scorte → Materiali → Pietra puoi scegliere Scarta 5 pietre per fare posto alla pietra estratta. " +
                                 "Le consegne già registrate restano valide.\nPietra estratta: " + stone.MasonryStoneProgress + "/" + stone.RequiredExtractedStone + ".";
                         return "In Lavori, ora gli Scalpellini estraggono pietra. Lascia un abitante a estrarre dalle rocce. " +
                             "Solo la pietra estratta e consegnata dopo gli utensili conta per la muratura.\n" +

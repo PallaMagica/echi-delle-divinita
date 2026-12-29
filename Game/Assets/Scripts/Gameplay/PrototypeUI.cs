@@ -33,7 +33,7 @@ namespace Echi.Gameplay
         private bool DebugOpen => village != null && village.GetComponent<DebugToolsUI>() is DebugToolsUI debug && debug.IsOpen;
         private bool HasGuide => tutorial != null && tutorial.CanShowGuide;
         private VillageGallery menu;
-        private bool GalleryOpen => ShowWorkPanel && (section == VillageSection.Construction || section == VillageSection.Work);
+        private bool GalleryOpen => ShowWorkPanel && (section == VillageSection.Construction || section == VillageSection.Work || section == VillageSection.Supplies);
         private bool ShowWorkPanel => coordinator != null && !DebugOpen && operationOpen && !researchOpen;
         private float PanelsTop => VillageUILayout.Top + 12 * VillageUILayout.Scale;
         private Rect MessageToggleRect => VillageUILayout.Chronicle;
@@ -81,6 +81,7 @@ namespace Echi.Gameplay
         {
             if (village?.Development != null && village.Development.PlacingField) village.Development.CancelFieldPlacement();
             if (target == VillageSection.Construction) ResetConstructionSelection();
+            if (target == VillageSection.Supplies) ResetSupplyDetails();
             section = target;
             operationOpen = true;
             researchOpen = false;
@@ -146,16 +147,23 @@ namespace Echi.Gameplay
         private void DrawGallery()
         {
             menu ??= new VillageGallery();
-            bool open = section == VillageSection.Work
-                ? menu.Begin(SectionTitle, workPage, WorkTabs)
-                : menu.Begin(SectionTitle, constructionPage, ConstructionTabs, ResetConstructionSelection, 1, 1);
+            bool open = section switch
+            {
+                VillageSection.Work => menu.Begin(SectionTitle, workPage, WorkTabs),
+                VillageSection.Supplies => menu.Begin(SectionTitle, suppliesPage, SupplyTabs, ResetSupplyDetails),
+                _ => menu.Begin(SectionTitle, constructionPage, ConstructionTabs, ResetConstructionSelection, 1, 1)
+            };
             if (!open)
             {
                 CloseOperation();
                 GUIUtility.ExitGUI();
             }
-            if (section == VillageSection.Work) DrawJobs();
-            else DrawConstruction();
+            switch (section)
+            {
+                case VillageSection.Work: DrawJobs(); break;
+                case VillageSection.Supplies: DrawSupplies(); break;
+                case VillageSection.Construction: DrawConstruction(); break;
+            }
         }
 
         private void DrawMessageToggle()
@@ -177,6 +185,7 @@ namespace Echi.Gameplay
             var noticeStyle = new GUIStyle(VillageUITheme.ScreenQuietButton) { fontSize = VillageUITheme.Px(20) };
             if (GUI.Button(VillageUILayout.Notice, message, noticeStyle))
             {
+                if (hungry || expiryNotice) SelectSupply(6, 0);
                 OpenSection(hungry || expiryNotice ? VillageSection.Supplies : pending > 0 ? VillageSection.Audiences : VillageSection.Chronicle);
                 GUIUtility.ExitGUI();
             }
@@ -445,6 +454,7 @@ namespace Echi.Gameplay
                 var style = new GUIStyle(VillageUITheme.Inline) { fontSize = VillageUITheme.Px(i == 3 ? 22 : 24) };
                 if (GUI.Button(new Rect(cell.x + 43 * s, cell.y, cell.width - 43 * s, cell.height), labels[i], style))
                 {
+                    if (i < 3) SelectSupply(i == 2 ? 1 : 0, i == 1 ? 1 : 0);
                     OpenSection(i == 3 ? VillageSection.Residents : VillageSection.Supplies);
                     GUIUtility.ExitGUI();
                 }
@@ -511,7 +521,6 @@ namespace Echi.Gameplay
                     if (village.Development.Era >= 3) village.Health.DrawForecast();
                     village.Life.Climate.DrawForecast(village.Life.Elapsed, village.Life.SeasonalGrowth);
                     break;
-                case VillageSection.Supplies: DrawSupplies(); break;
                 case VillageSection.Government:
                 case VillageSection.Payroll:
                 case VillageSection.Care:
@@ -629,166 +638,6 @@ namespace Echi.Gameplay
             confirmStoneDiscard = false;
             GUIUtility.ExitGUI();
         }
-
-        private void DrawFoodPolicy(FoodPolicy policy, string label)
-        {
-            var selected = population.Policy == policy;
-            if (GUILayout.Button(label, selected ? VillageUITheme.Button : VillageUITheme.QuietButton) && !selected)
-            {
-                population.SetFoodPolicy(policy);
-                GUIUtility.ExitGUI();
-            }
-        }
-
-        private void DrawFoodLimits()
-        {
-            GUILayout.Space(8f);
-            GUILayout.Label("Limiti del deposito", VillageUITheme.Title);
-            GUILayout.Label("Unità presenti / limite. A zero le consegne si fermano. Le scorte già depositate restano disponibili.", VillageUITheme.Muted);
-            var button = new GUIStyle(VillageUITheme.QuietButton)
-            {
-                fontSize = VillageUITheme.Px(18), padding = new RectOffset(2, 2, 0, 0)
-            };
-            for (int kind = VillagePopulation.FoodKinds - 1; kind >= 0; kind--)
-            {
-                string source = ResourceLedger.FoodSources[kind];
-                int limit = ledger.FoodLimit(source);
-                int current = ledger.FoodCount(kind);
-                int value = limit < 0 ? ledger.CurrentFoodCapacity : limit;
-                float scale = VillageUILayout.Scale;
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"{FoodPantry.Names[kind]}  {current} / {(limit < 0 ? "libero" : limit.ToString())}", VillageUITheme.Body);
-                GUILayout.FlexibleSpace();
-                int next = limit;
-                if (GUILayout.Button("−5", button, GUILayout.Width(40 * scale))) next = Mathf.Max(0, value - 5);
-                if (GUILayout.Button("+5", button, GUILayout.Width(40 * scale)) && limit >= 0)
-                    next = Mathf.Min(ledger.CurrentFoodCapacity, value + 5);
-                if (GUILayout.Button("Libero", button, GUILayout.Width(64 * scale))) next = -1;
-                GUILayout.EndHorizontal();
-                if (next == limit) continue;
-                ledger.SetFoodLimit(source, next);
-                village.Reports.Record("player_decision", source, "food_limit", next, current);
-                GUIUtility.ExitGUI();
-            }
-        }
-
-        private void DrawHarvestReserve()
-        {
-            float next = float.PositiveInfinity;
-            foreach (var field in village.Development.Fields)
-            {
-                if (field.Stage == CropStage.Ready || field.Stage == CropStage.Harvesting) return;
-                if (field.Stage == CropStage.Growing) next = Mathf.Min(next, field.RemainingGrowth);
-            }
-            if (float.IsInfinity(next) || next <= population.FoodAutonomySeconds) return;
-            GUILayout.Label($"Il primo campo matura fra {Mathf.CeilToInt(next)} s, oltre l’autonomia delle scorte. Assegna raccoglitori per integrare le scorte.", VillageUITheme.Body);
-        }
-
-        private void DrawSupplies()
-        {
-            if (village?.Development?.Era >= 3)
-            {
-                if (GUILayout.Button(showGoods ? "Chiudi scorte delle botteghe" : "Scorte delle botteghe", VillageUITheme.QuietButton))
-                { showGoods = !showGoods; GUIUtility.ExitGUI(); }
-                if (showGoods) village.Economy.Crafts.DrawStock();
-            }
-            GUILayout.Label("Economia e provviste", VillageUITheme.Title);
-            GUILayout.Label("Legno " + ledger.StoredWood + " / " + ledger.WoodCapacity +
-                "   |   Pietra " + ledger.StoredStone + " / " + ResourceLedger.StoneCapacity, VillageUITheme.Body);
-            if (village.Development.Era >= 2)
-                GUILayout.Label($"Minerale grezzo · Rame {ledger.Copper}   |   Ferro {ledger.Iron}", VillageUITheme.Body);
-            if (village.Development.Production.MetallurgyUnlocked)
-                GUILayout.Label(village.Development.Production.MetalInventory, VillageUITheme.Muted);
-            if (village.Development.Production.Smithy.Unlocked)
-                GUILayout.Label(village.Development.Production.Smithy.Inventory, VillageUITheme.Muted);
-            GUILayout.Label($"Razioni intere {ledger.StoredFood}   |   Deposito {ledger.FoodUnits} / {ledger.CurrentFoodCapacity}", VillageUITheme.Body);
-            GUILayout.Label($"Bacche {ledger.Berries}   ·   Funghi {ledger.Mushrooms}   ·   Provviste {ledger.Supplies}", VillageUITheme.Muted);
-            GUILayout.Label(ledger.ExpiryStatus, ExpiringSoon ? VillageUITheme.Body : VillageUITheme.Muted);
-            GUILayout.Label((ledger.GranaryActive ? "Granaio · durata doppia" : "Deposito ordinario") +
-                $"   |   Unità deteriorate {ledger.Spoiled}", VillageUITheme.Muted);
-            if (ledger.GrainStock > 0 || ledger.Bread > 0 || ledger.Eggs > 0 || village?.Development?.Production?.Unlocked == true)
-            {
-                GUILayout.Label($"Pane {ledger.Bread}   ·   Uova {ledger.Eggs}   ·   Grano {ledger.GrainStock}", VillageUITheme.Body);
-                GUILayout.Label("Due grani valgono una razione. Si usano per ultimi.", VillageUITheme.Muted);
-            }
-            if (village?.Development?.Production != null && village.Development.Production.Unlocked)
-            {
-                GUILayout.Label(village.Development.Production.Inventory, VillageUITheme.Muted);
-                GUILayout.Label("Il trasportatore porta la farina al forno e consegna pane e uova al deposito.", VillageUITheme.Muted);
-                DrawFoodLimits();
-            }
-            if (population != null)
-            {
-                GUILayout.Space(6f);
-                GUILayout.Label("Alimentazione: " + population.FoodStatus, VillageUITheme.Body);
-                GUILayout.Label("Fabbisogno " + population.RequiredFoodPerMinute.ToString("0.#") +
-                    " /min di gioco", VillageUITheme.Muted);
-                GUILayout.Label("Produzione netta " + population.DeliveredFoodPerMinute.ToString("0.#") +
-                    " /min  ·  Consumo " + population.ConsumedFoodPerMinute.ToString("0.#") + " /min", VillageUITheme.Muted);
-                if (population.StatisticsDurationSeconds >= 30)
-                {
-                    GUILayout.Label($"Saldo sul fabbisogno attuale · {population.FoodBalancePerMinute:+0.#;-0.#;0} razioni/min", VillageUITheme.Body);
-                    GUILayout.Label($"Perdite per deterioramento · {population.SpoiledFoodPerMinute:0.#} razioni/min", VillageUITheme.Muted);
-                }
-                GUILayout.Label("Media su " + population.StatisticsDurationSeconds.ToString("0") + " s di gioco (max 120)",
-                    VillageUITheme.Muted);
-                GUILayout.Label("Autonomia: " + population.FoodAutonomySeconds.ToString("0") +
-                    " s senza consegne o perdite", VillageUITheme.Muted);
-                if (village.Development.AgricultureUnlocked)
-                    DrawHarvestReserve();
-                if (population.PendingRations > 0 || population.MissedRationsRecently > 0)
-                    GUILayout.Label("Razioni in attesa: " + population.PendingRations + "  ·  Mancate: " +
-                        population.MissedRationsRecently, VillageUITheme.Muted);
-                if (ledger.FreeFoodSpace == 0)
-                    GUILayout.Label("Deposito pieno: le consegne non indicano la capacità massima di raccolta.", VillageUITheme.Muted);
-                GUILayout.Label(population.ArrivalStatus, VillageUITheme.Muted);
-                if (population.Morale.Active)
-                {
-                    GUILayout.Space(8f);
-                    GUILayout.Label("Politiche alimentari", VillageUITheme.Title);
-                    DrawFoodPolicy(FoodPolicy.Rationing, "Razionamento   ·   −25% consumo   ·   −10 fiducia");
-                    DrawFoodPolicy(FoodPolicy.Ordinary, "Ordinaria   ·   consumo e fiducia invariati");
-                    DrawFoodPolicy(FoodPolicy.Feast, "Abbondanza   ·   +25% consumo   ·   +5 fiducia");
-                    GUILayout.Label($"Alimenti consumati in 120 s  {population.Variety}   ·   Fiducia a tavola {population.FoodTrust:+0;-0;0}", VillageUITheme.Body);
-                    GUILayout.Label("Ultimi pasti · " + population.RecentMenu, VillageUITheme.Muted);
-                    GUILayout.Label(population.Hungry ? "Carenza in corso. La penalità di 20 punti sostituisce gli altri effetti della tavola." :
-                        "Dal secondo alimento diverso, ogni tipo aggiunge 5 punti fino a 15. Le provviste generiche sono escluse.", VillageUITheme.Muted);
-                }
-            }
-            if (ledger.FreeStoneSpace == 0 && village != null && village.Research != null &&
-                !village.Research.StoneHousesUnlocked)
-            {
-                GUILayout.Space(5f);
-                GUILayout.Label("Deposito di pietra pieno", VillageUITheme.Body);
-                if (!confirmStoneDiscard)
-                {
-                    if (GUILayout.Button("Scarta 5 pietre", VillageUITheme.QuietButton))
-                    {
-                        confirmStoneDiscard = true;
-                        GUIUtility.ExitGUI();
-                    }
-                }
-                else
-                {
-                    GUILayout.BeginHorizontal();
-                    if (GUILayout.Button("Conferma scarto", VillageUITheme.Button))
-                    {
-                        ledger.TryConsumeStone(5);
-                        confirmStoneDiscard = false;
-                        GUIUtility.ExitGUI();
-                    }
-                    if (GUILayout.Button("Annulla", VillageUITheme.QuietButton))
-                    {
-                        confirmStoneDiscard = false;
-                        GUIUtility.ExitGUI();
-                    }
-                    GUILayout.EndHorizontal();
-                }
-            }
-            else confirmStoneDiscard = false;
-        }
-
-        private bool showGoods;
 
         private void DrawPayroll()
         {
