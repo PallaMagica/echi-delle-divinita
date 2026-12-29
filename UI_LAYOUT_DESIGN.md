@@ -24,10 +24,11 @@ Il problema è la classificazione dei contenuti oltre alla loro posizione.
 | Estremità superiore destra | Giorno, ora, pausa e velocità | Sempre |
 | Menu partita in alto a sinistra | Salva, carica, impostazioni | Su apertura |
 | Barra inferiore centrale | Lavori, Costruzioni, Scorte, Abitanti, Governo, Sapere | Sempre dopo la fondazione |
-| Sinistra, sopra la barra inferiore | Una vista operativa richiudibile | Quando si sceglie una funzione |
+| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni o Scorte |
+| Sinistra, sopra la barra inferiore | Una vista operativa richiudibile | Altre funzioni di gestione |
 | Destra, sotto la fascia superiore | Scheda della persona, casa, campo o edificio selezionato | Solo con selezione |
-| Angolo inferiore sinistro | Accesso permanente alla Cronaca, non letti e breve avviso recente | Accesso sempre; avviso quando serve |
-| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida; ridotto con una vista aperta |
+| Angolo inferiore sinistro | Accesso permanente alla Cronaca, non letti e breve avviso recente | Fuori dalle gallerie centrali, avviso quando serve |
+| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle tre finestre centrali e in Sapere |
 
 La mappa è lo spazio principale. A pannelli chiusi restano solo fascia, barra
 comandi e accessi compatti. La scheda destra non ospita più i registri globali.
@@ -38,8 +39,9 @@ posizioni stabili. I valori del mockup sono illustrativi.
 ## Contenuti per funzione
 
 - **Lavori:** adulti disponibili e assegnazioni di raccoglitori, boscaioli,
-  costruttori e raccoglitori di pietra. Contadini e ricercatori hanno riepilogo
-  e accesso ai rispettivi luoghi: l'assegnazione locale resta nelle schede.
+  costruttori e scalpellini. Per i contadini compare solo il totale e le
+  assegnazioni restano nei campi. I ricercatori si possono assegnare anche
+  dalla casa del sapere.
   Prima di una modifica manuale si rende visibile che sospenderà la delega,
   nei casi già previsti dalla simulazione.
 - **Costruzioni:** cantieri, priorità nuove case/miglioramenti, campagna di
@@ -48,8 +50,9 @@ posizioni stabili. I valori del mockup sono illustrativi.
   Ogni intervento mostra costo, requisito mancante e motivo dell'attesa.
 - **Scorte:** capienze, consumi, consegne, autonomia, razioni in attesa e
   interventi sui depositi già disponibili. Cliccare Cibo nella fascia apre
-  direttamente l'alimentazione. La fascia dà la situazione; questa vista
-  ne spiega le cause. Le medie conservano l'indicazione del periodo osservato.
+  direttamente gli alimenti. Ogni scheda mostra la quantità in unità.
+  La barra indica la quota sul totale degli alimenti presenti. A deposito
+  vuoto tutte le barre restano vuote. Le medie conservano l'indicazione del periodo osservato.
 - **Abitanti:** registro, famiglie, alloggi; sottovista Comunità con benessere,
   fiducia, malcontento e cause. Il pulsante Mostra centra la visuale.
 - **Governo:** Udienze, accoglienza e amministratore con mandato,

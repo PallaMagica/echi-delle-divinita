@@ -178,7 +178,7 @@ Assegna da una delle botteghe il **trasportatore delle botteghe**. Serve
 tutte le nuove filiere, ritira prima i lotti in scadenza e porta i prodotti
 al deposito. Se lo riassegni, il carico rimane in attesa e continua a
 invecchiare. Puoi riaprire gli edifici da **Lavori**. La priorità 0 sospende
-i nuovi lotti. In **Scorte → Scorte delle botteghe** regola limiti e riserve
+i nuovi lotti. In **Scorte → Botteghe → Gestisci** regola limiti e riserve
 di legno, tessuto, olio, rame e lingotti. Ogni nuovo mestiere parte da
 3 dracme al giorno, modificabili in **Governo → Stipendi**.
 
@@ -264,7 +264,7 @@ Epidemie e decessi per malattia restano obiettivi del [progetto sanitario](HEALT
 
 Dopo la prima consegna di grano, apri **Costruzioni** per autorizzare
 mulino, forno e pollaio. Ogni edificio richiede 6 legni, 4 pietre e un
-costruttore. Puoi realizzarne uno per tipo. In **Lavori → Mestieri del grano**
+costruttore. Puoi realizzarne uno per tipo. In **Lavori → Alimentazione**
 apri l'edificio e assegna un adulto. Un solo trasportatore serve tutte e tre
 le strutture. I nuovi mestieri sono gestiti manualmente.
 
@@ -292,7 +292,7 @@ disponibile per le lavorazioni parte dalla prima nuova consegna.
 
 ## Limiti del deposito
 
-Dopo la prima consegna di grano, in **Scorte → Limiti del deposito** puoi
+Dopo la prima consegna di grano, in **Scorte → Alimenti → Limiti** puoi
 regolare separatamente grano, pane, uova, funghi e bacche. **−5** e **+5**
 modificano il massimo in unità fisiche. **Libero** consente di usare tutto
 lo spazio disponibile, anche dopo un ampliamento. È la scelta iniziale
@@ -306,7 +306,7 @@ in attesa restano nei campi, nelle botteghe o in mano agli abitanti.
 
 ## Conservazione delle scorte
 
-La durata parte dalla consegna al deposito. In **Scorte** trovi la prima
+La durata parte dalla consegna al deposito. In **Scorte → Consumi** trovi la prima
 scadenza, la quantità coinvolta e il totale delle unità deteriorate. Negli
 ultimi 30 secondi compare un avviso. Il tempo è quello della simulazione.
 
@@ -326,7 +326,7 @@ Nei vecchi salvataggi gli alimenti privi di scadenza partono freschi.
 
 ## Politiche alimentari
 
-Dalla seconda era apri **Scorte → Politiche alimentari**. La scelta vale per
+Dalla seconda era apri **Scorte → Consumi → Politiche alimentari**. La scelta vale per
 tutto il villaggio, anche con gli incarichi delegati. Il fabbisogno, l'autonomia
 e le riserve si aggiornano subito. Resta invariata la frazione di pasto maturata.
 
@@ -388,7 +388,7 @@ vale la velocità della stagione. La resa e il tempo di mietitura restano invari
 
 Il tempo indicato sui campi considera anche i cambiamenti previsti. In estate
 il caldo rallenta la crescita tra mezzogiorno e le 18:00. In inverno nevica
-sempre fra le 06:00 e mezzogiorno. Controlla l’autonomia in **Scorte** prima
+sempre fra le 06:00 e mezzogiorno. Controlla l’autonomia in **Scorte → Consumi** prima
 di spostare i raccoglitori su altri incarichi.
 
 ### Famiglie e crescita
@@ -506,7 +506,21 @@ manca la riserva richiesta, l'arrivo attende il rifornimento.
 La fascia superiore mostra legno, pietra, cibo, abitanti e letti; giorno, ora,
 pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
 **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere**.
-Una sola vista di gestione si apre a sinistra. **Abitanti** raccoglie registro,
+
+**Lavori**, **Costruzioni** e **Scorte** condividono una finestra centrale.
+Scegli una categoria a sinistra e una scheda a destra. Per cambiare pagina
+usa le frecce o la rotella. Trascina l’angolo inferiore destro per regolare
+la dimensione delle tre finestre. Un doppio clic sullo stesso angolo
+ripristina quella iniziale.
+
+In **Lavori → Villaggio** usa **−** e **+** per cambiare gli incarichi.
+La scheda **Contadini** riporta il totale. Seleziona un campo sulla mappa
+per assegnare i contadini a quel campo.
+In **Scorte → Alimenti** il numero indica le unità in deposito. La barra
+mostra la quota di ciascun alimento sul totale presente, comprese le
+provviste. A deposito vuoto tutte le barre sono vuote.
+
+**Abitanti** raccoglie registro,
 famiglie e **Comunità**; **Governo** separa politiche e **Udienze**.
 **Sapere** apre le ricerche. Selezionando una persona, una casa, un campo o un
 edificio, la sua scheda compare in una posizione fissa a destra. Sui piccoli
@@ -693,7 +707,7 @@ sono disposti lungo il primo tragitto, sul terreno del seme 1234.
   **Segui esploratore** lo riattiva.
 - Al primo rientro l'incarico termina. Apri **Cronaca** per leggere i rapporti
   e premi **Mostra luogo** più volte per rivedere le cinque sprite sul terreno.
-- Apri **Lavori → Miniere** dopo il primo rientro. Le scorte iniziali
+- Apri **Lavori → Esplorazione → Miniere** dopo il primo rientro. Le scorte iniziali
   bastano per aprire un giacimento e assegnare un minatore.
 - Per provare il caricamento, salva dal menu durante il tragitto e scegli
   **Carica**. Riparti con **×1**. La scena usa uno slot di prova separato.
@@ -734,7 +748,7 @@ scoprire luoghi anche attraversando zone già note.
 
 ### Miniere di rame e ferro
 
-Dalla seconda era, dopo il rapporto dell’esploratore, apri **Lavori → Miniere**.
+Dalla seconda era, dopo il rapporto dell’esploratore, apri **Lavori → Esplorazione → Miniere**.
 **Mostra** centra la visuale sul giacimento. Per autorizzare l’apertura
 servono 6 legni, 4 pietre e un percorso dal deposito. L’ingresso appare
 subito. Puoi aprire più miniere e assegnare un solo adulto alla volta.
@@ -863,7 +877,7 @@ fornisce 36 grani, sufficienti per 18 pasti se consumati direttamente.
 Un contadino trasporta fino a 39 grani per viaggio, compreso il raccolto
 di un campo 3 × 3 migliorato con le falci. Serve spazio libero nel deposito.
 
-In **Scorte**, dopo 30 secondi, il saldo in razioni al minuto confronta
+In **Scorte → Consumi**, dopo 30 secondi, il saldo in razioni al minuto confronta
 la produzione recente con le perdite per deterioramento e il fabbisogno
 attuale. Un saldo negativo può essere temporaneo fra due raccolti.
 Se le scorte non bastano fino alla prossima maturazione, compare un avviso.
@@ -949,8 +963,8 @@ distant knowledge, whose technologies and reveal rules are still to be added.
 Close with **Chiudi**, the bottom-right button, or Escape. Opening research keeps
 the simulation running but blocks camera movement/zoom and debug placement.
 
-If pebbles fill the depot before masonry completes, open Scorte in the village panel:
-**Scarta 5 pietre**, followed by **Conferma scarto**, frees space for extraction.
+If pebbles fill the depot before masonry completes, open **Scorte → Materiali → Pietra**.
+**Scarta 5 pietre**, followed by **Conferma**, frees space for extraction.
 This explicit action reduces stock without reducing cumulative research progress.
 There is no automatic disposal. Test with a full depot, discard, then deliver
 extracted stone and confirm the research can continue.
