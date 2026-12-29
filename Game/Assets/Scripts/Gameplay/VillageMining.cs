@@ -29,6 +29,15 @@ namespace Echi.Gameplay
                 if (site.selected) active = site;
         }
 
+        public System.Collections.Generic.IEnumerable<Vector2Int> KnownDeposits
+        {
+            get
+            {
+                foreach (var site in sites.Found)
+                    if (site.IsDeposit && !site.pending) yield return site.cell;
+            }
+        }
+
         public bool Open(Vector2Int cell)
         {
             var site = sites.At(cell);

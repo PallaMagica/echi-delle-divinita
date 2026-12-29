@@ -356,6 +356,15 @@ namespace Echi.Gameplay
             GUILayout.EndVertical();
         }
 
+        public void Nominate()
+        {
+            if (nominated || village?.Development == null || village.Development.Era < 2) return;
+            nominated = true;
+            paused = false;
+            nextDecision = Time.time + DecisionInterval;
+            Log("Mandato conferito dal sovrano.");
+        }
+
         /// <summary>Draw inside the village government panel's scroll view.</summary>
         public void DrawPanel()
         {
@@ -372,7 +381,7 @@ namespace Echi.Gameplay
             if (!nominated)
             {
                 if (GUILayout.Button("Nomina " + profile, VillageUITheme.Button))
-                { nominated = true; paused = false; nextDecision = Time.time + DecisionInterval; Log("Mandato conferito dal sovrano."); GUIUtility.ExitGUI(); }
+                { Nominate(); GUIUtility.ExitGUI(); }
             }
             else
             {
