@@ -30,6 +30,33 @@ degli arrivi. Dalla seconda era gli abitanti possono presentare richieste al sov
 Le decisioni del sovrano influenzano la fiducia del villaggio e il ritmo degli arrivi.
 I rapporti fra gruppi restano uno sviluppo futuro.
 
+## Scene di playtest
+
+In Unity apri **Assets → Scenes → Playtest**, fai doppio clic su una
+scena e premi **Play**. Per iniziare direttamente nella terza era scegli
+**Era3_Inizio**. Il tempo parte in pausa. Scegli **×1** per avviarlo.
+In **Cronaca** trovi un suggerimento per la prova.
+
+| Scena | Abitanti | Cosa puoi provare |
+|---|---:|---|
+| [Era2_Agricoltura](Game/Assets/Scenes/Playtest/Era2_Agricoltura.unity) | 13 | Primo grano al deposito, due campi, mulino e forno da costruire |
+| [Era2_VersoLaCitta](Game/Assets/Scenes/Playtest/Era2_VersoLaCitta.unity) | 38 | Pane e utensili metallici già prodotti, nomina dell’amministratore e passaggio d’era |
+| [Era3_Inizio](Game/Assets/Scenes/Playtest/Era3_Inizio.unity) | 40 | Prime decisioni della città, mercato e servizi ancora da costruire |
+| [Era3_Mercato](Game/Assets/Scenes/Playtest/Era3_Mercato.unity) | 43 | Mercante assegnato, 10 dracme, rotta aperta e paghe da attivare |
+| [Era3_Botteghe](Game/Assets/Scenes/Playtest/Era3_Botteghe.unity) | 45 | Paghe, abiti, rimedi, trasporto e manutenzione del quartiere |
+| [Era3_Inverno](Game/Assets/Scenes/Playtest/Era3_Inverno.unity) | 55 | Malessere da freddo in corso, medico e infermeria con 12 dosi |
+
+Ogni **Play** riparte dalla situazione iniziale della scena. In **Partita**
+puoi scegliere **Ricomincia prova** anche durante la simulazione. La conferma
+scarta i progressi non salvati e conserva il salvataggio manuale.
+**Salva villaggio** e **Carica** usano uno slot distinto per ogni scena.
+La partita normale resta in [IslandBiomeDemo](Game/Assets/Scenes/IslandBiomeDemo.unity).
+
+Le scene condividono il prefab di prova in `Playtest/Support`. I punti di
+partenza provengono dalla simulazione integrata con seme 1234. Per verificare
+avvio, ripristino e isolamento dei salvataggi su una copia di prova, eseguire
+`PlaytestSceneValidation.Run` in Unity batch senza `-quit`.
+
 ## Sentieri del villaggio
 
 Quando un cantiere viene sgomberato, il collegamento al villaggio nasce in
