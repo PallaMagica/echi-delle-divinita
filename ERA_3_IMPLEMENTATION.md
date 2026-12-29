@@ -85,11 +85,23 @@ dopo il caricamento. Ripetere le due prove in partita delle fasi 2 e 3.
 Restano da bilanciare tempi e costi su una partita completa. Terme,
 acquedotti, fognature, malattie gravi ed epidemie sono estensioni future.
 
-## Fasi successive e responsabilità
+## Fase 5 — Commercio esterno e città autonome
 
-- [ ] Fase 5, dopo mercato e filiere. 09 Commercio esterno estende le offerte
-  a carovane e rotte. 10 Civiltà gestisce le città autonome. Verificare
-  transazioni, cambi di simulazione e continuità al caricamento.
+- [x] 09 Commercio esterno. Carovane itineranti, ordini ricorrenti,
+  limiti di prezzo, priorità, sospensione, revoca e registro.
+- [x] 10 Civiltà. Contatti dalle spedizioni, produzione e consumi a distanza,
+  visite alle città e decisioni del consiglio locale.
+- [x] Coordinamento. Deposito, tesoreria, paghe, scorte e salvataggi.
+
+Eseguire in Unity `CaravanValidation.Check` e `ForeignCityValidation.Check`.
+Su copia di prova in batch eseguire `CityTradePlayValidation.Run`. La prova
+anticipa i passaggi d'era, assegna un esploratore, costruisce il mercato,
+vende legno e apre una rotta con Thalassia. Salva durante la visita e
+controlla al rientro il carico e l'acquisto di una tunica per tre dracme.
+Ripetere anche `CityEconomyValidation.Run` per paghe e riserve di pane.
+
+La visita mostra un quartiere schematico. Tempi di viaggio, prezzi e
+disponibilità delle merci richiedono ancora prove su più stagioni.
 
 Riferimenti di progetto: [economia](ECONOMY_DESIGN.md), [salute](HEALTH_DESIGN.md),
 [progressione](RESEARCH_DESIGN.md) e [governo](GOVERNANCE_DESIGN.md).

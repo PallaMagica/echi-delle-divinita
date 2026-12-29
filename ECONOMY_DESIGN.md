@@ -6,8 +6,7 @@ La terza fase introduce [filiere e vestiario](README.md#filiere-e-vestiario).
 Il prototipo usa un trasportatore condiviso, una cava e un orto dedicati.
 In caso di carenza il formaggio viene prelevato direttamente per le razioni
 mancanti. I capi si usurano e proteggono dal [freddo invernale](README.md#freddo-e-visite).
-Per ora si esporta pane al banco. Carovane, città autonome e rotte restano
-in progettazione. Prezzi e soglie sono provvisori.
+La quinta fase introduce carovane, [città autonome e rotte](README.md#città-e-rotte). Prezzi e soglie sono provvisori.
 
 ## Direzione scelta — Economia ibrida
 

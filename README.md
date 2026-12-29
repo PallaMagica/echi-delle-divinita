@@ -51,25 +51,43 @@ di pietra, hai prodotto pane e forgiato un utensile metallico e hai nominato
 un amministratore. Un mandato sospeso conta. La città conserva l'era raggiunta
 anche se in seguito perdi abitanti o revochi la nomina.
 
-Apri **Governo → Tesoreria**. Il saldo iniziale è zero. Con la prima offerta
-puoi vendere fino a 6 legni per una dracma ciascuno e acquistare fino a 2
-pietre per 3 dracme ciascuna. Prova a vendere 3 legni e comprare una pietra
-con un posto libero al deposito. Il registro mostra gli ultimi tre movimenti.
-Ricaricare conserva saldo e quantità residue. L'offerta è unica per villaggio.
+In **Governo → Tesoreria** trovi il saldo iniziale di zero dracme e gli
+ultimi tre movimenti. Per finanziare il villaggio assegna un mercante al
+mercato e tratta con la prima carovana. Le quantità già scambiate nei
+vecchi salvataggi vengono scalate dall'offerta iniziale.
 
 Nei salvataggi precedenti la prima infornata viene riconosciuta se il pane
 è al forno, in viaggio, al deposito o nei pasti recenti. Se è già stato
 consumato e non ne resta traccia, occorre una nuova infornata.
+
+## Città e rotte
+
+Dalla seconda era assegna un esploratore in **Lavori**. Quando avvista
+una città, il simbolo appare sulla carta dei biomi. Al rientro registra
+il contatto in **Cronaca**. Apri **Governo → Città scoperte** e scegli
+**Visita città** per osservare botteghe, scorte e decisioni locali.
+Thalassia produce tessuti e tuniche, Petrea pietra e rame, Elaia olive e olio.
+Il tempo continua a scorrere anche nel villaggio. Puoi mettere in pausa
+o tornare con Esc. Se salvi in visita, al caricamento riparti dal villaggio.
+
+Dalla terza era ritrovi i contatti in **Governo → Mercato → Rotte**.
+Con il mercante al banco scegli **Apri rotta**. Per ogni merce indica
+acquisto o vendita, quantità massima per viaggio, prezzo limite in centesimi
+e priorità da 1 a 9. Il mercante esegue prima gli ordini di priorità 9.
+Controlla il registro per le quantità effettive e i motivi delle mancate
+consegne. Puoi sospendere o revocare una rotta. Le merci rimaste e il
+denaro della carovana rientrano nella città di origine.
 
 ## Stipendi, famiglie e mercato
 
 1. Nell'Era della città autorizza il **Mercato** in **Costruzioni**. Un
    costruttore usa 6 legni e 4 pietre. In **Governo → Mercato** assegna
    un adulto al banco. Il servizio inizia quando il mercante arriva sul posto.
-2. Puoi finanziare la città con la prima offerta della Tesoreria e con
-   l'esportazione di pane. Il primo acquirente esterno paga 2 dracme a pane,
-   fino a 50 pani al giorno. Premi **Esporta 1** o vendi un lotto fino a 5.
-   Questa offerta provvisoria permette di provare le paghe prima delle carovane.
+2. Apri **Governo → Mercato → Carovane**. La prima carovana compra fino a
+   6 legni a una dracma e 25 pani a due dracme ciascuno. Vende fino a due
+   pietre a tre dracme ciascuna. Le visite durano 60 secondi di simulazione.
+   Gli arrivi successivi hanno prezzi e disponibilità variabili. Il limite
+   complessivo di esportazione è di 50 pani al giorno.
 3. In **Governo → Stipendi** verifica la spesa prevista, poi attiva le paghe.
    L'attivazione è permanente. Gli stipendi maturano da quel momento anche
    se il mercato chiude. Ogni incarico ha una tariffa giornaliera modificabile
