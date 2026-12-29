@@ -26,13 +26,15 @@ namespace Echi.Gameplay
         public bool IsResearchOpen => researchOpen;
         private bool operationOpen = true;
         private bool locationsOpen;
-        public bool ShowTutorialPanel => !researchOpen && !ConstructionOpen;
+        public bool ShowTutorialPanel => !researchOpen && !GalleryOpen;
         public bool IsOperationOpen => operationOpen;
         public void CloseOperation() { operationOpen = false; }
-        public bool ShowInspector => !ConstructionOpen && !Visiting && !researchOpen && !DebugOpen &&
+        public bool ShowInspector => !GalleryOpen && !Visiting && !researchOpen && !DebugOpen &&
             (!VillageUILayout.Compact || !operationOpen && (tutorial == null || !tutorial.IsExpanded));
         private bool DebugOpen => village != null && village.GetComponent<DebugToolsUI>() is DebugToolsUI debug && debug.IsOpen;
         private bool HasGuide => tutorial != null && tutorial.CanShowGuide;
+        private VillageGallery menu;
+        private bool GalleryOpen => ShowWorkPanel && section == VillageSection.Construction;
         private bool ShowWorkPanel => coordinator != null && !DebugOpen && operationOpen && !researchOpen;
         private float PanelsTop => VillageUILayout.Top + 12 * VillageUILayout.Scale;
         private Rect MessageToggleRect => VillageUILayout.Chronicle;
@@ -46,7 +48,7 @@ namespace Echi.Gameplay
         private bool HasMandateWarning => village != null && village.TryGetComponent<VillageSteward>(out var steward) && steward.IsNominated && !steward.IsPaused;
         private float WorkContentWidth => WorkPanelRect.width - 48 * VillageUILayout.Scale - (WorkNeedsScroll ? GUI.skin.verticalScrollbar.fixedWidth + 4 : 0);
 
-        public bool BlocksWorldInput(Vector2 guiPoint) => Visiting || ConstructionOpen || researchOpen ||
+        public bool BlocksWorldInput(Vector2 guiPoint) => Visiting || GalleryOpen || researchOpen ||
             (village != null && village.Development != null && village.Development.BlocksWorldInput(guiPoint)) ||
             VillageUILayout.Header.Contains(guiPoint) || VillageUILayout.Navigation.Contains(guiPoint) ||
             MessageToggleRect.Contains(guiPoint) || (HasNotice && VillageUILayout.Notice.Contains(guiPoint)) ||
@@ -126,7 +128,7 @@ namespace Echi.Gameplay
         private void OnGUI()
         {
             if (workers == null || ledger == null) return;
-            if (menu != null && !ConstructionOpen) menu.FinishResize();
+            if (menu != null && !GalleryOpen) menu.FinishResize();
             if (Visiting) { DrawVisit(); return; }
             GUI.depth = 0;
             DrawHud();
@@ -138,11 +140,22 @@ namespace Echi.Gameplay
                 DrawMessageToggle();
                 return;
             }
-            if (ConstructionOpen) { DrawConstruction(); return; }
+            if (GalleryOpen) { DrawGallery(); return; }
             if (ShowWorkPanel) DrawWorkAssignments();
             var debug = village == null ? null : village.GetComponent<DebugToolsUI>();
             if (tutorial == null && (debug == null || !debug.IsOpen)) DrawIntroduction();
             DrawMessageToggle();
+        }
+
+        private void DrawGallery()
+        {
+            menu ??= new VillageGallery();
+            if (!menu.Begin(SectionTitle, constructionPage, ConstructionTabs, ResetConstructionSelection, 1, 1))
+            {
+                CloseOperation();
+                GUIUtility.ExitGUI();
+            }
+            DrawConstruction();
         }
 
         private void DrawMessageToggle()
