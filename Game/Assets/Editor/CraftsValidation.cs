@@ -30,6 +30,13 @@ public static class CraftsValidation
     [MenuItem("Echi/Check Crafts")]
     public static void Check()
     {
+        const string savedMilk = @"{""count"":2,""life"":[95.70000869035721,95.70000869035721]}";
+        const string rounded = @"{""count"":2,""life"":[95.7000086903572,95.7000086903572]}";
+        Require(SnapshotTimes.Match(savedMilk, rounded), "arrotondamento delle due scadenze del latte");
+        Require(!SnapshotTimes.Match(savedMilk, rounded.Replace("95.", "94.")) &&
+            !SnapshotTimes.Match(savedMilk, rounded.Replace(",95.7000086903572", "")) &&
+            !SnapshotTimes.Match(savedMilk, rounded.Replace(":2,", ":3,")), "scadenze, lotti e scorte alterati");
+
         var c = new VillageCrafts();
         c.SetPriority(G.Milk, 3);
         c.SetPriority(G.Wool, 0);

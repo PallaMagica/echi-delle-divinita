@@ -9,12 +9,24 @@ namespace Echi.Gameplay
     public static class SnapshotTimes
     {
         private static readonly Regex Timer = new Regex(
-            @"(""(?:time|weightedSeconds|wear|soap|scent|waiting|cold|duration|progress|winter|work|life|growth|labor|recovery|age|travel|cleaning|repairs)"":)([0-9]+\.[0-9]+(?:[Ee][+-]?[0-9]+)?)");
+            @"(""(?:time|weightedSeconds|cargoLife|fermentation|wear|soap|scent|waiting|cold|duration|progress|winter|work|life|growth|labor|recovery|age|travel|cleaning|repairs)"":)([0-9]+\.[0-9]+(?:[Ee][+-]?[0-9]+)?)");
+
+        // Each perishable unit has its own timer. Keep the brackets and the
+        // position of every element so that adding or moving stock still fails.
+        private static readonly Regex ShelfLives = new Regex(@"""life"":\[([0-9.Ee+,\-]+)\]");
+
+        private static string MarkShelfLives(string json) => ShelfLives.Replace(json, m =>
+            @"""life"":[""life"":" + m.Groups[1].Value.Replace(",", @",""life"":") + "]");
 
         public static bool Match(string original, string restored)
         {
             if (original == restored) return true;
             if (original == null || restored == null) return false;
+            if (original.Contains("\"life\":[") || restored.Contains("\"life\":["))
+            {
+                original = MarkShelfLives(original);
+                restored = MarkShelfLives(restored);
+            }
             var a = Timer.Matches(original);
             var b = Timer.Matches(restored);
             if (a.Count != b.Count || Timer.Replace(original, "$1#") != Timer.Replace(restored, "$1#")) return false;
