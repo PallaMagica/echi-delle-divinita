@@ -24,15 +24,15 @@ Il problema è la classificazione dei contenuti oltre alla loro posizione.
 | Estremità superiore destra | Giorno, ora, pausa e velocità | Sempre |
 | Menu partita in alto a sinistra | Salva, carica, impostazioni | Su apertura |
 | Barra inferiore centrale | Lavori, Costruzioni, Scorte, Abitanti, Governo, Sapere | Sempre dopo la fondazione |
-| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni, Scorte, Abitanti, Governo o Sapere |
+| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni, Scorte, Abitanti, Governo, Sapere o Cronaca |
 | Sinistra, sopra la barra inferiore | Una vista operativa richiudibile | Altre funzioni di gestione |
 | Destra, sotto la fascia superiore | Scheda della persona, casa, campo o edificio selezionato | Solo con selezione |
 | Angolo inferiore sinistro | Accesso permanente alla Cronaca, non letti e breve avviso recente | Fuori dalle gallerie centrali, avviso quando serve |
-| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle sei finestre centrali |
+| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle sette finestre centrali |
 
 La mappa è lo spazio principale. A pannelli chiusi restano solo fascia, barra
 comandi e accessi compatti. La scheda destra non ospita più i registri globali.
-Cronaca e pannello operativo hanno aree riservate, senza sovrapporsi.
+Il pulsante Cronaca apre la stessa finestra centrale usata dalle sezioni della barra.
 Una sola vista di gestione può essere aperta; navigazione e risorse hanno
 posizioni stabili. I valori del mockup sono illustrativi.
 
@@ -70,8 +70,12 @@ posizioni stabili. I valori del mockup sono illustrativi.
   Per Agricoltura la fascia inferiore riporta il costo o i ricercatori
   assegnati e il comando disponibile. **Ricercatori** usa i controlli di
   Lavori per la casa del sapere. **Ere** mostra i requisiti della prossima era.
-- **Cronaca:** notizie della sessione e storico degli avvisi. Le decisioni
-  sulle richieste restano nel registro Udienze, già persistente nel salvataggio.
+- In **Cronaca** la notizia selezionata occupa la parte alta, con illustrazione,
+  titolo, giorno, ora e testo. Sotto compaiono fino a quattro altre notizie.
+  Le categorie filtrano per argomento, urgenza o stato di lettura. Il rombo
+  indica le righe da leggere. **Segna tutti come letti** agisce su tutta la
+  sessione. **Riprendi** appare durante la pausa automatica per un avviso.
+  Le decisioni sulle richieste restano in **Governo → Udienze**.
 - **Menu partita:** salvataggio, caricamento e preferenze, compresa la pausa
   automatica per carenza alimentare. Non sono decisioni politiche del sovrano.
 

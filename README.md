@@ -507,10 +507,10 @@ La fascia superiore mostra legno, pietra, cibo, abitanti e letti; giorno, ora,
 pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
 **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere**.
 
-**Lavori**, **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere** condividono una finestra centrale.
+**Lavori**, **Costruzioni**, **Scorte**, **Abitanti**, **Governo**, **Sapere** e **Cronaca** condividono una finestra centrale.
 Scegli una categoria a sinistra e una scheda a destra. Per cambiare pagina
 usa le frecce o la rotella. Trascina l’angolo inferiore destro per regolare
-la dimensione delle sei finestre. Un doppio clic sullo stesso angolo
+la dimensione delle sette finestre. Un doppio clic sullo stesso angolo
 ripristina quella iniziale.
 
 In **Lavori → Villaggio** usa **−** e **+** per cambiare gli incarichi.
@@ -582,10 +582,17 @@ o il numero di contadini in un campo delegato sospende l'intero mandato.
 Le decisioni recenti sono consultabili in **Governo**. Il salvataggio conserva
 le autorizzazioni. Nei vecchi salvataggi la delega agricola parte disattivata.
 
-I messaggi registrano le notizie della sessione. Una carenza alimentare effettiva
-produce un avviso urgente e, per impostazione iniziale, mette in pausa il gioco;
-puoi disattivare la pausa automatica nel menu **☰**. **Cronaca** apre il
-registro e consente di riprendere alla velocità precedente. Gli attacchi, la
+Apri **Cronaca** in basso a sinistra per sfogliare le notizie della sessione,
+dalla più recente. Usa **Da leggere** e **Urgenti** oppure scegli **Villaggio**,
+**Udienze**, **Commercio** o **Spedizioni**. Seleziona una riga per leggere i
+dettagli e vedere giorno e ora dell’evento. **Segna tutti come letti** azzera
+i non letti di tutte le categorie e conserva lo storico.
+
+Una carenza alimentare effettiva genera un avviso urgente e di norma mette
+in pausa il gioco. **Riprendi** ripristina la velocità precedente solo se la
+pausa è scattata per l’avviso. Puoi disattivarla nel menu **☰**.
+
+Gli attacchi, la
 difesa, i messaggeri fisici e l'amministrazione di più territori non sono ancora
 implementati. La direzione futura è in [Governo e identità](GOVERNANCE_DESIGN.md).
 
