@@ -296,7 +296,7 @@ namespace Echi.Gameplay
             return false;
         }
 
-        private string Assessment()
+        internal string Assessment()
         {
             if (village.Population.Hungry)
                 return food ? "Mancano razioni. La raccolta di cibo ha la precedenza." : "Mancano razioni, ma la raccolta è esclusa dal mandato.";
@@ -320,40 +320,10 @@ namespace Echi.Gameplay
             }
         }
 
-        private void DrawCandidate()
+        internal void SelectCandidate(StewardProfile candidate)
         {
-            if (!nominated)
-            {
-                GUILayout.BeginHorizontal();
-                for (var candidate = StewardProfile.Clea; candidate <= StewardProfile.Mirto; candidate++)
-                {
-                    if (!GUILayout.Button(candidate.ToString(), profile == candidate ? VillageUITheme.Button : VillageUITheme.QuietButton)) continue;
-                    profile = candidate;
-                    GUIUtility.ExitGUI();
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.BeginVertical(VillageUITheme.Card);
-            switch (profile)
-            {
-                case StewardProfile.Clea:
-                    GUILayout.Label("Clea · prudente", VillageUITheme.Title);
-                    GUILayout.Label("Dispensa", VillageUITheme.Eyebrow);
-                    GUILayout.Label("Tiene da parte fino a 30 secondi di razioni oltre l’obiettivo. Può lasciare meno mani ai cantieri.", VillageUITheme.Body);
-                    break;
-                case StewardProfile.Doro:
-                    GUILayout.Label("Doro · pratico", VillageUITheme.Title);
-                    GUILayout.Label("Cantieri", VillageUITheme.Eyebrow);
-                    GUILayout.Label("Cerca prima la pietra e il legno mancanti, poi assegna un costruttore. I campi possono attendere.", VillageUITheme.Body);
-                    break;
-                case StewardProfile.Mirto:
-                    GUILayout.Label("Mirto · previdente", VillageUITheme.Title);
-                    GUILayout.Label("Coltivazione", VillageUITheme.Eyebrow);
-                    GUILayout.Label("Può inviare un contadino fino a 10 secondi prima che il grano maturi, sottraendolo ad altri lavori.", VillageUITheme.Body);
-                    break;
-            }
-            GUILayout.Label(Assessment(), VillageUITheme.Muted);
-            GUILayout.EndVertical();
+            if (!nominated && candidate >= StewardProfile.Clea && candidate <= StewardProfile.Mirto)
+                profile = candidate;
         }
 
         public void Nominate()
@@ -365,25 +335,12 @@ namespace Echi.Gameplay
             Log("Mandato conferito dal sovrano.");
         }
 
-        /// <summary>Draw inside the village government panel's scroll view.</summary>
-        public void DrawPanel()
+        internal void DrawMandate()
         {
-            VillageUITheme.Ensure();
-            GUILayout.Space(8);
-            GUILayout.Label("AMMINISTRATORE DEL VILLAGGIO", VillageUITheme.Title);
-            if (village == null || village.Development == null || village.Development.Era < 2)
-            {
-                GUILayout.Label("La delega dei lavori si rende disponibile nella seconda era.", VillageUITheme.Muted);
-                return;
-            }
+            GUILayout.Label("Mandato di " + profile, VillageUITheme.Title);
             GUILayout.Label("L’amministratore assegna solo i lavori autorizzati. Ricerca, spese e nuovi cantieri restano a te.", VillageUITheme.Body);
-            DrawCandidate();
-            if (!nominated)
-            {
-                if (GUILayout.Button("Nomina " + profile, VillageUITheme.Button))
-                { Nominate(); GUIUtility.ExitGUI(); }
-            }
-            else
+            GUILayout.Label(Assessment(), VillageUITheme.Muted);
+            if (nominated)
             {
                 GUILayout.Label(paused ? "Mandato sospeso: le assegnazioni sono sotto il tuo controllo." : "Mandato attivo: una decisione al massimo ogni 10 secondi di gioco.", VillageUITheme.Body);
                 if (GUILayout.Button(paused ? "Riprendi la delega" : "Sospendi la delega", VillageUITheme.QuietButton))

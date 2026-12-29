@@ -145,12 +145,16 @@ public static class VillageStewardValidation
         site.Initialize(ledger, null, population);
         site.ConfigureBuilding(VillageBuilding.Granary, 6, 4);
         jobs.RegisterConstruction(site);
+        var select = typeof(VillageSteward).GetMethod("SelectCandidate", Hidden);
         foreach (var profile in new[] { StewardProfile.Clea, StewardProfile.Doro })
         {
             Set(steward, "nominated", false);
             jobs.TrySetAssignments(0, 0, 1, 0, 0, 0);
-            Set(steward, "profile", profile);
+            select.Invoke(steward, new object[] { profile });
+            Require(steward.Profile == profile, "candidate selection before nomination");
             Set(steward, "nominated", true);
+            select.Invoke(steward, new object[] { StewardProfile.Mirto });
+            Require(steward.Profile == profile, "an existing mandate prevents changing candidate");
             Invoke(steward, "ManageOnce");
             Require(profile == StewardProfile.Clea ? jobs.Gatherers == 2 : jobs.StoneGatherers == 1,
                 "same village, distinct provisioning and construction decisions");

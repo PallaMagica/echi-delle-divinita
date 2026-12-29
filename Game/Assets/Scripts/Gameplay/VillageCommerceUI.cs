@@ -50,7 +50,7 @@ namespace Echi.Gameplay
         {
             if (!GUILayout.Button(label, marketTab == tab ? Button : QuietButton)) return;
             marketTab = tab;
-            workScroll = Vector2.zero;
+            governmentPage.scroll = Vector2.zero;
             GUIUtility.ExitGUI();
         }
 

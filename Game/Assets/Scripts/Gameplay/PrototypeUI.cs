@@ -33,7 +33,8 @@ namespace Echi.Gameplay
         private bool DebugOpen => village != null && village.GetComponent<DebugToolsUI>() is DebugToolsUI debug && debug.IsOpen;
         private bool HasGuide => tutorial != null && tutorial.CanShowGuide;
         private VillageGallery menu;
-        private bool GalleryOpen => ShowWorkPanel && (section == VillageSection.Construction || section == VillageSection.Work || section == VillageSection.Supplies);
+        private bool GalleryOpen => ShowWorkPanel && (section == VillageSection.Construction || section == VillageSection.Work ||
+            section == VillageSection.Supplies || section == VillageSection.Government);
         private bool ShowWorkPanel => coordinator != null && !DebugOpen && operationOpen && !researchOpen;
         private float PanelsTop => VillageUILayout.Top + 12 * VillageUILayout.Scale;
         private Rect MessageToggleRect => VillageUILayout.Chronicle;
@@ -82,6 +83,13 @@ namespace Echi.Gameplay
             if (village?.Development != null && village.Development.PlacingField) village.Development.CancelFieldPlacement();
             if (target == VillageSection.Construction) ResetConstructionSelection();
             if (target == VillageSection.Supplies) ResetSupplyDetails();
+            int tab = System.Array.IndexOf(GovernmentSections, target);
+            if (tab >= 0)
+            {
+                governmentPage.category = tab;
+                ResetPolicyView();
+                target = VillageSection.Government;
+            }
             section = target;
             operationOpen = true;
             researchOpen = false;
@@ -151,6 +159,7 @@ namespace Echi.Gameplay
             {
                 VillageSection.Work => menu.Begin(SectionTitle, workPage, WorkTabs),
                 VillageSection.Supplies => menu.Begin(SectionTitle, suppliesPage, SupplyTabs, ResetSupplyDetails),
+                VillageSection.Government => menu.Begin(SectionTitle, governmentPage, GovernmentTabs, ResetPolicyView),
                 _ => menu.Begin(SectionTitle, constructionPage, ConstructionTabs, ResetConstructionSelection, 1, 1)
             };
             if (!open)
@@ -163,6 +172,7 @@ namespace Echi.Gameplay
                 case VillageSection.Work: DrawJobs(); break;
                 case VillageSection.Supplies: DrawSupplies(); break;
                 case VillageSection.Construction: DrawConstruction(); break;
+                case VillageSection.Government: DrawGovernment(); break;
             }
         }
 
@@ -208,7 +218,7 @@ namespace Echi.Gameplay
                 var label = labels[i];
                 if (i == 4 && Petitions != null && Petitions.PendingCount > 0) label += " · " + Petitions.PendingCount;
                 var active = i == 5 ? researchOpen : operationOpen && (section == targets[i] ||
-                    i == 3 && (section == VillageSection.Community || section == VillageSection.Health || section == VillageSection.Hygiene) || i == 4 && (section == VillageSection.Audiences || section == VillageSection.Treasury || section == VillageSection.Payroll || section == VillageSection.Market || section == VillageSection.Shops || section == VillageSection.Care));
+                    i == 3 && (section == VillageSection.Community || section == VillageSection.Health || section == VillageSection.Hygiene));
                 var buttonStyle = active ? VillageUITheme.ScreenButton : VillageUITheme.ScreenQuietButton;
                 if (!GUI.Button(button, label, buttonStyle)) continue;
                 if (i == 5 && village?.Development?.PlacingField == true) village.Development.CancelFieldPlacement();
@@ -521,47 +531,6 @@ namespace Echi.Gameplay
                     if (village.Development.Era >= 3) village.Health.DrawForecast();
                     village.Life.Climate.DrawForecast(village.Life.Elapsed, village.Life.SeasonalGrowth);
                     break;
-                case VillageSection.Government:
-                case VillageSection.Payroll:
-                case VillageSection.Care:
-                case VillageSection.Shops:
-                case VillageSection.Market:
-                case VillageSection.Treasury:
-                case VillageSection.Audiences:
-                    GUILayout.BeginHorizontal();
-                    DrawSectionButton("Politiche", VillageSection.Government);
-                    DrawSectionButton("Udienze" + (Petitions == null ? "" : " · " + Petitions.PendingCount), VillageSection.Audiences);
-                    GUILayout.EndHorizontal();
-                    if (village.Development.Era >= 3)
-                    {
-                        GUILayout.BeginHorizontal();
-                        DrawSectionButton("Tesoreria", VillageSection.Treasury);
-                        DrawSectionButton("Stipendi", VillageSection.Payroll);
-                        DrawSectionButton("Mercato", VillageSection.Market);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        DrawSectionButton("Vestiario e botteghe", VillageSection.Shops);
-                        DrawSectionButton("Sanità", VillageSection.Care);
-                        GUILayout.EndHorizontal();
-                        if (section == VillageSection.Care)
-                        {
-                            village.Health.DrawPolicy();
-                            village.Dispensary.Draw();
-                            break;
-                        }
-                        if (section == VillageSection.Shops) { village.Economy.Shopping.Draw(village.Economy, village.Life.Forecast.Season); break; }
-                        if (section == VillageSection.Payroll) { DrawPayroll(); break; }
-                        if (section == VillageSection.Market) { DrawMarket(); break; }
-                    }
-                    if (village.Development.Era == 2)
-                    {
-                        DrawSectionButton("Città scoperte", VillageSection.Market);
-                        if (section == VillageSection.Market) { DrawContacts(); break; }
-                    }
-                    if (section == VillageSection.Treasury && village.Development.Era >= 3) DrawTreasury();
-                    else if (section == VillageSection.Audiences) Petitions?.DrawPanel();
-                    else DrawGovernment();
-                    break;
                 case VillageSection.Health:
                 case VillageSection.Hygiene:
                 case VillageSection.Community:
@@ -715,34 +684,6 @@ namespace Echi.Gameplay
             }
             GUILayout.Label("Ultimi movimenti", VillageUITheme.Body);
             GUILayout.Label(trade.Treasury.Summary, VillageUITheme.Muted);
-        }
-
-        private void DrawGovernment()
-        {
-            var dev = village == null ? null : village.Development;
-            GUILayout.Label("Governo del villaggio", VillageUITheme.Title);
-            if (dev == null || dev.Era < 2)
-            {
-                GUILayout.Label("Udienze, politiche di accoglienza e amministratore saranno disponibili dalla seconda era.", VillageUITheme.Muted);
-                return;
-            }
-            if (dev != null && population != null && dev.Era >= 2)
-            {
-                GUILayout.Label(population.ArrivalStatus, VillageUITheme.Body);
-                if (GUILayout.Button(population.ArrivalsAllowed ? "Sospendi arrivi" : "Consenti arrivi", VillageUITheme.Button)) { dev.ToggleArrivals(); GUIUtility.ExitGUI(); }
-                GUILayout.Label("La sospensione ferma solo gli arrivi dall’esterno. Le nascite richiedono un letto libero.", VillageUITheme.Muted);
-                if (Petitions != null && Petitions.Outcome(Petition.Families) == PetitionOutcome.Reserve)
-                {
-                    population.RequireArrivalReserve = GUILayout.Toggle(population.RequireArrivalReserve, "Riserva per gli arrivi", VillageUITheme.Toggle);
-                    if (population.RequireArrivalReserve)
-                        GUILayout.Label("Scorta minima per accogliere un abitante: " + population.ArrivalReserve + " razioni.", VillageUITheme.Muted);
-                }
-            }
-            if (village != null)
-            {
-                var steward = village.GetComponent<VillageSteward>();
-                if (steward != null) steward.DrawPanel();
-            }
         }
 
         private void ChangeJob(int job, int delta)

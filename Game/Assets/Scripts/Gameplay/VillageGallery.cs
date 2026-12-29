@@ -60,7 +60,7 @@ namespace Echi.Gameplay
                 int y = 217 + j * 78;
                 bool active = current.category == j;
                 if (active) Patch(640, 912, 329, 76, 43, y - 38);
-                PaintSprite(tabs[j].icon, 90, y, true);
+                if (tabs[j].icon != null) PaintSprite(tabs[j].icon, 90, y, true);
                 Text(tabs[j].title, 135, y - 2, 195, 30, active, false);
                 if (Click(43, y - 38, 329, 76) && !active)
                 {
@@ -100,6 +100,26 @@ namespace Echi.Gameplay
                 e.Use();
                 if (start >= 0 && start < count) Select(start);
             }
+        }
+
+        public void StripIcon(Texture2D strip, int index, int x, int y, int size)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float width = (float)strip.height / strip.width;
+            GUI.DrawTextureWithTexCoords(Area(x, y, size, size), strip, new Rect(index * width, 0, width, 1));
+        }
+
+        public bool PortraitCard(Texture2D strip, int index, int x, int y, string name, string subtitle, bool selected)
+        {
+            int u = selected ? 320 : 0;
+            Patch(u, 912, 306, 290, x, y);
+            // Move the divider up to make room for the second line.
+            Patch(u + 33, 970, 240, 76, x + 33, y + 150);
+            Patch(u + 40, 1129, 227, 2, x + 40, y + 168);
+            StripIcon(strip, index, x + 69, y - 1, 168);
+            Text(name, x + 12, y + 201, 282, 39, true, true, selected ? Cream : CardText);
+            Text(subtitle, x + 12, y + 248, 282, 30, false);
+            return Click(x, y, 306, 290);
         }
 
         public void Caption(int index, int x, int y, string name, string amount = null)
