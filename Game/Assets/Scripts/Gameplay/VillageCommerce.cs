@@ -106,7 +106,7 @@ namespace Echi.Gameplay
         }
 
         public void Report(string message) => village.GetComponent<VillageMessenger>()?.Report(
-            "Commercio esterno", message, village.VillageCenter, false);
+            "Commercio esterno", message, village.VillageCenter, false, VillageMessenger.Kind.Commerce);
     }
 
     public sealed partial class VillageCrafts

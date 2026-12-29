@@ -32,7 +32,7 @@ namespace Echi.Gameplay
         private VillageGallery menu;
         private bool GalleryOpen => ShowWorkPanel && (section == VillageSection.Construction || section == VillageSection.Work ||
             section == VillageSection.Supplies || section == VillageSection.Government || section == VillageSection.Residents ||
-            section == VillageSection.Knowledge);
+            section == VillageSection.Knowledge || section == VillageSection.Chronicle);
         private bool ShowWorkPanel => coordinator != null && !DebugOpen && operationOpen;
         private float PanelsTop => VillageUILayout.Top + 12 * VillageUILayout.Scale;
         private Rect MessageToggleRect => VillageUILayout.Chronicle;
@@ -77,6 +77,12 @@ namespace Echi.Gameplay
         private void OpenSection(VillageSection target)
         {
             if (village?.Development != null && village.Development.PlacingField) village.Development.CancelFieldPlacement();
+            if (target == VillageSection.Chronicle)
+            {
+                chroniclePage.category = chroniclePage.entry = 0;
+                chroniclePage.scroll = Vector2.zero;
+                selectedMessage = null;
+            }
             if (target == VillageSection.Construction) ResetConstructionSelection();
             if (target == VillageSection.Supplies) ResetSupplyDetails();
             int tab = System.Array.IndexOf(GovernmentSections, target);
@@ -146,6 +152,7 @@ namespace Echi.Gameplay
             menu ??= new VillageGallery();
             bool open = section switch
             {
+                VillageSection.Chronicle => menu.Begin(SectionTitle, chroniclePage, ChronicleTabs, ResetMessage),
                 VillageSection.Knowledge => menu.Begin(SectionTitle, knowledgePage, KnowledgeTabs),
                 VillageSection.Work => menu.Begin(SectionTitle, workPage, WorkTabs),
                 VillageSection.Supplies => menu.Begin(SectionTitle, suppliesPage, SupplyTabs, ResetSupplyDetails),
@@ -160,6 +167,7 @@ namespace Echi.Gameplay
             }
             switch (section)
             {
+                case VillageSection.Chronicle: DrawChronicle(); break;
                 case VillageSection.Knowledge: DrawKnowledge(); break;
                 case VillageSection.Work: DrawJobs(); break;
                 case VillageSection.Supplies: DrawSupplies(); break;
@@ -405,7 +413,6 @@ namespace Echi.Gameplay
                     if (village.Development.Era >= 3) village.Health.DrawForecast();
                     village.Life.Climate.DrawForecast(village.Life.Elapsed, village.Life.SeasonalGrowth);
                     break;
-                case VillageSection.Chronicle: Messenger?.DrawPanel(false); break;
                 case VillageSection.Menu:
                     village?.GetComponent<VillageSave>()?.DrawPanel();
                     GUILayout.Space(10 * s);

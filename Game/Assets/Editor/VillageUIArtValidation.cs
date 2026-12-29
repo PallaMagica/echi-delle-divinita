@@ -10,6 +10,7 @@ public static class VillageUIArtValidation
         CheckImport("construction_menu", 1440, 1216);
         CheckImport("gallery_items", 6 * 224, 4 * 192);
         CheckImport("government", 5 * 32, 32);
+        CheckImport("chronicle", 10 * 64, 64);
         CheckImport("knowledge", 4 * 256, 176);
         CheckImport("resident_cards", 7 * 224, 4 * 160);
         foreach (var name in new[] { "panel", "card", "button", "hover", "pressed", "quiet" })

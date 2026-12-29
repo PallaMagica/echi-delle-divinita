@@ -135,7 +135,7 @@ namespace Echi.Gameplay
             if (Discovered > 0)
                 village.GetComponent<VillageMessenger>().Report("Rientro dalla spedizione",
                     $"{worker.Routine.Name} ha cartografato " + (Discovered == 1 ? "una nuova cella." : $"{Discovered} nuove celle."),
-                    state.reached ? Target : (Vector2)worker.transform.position, false);
+                    state.reached ? Target : (Vector2)worker.transform.position, false, VillageMessenger.Kind.Expedition);
             exploration.Sites.Report(worker.Routine.Name);
             Traveller = null;
             state.reached = state.returning = false;

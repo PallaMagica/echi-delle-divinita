@@ -158,7 +158,7 @@ namespace Echi.Gameplay
                     direction += (direction.Length > 0 ? "-" : "") + (delta.x > 0 ? "est" : "ovest");
                 village.GetComponent<VillageMessenger>().Report(title,
                     $"{name} ha segnalato un luogo a {Mathf.RoundToInt(delta.magnitude)} celle a {direction} del falò. " +
-                    account, position, false);
+                    account, position, false, VillageMessenger.Kind.Expedition);
                 site.pending = false;
             }
             pending.Clear();

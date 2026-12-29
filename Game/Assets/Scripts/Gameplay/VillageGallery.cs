@@ -71,7 +71,7 @@ namespace Echi.Gameplay
             return true;
         }
 
-        private void Select(int index)
+        public void Select(int index)
         {
             current.entry = index;
             current.scroll = Vector2.zero;
@@ -91,12 +91,17 @@ namespace Echi.Gameplay
                 draw(first + j, x, y);
                 if (Click(x, y, 306, 290)) Select(first + j);
             }
-            if (first > 0 && Arrow(396, 428, false)) Select(first - 6);
-            if (first + 6 < count && Arrow(1387, 428, true)) Select(first + 6);
+            PageControls(first, count, 6);
+        }
+
+        public void PageControls(int first, int count, int pageSize)
+        {
+            if (first > 0 && Arrow(396, 428, false)) Select(first - pageSize);
+            if (first + pageSize < count && Arrow(1387, 428, true)) Select(first + pageSize);
             var e = Event.current;
-            if (count > 6 && e.type == EventType.ScrollWheel && e.delta.y != 0 && Area(0, 0, 1440, 904).Contains(e.mousePosition))
+            if (count > pageSize && e.type == EventType.ScrollWheel && e.delta.y != 0 && Area(0, 0, 1440, 904).Contains(e.mousePosition))
             {
-                int start = e.delta.y > 0 ? first + 6 : first - 6;
+                int start = e.delta.y > 0 ? first + pageSize : first - pageSize;
                 e.Use();
                 if (start >= 0 && start < count) Select(start);
             }
@@ -172,6 +177,50 @@ namespace Echi.Gameplay
 
         public void Panel(int x, int y, int width, int height) =>
             GUI.Box(Area(x, y, width, height), GUIContent.none, VillageUITheme.Card);
+
+        // Original 16px UI frames have seven-pixel corners and a stretchable 2px centre.
+        public void Frame(Texture2D texture, int x, int y, int width, int height, int pixelSize = 3)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            // Round shared boundaries once to avoid hairline gaps at fractional window scales.
+            Rect panel = Area(x, y, width, height);
+            float edge = 7 * pixelSize * scale;
+            float Boundary(float start, float end, int i) => Mathf.Round(i switch
+            {
+                0 => start, 1 => start + edge, 2 => end - edge, _ => end
+            });
+            float UV(int i) => i switch { 0 => 0, 1 => 7f / 16, 2 => 9f / 16, _ => 1 };
+            for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 3; col++)
+            {
+                var area = Rect.MinMaxRect(Boundary(panel.xMin, panel.xMax, col), Boundary(panel.yMin, panel.yMax, row),
+                    Boundary(panel.xMin, panel.xMax, col + 1), Boundary(panel.yMin, panel.yMax, row + 1));
+                var uv = Rect.MinMaxRect(UV(col), UV(2 - row), UV(col + 1), UV(3 - row));
+                GUI.DrawTextureWithTexCoords(area, texture, uv);
+            }
+        }
+
+        public void Paragraph(string value, int x, int y, int width, int height, int size)
+        {
+            var rect = Area(x, y, width, height);
+            label.font = VillageUITheme.Body.font;
+            label.fontSize = Mathf.Max(1, Mathf.RoundToInt(size * scale));
+            label.alignment = TextAnchor.MiddleLeft;
+            label.normal.textColor = CardText;
+            label.wordWrap = true;
+            content.text = value;
+            float needed = label.CalcHeight(content, rect.width);
+            if (needed <= rect.height)
+            {
+                GUI.Label(rect, content, label);
+                return;
+            }
+            float inner = rect.width - GUI.skin.verticalScrollbar.fixedWidth - 6;
+            var bounds = new Rect(0, 0, inner, label.CalcHeight(content, inner));
+            current.scroll = GUI.BeginScrollView(rect, current.scroll, bounds);
+            GUI.Label(bounds, content, label);
+            GUI.EndScrollView();
+        }
 
         public void Meter(int x, int y, int width, float fraction)
         {

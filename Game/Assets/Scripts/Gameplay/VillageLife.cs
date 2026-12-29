@@ -110,15 +110,15 @@ namespace Echi.Gameplay
                     baby.Routine.BornTo(first, second);
                     VillageReactions.Nearby(Village, baby.transform.position, Gesture.Welcome, 3, 4f, baby);
                     FamilyProgress = 0;
-                    Announce(baby, "Una nascita", $"{baby.Routine.Name} entra nella famiglia di {first.Name} e {second.Name}.");
+                    Announce(baby, "Una nascita", $"{baby.Routine.Name} entra nella famiglia di {first.Name} e {second.Name}.", VillageMessenger.Kind.Birth);
                     return;
                 }
             }
         }
 
-        internal void Announce(WorkerController resident, string title, string detail)
+        internal void Announce(WorkerController resident, string title, string detail, VillageMessenger.Kind kind = VillageMessenger.Kind.Village)
         {
-            Village.GetComponent<VillageMessenger>()?.Report(title, detail, resident.transform.position, false);
+            Village.GetComponent<VillageMessenger>()?.Report(title, detail, resident.transform.position, false, kind);
         }
 
         internal string FamilyStatus => !Harvested ? "Le nascite iniziano dopo la prima consegna di grano." :

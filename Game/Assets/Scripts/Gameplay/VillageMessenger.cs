@@ -7,8 +7,12 @@ namespace Echi.Gameplay
     /// <summary>Session-local messages and optional automatic pause for urgent village events.</summary>
     public sealed class VillageMessenger : MonoBehaviour
     {
+        public enum Kind { Village, Birth, FoodShortage, Petition, Woodcutters, Commerce, Expedition }
+
         public sealed class Message
         {
+            public Kind EventKind { get; internal set; }
+            public string Clock { get; internal set; }
             public string Title { get; internal set; }
             public string Detail { get; internal set; }
             public Vector2 Location { get; internal set; }
@@ -22,7 +26,6 @@ namespace Echi.Gameplay
         private bool shortageReported;
         private bool ownsPause;
         private float speedBeforePause = 1f;
-        private Vector2 scroll;
         public bool AutoPauseUrgent { get; set; } = true;
         public bool PausedForMessage => ownsPause && Mathf.Approximately(Time.timeScale, 0f);
         public IReadOnlyList<Message> Messages => messages;
@@ -43,7 +46,7 @@ namespace Echi.Gameplay
             if (hungry && !shortageReported)
             {
                 Report("Carenza alimentare", "Le scorte non coprono le razioni dovute. Controlla raccolta e provviste.",
-                    village.VillageCenter, true);
+                    village.VillageCenter, true, Kind.FoodShortage);
                 shortageReported = true;
             }
             // Treat brief fluctuations during recovery as one crisis, not repeated alerts.
@@ -51,11 +54,11 @@ namespace Echi.Gameplay
         }
 
         /// <summary>Called by actual game systems when a noteworthy event is known.</summary>
-        public void Report(string title, string detail, Vector2 location, bool urgent)
+        public void Report(string title, string detail, Vector2 location, bool urgent, Kind kind = Kind.Village)
         {
             if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("A message needs a title.", nameof(title));
             messages.Add(new Message { Title = title, Detail = detail ?? "", Location = location,
-                SimulationTime = Time.time, Urgent = urgent });
+                Clock = village?.Life?.Clock, EventKind = kind, SimulationTime = Time.time, Urgent = urgent });
             UnreadCount++;
             if (!urgent || !AutoPauseUrgent || Mathf.Approximately(Time.timeScale, 0f)) return;
             speedBeforePause = Time.timeScale;
@@ -75,33 +78,6 @@ namespace Echi.Gameplay
             if (!PausedForMessage) { ownsPause = false; return; }
             ownsPause = false;
             Time.timeScale = speedBeforePause;
-        }
-
-        /// <summary>Draw the session chronicle inside the host's scrollable panel.</summary>
-        public void DrawPanel(bool showSettings = true)
-        {
-            VillageUITheme.Ensure();
-            GUILayout.Label("Messaggi del villaggio", VillageUITheme.Title);
-            if (showSettings) AutoPauseUrgent = GUILayout.Toggle(AutoPauseUrgent, "Metti in pausa per notizie urgenti");
-            if (PausedForMessage)
-            {
-                GUILayout.Label("Partita in pausa per una notizia urgente.", VillageUITheme.Body);
-                if (GUILayout.Button("Riprendi", VillageUITheme.Button)) ResumeAfterMessage();
-            }
-            if (messages.Count == 0)
-            {
-                GUILayout.Label("Nessun messaggio ricevuto.", VillageUITheme.Muted);
-                return;
-            }
-            if (UnreadCount > 0 && GUILayout.Button("Segna tutti come letti", VillageUITheme.QuietButton)) MarkAllRead();
-            scroll = GUILayout.BeginScrollView(scroll, GUILayout.MaxHeight(260));
-            for (var i = messages.Count - 1; i >= 0; i--)
-            {
-                var message = messages[i];
-                GUILayout.Label((message.Urgent ? "URGENTE · " : "") + message.Title + (message.Read ? "" : " · Nuovo"), VillageUITheme.Body);
-                GUILayout.Label(message.Detail + "  ·  Tempo di gioco: " + Mathf.FloorToInt(message.SimulationTime) + " s", VillageUITheme.Muted);
-            }
-            GUILayout.EndScrollView();
         }
     }
 }

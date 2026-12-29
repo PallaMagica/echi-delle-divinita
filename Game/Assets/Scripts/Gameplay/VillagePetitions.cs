@@ -59,7 +59,8 @@ namespace Echi.Gameplay
         {
             if (Outcome(petition) != PetitionOutcome.Unseen) return;
             outcomes[(int)petition] = PetitionOutcome.Pending;
-            messenger.Report(Title(petition), "Una richiesta ti attende in Udienze.", village.VillageCenter, false);
+            messenger.Report(Title(petition), "Una richiesta ti attende in Udienze.", village.VillageCenter, false,
+                petition == Petition.Woodcutters ? VillageMessenger.Kind.Woodcutters : VillageMessenger.Kind.Petition);
             village.Reports?.Record("petition_opened", petition.ToString(), "pending");
         }
 
