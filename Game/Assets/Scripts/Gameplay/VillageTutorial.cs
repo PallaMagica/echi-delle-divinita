@@ -294,7 +294,7 @@ namespace Echi.Gameplay
                         if (village.Resources.FreeStoneSpace == 0)
                             return "Il deposito è pieno. In Scorte puoi scegliere Scarta 5 pietre per fare posto alla pietra estratta. " +
                                 "Le consegne già registrate restano valide.\nPietra estratta: " + stone.MasonryStoneProgress + "/" + stone.RequiredExtractedStone + ".";
-                        return "In Lavori, Ciottoli è diventato Pietra. Lascia un abitante a estrarre dalle rocce. " +
+                        return "In Lavori, ora gli Scalpellini estraggono pietra. Lascia un abitante a estrarre dalle rocce. " +
                             "Solo la pietra estratta e consegnata dopo gli utensili conta per la muratura.\n" +
                             "Pietra estratta: " + stone.MasonryStoneProgress + "/" + stone.RequiredExtractedStone +
                             ". Segui la scoperta in Sapere.";

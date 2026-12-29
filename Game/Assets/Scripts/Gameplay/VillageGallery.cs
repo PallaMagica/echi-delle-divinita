@@ -11,6 +11,7 @@ namespace Echi.Gameplay
         public static readonly Color Cream = new Color32(248, 223, 175, 255);
         public static readonly Color CardText = new Color32(240, 215, 180, 255);
         private static readonly Color Muted = new Color32(201, 185, 172, 255);
+        private readonly Texture2D items = Resources.Load<Texture2D>("VillageUI/gallery_items");
         private readonly Texture2D atlas = Resources.Load<Texture2D>("VillageUI/construction_menu");
         private readonly Dictionary<string, Texture2D> pictures = new Dictionary<string, Texture2D>();
         private readonly Texture2D field = Resources.Load<Texture2D>("Farming/field_ready");
@@ -110,6 +111,41 @@ namespace Echi.Gameplay
                 Text(name, x + 23, y + 250, 200, 33, true, false, color);
                 Text(amount, x + 225, y + 249, 57, 39, true, true, VillageUITheme.Gold);
             }
+        }
+
+        // Export-GalleryItems.py packs six illustrations per row, each 224 × 192.
+        public void Illustration(int row, int column, int x, int y)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            GUI.DrawTextureWithTexCoords(Area(x + 41, y + 15, 224, 192), items,
+                new Rect(column / 6f, (3 - row) / 4f, 1f / 6, 1f / 4));
+        }
+
+        public void Share(int index, int x, int y, float fraction)
+        {
+            VillageUITheme.Fill(Area(x + 40, y + 213, 226, 9), new Color32(38, 36, 51, 255));
+            if (fraction > 0)
+                VillageUITheme.Fill(Area(x + 40, y + 213, 226 * Mathf.Clamp01(fraction), 9),
+                    index == current.entry ? VillageUITheme.Gold : new Color32(178, 154, 121, 255));
+        }
+
+        public bool Button(string title, int x, int y, int width, bool enabled = true)
+        {
+            var previous = GUI.color;
+            if (!enabled) GUI.color = new Color(1, 1, 1, .4f);
+            Patch(980, 912, 66, 60, x, y, width);
+            Text(title, x + 5, y + 28, width - 10, title.Length == 1 ? 42 : 31);
+            GUI.color = previous;
+            return enabled && Click(x, y, width, 60);
+        }
+
+        public void Details(System.Action draw)
+        {
+            GUILayout.BeginArea(Area(433, 130, 942, 600));
+            current.scroll = GUILayout.BeginScrollView(current.scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
+            draw();
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
         }
 
         private void DrawFrame(string title)

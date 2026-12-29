@@ -47,6 +47,7 @@ diamond(593, 945, 17)
 draw.line([(585, 945), (591, 951), (601, 938)], "#302739", 4)
 frame(640, 912, 329, 76, "hover")
 diamond(947, 950, 9)
+frame(980, 912, 66, 60, "button")
 frame(640, 1000, 293, 82, "hover", 4)
 
 # Recolour the HUD's wood and stone pixels for the cost display.
