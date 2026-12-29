@@ -1,9 +1,12 @@
 # Terza era — Salute e assistenza
 
-Prima proposta di progettazione. Il prototipo gestisce già stagioni, riposo,
-fame della comunità e morte naturale per età. L'esposizione al freddo,
-le visite e le politiche sanitarie descritte qui sono ancora da implementare.
-Soglie, tempi e tariffe sono valori di prova.
+La [fase 4](README.md#sanità-e-igiene) implementa malesseri temporanei
+da freddo, visite, rimedi e politiche sanitarie. Il sovrano può avviare
+l’emergenza manualmente. La cessazione automatica segue l’esaurimento della
+coda di assistenza finché le epidemie restano in progettazione. Per l’igiene
+sono disponibili pozzi, fontane, latrine e squadre di manutenzione. Le
+richieste vengono riunite nella Cronaca. Le sezioni seguenti comprendono
+anche le estensioni future. Soglie, tempi e tariffe sono valori di prova.
 
 ## Decisione — Gravità e conseguenze delle malattie
 

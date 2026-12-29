@@ -60,14 +60,33 @@ Ripetere `CityEconomyValidation.Run` per il mercato del pane.
 
 Rimangono da bilanciare i tempi di trasporto, le capienze e i prezzi su
 più cicli stagionali. Il prototipo usa un solo trasportatore delle botteghe.
-L’abbigliamento è visibile nel registro. Gli effetti del freddo appartengono
-alla fase successiva.
+L’abbigliamento è visibile nel registro.
+
+## Fase 4 — Sanità e urbanistica
+
+- [x] 07 Sanità. Esposizione invernale, riposo, medico a domicilio, rimedi,
+  tre regimi ordinari ed emergenza con revoca manuale o automatica.
+- [x] 08 Urbanistica. Pozzi, fontane e latrine, anteprima per zona,
+  copertura su percorsi a piedi, pulizia e manutenzione con più addetti.
+- [x] Coordinamento. Incarichi e paghe, prenotazione delle tariffe,
+  erboristeria, consegne, pannelli e persistenza.
+- [x] Verifica. Neve, quartiere oltre il guado, cambio di politica,
+  salvataggio durante assistenza e manutenzione, regressioni delle filiere.
+
+Dal menu Echi eseguire Check Village Health e Check Hygiene. Il secondo
+prova il passaggio da 18 a 24 utenti oltre un guado e il limite delle
+fontane collegate allo stesso pozzo. Su copia di prova in batch eseguire
+`CityHealthPlayValidation.Run`. Il controllo imposta la terza era, fornisce
+materiali, erbe, cibo e denaro e porta l’orologio all’inverno dopo il periodo
+di grazia. I lavoratori costruiscono i servizi, preparano e consegnano il
+rimedio. Il test salva con tariffa prenotata e verifica l’unico incasso
+dopo il caricamento. Ripetere le due prove in partita delle fasi 2 e 3.
+
+Restano da bilanciare tempi e costi su una partita completa. Terme,
+acquedotti, fognature, malattie gravi ed epidemie sono estensioni future.
 
 ## Fasi successive e responsabilità
 
-- [ ] Fase 4, dopo il vestiario. 07 Sanità gestisce esposizione, assistenza
-  e politiche. 08 Urbanistica gestisce servizi, rete idrica e manutenzione.
-  Provare un inverno e la copertura di un quartiere periferico.
 - [ ] Fase 5, dopo mercato e filiere. 09 Commercio esterno estende le offerte
   a carovane e rotte. 10 Civiltà gestisce le città autonome. Verificare
   transazioni, cambi di simulazione e continuità al caricamento.

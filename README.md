@@ -142,8 +142,64 @@ saponeria. L’orafo lavora i lingotti per bracciali e ornamenti da ricamo.
 In **Abitanti** trovi abiti, durata residua, prodotti di cura e comfort.
 La scheda della casa riporta gli arredi delle famiglie che vi abitano.
 
-Gli effetti sanitari del freddo e le carovane sono previsti nelle
-[fasi successive](ERA_3_IMPLEMENTATION.md).
+## Sanità e igiene
+
+In terza era apri **Costruzioni → Sanità e igiene**. Ogni opera costa
+6 legni e 4 pietre. Puoi cominciare dai servizi di quartiere anche prima
+di attivare gli stipendi.
+
+### Acqua e manutenzione
+
+Scegli una zona vicino al falò o a una casa. Premi **Valuta** per vedere
+quanti residenti in più potrebbero usare il servizio e quanti posti
+resterebbero disponibili. **Autorizza** affida il cantiere ai costruttori.
+Il calcolo usa i percorsi a piedi, fino a 12 passi dall’ingresso di casa
+o dal falò. L’anteprima è una stima e può cambiare dopo lo sgombero.
+
+- Un **pozzo** offre 24 posti. Una **fontana** può avvicinarne fino a 12
+  alle case periferiche. Se il pozzo è saturo, serve una seconda fonte.
+  Apri la scheda della fontana per cambiare il pozzo di alimentazione.
+- Le **latrine** offrono 16 posti. Dopo un giorno richiedono manutenzione.
+  Se passa un altro giorno senza intervento il servizio si sospende fino
+  alla riparazione.
+- In **Abitanti → Igiene** regola il numero di addetti, verifica la
+  copertura e assegna priorità agli interventi. Gli addetti si dividono
+  pulizia delle strade e manutenzioni. Le latrine prossime alla chiusura
+  hanno la precedenza. Le schede delle case riportano distanza e accesso
+  degli occupanti. Le carenze generano avvisi senza causare malattie.
+
+### Freddo e visite
+
+Il primo inverno con effetti sulla salute inizia almeno otto giorni dopo
+l’apertura del mercato presidiato con paghe attive. Nelle partite precedenti
+alla fase 4 il conteggio parte alla prima apertura rilevata dopo il caricamento.
+In autunno consulta **Stagioni e meteo** per sapere quanti addetti all’aperto
+rischiano di arrivare all’inverno senza un capo in buono stato.
+
+Un’ora all’aperto in inverno aggiunge 1 punto di esposizione, 2 sotto la
+neve. Tuniche e abiti ricamati dimezzano l’accumulo. Da 8 punti il lavoro
+manuale all’aperto procede al 90%. A 16 l’abitante rientra spontaneamente
+e riposa finché scende sotto 8, conservando incarico e paga.
+
+In **Abitanti → Salute** controlla i casi e assegna un medico dopo aver
+costruito l’**infermeria**. Il medico raggiunge a casa o al falò chi ha
+più bisogno. La visita dura mezz’ora di gioco. Il recupero al riparo passa
+da 4 a 6 punti all’ora, oppure a 8 con un rimedio. In **erboristeria** lo
+speziale trasforma 2 erbe in una dose. Il trasportatore delle botteghe la
+consegna all’infermeria, che gestisce fino a 12 dosi. Puoi riservare erbe
+alle cure. Le paghe giornaliere iniziali sono 4 dracme per il medico e
+3 per lo speziale e ciascun addetto all’igiene.
+
+In **Governo → Sanità** scegli l’assistenza pubblica gratuita, sovvenzionata
+con un contributo secondo disponibilità fino a 1 dracma, o privata a 1 dracma.
+La quota viene prenotata alla partenza e incassata solo a visita conclusa.
+Chi non può pagare la tariffa privata conserva il turno e recupera spontaneamente.
+
+Puoi dichiarare l’**emergenza sanitaria** anche a tesoreria vuota. Tutte le
+visite ancora da completare diventano gratuite e le erbe disponibili vanno
+all’erboristeria. Puoi revocarla o farla terminare quando si esaurisce la
+coda, incluse le visite in corso. Il prototipo simula malesseri temporanei.
+Epidemie e decessi per malattia restano obiettivi del [progetto sanitario](HEALTH_DESIGN.md).
 
 ## Dal grano alla tavola
 
