@@ -87,9 +87,9 @@ public static class CityEconomyValidation
                 depot.DepositFood(7, "bread");
                 economy.SetReserveSeconds(60);
                 economy.SetBreadReserve(7);
-                Require(!economy.Export(1), "reserve");
+                Require(!v.Commerce.Exchange(TradeItem.Bread, false, 200, 1, "Prova"), "reserve");
                 economy.SetBreadReserve(2);
-                Require(economy.Export(2), "export");
+                Require(v.Commerce.Exchange(TradeItem.Bread, false, 200, 2, "Prova"), "export");
                 step++;
             }
             else if (step == 3)

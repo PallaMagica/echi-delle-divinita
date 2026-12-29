@@ -3,13 +3,14 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    internal enum SiteKind { Copper, Iron, Ruins, Temple, Monument = 5 }
+    internal enum SiteKind { Copper, Iron, Ruins, Temple, Monument = 5, City = 6 }
 
     [System.Serializable]
     internal sealed class ExpeditionSite
     {
         public Vector2Int cell;
         public SiteKind kind;
+        public int cityId;
         public bool pending, open, selected;
         public float work;
         [System.NonSerialized] internal Transform marker;
@@ -24,6 +25,7 @@ namespace Echi.Gameplay
             SiteKind.Iron => ("Giacimento di ferro", "La parete rocciosa è attraversata da una vena di ferro."),
             SiteKind.Ruins => ("Rovine antiche", "Fra le colonne spezzate si distinguono ancora alcune iscrizioni."),
             SiteKind.Temple => ("Tempio abbandonato", "Un sentiero conduce a un tempio deserto. Sotto il frontone si vede un antico emblema."),
+            SiteKind.City => ("Città", "Un mercato permanente oltre le terre del villaggio."),
             SiteKind.Monument => ("Monumento leggendario", "Un arco dorato circonda una stele. Gli anziani ricordano un racconto su questo luogo."),
             _ => throw new System.ArgumentOutOfRangeException(nameof(kind))
         };
@@ -57,6 +59,7 @@ namespace Echi.Gameplay
                     TryDiscover(center, origin, site.cell, site.kind);
                 return;
             }
+            village.Commerce.Survey(center, SurveyRadius, this);
             int endY = InfiniteBiomeWorld.FloorDivide(center.y + SurveyRadius, size);
             int endX = InfiniteBiomeWorld.FloorDivide(center.x + SurveyRadius, size);
             for (int y = InfiniteBiomeWorld.FloorDivide(center.y - SurveyRadius, size); y <= endY; y++)
@@ -75,7 +78,7 @@ namespace Echi.Gameplay
         private void TryDiscover(Vector3Int center, Vector3Int origin, Vector3Int cell, SiteKind kind)
         {
             if ((cell - center).sqrMagnitude > SurveyRadius * SurveyRadius || (cell - origin).sqrMagnitude <= 26 * 26 ||
-                found.ContainsKey((Vector2Int)cell) || !world.IsWalkableCell(cell) ||
+                found.ContainsKey((Vector2Int)cell) || village.Commerce.Planned((Vector2Int)cell) || !world.IsWalkableCell(cell) ||
                 world.DecorationTilemap.HasTile(cell) || world.IsFarmlandCell(cell)) return;
             bool occupied = false;
             foreach (var tree in world.HarvestableTrees)
@@ -93,7 +96,7 @@ namespace Echi.Gameplay
         internal ExpeditionSite At(Vector2Int cell) => found.TryGetValue(cell, out var site) ? site : null;
         internal Vector3 Position(ExpeditionSite site) => world.GroundTilemap.GetCellCenterWorld((Vector3Int)site.cell);
 
-        private void Add(ExpeditionSite site)
+        internal void Add(ExpeditionSite site)
         {
             found.Add(site.cell, site);
             if (site.pending) pending.Add(site);
@@ -120,13 +123,21 @@ namespace Echi.Gameplay
 
         internal void DrawChart(Vector2 center, float scale)
         {
-            if (Event.current.type != EventType.Repaint) return;
             foreach (var site in found.Values)
             {
                 var offset = ((Vector2)Position(site) - center) * scale;
                 var rect = new Rect(Mathf.Round(Screen.width * .5f + offset.x) - 12,
                     Mathf.Round(Screen.height * .5f - offset.y) - 12, 24, 24);
-                GUI.DrawTexture(rect, art[site.kind].texture);
+                if (site.kind == SiteKind.City)
+                {
+                    rect = new Rect(rect.center.x - 16, rect.center.y - 16, 32, 32);
+                    if (GUI.Button(rect, new GUIContent(art[site.kind].texture, village.Commerce.Name(site.cityId)), GUIStyle.none))
+                    {
+                        village.GetComponent<PrototypeUI>().ShowContact(site.cityId);
+                        GUIUtility.ExitGUI();
+                    }
+                }
+                else if (Event.current.type == EventType.Repaint) GUI.DrawTexture(rect, art[site.kind].texture);
             }
         }
 
@@ -135,6 +146,11 @@ namespace Echi.Gameplay
             foreach (var site in pending)
             {
                 var (title, account) = Description(site.kind);
+                if (site.kind == SiteKind.City)
+                {
+                    title = "Contatto · " + village.Commerce.Name(site.cityId);
+                    account = village.Commerce.Staples(site.cityId) + " Apri la scheda dalla carta dei biomi.";
+                }
                 var position = (Vector2)Position(site);
                 var delta = position - (Vector2)village.VillageCenter;
                 var direction = Mathf.Abs(delta.y) < .42f * Mathf.Abs(delta.x) ? "" : delta.y > 0 ? "nord" : "sud";

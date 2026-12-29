@@ -158,6 +158,10 @@ namespace Echi.Gameplay
             var seen = new HashSet<Vector3Int> { start };
             var frontier = new Queue<Vector3Int>();
             frontier.Enqueue(start);
+            var commerce = exploration.Sites.PreviewRoute == null ? exploration.Commerce : null;
+            var land = commerce?.NeedsSites == true ? new List<(Vector3Int cell, int distance)>() : null;
+            var reachable = new HashSet<Vector3Int>();
+            var origin = exploration.Origin;
             int best = 0;
             for (int steps = 0; steps <= 56 && frontier.Count > 0; steps++)
             {
@@ -165,6 +169,12 @@ namespace Echi.Gameplay
                 {
                     var cell = frontier.Dequeue();
                     var offset = cell - start;
+                    if (commerce != null && (cell - origin).sqrMagnitude > 26 * 26 &&
+                        !world.IsFarmlandCell(cell) && !exploration.Sites.Contains(cell))
+                    {
+                        reachable.Add(cell);
+                        land?.Add((cell, steps));
+                    }
                     int forward = offset.x * direction.x + offset.y * direction.y;
                     int lateral = Mathf.Abs(offset.x * direction.y - offset.y * direction.x);
                     int score = offset.sqrMagnitude + forward * 16;
@@ -180,6 +190,12 @@ namespace Echi.Gameplay
                         if (seen.Add(next) && IsPassable(next, start)) frontier.Enqueue(next);
                     }
                 }
+            }
+            if (land != null) commerce.Plan(land);
+            if (commerce?.NextTarget(reachable, start, direction) is Vector3Int city)
+            {
+                target = ground.GetCellCenterWorld(city);
+                return true;
             }
             return best > 0;
         }

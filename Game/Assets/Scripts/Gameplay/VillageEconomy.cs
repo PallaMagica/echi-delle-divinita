@@ -25,7 +25,7 @@ namespace Echi.Gameplay
         private readonly Dictionary<int, long> earmarked = new Dictionary<int, long>();
         private IReadOnlyList<WorkerController> knownResidents;
         private int knownAdults, knownRetirees;
-        private bool FoodSafe => !village.Population.Hungry && village.Population.RecoverySecondsRemaining <= 0;
+        internal bool FoodSafe => !village.Population.Hungry && village.Population.RecoverySecondsRemaining <= 0;
         public bool Open => village.Jobs.Staffed(Trade.Merchant) && Time.timeAsDouble - lastServiceTime <= Time.deltaTime + .00001;
         public int AvailableBread => !FoodSafe ? 0 : Math.Max(0, Math.Min(village.Resources.Bread - BreadReserve,
             village.Resources.StoredFood - Mathf.CeilToInt(village.Population.RequiredFoodPerMinute * (ReserveSeconds / 60f))));
@@ -90,17 +90,12 @@ namespace Echi.Gameplay
         public void SetBreadReserve(int count) =>
             BreadReserve = Mathf.Clamp(count, 0, village.Resources.CurrentFoodCapacity);
 
-        // Interim external buyer until caravans arrive. Never consume a reserved ration.
         public int ExportLimit => Open ? Math.Min(AvailableBread, DailyExportLimit - ExportedBread) : 0;
 
-        public bool Export(int count)
+        internal void ShipBread(int count)
         {
-            if (count < 1 || count > ExportLimit || !Treasury.TryCredit(200L * count, $"Esportazione · {count} pane"))
-                return false;
             ExportedBread += count;
             village.Resources.SellBread(count);
-            Settle();
-            return true;
         }
 
         internal void Serve(float seconds)

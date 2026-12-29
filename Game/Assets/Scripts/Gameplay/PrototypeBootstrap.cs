@@ -27,6 +27,7 @@ namespace Echi.Gameplay
         public VillageHealth Health { get; private set; }
         public VillageHygiene Hygiene { get; private set; }
         public VillageDispensary Dispensary { get; private set; }
+        public VillageCommerce Commerce { get; private set; }
         public VillageEconomy Economy { get; private set; }
         public VillageTrade TradeOffer { get; } = new VillageTrade();
         private VillagePopulation population;
@@ -173,6 +174,7 @@ namespace Echi.Gameplay
             }
 
             Economy = new VillageEconomy(this);
+            Commerce = new VillageCommerce(this, biomeWorld == null ? 0 : biomeWorld.Seed);
             Life = new VillageLife(this, biomeWorld == null ? 0 : biomeWorld.Seed);
             Health = new VillageHealth(this);
             Hygiene = new VillageHygiene(this);
@@ -311,6 +313,7 @@ namespace Echi.Gameplay
             Research.Capture(data);
             tutorial.Capture(data);
             Development.Capture(data);
+            Commerce.Capture(data);
             GetComponent<VillageSteward>().Capture(data.mandate);
             GetComponent<VillagePetitions>().Capture(data);
             biomeWorld.CaptureResources(data);
@@ -347,6 +350,7 @@ namespace Echi.Gameplay
             coordinator.RestoreWorkforce(workers.Where(w => !w.Routine.IsChild && !w.Routine.Retired).OrderBy(w => w.Routine.WorkOrder));
             coordinator.TrySetAssignments(data.lumberjacks, data.builders, data.gatherers, data.miners, data.farmers, data.researchers);
             Exploration.Expedition.Restore(data);
+            Commerce.Restore(data);
             Exploration.Mining.Restore();
             Development.Production.RestoreStaff();
             Economy.Restore(data);

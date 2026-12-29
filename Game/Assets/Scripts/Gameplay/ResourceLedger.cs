@@ -128,6 +128,12 @@ namespace Echi.Gameplay
                 return true;
             }
 
+            internal void ImportCopper(int amount)
+            {
+                Copper += amount;
+                Flow?.Invoke("copper", amount, Copper, "trade");
+            }
+
             internal void DeliverOre(Ore ore)
             {
                 if (ore == Ore.Copper) Copper += 2;

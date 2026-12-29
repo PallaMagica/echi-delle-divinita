@@ -95,13 +95,14 @@ namespace Echi.Gameplay
             {
                 var known = data.explored?.ToHashSet();
                 if (known == null || data.discoveries.Any(site => site == null ||
-                    (uint)site.kind > (uint)SiteKind.Monument || !known.Remove(site.cell) ||
+                    (uint)site.kind > (uint)SiteKind.City || !known.Remove(site.cell) ||
                     site.open && (data.era < 2 || !site.IsDeposit || site.pending) ||
                     !site.open && (site.selected || site.work != 0) ||
                     !(site.work >= 0 && site.work < VillageMining.Cycle) ||
                     site.pending && (data.expedition == null || data.expedition.resident == 0)))
                     throw new InvalidDataException();
             }
+            if (!VillageCommerce.Valid(data)) throw new InvalidDataException("Rotte o contatti non validi");
             if (data.petitions != null && data.petitions.Length > 0 &&
                 (data.petitions.Length != 3 || data.petitions.Any(p => (uint)p > (uint)PetitionOutcome.Sickles)))
                 throw new InvalidDataException();

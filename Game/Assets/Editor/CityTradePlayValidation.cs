@@ -1,0 +1,117 @@
+using System;
+using Echi.Gameplay;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class CityTradePlayValidation
+{
+    private static double started;
+    private static int attempts, original, step;
+    private static long balance;
+    private static string manifest;
+
+    public static void Run()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Use a batch validation copy.");
+        EditorSceneManager.OpenScene("Assets/Scenes/IslandBiomeDemo.unity");
+        var world = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>());
+        world.FindProperty("randomizeSeedOnPlay").boolValue = false;
+        world.FindProperty("seed").intValue = 1234;
+        world.ApplyModifiedPropertiesWithoutUndo();
+        started = EditorApplication.timeSinceStartup;
+        EditorApplication.update += Tick;
+        EditorApplication.isPlaying = true;
+    }
+
+    private static void Require(bool ok, string message)
+    {
+        if (!ok) throw new Exception("City trade " + step + " · " + message);
+    }
+
+    private static void Tick()
+    {
+        try
+        {
+            Require(EditorApplication.timeSinceStartup - started < 150, "timeout");
+            if (!Application.isPlaying) return;
+            EditorApplication.QueuePlayerLoopUpdate();
+            var v = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
+            if (v == null || v.GetInstanceID() == original) return;
+            if (!v.VillageStarted)
+            {
+                if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
+                return;
+            }
+            var treasury = v.TradeOffer.Treasury;
+            var depot = v.Resources;
+            var production = v.Development.Production;
+            var port = v.Commerce;
+            var routes = port.Caravans;
+            if (step == 4)
+            {
+                Require(port.Visiting < 0 && port.Known(0) && routes.HasRoute(0), "contact and route");
+                Require(port.Balance == balance && SnapshotTimes.Match(manifest, routes.ExportJson()), "cargo on reload");
+                Require(port.Visit(0), "revisit");
+                port.Leave();
+                Time.timeScale = 15;
+                step++;
+                return;
+            }
+            if (step == 5)
+            {
+                if (port.Count(TradeItem.Tunic) == 0) return;
+                Require(port.Count(TradeItem.Tunic) == 1 && port.Balance == balance - 300, "single imported tunic");
+                Debug.Log("CITY_TRADE_PASS expedition, caravan, route, visit, reload and settlement");
+                EditorApplication.Exit(0);
+                return;
+            }
+            Time.timeScale = 15;
+            v.Population.SetArrivalsAllowed(false);
+            if (step == 0)
+            {
+                Require(!v.Development.Build(VillageBuilding.Market), "early market");
+                typeof(VillageDevelopment).GetProperty("Era").SetValue(v.Development, 2);
+                depot.DepositFood(15);
+                Require(v.Exploration.Expedition.Assign(true), "explorer");
+                step = 1;
+            }
+            else if (step == 1)
+            {
+                if (!port.Known(0)) return;
+                v.Exploration.Expedition.Assign(false);
+                typeof(VillageDevelopment).GetProperty("Era").SetValue(v.Development, 3);
+                v.Jobs.TrySetAssignments(0, 1, 0, 0);
+                depot.TryDeposit(depot.FreeWoodSpace);
+                depot.DepositStone(10);
+                Require(v.Development.Build(VillageBuilding.Market) && !v.Development.Build(VillageBuilding.Market), "single market");
+                step++;
+            }
+            else if (step == 2)
+            {
+                depot.TryDeposit(depot.FreeWoodSpace);
+                if (!production.Market.IsComplete) return;
+                Require(production.Assign(Trade.Merchant, true), "activate market");
+                Require(treasury.TryCredit(2000, "Test"), "fund city");
+                step++;
+            }
+            else if (step == 3)
+            {
+                if (!port.Open || !routes.Started) return;
+                Time.timeScale = 0;
+                int wood = depot.StoredWood;
+                Require(routes.Trade(TradeItem.Wood, 1, port) && port.Balance == 2100 &&
+                    depot.StoredWood == wood - 1, "visitor sale");
+                Require(routes.OpenRoute(0, port) && routes.SetOrder(0, TradeItem.Tunic, true, 1, 500, 5), "route");
+                Require(port.Visit(0), "visit");
+                balance = port.Balance;
+                manifest = routes.ExportJson();
+                original = v.GetInstanceID();
+                var save = v.GetComponent<VillageSave>();
+                Require(save.SaveVillage() && save.LoadVillage(), "reload");
+                step = 4;
+            }
+        }
+        catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+    }
+}

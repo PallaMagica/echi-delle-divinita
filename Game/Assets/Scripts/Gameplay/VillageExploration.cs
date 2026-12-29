@@ -18,6 +18,8 @@ namespace Echi.Gameplay
         private readonly HashSet<Vector2Int> visited = new();
         public VillageMining Mining { get; private set; }
         public VillageExpedition Expedition { get; private set; }
+        internal VillageCommerce Commerce => village.Commerce;
+        internal Vector3Int Origin => world.GroundTilemap.WorldToCell(village.VillageCenter);
         internal ExpeditionSites Sites { get; private set; }
         public int DiscoveryCount => Sites.Count;
         public int PendingDiscoveries => Sites.Pending;

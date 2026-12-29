@@ -49,13 +49,13 @@ namespace Echi.Gameplay
         private static readonly Recipe Fold = new Recipe("Ovile", "sheepfold", Wool, 4, 60);
         private static readonly Recipe[] Primary =
         {
-            new Recipe("Tessitoria", "weaver", Cloth, 1, 38, Wool, 2),
+            new Recipe("Tessitoria", "weaver", TradeItem.Cloth, 1, 38, Wool, 2),
             new Recipe("Cava", "mine_entry", Stone, 3, 54),
             new Recipe("Oliveto", "olivegrove", Olives, 4, 60)
         };
         private static readonly Recipe[] Secondary =
         {
-            new Recipe("Sartoria", "tailor", Tunic, 1, 48, Cloth, 1),
+            new Recipe("Sartoria", "tailor", Tunic, 1, 48, TradeItem.Cloth, 1),
             new Recipe("Miniera", "mine_entry", Copper, 2, 66),
             new Recipe("Frantoio", "oilpress", Oil, 2, 48, Olives, 2)
         };

@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace Echi.Gameplay
 {
-    public sealed class PrototypeUI : MonoBehaviour
+    public sealed partial class PrototypeUI : MonoBehaviour
     {
 
         private WorkerController[] workers;
@@ -29,7 +29,7 @@ namespace Echi.Gameplay
         public bool ShowTutorialPanel => !researchOpen;
         public bool IsOperationOpen => operationOpen;
         public void CloseOperation() { operationOpen = false; }
-        public bool ShowInspector => !researchOpen && !DebugOpen &&
+        public bool ShowInspector => !Visiting && !researchOpen && !DebugOpen &&
             (!VillageUILayout.Compact || !operationOpen && (tutorial == null || !tutorial.IsExpanded));
         private bool DebugOpen => village != null && village.GetComponent<DebugToolsUI>() is DebugToolsUI debug && debug.IsOpen;
         private bool HasGuide => tutorial != null && tutorial.CanShowGuide;
@@ -46,7 +46,7 @@ namespace Echi.Gameplay
         private bool HasMandateWarning => village != null && village.TryGetComponent<VillageSteward>(out var steward) && steward.IsNominated && !steward.IsPaused;
         private float WorkContentWidth => WorkPanelRect.width - 48 * VillageUILayout.Scale - (WorkNeedsScroll ? GUI.skin.verticalScrollbar.fixedWidth + 4 : 0);
 
-        public bool BlocksWorldInput(Vector2 guiPoint) => researchOpen ||
+        public bool BlocksWorldInput(Vector2 guiPoint) => Visiting || researchOpen ||
             (village != null && village.Development != null && village.Development.BlocksWorldInput(guiPoint)) ||
             VillageUILayout.Header.Contains(guiPoint) || VillageUILayout.Navigation.Contains(guiPoint) ||
             MessageToggleRect.Contains(guiPoint) || (HasNotice && VillageUILayout.Notice.Contains(guiPoint)) ||
@@ -61,6 +61,7 @@ namespace Echi.Gameplay
 
         private void HandleEscape()
         {
+            if (Visiting) { EndVisit(); return; }
             if (village?.Development != null && village.Development.PlacingField)
             { village.Development.CancelFieldPlacement(); return; }
             if (researchOpen) researchOpen = false;
@@ -124,6 +125,7 @@ namespace Echi.Gameplay
         private void OnGUI()
         {
             if (workers == null || ledger == null) return;
+            if (Visiting) { DrawVisit(); return; }
             GUI.depth = 0;
             DrawHud();
             if (DebugOpen) return;
@@ -528,6 +530,11 @@ namespace Echi.Gameplay
                         if (section == VillageSection.Shops) { village.Economy.Shopping.Draw(village.Economy, village.Life.Forecast.Season); break; }
                         if (section == VillageSection.Payroll) { DrawPayroll(); break; }
                         if (section == VillageSection.Market) { DrawMarket(); break; }
+                    }
+                    if (village.Development.Era == 2)
+                    {
+                        DrawSectionButton("Città scoperte", VillageSection.Market);
+                        if (section == VillageSection.Market) { DrawContacts(); break; }
                     }
                     if (section == VillageSection.Treasury && village.Development.Era >= 3) DrawTreasury();
                     else if (section == VillageSection.Audiences) Petitions?.DrawPanel();
@@ -986,7 +993,7 @@ namespace Echi.Gameplay
             economy.Payroll.DrawPanel(coordinator.EconomicCounts(), village.TradeOffer.Treasury);
         }
 
-        private void DrawMarket()
+        private void DrawLocalMarket()
         {
             var economy = village.Economy;
             var production = village.Development.Production;
@@ -1014,17 +1021,7 @@ namespace Echi.Gameplay
                     economy.SetBreadReserve(economy.BreadReserve + 1);
                 GUILayout.EndHorizontal();
                 GUILayout.Label($"Pane vendibile · {economy.AvailableBread}   Esportato · {economy.ExportedBread}/{VillageEconomy.DailyExportLimit}", VillageUITheme.Muted);
-                int lot = Mathf.Min(5, economy.ExportLimit);
-                if (lot > 0)
-                {
-                    GUILayout.Label("Acquirente esterno · 2 dracme per pane", VillageUITheme.Muted);
-                    GUILayout.BeginHorizontal();
-                    if (GUILayout.Button("Esporta 1", VillageUITheme.Button))
-                    { economy.Export(1); GUIUtility.ExitGUI(); }
-                    if (lot > 1 && GUILayout.Button($"Esporta {lot}", VillageUITheme.Button))
-                    { economy.Export(lot); GUIUtility.ExitGUI(); }
-                    GUILayout.EndHorizontal();
-                }
+                GUILayout.Label("Le carovane e le rotte rispettano queste riserve.", VillageUITheme.Muted);
             }
             economy.Market.DrawPanel();
         }
@@ -1032,30 +1029,18 @@ namespace Echi.Gameplay
         private void DrawTreasury()
         {
             var trade = village.TradeOffer;
-            var ledger = village.Resources;
             var balance = trade.Treasury.BalanceCents / 100m;
             GUILayout.Label($"Saldo · {balance:0.00} dracme", VillageUITheme.Title);
             GUILayout.Label($"Riserva paghe · {village.Economy.Payroll.ReservedCents / 100m:0.00} dracme", VillageUITheme.Muted);
-            GUILayout.Label("Prima offerta commerciale", VillageUITheme.Body);
-            GUILayout.Label($"Deposito · {ledger.StoredWood} legni · {ledger.StoredStone}/{ResourceLedger.StoneCapacity} pietre", VillageUITheme.Muted);
-            var wood = VillageTrade.WoodLimit - trade.WoodSold;
-            var stone = VillageTrade.StoneLimit - trade.StoneBought;
-            var enabled = GUI.enabled;
-            GUI.enabled = enabled && trade.CanSellWood(ledger);
-            if (GUILayout.Button($"Vendi 1 legno · +1 dracma ({wood} rimasti)", VillageUITheme.Button))
+            GUILayout.Label($"Fondi liberi · {village.Commerce.FreeCash / 100m:0.00} dracme", VillageUITheme.Body);
+            GUILayout.Label(village.Commerce.Caravans.Started ? "Consulta offerte e mandati al mercato." :
+                "La prima carovana arriva quando il mercante raggiunge il mercato.", VillageUITheme.Muted);
+            if (GUILayout.Button("Vai alle carovane", VillageUITheme.Button))
             {
-                if (trade.SellWood(ledger)) village.Economy.Settle();
+                marketTab = MarketTab.Caravan;
+                OpenSection(VillageSection.Market);
                 GUIUtility.ExitGUI();
             }
-            GUI.enabled = enabled && trade.CanBuyStone(ledger, village.Economy.Payroll.ReservedCents);
-            if (GUILayout.Button($"Compra 1 pietra · −3 dracme ({stone} rimaste)", VillageUITheme.Button))
-            {
-                trade.BuyStone(ledger, village.Economy.Payroll.ReservedCents);
-                GUIUtility.ExitGUI();
-            }
-            GUI.enabled = enabled;
-            GUILayout.Label(wood + stone == 0 ? "Offerta conclusa." :
-                "Offerta unica. Per comprare servono fondi e spazio nel deposito.", VillageUITheme.Muted);
             GUILayout.Label("Ultimi movimenti", VillageUITheme.Body);
             GUILayout.Label(trade.Treasury.Summary, VillageUITheme.Muted);
         }

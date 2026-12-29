@@ -61,6 +61,8 @@ namespace Echi.Gameplay
                 Village.Hygiene.Advance(Elapsed, seconds);
                 Village.Economy.Advance(Elapsed, seconds);
             }
+            if (Village.Development != null && Village.Development.Era >= 2)
+                Village.Commerce.Advance(Elapsed, seconds);
             Elapsed += seconds;
             if (previousDay != Forecast.Day)
                 Village.GetComponent<VillageMessenger>()?.Report("Inizia la stagione · " + Forecast.SeasonName,

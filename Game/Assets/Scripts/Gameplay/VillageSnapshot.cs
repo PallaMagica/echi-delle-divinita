@@ -8,7 +8,8 @@ namespace Echi.Gameplay
     internal sealed class VillageSnapshot
     {
         public int version = 2;
-        public string treasury;
+        public string treasury, caravans;
+        public VillageCommerce.Contact[] contacts;
         public string households, payroll, market, crafts, shopping, health, hygiene, dispensary;
         public bool wagesActive, marketOpenedToday;
         public int exportedBread, breadReserve, marketReserveSeconds;

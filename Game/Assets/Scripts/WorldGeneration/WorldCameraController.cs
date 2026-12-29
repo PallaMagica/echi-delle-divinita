@@ -92,6 +92,7 @@ public sealed class WorldCameraController : MonoBehaviour
         if (biomeWorld == null) biomeWorld = FindFirstObjectByType<InfiniteBiomeWorld>();
         EnsureMap();
         bool founding = village != null && !village.VillageStarted;
+        if (village != null && village.Commerce?.Visiting >= 0) { ResetPan(); return; }
         if (founding && village.Exploration != null && village.Exploration.Checking) { ResetPan(); return; }
         var direction = ReadMovement();
         if (direction.sqrMagnitude > 1f)
@@ -294,6 +295,7 @@ public sealed class BiomeMapView : MonoBehaviour
     private void OnGUI()
     {
         GUI.depth = 1000;
+        if (village != null && village.Commerce?.Visiting >= 0) return;
         if (controller == null || !controller.IsMapView || Event.current.type != EventType.Repaint && Event.current.type != EventType.MouseDown && Event.current.type != EventType.MouseUp && Event.current.type != EventType.Layout) return;
         if (backdrop == null)
         {
