@@ -24,11 +24,11 @@ Il problema è la classificazione dei contenuti oltre alla loro posizione.
 | Estremità superiore destra | Giorno, ora, pausa e velocità | Sempre |
 | Menu partita in alto a sinistra | Salva, carica, impostazioni | Su apertura |
 | Barra inferiore centrale | Lavori, Costruzioni, Scorte, Abitanti, Governo, Sapere | Sempre dopo la fondazione |
-| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni o Scorte |
+| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni, Scorte o Governo |
 | Sinistra, sopra la barra inferiore | Una vista operativa richiudibile | Altre funzioni di gestione |
 | Destra, sotto la fascia superiore | Scheda della persona, casa, campo o edificio selezionato | Solo con selezione |
 | Angolo inferiore sinistro | Accesso permanente alla Cronaca, non letti e breve avviso recente | Fuori dalle gallerie centrali, avviso quando serve |
-| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle tre finestre centrali e in Sapere |
+| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle quattro finestre centrali e in Sapere |
 
 La mappa è lo spazio principale. A pannelli chiusi restano solo fascia, barra
 comandi e accessi compatti. La scheda destra non ospita più i registri globali.
@@ -55,9 +55,11 @@ posizioni stabili. I valori del mockup sono illustrativi.
   vuoto tutte le barre restano vuote. Le medie conservano l'indicazione del periodo osservato.
 - **Abitanti:** registro, famiglie, alloggi; sottovista Comunità con benessere,
   fiducia, malcontento e cause. Il pulsante Mostra centra la visuale.
-- **Governo:** Udienze, accoglienza e amministratore con mandato,
-  autorizzazioni e decisioni recenti. Le richieste pendenti hanno un contatore
-  su Governo e un accesso diretto alle Udienze. Le notizie non diventano richieste.
+- In **Governo → Politiche** i ritratti di Clea, Doro e Mirto permettono
+  di confrontare le priorità prima di assegnare il mandato. Da qui si apre
+  anche **Accoglienza**. Il contatore delle richieste appare su Governo e
+  accanto a **Udienze**. Le altre categorie sono Tesoreria, Stipendi,
+  Mercato, Botteghe e Sanità.
 - **Sapere:** conoscenze, requisiti d'era e ricerca attiva. È il nome proposto
   per l'accesso alla vista Ricerche esistente, non una nuova meccanica.
   La progressione può usare una vista estesa, che sostituisce quella operativa

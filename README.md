@@ -507,10 +507,10 @@ La fascia superiore mostra legno, pietra, cibo, abitanti e letti; giorno, ora,
 pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
 **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere**.
 
-**Lavori**, **Costruzioni** e **Scorte** condividono una finestra centrale.
+**Lavori**, **Costruzioni**, **Scorte** e **Governo** condividono una finestra centrale.
 Scegli una categoria a sinistra e una scheda a destra. Per cambiare pagina
 usa le frecce o la rotella. Trascina l’angolo inferiore destro per regolare
-la dimensione delle tre finestre. Un doppio clic sullo stesso angolo
+la dimensione delle quattro finestre. Un doppio clic sullo stesso angolo
 ripristina quella iniziale.
 
 In **Lavori → Villaggio** usa **−** e **+** per cambiare gli incarichi.
@@ -532,9 +532,16 @@ alimentare. **Esc** chiude la vista visibile o annulla il tracciamento del campo
 Disposizione e riferimento visivo sono in [Interfaccia](UI_LAYOUT_DESIGN.md).
 Le assegnazioni iniziano sotto il controllo diretto del sovrano.
 
-Dalla seconda era, in **Governo**, puoi confrontare tre candidati. Seleziona un
-nome per leggere la sua valutazione della situazione, poi premi **Nomina**.
-Per cambiare persona revoca il mandato. Gli incarichi esistenti restano attivi.
+Dalla seconda era, in **Governo → Politiche**, puoi confrontare tre candidati.
+Seleziona un ritratto per leggere le priorità e la valutazione del villaggio.
+Con **Mandato** puoi impostare le autorizzazioni prima della nomina.
+Premi **Nomina** per conferire il mandato. Da **Gestisci** puoi modificarlo,
+sospenderlo o revocarlo. Per cambiare persona revoca il mandato. Gli
+incarichi esistenti restano attivi.
+
+**Accoglienza** raccoglie le decisioni sugli arrivi. Il numero accanto a
+**Udienze** indica quante richieste attendono una risposta. In **Mercato**
+trovi le città scoperte e, dalla terza era, le funzioni commerciali.
 
 - **Clea**, prudente, rinforza la raccolta prima che le scorte scendano sotto
   l'obiettivo. Aggiunge un margine pari a 30 secondi di consumo, arrotondato
