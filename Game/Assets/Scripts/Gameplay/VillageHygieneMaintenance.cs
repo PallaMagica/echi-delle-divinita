@@ -16,7 +16,9 @@ namespace Echi.Gameplay
         {
             public Vector3Int cell;
             public int latrine;
-            public bool priority, active;
+            public bool priority;
+            public int worker;
+            public bool active => worker > 0;
             public double age, work, waiting;
             public bool Due => latrine > 0 ? age >= Day : work >= StreetThreshold || active || waiting > 0;
             public bool Closed => latrine > 0 && age >= 2 * Day;
@@ -27,6 +29,13 @@ namespace Echi.Gameplay
         public double travel, cleaning, repairs;
         public bool preferStreet;
         public Task Current => tasks.Find(t => t.active);
+
+        private Task Assigned(int worker)
+        {
+            if (worker > 0)
+                foreach (var task in tasks) if (task.worker == worker) return task;
+            return null;
+        }
 
         public Task Register(Vector3Int cell, int latrine = 0)
         {
@@ -57,24 +66,25 @@ namespace Echi.Gameplay
             return candidate.waiting > other.waiting;
         }
 
-        public Task Select()
+        public Task Select(int worker = 1)
         {
-            var current = Current;
+            if (worker <= 0) return null;
+            var current = Assigned(worker);
             if (current != null && current.latrine > 0) return current;
             Task next = current;
             foreach (var t in tasks)
             {
-                if (!t.Due || (current != null && !t.Urgent)) continue;
+                if (t.active || !t.Due || (current != null && !t.Urgent)) continue;
                 if (Earlier(t, next)) next = t;
             }
-            if (current != null) current.active = false;
-            if (next != null) next.active = true;
+            if (current != null) current.worker = 0;
+            if (next != null) next.worker = worker;
             return next;
         }
 
-        public bool Work(double seconds)
+        public bool Work(double seconds, int worker = 1)
         {
-            var t = Current;
+            var t = Assigned(worker);
             if (t == null || seconds <= 0) return false;
             if (t.latrine > 0)
             {
@@ -89,7 +99,7 @@ namespace Echi.Gameplay
                 if (t.work > 0) return false;
             }
             preferStreet = t.latrine > 0;
-            t.active = false;
+            t.worker = 0;
             t.age = t.work = t.waiting = 0;
             return true;
         }
@@ -100,11 +110,11 @@ namespace Echi.Gameplay
             if (tasks == null || !Number(travel) || !Number(repairs) || !Number(cleaning)) return false;
             var streets = new HashSet<Vector3Int>();
             var latrines = new HashSet<int>();
-            int active = 0;
+            var workers = new HashSet<int>();
             foreach (var t in tasks)
             {
                 if (t == null || t.latrine < 0 || !Number(t.age) || !Number(t.work) ||
-                    !Number(t.waiting) || t.waiting > t.age || (t.active && ++active > 1)) return false;
+                    !Number(t.waiting) || t.waiting > t.age || t.worker < 0 || (t.active && !workers.Add(t.worker))) return false;
                 if (t.latrine == 0)
                 {
                     if (!streets.Add(t.cell) || (t.active && t.work == 0)) return false;

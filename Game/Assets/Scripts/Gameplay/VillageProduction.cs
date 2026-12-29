@@ -260,6 +260,20 @@ namespace Echi.Gameplay
 
         internal void DrawAssignment(Trade job)
         {
+            if (job == Trade.Caretaker)
+            {
+                bool enabled = GUI.enabled;
+                GUILayout.BeginHorizontal();
+                GUI.enabled = enabled && Jobs.Caretakers > 0;
+                if (GUILayout.Button("−", VillageUITheme.QuietButton)) { Assign(job, false); GUIUtility.ExitGUI(); }
+                GUI.enabled = enabled;
+                GUILayout.Label($"Igiene · {Jobs.Caretakers} addetti", VillageUITheme.Body);
+                GUI.enabled = enabled && Jobs.Unassigned > 0;
+                if (GUILayout.Button("+", VillageUITheme.QuietButton)) { Assign(job, true); GUIUtility.ExitGUI(); }
+                GUI.enabled = enabled;
+                GUILayout.EndHorizontal();
+                return;
+            }
             bool assigned = Jobs.Staffed(job);
             var previous = GUI.enabled;
             GUI.enabled = previous && (assigned || Jobs.Unassigned > 0);

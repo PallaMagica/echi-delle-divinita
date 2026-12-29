@@ -73,7 +73,8 @@ namespace Echi.Gameplay
             if (data.grainStock < 0 || data.berries < 0 || data.mushrooms < 0 || data.bread < 0 || data.eggs < 0 ||
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
-                data.production?.staff != null && (data.production.staff.Distinct().Count() != data.production.staff.Length ||
+                data.production?.staff != null && (data.production.staff.Length > data.residents.Length ||
+                data.production.staff.Where(job => job != Trade.Caretaker).GroupBy(job => job).Any(group => group.Count() > 1) ||
                 data.production.staff.Any(job => job <= Trade.None || job > Trade.Caretaker || job >= Trade.Merchant && data.era < 3 ||
                     job >= Trade.Explorer && data.era < 2)) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))

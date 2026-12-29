@@ -90,7 +90,6 @@ namespace Echi.Gameplay
             int streets = Crew.tasks.Count(t => t.Due && t.latrine == 0);
             int pending = Crew.tasks.Count(t => t.Due && t.latrine != 0);
             GUILayout.Label($"In attesa · {streets} strade e {pending} latrine", Body);
-            GUILayout.Label($"Addetti assegnati · {(village.Jobs.Staffed(Trade.Caretaker) ? 1 : 0)}", Muted);
             GUILayout.Label($"Cammino {Crew.travel:0} s · Pulizia {Crew.cleaning:0} s · Latrine {Crew.repairs:0} s", Muted);
             foreach (var t in Crew.tasks.Where(t => t.Due).OrderByDescending(t => t.active)
                 .ThenByDescending(t => t.Urgent).ThenByDescending(t => t.waiting))

@@ -79,6 +79,31 @@ namespace Echi.Gameplay
             var slot = workers.IndexOf(worker) - RegularJobs;
             return slot >= 0 && slot < trades.Count ? trades[slot] : Trade.None;
         }
+        public int Caretakers
+        {
+            get
+            {
+                int count = 0;
+                foreach (var job in trades) if (job == Trade.Caretaker) count++;
+                return count;
+            }
+        }
+
+        internal WorkerController SubstituteDoctor()
+        {
+            for (int i = workers.Count - Unassigned; i < workers.Count; i++)
+                if (!workers[i].Routine.Sick) return workers[i];
+            return null;
+        }
+
+        internal void ReplaceDoctor()
+        {
+            var doctor = Specialist(Trade.Doctor);
+            var substitute = SubstituteDoctor();
+            if (doctor == null || !doctor.Routine.Sick || substitute == null) return;
+            KeepSpecialist(Trade.Doctor, substitute);
+            AssignmentsChanged?.Invoke();
+        }
         public bool Staffed(Trade trade) => trades.Contains(trade);
         internal Trade[] CaptureTrades() => trades.ToArray();
         // Keep long journeys with the same resident when adjacent job slots change.
@@ -100,11 +125,12 @@ namespace Echi.Gameplay
 
         internal bool SetTrade(Trade trade, bool enable)
         {
-            if (trade == Trade.None || enable == Staffed(trade) || (enable && Unassigned == 0)) return false;
+            if (trade == Trade.None || (enable ? Unassigned == 0 || trade != Trade.Caretaker && Staffed(trade) : !Staffed(trade)))
+                return false;
             var explorer = Specialist(Trade.Explorer);
             var miner = Specialist(Trade.Miner);
             if (enable) trades.Add(trade);
-            else trades.Remove(trade);
+            else trades.RemoveAt(trades.LastIndexOf(trade));
             KeepSpecialist(Trade.Explorer, explorer);
             KeepSpecialist(Trade.Miner, miner);
             AssignmentsChanged?.Invoke();
@@ -248,7 +274,7 @@ namespace Echi.Gameplay
             {
                 var trade = TradeOf(worker);
                 role = VillageProduction.Role(trade);
-                trades.Remove(trade);
+                if (trade != Trade.None) trades.RemoveAt(slot - RegularJobs);
             }
             workers.RemoveAt(slot);
             ChangingWorkforce = true;

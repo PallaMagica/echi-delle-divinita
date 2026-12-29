@@ -47,8 +47,20 @@ namespace Echi.Gameplay
             if (village.Development.Production.Site(Trade.Doctor)?.IsComplete != true)
                 GUILayout.Label("Completa l’infermeria per avviare le visite.", Muted);
             else if (doctors == 0)
-                GUILayout.Label(village.Jobs.Staffed(Trade.Doctor) ? "Medico indisposto. Assegna un sostituto." :
-                    "Assegna un medico all’infermeria.", Muted);
+            {
+                if (!village.Jobs.Staffed(Trade.Doctor)) GUILayout.Label("Assegna un medico all’infermeria.", Muted);
+                else
+                {
+                    var substitute = village.Jobs.SubstituteDoctor();
+                    GUILayout.Label(substitute == null ? "Medico indisposto. Libera un adulto in salute." :
+                        "Medico indisposto. Un adulto libero può sostituirlo.", Muted);
+                    if (substitute != null && GUILayout.Button("Sostituisci con " + substitute.Routine.Name, Button))
+                    {
+                        village.Jobs.ReplaceDoctor();
+                        GUIUtility.ExitGUI();
+                    }
+                }
+            }
             if (!village.Jobs.Staffed(Trade.Apothecary))
                 GUILayout.Label("Manca uno speziale. Il medico può visitare anche senza rimedi.", Muted);
             if (state.patient != 0)

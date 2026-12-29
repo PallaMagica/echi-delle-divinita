@@ -47,7 +47,7 @@ public static class CityHealthPlayValidation
             var production = v.Development.Production;
             if (step == 6)
             {
-                Require(v.Jobs.Staffed(Trade.Doctor) && v.Jobs.Staffed(Trade.Caretaker), "staff restored");
+                Require(v.Jobs.Staffed(Trade.Doctor) && v.Jobs.Caretakers == 2, "staff restored");
                 Require(SnapshotTimes.Match(health, v.Health.ExportJson()) &&
                     SnapshotTimes.Match(hygiene, v.Hygiene.ExportJson()), "district and visit restored");
                 Require(economy.Families.VisitFee == 100, "held payment");
@@ -100,7 +100,8 @@ public static class CityHealthPlayValidation
             {
                 Require(economy.Crafts.Count(Good.Herbs) == 0 && !v.Dispensary.Carrying, "remedy delivered");
                 Require(production.Assign(Trade.Apothecary, false) && production.Assign(Trade.CraftPorter, false), "release");
-                Require(production.Assign(Trade.Doctor, true) && production.Assign(Trade.Caretaker, true), "health staff");
+                Require(production.Assign(Trade.Doctor, true) && production.Assign(Trade.Caretaker, true) &&
+                    production.Assign(Trade.Caretaker, true), "health staff");
                 Require(economy.Activate(), "payroll");
                 foreach (var worker in v.Residents) economy.Families.Pay(worker.Routine.EconomyId, 100, v.TradeOffer.Treasury);
                 // Jump to the guaranteed snow period and activate private visits after the grace period.

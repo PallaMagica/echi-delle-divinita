@@ -261,9 +261,9 @@ namespace Echi.Gameplay
             }
             if (job == Trade.Caretaker)
             {
-                if (village.Hygiene.Destination is Vector3 service)
+                if (village.Hygiene.Destination(Routine.EconomyId) is Vector3 service)
                 {
-                    if (movement.MoveTo(service, Speed)) village.Hygiene.Maintain(ManualSeconds);
+                    if (movement.MoveTo(service, Speed)) village.Hygiene.Maintain(Routine.EconomyId, ManualSeconds);
                     else village.Hygiene.Travel(Time.deltaTime);
                 }
                 return;

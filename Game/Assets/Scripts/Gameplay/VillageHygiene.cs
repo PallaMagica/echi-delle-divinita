@@ -188,14 +188,33 @@ namespace Echi.Gameplay
                 // One second of sweeping per occupant per day, two per full workshop day.
                 foreach (var task in occupied) task.work += step / day;
                 Crew.Advance(step);
+                foreach (var task in Crew.tasks)
+                {
+                    if (!task.active) continue;
+                    bool available = false;
+                    foreach (var worker in village.Residents)
+                        if (worker.Routine.EconomyId == task.worker)
+                        {
+                            available = village.Jobs.TradeOf(worker) == Trade.Caretaker && !worker.Routine.ShouldRest;
+                            break;
+                        }
+                    if (!available) task.worker = 0;
+                }
                 refresh -= step;
                 if (step == untilDawn)
                 {
+                    int newWater = 0, newToilets = 0;
                     foreach (var p in data.people)
                     {
                         p.water = water.Service(p.id) == 0 ? p.water + 1 : 0;
                         p.sanitation = sanitation.Service(p.id) == 0 ? p.sanitation + 1 : 0;
+                        if (p.water == 1) newWater++;
+                        if (p.sanitation == 1) newToilets++;
                     }
+                    if (newWater + newToilets > 0)
+                        village.GetComponent<VillageMessenger>()?.Report("Richieste di igiene",
+                            $"Nuove richieste · acqua {newWater}, latrine {newToilets}. Controlla distanze e posti in Abitanti → Igiene.",
+                            village.VillageCenter, false);
                     refresh = 0;
                 }
                 elapsed += step;
@@ -211,21 +230,18 @@ namespace Echi.Gameplay
             if (workshops.TryGetValue(kind, out var t)) t.work += seconds * 2.0 / VillageLife.DaySeconds;
         }
 
-        internal Vector3? Destination
+        internal Vector3? Destination(int worker)
         {
-            get
-            {
-                var task = Crew.Select();
-                if (task == null) return null;
-                return world != null ? world.GroundTilemap.GetCellCenterWorld(task.cell) :
-                    (Vector3)task.cell + new Vector3(.5f, .5f);
-            }
+            var task = Crew.Select(worker);
+            if (task == null) return null;
+            return world != null ? world.GroundTilemap.GetCellCenterWorld(task.cell) :
+                (Vector3)task.cell + new Vector3(.5f, .5f);
         }
 
         internal void Travel(float seconds) => Crew.travel += Math.Max(0, seconds);
-        internal void Maintain(float seconds)
+        internal void Maintain(int worker, float seconds)
         {
-            if (Crew.Work(seconds)) refresh = 0;
+            if (Crew.Work(seconds, worker)) refresh = 0;
         }
 
         public string ExportJson() => JsonUtility.ToJson(data);

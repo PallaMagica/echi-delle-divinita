@@ -51,6 +51,16 @@ public static class HygieneValidation
     public static void Maintenance()
     {
         var crew = new VillageHygieneMaintenance();
+        var parallel = new VillageHygieneMaintenance();
+        parallel.Register(Vector3Int.down, 5);
+        parallel.Register(Vector3Int.up, 6);
+        parallel.Advance(Day);
+        Require(parallel.Select(7).latrine == 5 && parallel.Select(9).latrine == 6 &&
+            parallel.Select(11) == null, "un incarico per intervento");
+        parallel.Work(2, 7);
+        parallel = JsonUtility.FromJson<VillageHygieneMaintenance>(JsonUtility.ToJson(parallel));
+        Require(parallel.Work(4, 7) && !parallel.Work(4, 9) && parallel.Work(2, 9) &&
+            parallel.repairs == 12, "due addetti dopo il caricamento");
         var first = crew.Register(Vector3Int.zero, 1);
         crew.Advance(Day);
         Require(first.Due && !first.Closed, "un giorno di preavviso");
