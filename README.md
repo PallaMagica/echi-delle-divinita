@@ -507,10 +507,10 @@ La fascia superiore mostra legno, pietra, cibo, abitanti e letti; giorno, ora,
 pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
 **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere**.
 
-**Lavori**, **Costruzioni**, **Scorte**, **Abitanti** e **Governo** condividono una finestra centrale.
+**Lavori**, **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere** condividono una finestra centrale.
 Scegli una categoria a sinistra e una scheda a destra. Per cambiare pagina
 usa le frecce o la rotella. Trascina l’angolo inferiore destro per regolare
-la dimensione delle cinque finestre. Un doppio clic sullo stesso angolo
+la dimensione delle sei finestre. Un doppio clic sullo stesso angolo
 ripristina quella iniziale.
 
 In **Lavori → Villaggio** usa **−** e **+** per cambiare gli incarichi.
@@ -528,7 +528,13 @@ benessere e la memoria del villaggio. **Salute** e **Igiene** sono disponibili
 dalla terza era.
 
 **Governo** separa politiche e **Udienze**.
-**Sapere** apre le ricerche. Selezionando una persona, una casa, un campo o un
+In **Sapere → Ricerche** seleziona una scheda per vedere cosa sblocca e
+quanto manca alla scoperta. Le consegne fanno avanzare Utensili primitivi
+e Muratura. Puoi avviare, sospendere e riprendere Agricoltura. In
+**Ricercatori** assegni gli abitanti alla casa del sapere e in **Ere**
+controlli i requisiti per il passaggio successivo.
+
+Selezionando una persona, una casa, un campo o un
 edificio, la sua scheda compare in una posizione fissa a destra. Sui piccoli
 schermi gestione e selezione si alternano. Il tutorial resta un obiettivo
 comprimibile in alto a sinistra. **Cronaca**, in basso a sinistra, apre i
@@ -853,7 +859,7 @@ riserva minima di pietra e priorità fra nuove case e upgrade. La campagna rigua
 le case già completate al suo avvio. Ogni miglioramento costa 6 pietre e aggiunge
 un posto al termine dei lavori. La sospensione lascia terminare il lavoro avviato.
 
-La schermata Ricerche mostra i requisiti della seconda era. Dalla nuova era,
+**Sapere → Ere** mostra i requisiti della seconda era. Dalla nuova era,
 puoi sospendere gli arrivi, autorizzare la casa del sapere e il granaio. Entrambi
 costano 6 legni e 4 pietre e vengono realizzati dai costruttori sui lotti collegati.
 Il granaio aggiunge 120 posti al deposito alimentare condiviso e dimezza la velocità di deterioramento.
@@ -968,13 +974,12 @@ resources. Configure the provisional **Masonry Extracted Stone Required** value
 on `PrototypeBootstrap` before Play mode (default tools plus masonry need 18 of
 the depot's 30 stone slots).
 
-Click **Ricerche** at the bottom right after founding the village. The dedicated,
-scrollable view shows requirements, progress, benefits and locked/in-progress/
-completed states for both automatic discoveries. Masonry is visible from the
-start with its tools prerequisite; a cloud-covered placeholder represents more
-distant knowledge, whose technologies and reveal rules are still to be added.
-Close with **Chiudi**, the bottom-right button, or Escape. Opening research keeps
-the simulation running but blocks camera movement/zoom and debug placement.
+Open **Sapere → Ricerche** after founding the village. Select a card to
+check requirements, progress and benefits. Tools and masonry advance with
+deliveries. Agriculture requires the research hall and a one-time payment.
+Use **Ricercatori** to assign researchers and **Ere** to check era requirements.
+Close with **×**, **Sapere** or Escape. Opening research keeps the simulation
+running but blocks camera movement, zoom and debug placement.
 
 If pebbles fill the depot before masonry completes, open **Scorte → Materiali → Pietra**.
 **Scarta 5 pietre**, followed by **Conferma**, frees space for extraction.

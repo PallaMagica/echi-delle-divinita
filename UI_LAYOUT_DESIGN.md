@@ -24,11 +24,11 @@ Il problema è la classificazione dei contenuti oltre alla loro posizione.
 | Estremità superiore destra | Giorno, ora, pausa e velocità | Sempre |
 | Menu partita in alto a sinistra | Salva, carica, impostazioni | Su apertura |
 | Barra inferiore centrale | Lavori, Costruzioni, Scorte, Abitanti, Governo, Sapere | Sempre dopo la fondazione |
-| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni, Scorte, Abitanti o Governo |
+| Centro, fra le due barre | Finestra ridimensionabile con categorie, schede e comandi | Lavori, Costruzioni, Scorte, Abitanti, Governo o Sapere |
 | Sinistra, sopra la barra inferiore | Una vista operativa richiudibile | Altre funzioni di gestione |
 | Destra, sotto la fascia superiore | Scheda della persona, casa, campo o edificio selezionato | Solo con selezione |
 | Angolo inferiore sinistro | Accesso permanente alla Cronaca, non letti e breve avviso recente | Fuori dalle gallerie centrali, avviso quando serve |
-| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle cinque finestre centrali e in Sapere |
+| Alto a sinistra, sotto la fascia | Obiettivo corrente del tutorial | Durante la guida, nascosto nelle sei finestre centrali |
 
 La mappa è lo spazio principale. A pannelli chiusi restano solo fascia, barra
 comandi e accessi compatti. La scheda destra non ospita più i registri globali.
@@ -65,10 +65,11 @@ posizioni stabili. I valori del mockup sono illustrativi.
   anche **Accoglienza**. Il contatore delle richieste appare su Governo e
   accanto a **Udienze**. Le altre categorie sono Tesoreria, Stipendi,
   Mercato, Botteghe e Sanità.
-- **Sapere:** conoscenze, requisiti d'era e ricerca attiva. È il nome proposto
-  per l'accesso alla vista Ricerche esistente, non una nuova meccanica.
-  La progressione può usare una vista estesa, che sostituisce quella operativa
-  e nasconde temporaneamente la scheda contestuale.
+- In **Sapere → Ricerche** le tre schede mostrano lo stato delle scoperte.
+  Sotto la selezione compaiono il beneficio e le barre di avanzamento.
+  Per Agricoltura la fascia inferiore riporta il costo o i ricercatori
+  assegnati e il comando disponibile. **Ricercatori** usa i controlli di
+  Lavori per la casa del sapere. **Ere** mostra i requisiti della prossima era.
 - **Cronaca:** notizie della sessione e storico degli avvisi. Le decisioni
   sulle richieste restano nel registro Udienze, già persistente nel salvataggio.
 - **Menu partita:** salvataggio, caricamento e preferenze, compresa la pausa
