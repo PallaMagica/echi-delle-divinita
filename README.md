@@ -71,9 +71,17 @@ Il tempo continua a scorrere anche nel villaggio. Puoi mettere in pausa
 o tornare con Esc. Se salvi in visita, al caricamento riparti dal villaggio.
 
 Dalla terza era ritrovi i contatti in **Governo → Mercato → Rotte**.
-Con il mercante al banco scegli **Apri rotta**. Per ogni merce indica
+Con il mercante al banco scegli **Apri rotta**. Gli **Scambi abituali**
+descrivono la specializzazione della città. In **Offerte di questo viaggio**
+vedi invece quali merci tratta la carovana in arrivo. Ad esempio, Thalassia
+può avere già lana a sufficienza e offrire tuniche. Seleziona un’offerta
+per preparare un ordine al prezzo indicato. Controlla quantità e priorità
+prima di autorizzarlo. L’ordine rimane valido per le visite successive.
+
+Per ogni merce indica
 acquisto o vendita, quantità massima per viaggio, prezzo limite in centesimi
-e priorità da 1 a 9. Il mercante esegue prima gli ordini di priorità 9.
+e priorità da 1 a 9. Il mercante vende prima di acquistare.
+In ciascun gruppo esegue prima gli ordini di priorità 9.
 Controlla il registro per le quantità effettive e i motivi delle mancate
 consegne. Puoi sospendere o revocare una rotta. Le merci rimaste e il
 denaro della carovana rientrano nella città di origine.

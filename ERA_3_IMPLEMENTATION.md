@@ -152,5 +152,65 @@ di fondi. Il confronto non isola i due effetti. Sul seme 5678 la cassa finale
 è inferiore al costo di un’altra giornata. La tenuta su più anni di paghe,
 con rotte regolari, sanità e botteghe attive insieme, resta da verificare.
 
+## Fase 7 — Quattro cicli con rotte, botteghe e servizi attivi
+
+- [x] Partire dalla fondazione e aprire una rotta con Thalassia.
+- [x] Costruire e presidiare ovile, tessitoria, sartoria, orto aromatico,
+  erboristeria e infermeria. Servire il quartiere con un pozzo e una latrina.
+- [x] Misurare consegne locali, importazioni, visite con rimedio, copertura,
+  pulizia e riparazioni. Distinguere il personale assegnato dal lavoro svolto.
+- [x] Al termine di ogni ciclo salvare, ricaricare e proseguire dalla città
+  ripristinata. Verificare anche la conservazione del denaro rispetto al
+  saldo netto degli scambi, includendo i pagamenti sulla rotta.
+
+### Procedura
+
+Usare la stessa copia di prova della fase 6 e il metodo batch
+`CityProgressionValidation.RunIntegrated` con `-balanceSeed 1234` oppure
+`-balanceSeed 5678`. Ripetere con `-districtReserve` per la seconda strategia.
+Il conteggio parte con paghe attive, rotta aperta, edifici ultimati e addetti
+assegnati. Ogni ciclo comprende quattro stagioni, pari a 1.440 secondi
+simulati. I contatori delle attività includono la preparazione del quartiere.
+Il log riporta `DISTRICT` durante la partita, `CITY_CYCLE` prima di ogni
+salvataggio e `PROGRESSION_PASS` dopo la quarta ricarica. Il test richiede
+anche una visita con rimedio. Su semi diversi gli inverni e i bisogni
+possono cambiare. Un controllo fallito richiede di esaminare i contatori.
+
+Le due strategie usano paghe di una dracma e imposta progressiva.
+Il sovrano vende pane e legno alle carovane itineranti. A Thalassia offre
+due lane ad almeno una dracma e autorizza l’acquisto di una tunica fino a
+tre dracme per visita. Gli ordini rimangono soggetti alle offerte reali,
+alle riserve per le paghe e alla presenza del mercante.
+
+- **Base**. Fino a sette raccoglitori, un campo ogni cinque adulti
+  lavoratori e una giornata di paghe accantonata prima dell’attivazione.
+- **Riserva**. Fino a nove raccoglitori, un campo ogni cinque residenti,
+  due boscaioli, al massimo un raccoglitore di pietre e due giornate di
+  paghe accantonate. Cambiano anche le date di apertura e le posizioni
+  disponibili per gli edifici. Il confronto riguarda le strategie complete.
+
+### Risultati dei quattro cicli
+
+| Seme | Strategia | Abitanti finali | Fame (s) | Cassa (dr.) | Arretrati (dr.) | Tuniche locali / importate | Visite con rimedio | Utenti acqua / latrina |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1234 | Base | 56 | 0,6 | 90,52 | 0,00 | 55 / 15 | 4 | 12 / 16 |
+| 1234 | Riserva | 58 | 0,0 | 5,30 | 0,00 | 53 / 17 | 7 | 9 / 12 |
+| 5678 | Base | 57 | 95,1 | 13,26 | 0,00 | 47 / 4 | 9 | 24 / 16 |
+| 5678 | Riserva | 61 | 0,0 | 0,00 | 116,77 | 42 / 6 | 5 | 24 / 12 |
+
+La fame è misurata dalla fondazione. Cassa e arretrati sono valori finali.
+Sul seme 5678 la strategia base aveva ancora 60,50 dracme di arretrati
+alla prima ricarica. Con la strategia Riserva le scorte non sono scese
+sotto otto razioni dal primo servizio al mercato su entrambi i semi.
+La spesa per il personale resta critica. Un solo pozzo e una sola latrina
+coprono solo parte della popolazione. Le due prove per seme non bastano
+a stabilire nuove tariffe o nuove soglie universali.
+
+Thalassia non ha acquistato lana in queste prove. La scheda della rotta
+ora distingue gli scambi abituali dalle offerte della singola carovana.
+I controlli su tempi di viaggio e scadenze dei singoli prodotti tollerano
+l’arrotondamento di Unity. Saldi, identificativi e numero di unità devono
+corrispondere esattamente.
+
 Riferimenti di progetto: [economia](ECONOMY_DESIGN.md), [salute](HEALTH_DESIGN.md),
 [progressione](RESEARCH_DESIGN.md) e [governo](GOVERNANCE_DESIGN.md).
