@@ -15,6 +15,8 @@ namespace Echi.Gameplay
     {
         private static int[] targets;
         private WorkerMovement[] walkers;
+        private WorkerController[] marchers;
+        private VillageJobCoordinator roster;
         private Vector2[] stops;
         private int[] destination;
         private float departure;
@@ -34,6 +36,10 @@ namespace Echi.Gameplay
             for (int i = 0; i < walkers.Length; i++)
             {
                 if (Time.time - departure < (i / groupSize) % 60 / 20f) continue;
+                // Never compete with a real order, sick leave or the trip home.
+                var person = marchers[i];
+                if (person == null || roster.SlotOf(person) < roster.WorkforceCount - roster.Unassigned ||
+                    person.Routine.ShouldRest || person.Routine.Resting || person.Routine.Returning) continue;
                 var mover = walkers[i];
                 if (!mover.MoveTo(stops[destination[i]], 2.2f) && !mover.Unreachable) continue;
                 if (!mover.Unreachable) arrivals++;
@@ -101,8 +107,9 @@ namespace Echi.Gameplay
                     if (!district) stops = jobs.Roads.Capture().OrderBy(r => r.cell.x).ThenBy(r => r.cell.y)
                         .Select(r => (Vector2)v.Terrain.GroundTilemap.GetCellCenterWorld(r.cell)).ToArray();
                     if (stops.Length < 4) throw new InvalidOperationException("Insufficient roads");
-                    walkers = jobs.Workers.Skip(jobs.Workers.Count - jobs.Unassigned)
-                        .Select(w => w.GetComponent<WorkerMovement>()).ToArray();
+                    roster = jobs;
+                    marchers = jobs.Workers.Skip(jobs.WorkforceCount - jobs.Unassigned).ToArray();
+                    walkers = marchers.Select(w => w.GetComponent<WorkerMovement>()).ToArray();
                     destination = Enumerable.Range(0, walkers.Length).Select(i => (groupSize == 1 ? i : i / groupSize * 17) % stops.Length).ToArray();
                     departure = Time.time;
                 }
@@ -115,6 +122,7 @@ namespace Echi.Gameplay
                 long memory = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
                 long peak = memory;
                 int initial = movement.Sum(m => m.RoutesPlanned);
+                int reused = movement.Sum(m => m.RoutesReused);
                 int gc = GC.CollectionCount(0);
                 double start = v.Life.Elapsed;
                 arrivals = 0;
@@ -133,7 +141,7 @@ namespace Echi.Gameplay
                 }
                 int collections = GC.CollectionCount(0) - gc;
                 long end = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
-                Debug.Log($"BENCH_LOAD cities={distant.Length} group={groupSize} seconds={seconds} startBytes={memory} endBytes={end} peakBytes={Math.Max(peak, end)}");
+                Debug.Log($"BENCH_LOAD cities={distant.Length} group={groupSize} seconds={seconds} startBytes={memory} endBytes={end} peakBytes={Math.Max(peak, end)} reused={movement.Sum(m => m.RoutesReused)-reused}");
                 samples.Sort();
                 double Percentile(double p) => samples[(int)Math.Ceiling(samples.Count * p) - 1];
                 Debug.Log(FormattableString.Invariant($"BENCH_RESULT n={v.Residents.Count} speed={speed} fps={samples.Count/prev:F1} p50={Percentile(.5):F2} p95={Percentile(.95):F2} p99={Percentile(.99):F2} max={samples[samples.Count-1]:F2} sim={(v.Life.Elapsed-start)/prev:F2} gc={collections} routes={movement.Sum(m => m.RoutesPlanned)-initial} free={jobs.Unassigned} frames={samples.Count} paints={renders} walkers={walkers?.Length ?? 0} arrivals={arrivals}"));
