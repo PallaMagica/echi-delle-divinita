@@ -80,6 +80,12 @@ namespace Echi.Gameplay
             }
             DrawDiplomacy(port, selectedCity);
             port.City(selectedCity).DrawSummary();
+            if (GUILayout.Button("Mostra sulla mappa", Button))
+            {
+                Camera.main.GetComponent<WorldCameraController>()?.FocusVillage(port.CityCenter(selectedCity));
+                CloseOperation();
+                GUIUtility.ExitGUI();
+            }
             if (GUILayout.Button("Visita città", Button) && port.Visit(selectedCity))
             {
                 village.Development.ClearSelection();

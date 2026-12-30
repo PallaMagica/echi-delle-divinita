@@ -12,6 +12,7 @@ namespace Echi.Gameplay
             public int id, distance;
             public Vector2Int cell;
             public string economy;
+            public Lot[] lots;
             [NonSerialized] internal ForeignCity city;
             [NonSerialized] internal ExpeditionSite site;
         }
@@ -107,10 +108,12 @@ namespace Echi.Gameplay
         // The seed chooses among reachable sites, with enough separation for distinct markers.
         internal void Plan(List<(Vector3Int cell, int distance)> land)
         {
+            var trees = DistrictTrees();
+            var ranked = new List<(uint score, Vector2Int cell, int distance)>(8);
             for (int id = 0; id < contacts.Length; id++)
             {
                 if (contacts[id] != null) continue;
-                uint best = 0;
+                ranked.Clear();
                 foreach (var candidate in land)
                 {
                     var cell = (Vector2Int)candidate.cell;
@@ -120,9 +123,22 @@ namespace Echi.Gameplay
                         { near = true; break; }
                     if (near) continue;
                     uint score = InfiniteBiomeWorld.Hash(cell.x, cell.y, unchecked(seed + 397 * id + 5473));
-                    if (contacts[id] != null && score <= best) continue;
-                    best = score;
-                    contacts[id] = new Contact { id = id, distance = candidate.distance, cell = cell };
+                    if (ranked.Count == 8 && score <= ranked[7].score) continue;
+                    if (ranked.Count == 8) ranked.RemoveAt(7);
+                    int rank = ranked.Count;
+                    while (rank > 0 && score > ranked[rank - 1].score) rank--;
+                    ranked.Insert(rank, (score, cell, candidate.distance));
+                }
+                // Prefer a complete district, keeping the best available coast on small islands.
+                int best = 0;
+                for (int i = 0; i < ranked.Count; i++)
+                {
+                    var candidate = ranked[i];
+                    int size = PlanDistrict(candidate.cell, trees);
+                    if (size <= best) continue;
+                    contacts[id] = new Contact { id = id, distance = candidate.distance, cell = candidate.cell };
+                    best = size;
+                    if (size == 14) break;
                 }
             }
         }
@@ -152,6 +168,7 @@ namespace Echi.Gameplay
                 c.city = new ForeignCity(seed, c.id, village.Life.Elapsed);
                 c.site = new ExpeditionSite { kind = SiteKind.City, cityId = c.id, cell = c.cell, pending = true };
                 sites.Add(c.site);
+                Settle(c);
             }
         }
 
@@ -162,7 +179,7 @@ namespace Echi.Gameplay
             foreach (var c in contacts)
             {
                 if (c == null) continue;
-                saved.Add(new Contact { id = c.id, cell = c.cell, distance = c.distance, economy = c.city?.ExportJson() });
+                saved.Add(new Contact { id = c.id, cell = c.cell, distance = c.distance, lots = c.lots, economy = c.city?.ExportJson() });
             }
             data.contacts = saved.ToArray();
             if (data.era >= 3) data.caravans = Caravans.ExportJson();
@@ -186,7 +203,7 @@ namespace Echi.Gameplay
             }
             foreach (var c in entries)
             {
-                if (c == null || (uint)c.id >= 3 || !ids.Add(c.id) || !seen.Add(c.cell) ||
+                if (c == null || (uint)c.id >= 3 || !ids.Add(c.id) || !seen.Add(c.cell) || !ValidDistrict(c, seen) ||
                     c.distance < 1 || c.distance > 56) return false;
                 var site = cities[c.id];
                 if (site == null)
@@ -214,6 +231,7 @@ namespace Echi.Gameplay
                 if (string.IsNullOrEmpty(c.economy)) continue;
                 c.city = ForeignCity.Restore(c.economy);
                 c.site = village.Exploration.Sites.At(c.cell);
+                Settle(c);
             }
         }
     }

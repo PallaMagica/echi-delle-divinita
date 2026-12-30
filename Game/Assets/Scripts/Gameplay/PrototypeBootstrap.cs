@@ -36,6 +36,9 @@ namespace Echi.Gameplay
         private WorkerController[] workers;
         private ConstructionSite construction;
         private readonly List<ConstructionSite> houses = new List<ConstructionSite>();
+        internal InfiniteBiomeWorld Terrain => biomeWorld;
+        internal bool FreeDistrictCell(Vector3Int cell) =>
+            !reservedPathCells.Contains(cell) && !reservedHouseCells.Contains(cell);
         internal bool ReserveDiscovery(Vector3Int cell) =>
             !reservedPathCells.Contains(cell) && reservedHouseCells.Add(cell);
 
@@ -203,6 +206,7 @@ namespace Echi.Gameplay
             if (villageStarted)
             {
                 Life.Advance(Time.deltaTime);
+                if (Development.Era >= 2) Commerce.DisplayDistricts(Camera.main);
                 if (Time.timeScale > 0f && Time.time >= nextHousingDecision)
                 {
                     nextHousingDecision = Time.time + 1f;

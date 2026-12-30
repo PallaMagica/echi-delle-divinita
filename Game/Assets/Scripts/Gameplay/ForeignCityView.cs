@@ -86,6 +86,12 @@ namespace Echi.Gameplay
                 GUI.DrawTexture(new Rect(foot.x - size / 2, foot.y - size, size, size), texture, ScaleMode.ScaleToFit);
         }
 
+        private void DrawBuilding(int column, Vector2 foot, float size)
+        {
+            GUI.DrawTextureWithTexCoords(new Rect(foot.x - size / 2, foot.y - size, size, size),
+                Architecture, new Rect(column / 5f, (2 - Id) / 3f, .2f, 1f / 3));
+        }
+
         private static void Fill(Rect area, Color tint)
         {
             Color previous = GUI.color;
@@ -117,12 +123,13 @@ namespace Echi.Gameplay
                 Fill(new Rect(site.x - 5, Mathf.Min(site.y, market.y), 10, Mathf.Abs(site.y - market.y)), road);
             }
             Fill(new Rect(0, 369, w, 12), road);
-            Picture("Buildings/market", market, 64);
+            DrawBuilding(MarketArt, market, 64);
             for (int i = 0; i < s.beds / 2 + (s.project == House ? 1 : 0); i++)
             {
                 int plot = (Seed & 1) == 0 ? i : 6 - i;
-                Picture(i < s.beds / 2 ? "Buildings/stone_house" : "Buildings/construction",
-                    new Vector2((plot + .5f) * w / 7, 365), 57);
+                var home = new Vector2((plot + .5f) * w / 7, 365);
+                if (i < s.beds / 2) DrawBuilding(0, home, 57);
+                else Picture("Buildings/construction", home, 57);
             }
             int workers = 0;
             for (int i = 0; i < Lines; i++)
@@ -130,7 +137,8 @@ namespace Echi.Gameplay
                 if (!s.built[i] && s.project != i) continue;
                 Vector2 site = Site(i);
                 Recipe r = Line(i);
-                Picture("Buildings/" + (s.project == i ? "construction" : r.sprite), site, 64);
+                if (s.project == i) Picture("Buildings/construction", site, 64);
+                else DrawBuilding(WorkshopArt(i), site, 64);
                 GUI.Box(new Rect(site.x - 52, site.y + 2, 104, 22), s.project == i ? "Cantiere" : r.name);
                 if (s.project == i || s.progress[i] > 0)
                 {

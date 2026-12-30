@@ -94,6 +94,11 @@ public sealed class WorldCameraController : MonoBehaviour
         bool founding = village != null && !village.VillageStarted;
         if (village != null && village.Commerce?.Visiting >= 0) { ResetPan(); return; }
         if (founding && village.Exploration != null && village.Exploration.Checking) { ResetPan(); return; }
+        if (!IsMapView && village != null && village.VillageStarted && Keyboard.current?.hKey.wasPressedThisFrame == true)
+        {
+            FocusVillage(village.VillageCenter);
+            return;
+        }
         var direction = ReadMovement();
         if (direction.sqrMagnitude > 1f)
             direction.Normalize();

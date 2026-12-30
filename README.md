@@ -92,10 +92,23 @@ consumato e non ne resta traccia, occorre una nuova infornata.
 Dalla seconda era assegna un esploratore in **Lavori**. Quando avvista
 una città, il simbolo appare sulla carta dei biomi. Al rientro registra
 il contatto in **Cronaca**. Apri **Governo → Città scoperte** e scegli
-**Visita città** per osservare botteghe, scorte e decisioni locali.
+**Mostra sulla mappa** per centrare la telecamera sul mercato. Puoi muoverti
+con WASD o le frecce e usare la rotella per lo zoom. Premi **H** per tornare
+al tuo villaggio. **Visita città** apre il riepilogo di botteghe, scorte e decisioni locali.
 Thalassia produce tessuti e tuniche, Petrea pietra e rame, Elaia olive e olio.
 Il tempo continua a scorrere anche nel villaggio. Puoi mettere in pausa
 o tornare con Esc. Se salvi in visita, al caricamento riparti dal villaggio.
+
+Sulla mappa ogni città occupa terreno libero attorno al mercato. I percorsi
+collegano fino a sette case e sette sedi produttive. Le città crescono secondo
+le decisioni del consiglio locale. I salvataggi conservano i lotti e i percorsi.
+Nei vecchi salvataggi il quartiere viene pianificato attorno al contatto esistente.
+Su una costa stretta gli edifici che non trovano spazio restano visibili nel
+riepilogo. La posizione degli edifici nel riepilogo è schematica.
+
+Thalassia usa intonaco chiaro e tegole rosse, Petrea grandi blocchi di basalto
+e rame, Elaia padiglioni aperti in legno. Per rigenerare le quindici immagini
+con Pillow esegui `python3 Tools/Art/Export-ForeignArchitecture.py`.
 
 La visita mostra un quartiere animato con mercato, strade, case e botteghe.
 Il consiglio locale decide assunzioni e cantieri. Gli addetti si muovono tra

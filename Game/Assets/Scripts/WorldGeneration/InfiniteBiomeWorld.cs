@@ -108,6 +108,10 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private readonly Dictionary<Vector3Int, int> villageTreeStock = new Dictionary<Vector3Int, int>();
     private int startingPebblesRequired = 6;
     private readonly HashSet<Vector3Int> farmlandCells = new HashSet<Vector3Int>();
+    internal HashSet<Vector3Int> DistrictPlots { get; } = new();
+    internal HashSet<Vector3Int> DistrictCells { get; } = new();
+    internal bool HasDistrictResource(Vector3Int cell) =>
+        foodSources.ContainsKey(cell) || stoneSources.ContainsKey(cell) || debugResourceTiles.ContainsKey(cell);
     public bool IsFarmlandCell(Vector3Int cell) => farmlandCells.Contains(cell);
     public void ReserveFarmland(IEnumerable<Vector3Int> cells)
     {
@@ -137,7 +141,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         reason = "Seleziona una cella di terra libera e generata.";
         if ((!initialized && !Initialize()) || decorationTilemap == null || baseTilemap == null) return false;
         var cell = baseTilemap.WorldToCell(position);
-        if (!baseTilemap.HasTile(cell) || IsFarmlandCell(cell) || decorationTilemap.HasTile(cell) ||
+        if (!baseTilemap.HasTile(cell) || DistrictCells.Contains(cell) || IsFarmlandCell(cell) || decorationTilemap.HasTile(cell) ||
             (pathTilemap != null && pathTilemap.HasTile(cell)) ||
             debugResourceTiles.ContainsKey(cell) || SampleBiome(cell.x, cell.y) < 2) return false;
         var center = (Vector2)decorationTilemap.GetCellCenterWorld(cell);

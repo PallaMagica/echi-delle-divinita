@@ -264,6 +264,7 @@ namespace Echi.Gameplay
         private void RefreshStructures()
         {
             blockedStructures.Clear();
+            blockedStructures.UnionWith(world.DistrictPlots);
             foreach (var house in FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
             {
                 if (house == null || !house.IsPrepared) continue;

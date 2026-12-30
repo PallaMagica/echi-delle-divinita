@@ -23,6 +23,9 @@ public static class ForeignCityValidation
 
     public static void Check()
     {
+        var architecture = Resources.Load<Texture2D>("foreign_architecture");
+        Require(architecture != null && architecture.width == 160 && architecture.height == 96 &&
+            architecture.filterMode == FilterMode.Point && architecture.mipmapCount == 1, "atlante delle città");
         var atlas = Resources.Load<Texture2D>("foreign_people");
         Require(atlas != null && atlas.width == 128 && atlas.height == 48 &&
             atlas.filterMode == FilterMode.Point && atlas.mipmapCount == 1, "atlante dei popoli");

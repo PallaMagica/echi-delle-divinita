@@ -29,6 +29,31 @@ public static class CityTradePlayValidation
         if (!ok) throw new Exception("City trade " + step + " · " + message);
     }
 
+    private static Vector2 districtCenter;
+    private static void Focus(VillageCommerce port)
+    {
+        var center = port.CityCenter(0);
+        Camera.main.transform.position = new Vector3(center.x, center.y, Camera.main.transform.position.z);
+    }
+
+    private static void CheckDistrict(VillageCommerce port)
+    {
+        var market = GameObject.Find("Thalassia");
+        Require(market != null && port.CityCenter(0) == districtCenter &&
+            market.GetComponent<SpriteRenderer>().sprite.texture == Resources.Load<Texture2D>("foreign_architecture"),
+            "world market");
+        int buildings = 0, residents = 0, lanes = 0;
+        foreach (var renderer in market.GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (!renderer.enabled || renderer.sprite == null) continue;
+            if (renderer.sprite.texture.name == "foreign_architecture") buildings++;
+            if (renderer.sprite.texture.name == "foreign_people") residents++;
+            if (renderer.name == "Via") lanes++;
+        }
+        Debug.Log($"DISTRICT buildings={buildings} residents={residents} lanes={lanes}");
+        Require(buildings >= 10 && residents >= 8 && lanes > 0, "populated world district");
+    }
+
     private static void Tick()
     {
         try
@@ -53,6 +78,9 @@ public static class CityTradePlayValidation
                 Require(port.Visiting < 0 && port.Known(0) && routes.HasRoute(0), "contact and route");
                 Require(port.Balance == balance && SnapshotTimes.Match(manifest, routes.ExportJson()), "cargo on reload");
                 Require(port.Relations(0) == 10 && !port.Negotiate(0, DiplomaticAction.Gift), "saved diplomacy");
+                var district = GameObject.Find("Thalassia").transform.Find("Quartiere di Thalassia");
+                Require(!district.gameObject.activeSelf, "distant district sleeps on reload");
+                Focus(port);
                 Require(port.Visit(0), "revisit");
                 port.Leave();
                 Time.timeScale = 15;
@@ -63,6 +91,7 @@ public static class CityTradePlayValidation
             {
                 if (port.Count(TradeItem.Tunic) == 0) return;
                 Require(port.Count(TradeItem.Tunic) == 1 && port.Balance == balance - 300, "single imported tunic");
+                CheckDistrict(port);
                 Require(port.Relations(0) == 15, "trade improves relations");
                 Debug.Log("CITY_TRADE_PASS expedition, caravan, route, visit, reload and settlement");
                 EditorApplication.Exit(0);
@@ -82,6 +111,8 @@ public static class CityTradePlayValidation
             else if (step == 1)
             {
                 if (!port.Known(0)) return;
+                districtCenter = port.CityCenter(0);
+                Focus(port);
                 v.Exploration.Expedition.Assign(false);
                 typeof(VillageDevelopment).GetProperty("Era").SetValue(v.Development, 3);
                 v.Jobs.TrySetAssignments(0, 1, 0, 0);
@@ -94,6 +125,7 @@ public static class CityTradePlayValidation
             {
                 depot.TryDeposit(depot.FreeWoodSpace);
                 if (!production.Market.IsComplete) return;
+                CheckDistrict(port);
                 Require(production.Assign(Trade.Merchant, true), "activate market");
                 Require(treasury.TryCredit(2000, "Test"), "fund city");
                 step++;

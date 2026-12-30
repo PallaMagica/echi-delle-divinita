@@ -135,6 +135,8 @@ namespace Echi.Gameplay
             controller?.FocusVillage(center);
         }
 
+        internal void RevealDistrict(Vector2Int center, int radius) => Reveal(center, radius);
+
         private void Reveal(Vector2Int center, int radius)
         {
             for (int y = -radius; y <= radius; y++)
