@@ -71,8 +71,8 @@ def gesture(frame, role, t):
     elif role == doctor:
         x = (10, 11, 12, 11)[t]
         draw.line((9, 10, x, 11), skin)
-        draw.rectangle((x, 9, x+1, 10), green)
-        draw.point((x, 8), wood)
+        # The renderer adds the carried dose only for a visit with medicine.
+        draw.point((x, 10), skin)
     elif role == scout:
         y = (10, 8, 7, 8)[t]
         draw.line((8, 11, 9, y), skin)

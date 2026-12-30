@@ -192,7 +192,7 @@ namespace Echi.Gameplay
             if (!Resting(state.patient) || !DoctorAvailable(state.doctor)) { Cancel(); return; }
             var patient = people[state.patient];
             if (!patient.worker.Routine.Sheltered) return;
-            village.Development.Production.Infirmary?.Workshop?.MarkWorking();
+            village.Development?.Production.Infirmary?.Workshop?.MarkWorking();
             state.progress += seconds;
             if (state.progress < Hour / 2) return;
             if (Families.VisitFee != state.fee || state.fee > 0 && (Families.Patient != state.patient ||

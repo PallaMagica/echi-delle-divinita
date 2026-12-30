@@ -102,6 +102,15 @@ public static class HealthValidation
                 Require(VillageHealth.IsValid(save) && health.TryRestore(save) &&
                     families.TryRestore(families.ExportJson()) && health.ExportJson() == save, "ripresa");
             }
+            typeof(PrototypeBootstrap).GetProperty("Health").SetValue(village, health);
+            var doctor = workers[0];
+            typeof(WorkerController).GetField("village", Instance).SetValue(doctor, village);
+            typeof(WorkerController).GetProperty("ActiveTrade", Instance).SetValue(doctor, Trade.Doctor);
+            string Held() => Call(doctor, "CargoFor", Trade.Doctor).ToString();
+            string ordinary = health.ExportJson(), unpaid = families.ExportJson();
+            Work(1);
+            Require(families.VisitFee == 100 && Held() == "None", "assistenza senza fiala");
+            Require(health.TryRestore(ordinary) && families.TryRestore(unpaid), "ripristino senza rimedi");
             for (int i = 0; i < 12; i++) Require(health.AddDose(), "scorta");
             string before = health.ExportJson(), accounts = families.ExportJson();
             Work(1);
@@ -114,7 +123,9 @@ public static class HealthValidation
             Call(health, "Advance", 258 * Hour, Hour / 2);
             Work(3);
             Reload();
+            Require(Held() == "Remedy", "fiala durante la cura dopo il caricamento");
             Work(4.5f);
+            Require(Held() == "None", "fiala rimossa al termine della visita");
             Work(1);
             Call(health, "SetEmergency", false);
             Work(7.5f);

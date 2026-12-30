@@ -15,8 +15,8 @@ Per rigenerarlo dalla radice del progetto usa
 | 36–37 | Lingotti di rame e ferro |
 
 Il trasportatore delle botteghe mostra il lotto in viaggio al deposito oppure
-la dose per l’infermeria. Il medico mostra la dose durante il tragitto verso
-il paziente. Al suo arrivo la fiala fa parte della posa di cura.
+la dose per l’infermeria. Il medico mostra la fiala durante il tragitto e la visita solo se ha
+prelevato una dose. Per l’assistenza ordinaria usa lo stesso gesto a mani libere.
 
 La cera arriva insieme al miele. Cenere e lingotti entrano direttamente
 nelle scorte. Le loro quattro sprite sono pronte nel foglio e restano fuori

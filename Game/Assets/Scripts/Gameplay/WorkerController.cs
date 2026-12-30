@@ -134,8 +134,7 @@ namespace Echi.Gameplay
                 if (village.Economy.Crafts.CargoProduct is Good product)
                     return CargoKind.Wool + (int)product;
             }
-            // At the patient's side the doctor's treatment pose already includes a vial.
-            if (role == Trade.Doctor && ActiveTrade != Trade.Doctor && Routine != null &&
+            if (role == Trade.Doctor && Routine != null &&
                 village.Health.CarriesDose(Routine.EconomyId)) return CargoKind.Remedy;
             return CargoKind.None;
         }
