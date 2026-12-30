@@ -44,6 +44,7 @@ namespace Echi.Gameplay
         int Count(TradeItem item);
         int Limit(TradeItem item, bool import, int price, out string reason);
         bool Exchange(TradeItem item, bool import, int price, int quantity, string partner);
+        void RecordTrade(int id);
         void Report(string message);
     }
 }

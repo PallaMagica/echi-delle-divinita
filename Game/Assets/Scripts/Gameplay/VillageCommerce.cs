@@ -105,6 +105,8 @@ namespace Echi.Gameplay
             return true;
         }
 
+        void ITradePort.RecordTrade(int id) => City(id).RecordTrade();
+
         public void Report(string message) => village.GetComponent<VillageMessenger>()?.Report(
             "Commercio esterno", message, village.VillageCenter, false, VillageMessenger.Kind.Commerce);
     }

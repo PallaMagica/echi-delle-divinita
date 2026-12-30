@@ -266,8 +266,10 @@ namespace Echi.Gameplay
         private static void Execute(Route route, ITradePort port, string skipped)
         {
             string partner = port.Name(route.id);
+            bool traded = false;
             foreach (var order in route.orders)
-                Exchange(port, partner, route.cargo, order, null, route.log, skipped);
+                traded |= Exchange(port, partner, route.cargo, order, null, route.log, skipped);
+            if (traded) port.RecordTrade(route.id);
             port.Report(partner + " · " + (skipped ?? (route.orders.Count == 0 ?
                 "nessun ordine" : "registro del mandato aggiornato")));
         }

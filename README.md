@@ -113,6 +113,31 @@ Controlla il registro per le quantità effettive e i motivi delle mancate
 consegne. Puoi sospendere o revocare una rotta. Le merci rimaste e il
 denaro della carovana rientrano nella città di origine.
 
+## Popoli e diplomazia
+
+Dopo il rapporto dell’esploratore, scegli una città in **Governo → Città scoperte**
+oppure, dalla terza era, in **Governo → Mercato → Rotte**. Apri **Diplomazia**
+per vedere il popolo, l’ultima decisione e gli effetti delle scelte disponibili.
+
+| Città | Popolo | Carattere | Rapporti iniziali | Dono | Tributo | Primo scambio del giorno |
+|---|---|---|---:|---:|---:|---:|
+| Thalassia | Talassiani, umani | Mercantili | 0 | +10 | −25 | +5 |
+| Petrea | Petrei, ciclopi | Territoriali | −15 | +8 | −30 | +2 |
+| Elaia | Eleati, centauri | Ospitali | +5 | +15 | −20 | +3 |
+
+Puoi prendere una decisione per città tra un’alba e la successiva. Un dono
+trasferisce 2 legni liberi alla città. Un tributo ne trasferisce 3 al tuo deposito
+se c’è spazio e la città ha scorte sufficienti. I popoli ostili rifiutano i tributi.
+Con rapporti negativi puoi avviare colloqui gratuiti e recuperare fino a 5 punti,
+senza superare lo zero. Lo scambio sulla rotta dà un bonus separato.
+
+I rapporti vanno da −100 a +100. Le città applicano ai beni che ti vendono
+un rincaro del 25% in caso di ostilità (fino a −40) o del 10% in caso di
+diffidenza (da −39 a −10). In neutralità il prezzo resta quello di base.
+L’amicizia (da +20) concede il 10% di sconto e la fratellanza (da +60) il 20%.
+I prezzi cambiano alla partenza successiva. I salvataggi precedenti assegnano
+a ogni città il suo rapporto iniziale.
+
 ## Stipendi, famiglie e mercato
 
 1. Nell'Era della città autorizza il **Mercato** in **Costruzioni**. Un

@@ -18,6 +18,9 @@ namespace Echi.Gameplay
         {
             public int version, seed, id, population, beds, lastDawn, shortage;
             public int project, construction;
+            public int relations;
+            public long lastActionDay, lastTradeDay;
+            public DiplomaticAction lastAction;
             public double time;
             public long cash, tick;
             public int[] stock, progress;
@@ -242,7 +245,7 @@ namespace Echi.Gameplay
                 int units = Available(item);
                 if (units == 0) return;
                 cargo.stock[(int)item] = units;
-                cargo.sell[(int)item] = price;
+                cargo.sell[(int)item] = price * (100 + Markup) / 100;
                 Use(item, units);
             }
             Load(Primary[Id].output, Id == 2 ? 100 : 200);
@@ -282,7 +285,7 @@ namespace Echi.Gameplay
             catch (ArgumentException) { return null; }
             if (state == null || state.version != 1 || (uint)state.id > 2 ||
                 !(state.time >= 0 && state.time <= (double)int.MaxValue * Day) ||
-                state.tick != (long)state.time || state.lastDawn != state.tick / Day ||
+                !ValidRelations(state) || state.tick != (long)state.time || state.lastDawn != state.tick / Day ||
                 state.population < 8 || state.population > state.beds || state.beds < 10 || state.beds > 14 ||
                 state.beds % 2 != 0 || state.cash < 0 || state.shortage < 0 || state.shortage > 30 ||
                 state.stock?.Length != TradeCatalog.Count || Array.Exists(state.stock, n => n < 0) ||

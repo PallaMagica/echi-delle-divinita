@@ -52,6 +52,7 @@ public static class CityTradePlayValidation
             {
                 Require(port.Visiting < 0 && port.Known(0) && routes.HasRoute(0), "contact and route");
                 Require(port.Balance == balance && SnapshotTimes.Match(manifest, routes.ExportJson()), "cargo on reload");
+                Require(port.Relations(0) == 10 && !port.Negotiate(0, DiplomaticAction.Gift), "saved diplomacy");
                 Require(port.Visit(0), "revisit");
                 port.Leave();
                 Time.timeScale = 15;
@@ -62,6 +63,7 @@ public static class CityTradePlayValidation
             {
                 if (port.Count(TradeItem.Tunic) == 0) return;
                 Require(port.Count(TradeItem.Tunic) == 1 && port.Balance == balance - 300, "single imported tunic");
+                Require(port.Relations(0) == 15, "trade improves relations");
                 Debug.Log("CITY_TRADE_PASS expedition, caravan, route, visit, reload and settlement");
                 EditorApplication.Exit(0);
                 return;
@@ -73,6 +75,7 @@ public static class CityTradePlayValidation
                 Require(!v.Development.Build(VillageBuilding.Market), "early market");
                 typeof(VillageDevelopment).GetProperty("Era").SetValue(v.Development, 2);
                 depot.DepositFood(15);
+                Require(!port.Negotiate(0, DiplomaticAction.Gift), "unconfirmed contact");
                 Require(v.Exploration.Expedition.Assign(true), "explorer");
                 step = 1;
             }
@@ -102,6 +105,9 @@ public static class CityTradePlayValidation
                 int wood = depot.StoredWood;
                 Require(routes.Trade(TradeItem.Wood, 1, port) && port.Balance == 2100 &&
                     depot.StoredWood == wood - 1, "visitor sale");
+                Require(port.Relations(0) == 0 && !port.Negotiate(0, DiplomaticAction.Tribute), "no room for tribute");
+                Require(port.Negotiate(0, DiplomaticAction.Gift) && depot.StoredWood == wood - 3 &&
+                    port.Relations(0) == 10 && !port.Negotiate(0, DiplomaticAction.Tribute), "gift and daily limit");
                 Require(routes.OpenRoute(0, port) && routes.SetOrder(0, TradeItem.Tunic, true, 1, 500, 5), "route");
                 Require(port.Visit(0), "visit");
                 balance = port.Balance;

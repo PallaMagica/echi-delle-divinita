@@ -78,6 +78,7 @@ namespace Echi.Gameplay
                 GUILayout.Label("L’esploratore registrerà il contatto al rientro al deposito.", Muted);
                 return;
             }
+            DrawDiplomacy(port, selectedCity);
             port.City(selectedCity).DrawSummary();
             if (GUILayout.Button("Visita città", Button) && port.Visit(selectedCity))
             {
@@ -87,6 +88,50 @@ namespace Echi.Gameplay
             }
             if (village.Development.Era >= 3) port.Caravans.DrawRoute(selectedCity, port);
             else GUILayout.Label("Le rotte si aprono nella terza era con il mercato presidiato.", Muted);
+        }
+
+        private bool diplomacyOpen;
+
+        private void DrawDiplomacy(VillageCommerce port, int id)
+        {
+            var city = port.City(id);
+            GUILayout.Label($"{city.PeopleName} · {city.Species} · {city.Character}", Body);
+            if (GUILayout.Button($"Diplomazia · {city.Standing} ({city.Relations:+0;-0;0})",
+                diplomacyOpen ? Button : QuietButton))
+            {
+                diplomacyOpen = !diplomacyOpen;
+                GUIUtility.ExitGUI();
+            }
+            if (!diplomacyOpen) return;
+
+            GUILayout.Label(city.Culture, Title);
+            GUILayout.Label($"Prezzi di acquisto dalla prossima partenza: {city.Markup:+0;-0;0}%. " +
+                $"Il primo scambio del giorno vale +{city.TradeGain} nei rapporti.", Body);
+            GUILayout.Label(city.LastDecision + " · " + city.LastTrade, Muted);
+            GUILayout.Label($"Legname · tuo deposito {port.Count(TradeItem.Wood)} · {city.Name} {city.Timber}", Body);
+            if (city.Acted)
+            {
+                GUILayout.Label("Nuova decisione alla prossima alba.", Muted);
+                return;
+            }
+
+            GUILayout.Label("Una decisione al giorno per città", Muted);
+            Choice(DiplomaticAction.Gift, $"Dona {VillageCommerce.GiftWood} legni");
+            Choice(DiplomaticAction.Tribute, $"Esigi {VillageCommerce.TributeWood} legni");
+            if (city.Relations < 0) Choice(DiplomaticAction.Talks, "Avvia colloqui di pace");
+
+            void Choice(DiplomaticAction action, string label)
+            {
+                string reason = port.DiplomaticBlock(id, action);
+                if (reason != null)
+                {
+                    GUILayout.Label(label + " · " + reason, Muted);
+                    return;
+                }
+                int delta = city.Change(action);
+                if (GUILayout.Button($"{label} · rapporti {delta:+0;-0;0}", QuietButton) &&
+                    port.Negotiate(id, action)) GUIUtility.ExitGUI();
+            }
         }
 
         private void EndVisit()

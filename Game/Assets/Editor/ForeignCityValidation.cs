@@ -50,6 +50,20 @@ public static class ForeignCityValidation
             Require(ForeignCity.Restore(expected.Replace("\"version\":1", "\"version\":99")) == null, "versione");
         }
 
+        var petrea = new ForeignCity(7, 1, 0);
+        string firstContact = petrea.ExportJson();
+        string legacy = firstContact.Replace("\"relations\":0,\"lastActionDay\":0,\"lastTradeDay\":0,\"lastAction\":0,", "");
+        Require(legacy != firstContact && ForeignCity.Restore(legacy).Relations == -15, "primo contatto preesistente");
+        Require(petrea.Species == "Ciclopi" && petrea.Dispatch().sell[(int)Stone] == 220, "diffidenza iniziale");
+        ForeignCity WithRelations(int score) => ForeignCity.Restore(firstContact
+            .Replace("\"relations\":0", $"\"relations\":{score}").Replace("\"lastTradeDay\":0", "\"lastTradeDay\":1"));
+        Require(WithRelations(-40).Dispatch().sell[(int)Stone] == 250 &&
+            WithRelations(20).Dispatch().sell[(int)Stone] == 180 &&
+            WithRelations(60).Dispatch().sell[(int)Stone] == 160, "prezzi diplomatici");
+        Require(WithRelations(101) == null && WithRelations(-101) == null &&
+            ForeignCity.Restore(firstContact.Replace("\"lastTradeDay\":0", "\"lastTradeDay\":2")) == null,
+            "rapporti e date non validi");
+
         var farms = new ForeignCity(7, 2, 0);
         bool protectedFood = false, resumed = false;
         for (int day = 0; day < 16; day++)

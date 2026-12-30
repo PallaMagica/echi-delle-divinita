@@ -18,6 +18,7 @@ public static class CaravanValidation
         public string Name(int id) => "Thalassia";
         public string Staples(int id) => "Tuniche";
         public int Distance(int id) => 5;
+        public void RecordTrade(int id) { }
         public void Report(string message) { }
         public TradeCargo Dispatch(int id)
         {
