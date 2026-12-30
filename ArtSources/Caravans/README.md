@@ -19,6 +19,12 @@ Il gioco cerca un tratto libero che includa un sentiero entro sei celle dal
 mercato. La lunghezza del tratto limita il movimento. Se manca lo spazio
 per le quattro celle del convoglio, compare solo l’asino da soma della città.
 Se tutti i tratti sono occupati, la visita prosegue senza animazione.
+Durante la visita ogni convoglio mantiene il proprio posto anche quando
+arrivano o ripartono altri mercanti. Se un cantiere riduce lo spazio di
+manovra, il gioco accorcia il tragitto mantenendo il centro della sosta.
+Cerca un altro posto solo se il tratto rimasto non può più ospitare il
+convoglio o non raggiunge più un sentiero. Al caricamento i posti vengono
+ricalcolati dalle visite attive e dal terreno disponibile.
 Queste scelte grafiche lasciano invariati ordini, merci e tempi di scambio.
 
 L’[atlante di gioco](../../Game/Assets/Art/Resources/caravans.png) contiene

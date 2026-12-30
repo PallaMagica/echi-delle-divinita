@@ -267,6 +267,22 @@ public static class CaravanValidation
             trade = Reload(trade);
             Show(0);
             Require(Train(0).sprite == pose && Train(0).transform.localPosition == parked, "pausa dopo il carico");
+            // Elaia arrives alone and takes the central road. Later arrivals must fit around it.
+            plan.Invoke(visuals, new object[] { cells, 0 });
+            plan.Invoke(visuals, new object[] { cells, 4 });
+            Show(0);
+            var elaia = Train(2).transform.localPosition;
+            Require(elaia.y == -.375f, "Elaia sulla strada centrale");
+            plan.Invoke(visuals, new object[] { cells, 15 });
+            Show(0);
+            CheckPoses(false);
+            Require(Train(2).transform.localPosition == elaia, "nuovi arrivi senza spostare Elaia");
+            var changed = (Array)cells.Clone();
+            changed.SetValue(Enum.Parse(ground, "Blocked"), 2, 6);
+            plan.Invoke(visuals, new object[] { changed, 12 });
+            Show(0);
+            Require(Train(2).enabled && Train(2).transform.localPosition == elaia,
+                "sosta invariata con partenze e accesso più corto");
             var narrow = Array.CreateInstance(ground, 13, 13);
             narrow.SetValue(road, 6, 5);
             narrow.SetValue(road, 3, 8);

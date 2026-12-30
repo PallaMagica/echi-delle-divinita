@@ -13,16 +13,17 @@ namespace Echi.Gameplay
         internal enum Ground { Blocked, Open, Road }
         internal const int Radius = 6;
         private const int Size = 2 * Radius + 1;
-        private readonly Stop?[] stops = new Stop?[Cities];
+        private readonly Stop?[] stops = new Stop?[Cities + 1]; // Last slot is the itinerant donkey.
         private struct Stop
         {
-            public Vector3 center;
-            public float range;
+            public int left, right, line;
             public bool compact;
+            public Vector3 Center => new Vector3((left + right) * .5f - Radius, line - Radius - .375f, 0);
+            public float Range => (right - left + 1 - (compact ? 1 : 4)) * .5f;
         }
 
-        internal Vector3? DonkeyStop { get; private set; }
-        internal float DonkeyRange { get; private set; }
+        internal Vector3? DonkeyStop => stops[Cities]?.Center;
+        internal float DonkeyRange => stops[Cities]?.Range ?? 0;
 
         private const int Itinerant = 1 << Cities;
         internal static int VisibleVisitors(CaravanTrade trade)
@@ -36,10 +37,45 @@ namespace Echi.Gameplay
             return mask;
         }
 
+        internal void Clear() => System.Array.Clear(stops, 0, stops.Length);
+
         internal void Plan(Ground[,] cells, int visitors)
         {
             // Reserve the entire swept strip, including the first and last walking frames.
             var occupied = new bool[Size, Size];
+            void Reserve(Stop stop)
+            {
+                for (int x = stop.left; x <= stop.right; x++)
+                for (int y = Mathf.Max(0, stop.line - 1); y <= Mathf.Min(Size - 1, stop.line + 1); y++)
+                    occupied[x, y] = true;
+            }
+
+            // Preserve every continuing visit before newcomers compete for space.
+            // If only the approach is blocked, shorten both ends to keep the same centre.
+            Stop? Retain(Stop stop)
+            {
+                while (stop.Range >= 0)
+                {
+                    bool road = false, clear = true;
+                    for (int x = stop.left; x <= stop.right; x++)
+                    {
+                        road |= cells[x, stop.line] == Ground.Road;
+                        clear &= cells[x, stop.line] != Ground.Blocked;
+                    }
+                    if (clear && road) return stop;
+                    stop.left++;
+                    stop.right--;
+                }
+                return null;
+            }
+
+            for (int i = 0; i < stops.Length; i++)
+            {
+                if (!stops[i].HasValue) continue;
+                stops[i] = (visitors & (1 << i)) != 0 ? Retain(stops[i].Value) : null;
+                if (stops[i].HasValue) Reserve(stops[i].Value);
+            }
+
             Stop? Find(bool compact)
             {
                 int width = compact ? 1 : 4;
@@ -61,22 +97,14 @@ namespace Echi.Gameplay
                     }
                 }
                 if (best == int.MaxValue) return null;
-                for (int x = left; x <= right; x++)
-                for (int y = Mathf.Max(0, line - 1); y <= Mathf.Min(Size - 1, line + 1); y++)
-                    occupied[x, y] = true;
-                return new Stop
-                {
-                    center = new Vector3((left + right) * .5f - Radius, line - Radius - .375f, 0),
-                    range = (right - left + 1 - width) * .5f,
-                    compact = compact
-                };
+                var stop = new Stop { left = left, right = right, line = line, compact = compact };
+                Reserve(stop);
+                return stop;
             }
 
-            var visitor = (visitors & Itinerant) != 0 ? Find(true) : null;
-            DonkeyStop = visitor?.center;
-            DonkeyRange = visitor?.range ?? 0;
+            if ((visitors & Itinerant) != 0) stops[Cities] ??= Find(true);
             for (int city = 0; city < Cities; city++)
-                stops[city] = (visitors & (1 << city)) != 0 ? Find(false) ?? Find(true) : null;
+                if ((visitors & (1 << city)) != 0) stops[city] ??= Find(false) ?? Find(true);
         }
 
         private static Sprite Pose(int row, int column, bool compact)
@@ -117,12 +145,12 @@ namespace Echi.Gameplay
 
                 var stop = stops[city].Value;
                 float time = (float)elapsed.Value;
-                bool moving = stop.range > 0 && (time < 0 || time >= CaravanTrade.Visit);
+                bool moving = stop.Range > 0 && (time < 0 || time >= CaravanTrade.Visit);
                 float travel = time - Mathf.Clamp(time, 0, CaravanTrade.Visit);
                 float phase = moving ? (travel + Approach) * 8 : Mathf.Max(0, time) * 4 + city * 3;
                 train.sprite = Pose(city * 2 + (moving ? 1 : 0), (int)phase % Columns, stop.compact);
-                float x = Mathf.Round(-travel / Approach * stop.range * 16) / 16;
-                train.transform.localPosition = stop.center + Vector3.right * x;
+                float x = Mathf.Round(-travel / Approach * stop.Range * 16) / 16;
+                train.transform.localPosition = stop.Center + Vector3.right * x;
                 train.color = new Color(1, 1, 1, Mathf.Clamp01((Approach - Mathf.Abs(travel)) * 3));
                 train.enabled = true;
             }

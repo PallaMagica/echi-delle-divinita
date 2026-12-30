@@ -67,7 +67,8 @@ namespace Echi.Gameplay
             int visitors = CaravanVisuals.VisibleVisitors(Caravans);
             if (visitors != plannedVisitors || plannedLayout != village.MarketLayout)
             {
-                if (visitors != 0) village.PlanVisitors(routeVisuals, market.transform.position, visitors);
+                if (visitors == 0) routeVisuals.Clear();
+                else village.PlanVisitors(routeVisuals, market.transform.position, visitors);
                 plannedVisitors = visitors;
                 plannedLayout = village.MarketLayout;
             }
