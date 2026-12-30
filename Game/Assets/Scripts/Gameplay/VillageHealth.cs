@@ -61,6 +61,7 @@ namespace Echi.Gameplay
         public event Action<bool> VisitCompleted;
         public bool Emergency => state.emergency;
         // The dispensary uses this total to stop production even while a dose is on the road.
+        internal bool CarriesDose(int resident) => state.carrying && state.doctor == resident;
         public int Doses => state.doses + (state.carrying ? 1 : 0);
         public bool AddDose()
         {

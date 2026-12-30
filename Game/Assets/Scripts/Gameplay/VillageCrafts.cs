@@ -117,6 +117,8 @@ namespace Echi.Gameplay
         public int Count(G good) => Stock(good).count;
         public double OldestCheeseSeconds => Count(G.Cheese) == 0 ? 0 : Stock(G.Cheese).life[0];
         public bool HasCargo => data.cargo != 0;
+        // Recipe.Id stores the product index plus one, even across a save/load.
+        internal G? CargoProduct => HasCargo ? (G)(data.cargo - 1) : null;
 
         public void AddAsh()
         {

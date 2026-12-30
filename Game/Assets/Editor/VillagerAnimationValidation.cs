@@ -248,11 +248,19 @@ public static class VillagerAnimationValidation
             Invoke(visual, "RenderFrame");
             var item = root.Find("Carried goods").GetComponent<SpriteRenderer>();
             Require(item.enabled && item.sprite.rect == new Rect(8 * column, 0, 8, 8) &&
-                item.sprite.texture.width == 64 && item.sprite.texture.filterMode == FilterMode.Point &&
+                item.sprite.texture.width == 37 * 8 && item.sprite.texture.height == 8 &&
+                item.sprite.texture.filterMode == FilterMode.Point &&
                 item.sprite.pixelsPerUnit == 16, "visible cargo column " + column);
             return item;
         }
 
+        var kinds = typeof(VillagerVisual).Assembly.GetType("Echi.Gameplay.CargoKind");
+        foreach (Good good in Enum.GetValues(typeof(Good)))
+            Require(Enum.GetName(kinds, 9 + (int)good) == good.ToString(), "cargo column order for " + good);
+        var ore = typeof(WorkerController).GetField("ore", BindingFlags.Instance | BindingFlags.NonPublic);
+        ore.SetValue(worker, Enum.Parse(ore.FieldType, "Copper")); CheckColumn(32);
+        ore.SetValue(worker, Enum.Parse(ore.FieldType, "Iron")); CheckColumn(33);
+        ore.SetValue(worker, Enum.Parse(ore.FieldType, "None"));
         Set(stone, "cargo", 1); CheckColumn(1); Set(stone, "cargo", 0);
         Set(food, "heldFood", "berries"); CheckColumn(2);
         Set(food, "cargo", 1); Set(food, "cargoSource", "mushrooms"); CheckColumn(3);
@@ -265,6 +273,42 @@ public static class VillagerAnimationValidation
             CheckColumn(freight == Freight.Flour ? 5 : freight == Freight.Bread ? 6 : 7);
         }
         Set(worker, "<Parcels>k__BackingField", 0);
+        var village = root.gameObject.AddComponent<PrototypeBootstrap>();
+        var economy = (VillageEconomy)Activator.CreateInstance(typeof(VillageEconomy),
+            BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { village }, null);
+        Set(village, "<Economy>k__BackingField", economy);
+        Set(village, "<Dispensary>k__BackingField", new VillageDispensary(village));
+        Set(worker, "village", village);
+        var jobs = root.GetComponent<VillageJobCoordinator>();
+        var assign = typeof(VillageJobCoordinator).GetMethod("SetTrade", BindingFlags.Instance | BindingFlags.NonPublic);
+        void Porter(bool enabled) => Require((bool)assign.Invoke(jobs, new object[] { Trade.CraftPorter, enabled }),
+            "change workshop porter");
+        var crafts = economy.Crafts;
+        Porter(true);
+        crafts.Work(VillageBuilding.Sheepfold, 8, null);
+        Require(crafts.PickUp(VillageBuilding.Sheepfold), "wool pickup");
+        var batch = CheckColumn(8);
+        Porter(false);
+        Invoke(visual, "RenderFrame");
+        Require(!batch.enabled && crafts.HasCargo, "unassigned porter leaves the shared batch");
+        Porter(true);
+        crafts.Deliver();
+        crafts.Work(VillageBuilding.Weaver, 10, null);
+        Require(crafts.PickUp(VillageBuilding.Weaver) && crafts.TryRestore(crafts.ExportJson()), "cloth in transit");
+        CheckColumn(10);
+        crafts.Deliver();
+        crafts.SetPriority(Good.Milk, 3);
+        crafts.Work(VillageBuilding.Sheepfold, 6, null);
+        Require(crafts.PickUp(VillageBuilding.Sheepfold), "milk pickup");
+        CheckColumn(9);
+        crafts.Advance(121, Season.Spring, false);
+        Invoke(visual, "RenderFrame");
+        Require(!batch.enabled && !crafts.HasCargo, "expired cargo disappears");
+        var dispensary = village.Dispensary;
+        Require(dispensary.TryRestore(dispensary.ExportJson().Replace("\"carrying\":false", "\"carrying\":true")),
+            "restore a remedy in transit");
+        CheckColumn(34);
+        Porter(false);
         Set(worker, "carried", 2);
         var load = CheckColumn(0);
         var initial = load.transform.localPosition;

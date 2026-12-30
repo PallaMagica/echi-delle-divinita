@@ -353,11 +353,11 @@ namespace Echi.Gameplay
             Commerce.Restore(data);
             Exploration.Mining.Restore();
             Development.Production.RestoreStaff();
-            // The life record is restored before the roster. Show assigned outfits even on a paused load.
-            foreach (var worker in workers) worker.GetComponent<VillagerVisual>()?.RefreshAppearance();
             Economy.Restore(data);
             if (!Health.TryRestore(data.health) || !Hygiene.TryRestore(data.hygiene) || !Dispensary.TryRestore(data.dispensary))
                 throw new System.IO.InvalidDataException();
+            // Paused loads need the roster, workshop deliveries and medical supplies before painting residents.
+            foreach (var worker in workers) worker.GetComponent<VillagerVisual>()?.RefreshAppearance();
             GetComponent<VillageCelebrations>().ResetProgress();
             GetComponent<VillageSteward>().Restore(data.mandate);
             var messenger = GetComponent<VillageMessenger>();

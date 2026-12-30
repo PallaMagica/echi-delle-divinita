@@ -30,6 +30,7 @@ namespace Echi.Gameplay
         private const float DecisionInterval = .35f;
 
         private VillageJobCoordinator coordinator;
+        private PrototypeBootstrap village;
         private Storage storage;
         private ConstructionSite construction;
         private WorkerMovement movement;
@@ -111,21 +112,32 @@ namespace Echi.Gameplay
             _ => CargoKind.None
         };
 
-        // A reassignment can leave more than one load. Follow the delivery order in Update.
-        internal CargoKind VisibleCargo
+        private CargoKind OreKind => ore == Ore.Copper ? CargoKind.CopperOre : CargoKind.IronOre;
+
+        // A resident finishes personal deliveries before handling the shared workshop batch.
+        internal CargoKind CargoFor(Trade role)
         {
-            get
+            if (CarryingOre) return OreKind;
+            if (Parcels > 0) return ParcelKind;
+            var grain = specialWork != null && specialWork.HasCargo;
+            if (grain && storage != null && storage.FoodSpaceFor("agriculture") > 0) return CargoKind.Grain;
+            if (foodGathering != null && foodGathering.Delivering) return foodGathering.Basket;
+            if (stoneGathering != null && stoneGathering.HasCargo) return CargoKind.Stone;
+            if (carried > 0) return CargoKind.Wood;
+            if (grain) return CargoKind.Grain;
+            var basket = foodGathering != null ? foodGathering.Basket : CargoKind.None;
+            if (basket != CargoKind.None || village == null) return basket;
+
+            if (role == Trade.CraftPorter)
             {
-                if (CarryingOre) return CargoKind.Stone;
-                if (Parcels > 0) return ParcelKind;
-                var grain = specialWork != null && specialWork.HasCargo;
-                if (grain && storage != null && storage.FoodSpaceFor("agriculture") > 0) return CargoKind.Grain;
-                if (foodGathering != null && foodGathering.Delivering) return foodGathering.Basket;
-                if (stoneGathering != null && stoneGathering.HasCargo) return CargoKind.Stone;
-                if (carried > 0) return CargoKind.Wood;
-                if (grain) return CargoKind.Grain;
-                return foodGathering != null ? foodGathering.Basket : CargoKind.None;
+                if (village.Dispensary.Carrying) return CargoKind.Remedy;
+                if (village.Economy.Crafts.CargoProduct is Good product)
+                    return CargoKind.Wool + (int)product;
             }
+            // At the patient's side the doctor's treatment pose already includes a vial.
+            if (role == Trade.Doctor && ActiveTrade != Trade.Doctor && Routine != null &&
+                village.Health.CarriesDose(Routine.EconomyId)) return CargoKind.Remedy;
+            return CargoKind.None;
         }
 
         public int Carried { get { return carried; } }
@@ -152,6 +164,7 @@ namespace Echi.Gameplay
         public void Initialize(VillageJobCoordinator jobCoordinator, Storage sharedStorage, ConstructionSite site)
         {
             coordinator = jobCoordinator;
+            village = coordinator.GetComponent<PrototypeBootstrap>();
             expedition = coordinator.GetComponent<VillageExploration>()?.Expedition;
             storage = sharedStorage;
             construction = site;
@@ -253,7 +266,6 @@ namespace Echi.Gameplay
                 return;
             }
             var production = coordinator.GetComponent<VillageDevelopment>().Production;
-            var village = coordinator.GetComponent<PrototypeBootstrap>();
             if (job == Trade.Doctor && village.Health.Destination is Vector3 patient)
             {
                 if (movement.MoveTo(patient, Speed))
@@ -280,11 +292,20 @@ namespace Echi.Gameplay
                 if (pharmacy.Carrying || crafts.HasCargo) ActiveTrade = job;
                 if (pharmacy.Carrying)
                 {
-                    if (AtWorkshop(production.Infirmary)) pharmacy.Deliver();
+                    if (AtWorkshop(production.Infirmary))
+                    {
+                        pharmacy.Deliver();
+                        if (!pharmacy.Carrying) GetComponent<VillagerVisual>()?.Unload(CargoKind.Remedy);
+                    }
                 }
                 else if (crafts.HasCargo)
                 {
-                    if (movement.MoveTo(storage.transform.position, Speed)) crafts.Deliver();
+                    if (movement.MoveTo(storage.transform.position, Speed))
+                    {
+                        var batch = CargoFor(job);
+                        crafts.Deliver();
+                        GetComponent<VillagerVisual>()?.Unload(batch);
+                    }
                 }
                 else if (pharmacy.Ready && production.Infirmary?.IsComplete == true && village.Health.Doses < 12)
                 {
@@ -322,15 +343,15 @@ namespace Echi.Gameplay
             {
                 if (movement.MoveTo(storage.transform.position, Speed))
                 {
-                    coordinator.GetComponent<PrototypeBootstrap>().Resources.DeliverOre(ore);
-                    GetComponent<VillagerVisual>()?.Unload(CargoKind.Stone);
+                    village.Resources.DeliverOre(ore);
+                    GetComponent<VillagerVisual>()?.Unload(OreKind);
                     ore = Ore.None;
                 }
                 return;
             }
             var rest = Routine != null && Routine.ShouldRest;
             if (rest && !Routine.Sick && coordinator.TradeOf(this) == Trade.Doctor &&
-                coordinator.GetComponent<PrototypeBootstrap>().Health.Destination.HasValue) rest = false;
+                village.Health.Destination.HasValue) rest = false;
             if (road != null && (rest || !coordinator.IsBuilder(this)))
                 StopRoadWork();
             if (expedition != null && expedition.Traveller == this)

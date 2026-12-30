@@ -5,7 +5,14 @@ namespace Echi.Gameplay
 {
     public enum VillagerActivity { Idle, Walk, ChopWood, GatherPebbles, MineStone, GatherFood, PrepareField, SowField, HarvestField, Build }
     // Columns in villager_cargo.png, excluding None.
-    internal enum CargoKind { None, Wood, Stone, Berries, Mushrooms, Grain, Flour, Bread, Eggs }
+    internal enum CargoKind
+    {
+        None, Wood, Stone, Berries, Mushrooms, Grain, Flour, Bread, Eggs,
+        // Keep Wool through Robe in Good order.
+        Wool, Milk, Cloth, Tunic, Cheese, Olives, Oil, Grapes, Wine, Honey, Wax, Clay, Herbs, Ash,
+        Table, Rug, Vase, Soap, Perfume, Balm, Bracelet, FineVase, Ornament, Robe,
+        CopperOre, IronOre, Remedy, CopperIngot, IronIngot
+    }
 
     /// <summary>Plays PNG animation frames from actual movement and active work, not the assigned job.</summary>
     [RequireComponent(typeof(SpriteRenderer))]
@@ -38,7 +45,7 @@ namespace Echi.Gameplay
         private float gestureStart = -10f;
         private float focusX;
         internal bool CanReact => spriteRenderer.enabled && (worker ??= GetComponent<WorkerController>()) != null &&
-            worker.VisibleCargo == CargoKind.None && worker.VisualWork == VillagerActivity.Idle;
+            worker.CargoFor(worker.VisualTrade) == CargoKind.None && worker.VisualWork == VillagerActivity.Idle;
 
         internal void React(Gesture reaction, Vector2 focus, float delay)
         {
@@ -180,6 +187,7 @@ namespace Echi.Gameplay
             spriteRenderer.flipX = !facingRight;
             var frame = frames[index];
             var role = worker != null ? worker.VisualTrade : Trade.None;
+            var cargo = worker != null ? worker.CargoFor(role) : CargoKind.None;
             var active = worker != null && worker.isActiveAndEnabled && role != Trade.None &&
                 (worker.ActiveTrade == role || (role == Trade.Porter && worker.Parcels > 0));
             if (stage == null && CityCharacters.Row(role) >= 0 &&
@@ -197,7 +205,7 @@ namespace Echi.Gameplay
                 bool reacting = elapsed >= 0 && elapsed < VillageReactions.Duration;
                 // Let an exhausted villager straighten briefly on each idle breath.
                 bool tired = routine.Hungry && (Activity == VillagerActivity.Walk || index != 2);
-                if ((reacting || tired) && spriteRenderer.enabled && worker.VisibleCargo == CargoKind.None)
+                if ((reacting || tired) && spriteRenderer.enabled && cargo == CargoKind.None)
                 {
                     var pose = VillageReactions.Frame(gesture, elapsed, tired, farmer, era,
                         Activity == VillagerActivity.Walk ? index + 1 : 0);
@@ -208,7 +216,7 @@ namespace Echi.Gameplay
             }
             spriteRenderer.sprite = frame;
             RenderImpact(index, secondsPerFrame);
-            RenderCargo(index);
+            RenderCargo(index, cargo);
         }
 
         private static Sprite CargoSprite(CargoKind kind)
@@ -216,7 +224,7 @@ namespace Echi.Gameplay
             if (cargoFrames == null || cargoFrames[0] == null)
             {
                 var sheet = Resources.Load<Texture2D>("villager_cargo");
-                cargoFrames = new Sprite[8];
+                cargoFrames = new Sprite[sheet.width / 8];
                 for (var i = 0; i < cargoFrames.Length; i++)
                     cargoFrames[i] = Sprite.Create(sheet, new Rect(i * 8, 0, 8, 8),
                         new Vector2(.5f, 0), 16, 0, SpriteMeshType.FullRect);
@@ -238,7 +246,7 @@ namespace Echi.Gameplay
             if (unloading != null) unloading.enabled = false;
         }
 
-        private void RenderCargo(int index)
+        private void RenderCargo(int index, CargoKind kind)
         {
             if (!spriteRenderer.enabled)
             {
@@ -251,7 +259,6 @@ namespace Echi.Gameplay
                 unloading.enabled = step < 4;
                 unloading.transform.position = unloadOrigin + unloadStep * step;
             }
-            var kind = worker == null ? CargoKind.None : worker.VisibleCargo;
             if (kind == CargoKind.None || (Activity != VillagerActivity.Walk && Activity != VillagerActivity.Idle))
             {
                 if (load != null) load.enabled = false;
@@ -260,8 +267,14 @@ namespace Echi.Gameplay
 
             if (load == null) load = CargoRenderer("Carried goods");
             var shoulder = kind == CargoKind.Wood || kind == CargoKind.Grain;
-            var x = shoulder ? -3 : 4;
-            var y = kind == CargoKind.Wood ? 5 : kind == CargoKind.Grain ? 4 : kind == CargoKind.Flour ? 2 : 3;
+            var (x, y) = kind switch
+            {
+                CargoKind.Wood => (-3, 5),
+                CargoKind.Grain => (-3, 4),
+                CargoKind.Flour => (4, 2),
+                >= CargoKind.Wool => (5, 2),
+                _ => (4, 3)
+            };
             if (Activity == VillagerActivity.Walk && index % 2 == 1) y--;
             load.transform.localPosition = new Vector3(facingRight ? x : -x, y) / 16f;
             load.sortingOrder = spriteRenderer.sortingOrder + (shoulder ? -1 : 1);
@@ -282,7 +295,8 @@ namespace Echi.Gameplay
             unloadStart = Time.time;
             var side = facingRight ? 1 : -1;
             var shoulder = kind == CargoKind.Wood || kind == CargoKind.Grain;
-            unloadOrigin = transform.TransformPoint(new Vector3(side * (shoulder ? 1 : 4), 3) / 16f);
+            int x = shoulder ? 1 : kind >= CargoKind.Wool ? 5 : 4;
+            unloadOrigin = transform.TransformPoint(new Vector3(side * x, 3) / 16f);
             unloadStep = transform.TransformVector(new Vector3(side * (shoulder ? 2 : 1), -1) / 16f);
             unloading.transform.position = unloadOrigin;
             unloading.enabled = true;
