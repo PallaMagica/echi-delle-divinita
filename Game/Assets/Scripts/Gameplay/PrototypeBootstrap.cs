@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace Echi.Gameplay
 {
-    public sealed class PrototypeBootstrap : MonoBehaviour
+    public sealed partial class PrototypeBootstrap : MonoBehaviour
     {
         public const int InitialResidents = 3;
         private static readonly Color GroundColor = Hex("63905A");
