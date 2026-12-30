@@ -50,13 +50,19 @@ namespace Echi.Gameplay
                 elapsed += step;
                 seconds -= step;
             }
-            DisplayVisitor();
+            DisplayVisitors();
         }
 
         private SpriteRenderer donkey;
 
-        private void DisplayVisitor()
+        private readonly CaravanVisuals routeVisuals = new CaravanVisuals();
+
+        private void DisplayVisitors()
         {
+            var market = village.Development.Production.Market;
+            if (market == null || !market.IsComplete) return;
+            routeVisuals.Display(market.transform, Caravans);
+
             var remaining = (float)Caravans.VisitorRemaining;
             if (remaining <= 0)
             {
@@ -65,8 +71,6 @@ namespace Echi.Gameplay
             }
             if (donkey == null)
             {
-                var market = village.Development.Production.Market;
-                if (market == null || !market.IsComplete) return;
                 donkey = new GameObject("Asinello della carovana").AddComponent<SpriteRenderer>();
                 donkey.transform.SetParent(market.transform, false);
                 donkey.transform.localScale = Vector3.one * .8f;
@@ -192,7 +196,7 @@ namespace Echi.Gameplay
         {
             if (string.IsNullOrEmpty(data.caravans)) Caravans.Legacy(data.woodSold, data.stoneBought);
             else if (!Caravans.TryRestore(data.caravans)) throw new System.IO.InvalidDataException();
-            DisplayVisitor();
+            DisplayVisitors();
             foreach (var c in data.contacts ?? Array.Empty<Contact>())
             {
                 contacts[c.id] = c;

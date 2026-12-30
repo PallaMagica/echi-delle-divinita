@@ -1,5 +1,6 @@
 using System;
 using Echi.Gameplay;
+using UnityEngine;
 
 public static class CaravanValidation
 {
@@ -12,7 +13,8 @@ public static class CaravanValidation
         public int price = 300, departures, returns, exchanges;
         public bool reject;
         public TradeCargo returned;
-        public bool Known(int id) => id == 0;
+        public bool allCities;
+        public bool Known(int id) => id == 0 || allCities && (uint)id < 3;
         public string Name(int id) => "Thalassia";
         public string Staples(int id) => "Tuniche";
         public int Distance(int id) => 5;
@@ -206,6 +208,66 @@ public static class CaravanValidation
             port.Count(TradeItem.Tunic) == 1, "riapertura durante la visita senza recupero");
     }
 
+    private static void MarketPoses()
+    {
+        var port = new Port { allCities = true };
+        var trade = new CaravanTrade(42);
+        for (int id = 0; id < 3; id++) Require(trade.OpenRoute(id, port), "apertura simultanea");
+        var market = new GameObject("Caravan validation");
+        try
+        {
+            var atlas = Resources.Load<Texture2D>("caravans");
+            Require(atlas != null && atlas.width == 960 && atlas.height == 144 &&
+                atlas.filterMode == FilterMode.Point && atlas.mipmapCount == 1, "atlante carovane");
+            var type = typeof(CaravanTrade).Assembly.GetType("Echi.Gameplay.CaravanVisuals");
+            var visuals = Activator.CreateInstance(type);
+            var display = type.GetMethod("Display", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic);
+            void Show(double seconds)
+            {
+                trade.Advance(seconds, port);
+                display.Invoke(visuals, new object[] { market.transform, trade });
+            }
+            SpriteRenderer Train(int id) => market.transform.Find("Carovana " + id).GetComponent<SpriteRenderer>();
+            void CheckPoses(bool moving)
+            {
+                Require(market.transform.childCount == 3, "una carovana per città");
+                for (int id = 0; id < 3; id++)
+                {
+                    var train = Train(id);
+                    var sprite = train.sprite;
+                    Require(train.enabled && sprite.texture == atlas && sprite.rect.size == new Vector2(80, 24) &&
+                        sprite.pivot == new Vector2(40, 1) && sprite.pixelsPerUnit == 16 &&
+                        sprite.rect.y == (5 - 2*id - (moving ? 1 : 0)) * 24, "posa della città " + id);
+                    if (id > 0) Require(!Train(id - 1).bounds.Intersects(train.bounds), "corsie separate");
+                }
+            }
+
+            Show(7);
+            Require(market.transform.childCount == 0, "carovane lontane");
+            Show(2);
+            CheckPoses(true);
+            var arriving = Train(0).transform.localPosition;
+            Show(1);
+            CheckPoses(false);
+            var parked = Train(0).transform.localPosition;
+            var pose = Train(0).sprite;
+            Require(parked.x < arriving.x, "ingresso al mercato");
+            Show(.5);
+            Require(Train(0).sprite != pose && Train(0).transform.localPosition == parked, "sosta animata");
+            pose = Train(0).sprite;
+            trade = Reload(trade);
+            Show(0);
+            Require(Train(0).sprite == pose && Train(0).transform.localPosition == parked, "pausa dopo il carico");
+            Show(60);
+            CheckPoses(true);
+            Require(Train(0).transform.localPosition.x < parked.x, "partenza dal mercato");
+            Show(2);
+            for (int id = 0; id < 3; id++) Require(!Train(id).enabled, "uscita della carovana");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(market); }
+    }
+
     public static void Check()
     {
         const string saved = @"{""time"":26.802366137504579,""cash"":1234}";
@@ -217,5 +279,7 @@ public static class CaravanValidation
         Catalogue();
         Winter();
         Mandates();
+        MarketPoses();
+        Debug.Log("CARAVAN_PASS routes, simultaneous poses, pause and departure");
     }
 }

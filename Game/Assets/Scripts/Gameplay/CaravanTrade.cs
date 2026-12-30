@@ -137,6 +137,23 @@ namespace Echi.Gameplay
         }
 
         private Route Find(int id) => state.routes.Find(r => r.id == id);
+        // Seconds relative to arrival at our market. No separate animation state in saves.
+        internal double? MarketTime(int id)
+        {
+            foreach (var route in state.routes)
+            {
+                if (route.id != id) continue;
+                return route.phase switch
+                {
+                    Phase.Outbound => -route.time,
+                    Phase.Visiting => Visit - route.time,
+                    Phase.Returning => Visit + (route.leg - route.time),
+                    _ => null
+                };
+            }
+            return null;
+        }
+
         // A city’s usual specialisation is not a commitment for this journey.
         public int OfferPrice(int id, TradeItem item, bool import)
         {

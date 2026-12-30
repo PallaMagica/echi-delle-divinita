@@ -39,6 +39,13 @@ public static class PlaytestSceneValidation
 
     private static void CheckCityArt(PrototypeBootstrap village, string scene)
     {
+        if (scene == "Era3_Botteghe")
+        {
+            var train = village.Development.Production.Market.transform.Find("Carovana 0");
+            Require(train != null && train.GetComponent<SpriteRenderer>().sprite.texture ==
+                Resources.Load<Texture2D>("caravans"), "Thalassia at market on paused load");
+            return;
+        }
         if (scene != "Era3_Mercato" && scene != "Era3_Inverno") return;
         var sheet = Resources.Load<Texture2D>("city_characters");
         Require(sheet != null && sheet.width == 192 && sheet.height == 96 &&
