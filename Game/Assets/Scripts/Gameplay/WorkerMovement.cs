@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEngine.Pool;
 
 namespace Echi.Gameplay
 {
@@ -31,6 +32,35 @@ namespace Echi.Gameplay
         private bool hasRoute;
         public bool Unreachable { get; private set; }
         public int RoutesPlanned { get; private set; }
+        internal int RoutesReused { get; private set; }
+
+        // Only consecutive requests in the same frame can share a path. Copy
+        // the cells so each mover retains its own cursor and can reroute alone.
+        internal sealed class GroupRoute
+        {
+            private int frame = -1;
+            private Vector3Int origin, destination;
+            private readonly List<Vector3Int> cells = new();
+
+            internal bool Copy(WorkerMovement mover, Vector3Int start, Vector3Int goal)
+            {
+                if (frame != Time.frameCount || start != origin || goal != destination) return false;
+                foreach (var cell in cells)
+                    if (!mover.IsPassable(cell, goal)) return false;
+                mover.route.Clear();
+                mover.route.AddRange(cells);
+                return true;
+            }
+
+            internal void Remember(Vector3Int start, Vector3Int goal, List<Vector3Int> path)
+            {
+                frame = Time.frameCount;
+                origin = start;
+                destination = goal;
+                cells.Clear();
+                cells.AddRange(path);
+            }
+        }
 
         public Vector3Int CurrentGroundCell
         {
@@ -212,7 +242,14 @@ namespace Echi.Gameplay
         {
             routeIndex = 0;
             if (!world.IsWalkableCell(start)) { route.Clear(); return false; }
-            return TryFindPath(start, goal, cell => cell == start || IsPassable(cell, goal), route);
+            if (jobs != null && jobs.LastRoute.Copy(this, start, goal))
+            {
+                RoutesReused++;
+                return true;
+            }
+            if (!TryFindPath(start, goal, cell => cell == start || IsPassable(cell, goal), route)) return false;
+            if (jobs != null) jobs.LastRoute.Remember(start, goal, route);
+            return true;
         }
 
         // Kept independent of Tilemaps so blocked water and detours can be tested.
@@ -224,10 +261,12 @@ namespace Echi.Gameplay
                 Distance(start, goal) > MaxPathLength) return false;
             if (start == goal) return true;
 
-            var open = new List<Node> { new Node(start, 0, Distance(start, goal)) };
-            var cost = new Dictionary<Vector3Int, int> { [start] = 0 };
-            var previous = new Dictionary<Vector3Int, Vector3Int>();
-            var closed = new HashSet<Vector3Int>();
+            using var heapLease = ListPool<Node>.Get(out var open);
+            using var costLease = DictionaryPool<Vector3Int, int>.Get(out var cost);
+            using var previousLease = DictionaryPool<Vector3Int, Vector3Int>.Get(out var previous);
+            using var closedLease = HashSetPool<Vector3Int>.Get(out var closed);
+            open.Add(new Node(start, 0, Distance(start, goal)));
+            cost[start] = 0;
             while (open.Count > 0 && closed.Count < MaxVisitedCells)
             {
                 var current = Pop(open);
@@ -270,17 +309,16 @@ namespace Echi.Gameplay
         }
 
         private bool Blocked(Vector3Int cell) =>
-            blockedStructures.Contains(cell) || world.DistrictPlots.Contains(cell) || world.HasTreeAt(cell);
+            (jobs != null ? jobs.BlocksMovement(cell, ground) : blockedStructures.Contains(cell)) ||
+            world.DistrictPlots.Contains(cell) || world.HasTreeAt(cell);
 
         private void RefreshStructures()
         {
-            blockedStructures.Clear();
+            if (jobs != null) return;
             // Standalone movement probes have no village coordinator.
-            var sites = jobs != null ? jobs.Constructions :
-                FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None);
-            for (int i = 0; i < sites.Count; i++)
+            blockedStructures.Clear();
+            foreach (var house in FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
             {
-                var house = sites[i];
                 if (house == null || !house.gameObject.activeInHierarchy || !house.IsPrepared) continue;
                 blockedStructures.Add(ground.WorldToCell(house.transform.position));
             }

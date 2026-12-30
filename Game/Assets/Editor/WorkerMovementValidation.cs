@@ -40,6 +40,9 @@ public static class WorkerMovementValidation
             "isolated worker cannot walk through obstacle");
         Require(!WorkerMovement.TryFindPath(start, new Vector3Int(200, 0, 0),
             cell => true, route), "distant target bounded");
+        water.Remove(Vector3Int.up);
+        Require(WorkerMovement.TryFindPath(start, goal, Land, route) && route.Count == 6,
+            "a failed search leaves the pooled frontier empty");
         CheckHouseFootprint();
         Debug.Log("Worker movement validation PASS.");
     }
@@ -71,6 +74,18 @@ public static class WorkerMovementValidation
             Require(!blocked.Contains(Vector3Int.right) && !blocked.Contains(Vector3Int.up) &&
                 !blocked.Contains(Vector3Int.left) && !blocked.Contains(Vector3Int.down),
                 "house collision leaves the adjacent work tiles and passages free");
+            var jobs = root.AddComponent<VillageJobCoordinator>();
+            var blocks = typeof(VillageJobCoordinator).GetMethod("BlocksMovement", hidden);
+            bool AtHouse() => (bool)blocks.Invoke(jobs, new object[] { Vector3Int.zero, ground });
+            Require(!AtHouse(), "empty district");
+            jobs.RegisterConstruction(house);
+            Require(AtHouse(), "new construction enters the shared index");
+            houseRoot.SetActive(false);
+            Require(!AtHouse(), "inactive building releases its cell");
+            houseRoot.SetActive(true);
+            Require(AtHouse(), "active building blocks its cell");
+            jobs.Initialize(null, null, null);
+            Require(!AtHouse(), "reset clears the shared index");
         }
         finally
         {

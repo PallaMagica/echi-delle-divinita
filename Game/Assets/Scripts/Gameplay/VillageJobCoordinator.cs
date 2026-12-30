@@ -24,6 +24,22 @@ namespace Echi.Gameplay
         private readonly List<WorkerController> waitingWorkers = new List<WorkerController>();
         private readonly List<TreeResource> trees = new List<TreeResource>();
         private readonly List<ConstructionSite> constructions = new List<ConstructionSite>();
+        // Construction lots are stationary. Index each footprint once, but check
+        // preparation and activation live, including while a worker is en route.
+        private readonly Dictionary<Vector3Int, ConstructionSite> lots = new();
+        private int indexedSites;
+        internal bool BlocksMovement(Vector3Int cell, UnityEngine.Tilemaps.Tilemap ground)
+        {
+            while (indexedSites < constructions.Count)
+            {
+                var site = constructions[indexedSites++];
+                if (site != null) lots[ground.WorldToCell(site.transform.position)] = site;
+            }
+            return lots.TryGetValue(cell, out var building) && building != null &&
+                building.IsPrepared && building.gameObject.activeInHierarchy;
+        }
+
+        internal WorkerMovement.GroupRoute LastRoute { get; } = new();
         internal VillageRoads Roads { get; set; }
         private Storage storage;
         private int nextTreeIndex;
@@ -230,6 +246,8 @@ namespace Echi.Gameplay
                 foreach (var tree in resourceTrees) RegisterTree(tree);
             storage = sharedStorage;
             constructions.Clear();
+            lots.Clear();
+            indexedSites = 0;
             RegisterConstruction(site);
         }
 
