@@ -43,7 +43,18 @@ public static class PlaytestSceneValidation
         var sheet = Resources.Load<Texture2D>("city_characters");
         Require(sheet != null && sheet.width == 192 && sheet.height == 96 &&
             sheet.filterMode == FilterMode.Point && sheet.mipmapCount == 1, "city atlas");
-        var visitor = village.Development.Production.Market.transform.Find("Asinello della carovana");
+        var atlas = Resources.Load<Texture2D>("Buildings/workshop_animation");
+        var production = village.Development.Production;
+        foreach (var (trade, row) in new[] { (Trade.Smith, 10), (Trade.Merchant, 12),
+            (Trade.Weaver, 14), (Trade.Doctor, 18) })
+        {
+            var visual = production.Site(trade).GetComponentInChildren<WorkshopVisual>();
+            Require(visual != null, "restored workshop " + trade);
+            var pose = visual.GetComponent<SpriteRenderer>().sprite;
+            Require(pose.texture == atlas && pose.rect.y == atlas.height - (row + 2) * 32,
+                "paused workshop " + trade);
+        }
+        var visitor = production.Market.transform.Find("Asinello della carovana");
         if (scene == "Era3_Mercato")
         {
             Require(visitor != null, "itinerant visitor restored");

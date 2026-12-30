@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2] / "Game/Assets/Art/Resources/Buildings"
-PALETTE = ("#282536", "#5C5A66", "#704B39", "#A08A72", "#A2522C", "#D78949", "#E2BE88", "#F0E6D0")
+PALETTE = ("#282536", "#5C5A66", "#704B39", "#A08A72", "#A2522C", "#D78949", "#E2BE88", "#F0E6D0", "#52888A")
 
 
 def paint(image, x, y, *rows):
@@ -98,17 +98,75 @@ def foundry(image, frame, idle):
 
 
 def forge(image, frame, idle):
-    smoke(image, 6, 3, frame, idle)
+    # The smith already swings a hammer. Only the fire, smoke and billet move here.
     if idle:
+        paint(image, 5, 14, '00000', '00000', '04440' if frame < 4 else '00400')
         return
-    paint(image, 5, 15, *[(' 4 ', '455', '576'), ('4 4', '545', '657')][frame % 2])
-    # Hammer drops onto the hot billet twice per loop.
-    beat = frame % 6
-    y = (12, 12, 14, 16, 15, 13)[beat]
-    paint(image, 14, y, '731  ', '11122')
-    paint(image, 14, 18, '655' if beat == 3 else '544')
-    if beat in (3, 4):
-        paint(image, 12, 16 - (beat - 3) * 2, '6    7', ' 5  6')
+    smoke(image, 6, 1, frame, False)
+    paint(image, 5, 14, *[('  4  ', ' 554 ', '45654'), (' 4 4 ', ' 454 ', '56565'),
+                           ('   4 ', ' 455 ', '46564')][frame % 3])
+    paint(image, 14, 12, '6554' if frame < 6 else '5544')
+    if frame in (2, 3, 4):
+        age = frame - 2
+        paint(image, 13 - age, 11 - age, '6' if age < 2 else '4')
+        paint(image, 17 + age, 11 - age * 2, '5')
+
+
+def market(image, frame, idle):
+    # Keep the flag attached to the mast and delay the movement at the hem.
+    flag = (0, 0, 1, 2, 2, 1, 0, 0, 0, 1, 1, 0)[frame]
+    paint(image, 12, 0, *[('....', '444.', '44..'), ('..4.', '444.', '4...'),
+                           ('..44', '444.', '44..')][flag])
+    hem = (0, 0, 0, 0, 1, 1, 1, 0, 0, -1, 0, 0)[frame]
+    if hem:
+        cloth = image.crop((10, 28, 15, 31))
+        paint(image, 10, 20, '44444', '22222', '.....')
+        image.paste(cloth, (10 + hem, 28))
+    if not idle:
+        # A small awning ripple follows the flag.
+        x = (2, 7, 12, 17)[frame // 3]
+        paint(image, x, 10, '2222' if frame % 3 == 1 else '    ')
+
+
+def weaver(image, frame, idle):
+    if idle:
+        # A loose fringe stirs, but the beater and shuttle stay still.
+        if frame in (4, 5, 6):
+            paint(image, 7, 20, '2666666666')
+        return
+    x = (6, 7, 9, 11, 13, 14, 14, 13, 11, 9, 7, 6)[frame]
+    paint(image, 7, 12, '626262626')
+    if frame in (0, 5, 6, 11):
+        paint(image, 6, 13, '66666666666', '22222222222')
+    # The shuttle crosses the open warp and returns before the next beat.
+    paint(image, x, 13, '767')
+
+
+def apiary(image, frame, idle):
+    # Replace the three painted bees with independent closed flight paths.
+    for x, y in ((2, 3), (12, 2), (21, 6)):
+        paint(image, x, y, '. ', ' .')
+    paths = (
+        [(1, 7), (1, 6), (2, 5), (3, 4), (4, 3), (4, 2),
+         (3, 1), (2, 1), (1, 2), (0, 3), (0, 5), (0, 6)],
+        [(10, 5), (11, 4), (12, 3), (13, 2), (14, 1), (13, 0),
+         (11, 0), (10, 1), (9, 2), (9, 3), (10, 4), (10, 5)],
+        [(21, 7), (22, 6), (22, 5), (21, 4), (20, 3), (19, 2),
+         (18, 1), (19, 1), (20, 1), (21, 2), (22, 3), (22, 5)])
+    for path in paths[:1 if idle else 3]:
+        x, y = path[frame]
+        paint(image, x, y, '72' if frame % 2 else '7 ', ' 2')
+
+
+def infirmary(image, frame, idle):
+    # Breeze in the herb planter. The doorway opens during consultations.
+    if frame in (3, 4, 5, 6):
+        paint(image, 15, 17, '86867')
+    if not idle:
+        opening = (0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 0, 0)[frame]
+        paint(image, 7, 14, *[('88222', '88222', '82222', '82222'),
+                               ('88722', '86222', '82222', '82222'),
+                               ('87722', '87622', '86222', '22222')][opening])
 
 
 # Pixel coordinates share the same 24 px lot and palette as the grain workshops.
@@ -119,13 +177,6 @@ for name, top, rows in [
         '  013223232232232110', '  012223220002222210', '  013222203331022310',
         '  012232013001102210', '  012222010000102210', '  013222010000102110',
         ' 06262620133331011000', ' 02222220000000001010', '  000000  1111  0000']),
-    ('forge', 3, [
-        '    00000', '    07310', '    01310  00', '    0731000640',
-        '    01300664440', '   00066444244400', '  0644442444442440',
-        ' 064424444424444440', '06644424444444244440', '02222222222222222220',
-        '  033331310      060', '  031113610      030', '  013000310      030',
-        '  031000110      020', '  013000310      020', '  033111310  00000000',
-        '  013333110  07333310', '  031113310   011100', '  000000000  0133310']),
     ('foundry', 2, [
         '             000000', '             033310', '              0310', '              0130',
         '      00      0310', '     0640    013310', '    064440   033110', '   06424440 01313110',
@@ -138,8 +189,13 @@ for name, top, rows in [
     canvas.crop((0, 8, 24, 32)).save(ROOT / (name + '.png'))
 
 
-atlas = Image.new("RGBA", (12 * 24, 12 * 32))
-for row, draw in enumerate((mill, bakery, coop, kiln, foundry, forge)):
+source = Path(__file__).resolve().parents[2] / "ArtSources/Buildings/Era3"
+(ROOT / 'forge.png').write_bytes((source / 'forge.png').read_bytes())
+
+# Paired active/idle rows in WorkshopVisual order.
+workshops = (mill, bakery, coop, kiln, foundry, forge, market, weaver, apiary, infirmary)
+atlas = Image.new("RGBA", (12 * 24, len(workshops) * 2 * 32))
+for row, draw in enumerate(workshops):
     base = Image.open(ROOT / (draw.__name__ + ".png")).convert("RGBA")
     for idle in (False, True):
         for frame in range(12):

@@ -9,7 +9,7 @@ public static class HouseArtValidation
 {
     private const string AssetPath = "Assets/Art/Resources/Buildings/wood_straw_house.png";
     private static readonly string[] BuildingPalette =
-        { "E2BE88", "A08A72", "704B39", "282536", "F0E6D0", "5C5A66", "A2522C" };
+        { "E2BE88", "A08A72", "704B39", "282536", "F0E6D0", "5C5A66", "A2522C", "D78949", "52888A", "526140", "87914C" };
 
     [MenuItem("Echi/Check House Art")]
     public static void Check()
@@ -22,7 +22,8 @@ public static class HouseArtValidation
         CheckBuildingSprite("stone_house");
         CheckBuildingSprite("kiln");
         CheckBuildingSprite("foundry");
-        CheckBuildingSprite("forge");
+        foreach (var name in new[] { "forge", "market", "weaver", "apiary", "infirmary" })
+            CheckBuildingSprite(name);
         CheckBuildingSprite("research_hall");
         var importer = (TextureImporter)AssetImporter.GetAtPath(AssetPath);
         Require(importer.spriteImportMode == SpriteImportMode.Single && importer.spritePixelsPerUnit == 16 &&
@@ -92,7 +93,9 @@ public static class HouseArtValidation
             finally { UnityEngine.Object.DestroyImmediate(marker); }
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
-        foreach (var kind in new[] { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop, VillageBuilding.Kiln, VillageBuilding.Foundry, VillageBuilding.Forge })
+        foreach (var kind in new[] { VillageBuilding.Mill, VillageBuilding.Bakery, VillageBuilding.Coop,
+            VillageBuilding.Kiln, VillageBuilding.Foundry, VillageBuilding.Forge, VillageBuilding.Market,
+            VillageBuilding.Weaver, VillageBuilding.Apiary, VillageBuilding.Infirmary })
             CheckWorkshopAnimation(kind);
         Debug.Log("House art validation PASS: construction, masonry and workshop animations.");
     }
@@ -115,6 +118,9 @@ public static class HouseArtValidation
             }
 
             var idle = renderer.sprite;
+            Require(idle != null && idle.texture.filterMode == FilterMode.Point &&
+                idle.rect.size == new Vector2(24, 32) && idle.pivot == new Vector2(12, 12) &&
+                idle.pixelsPerUnit == 16, kind + " preserves the 24px lot");
             var changes = false;
             for (var i = 0; i < 32; i++)
                 changes |= Step(.25f, false) != idle;

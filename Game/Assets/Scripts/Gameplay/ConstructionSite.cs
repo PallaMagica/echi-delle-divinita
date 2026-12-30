@@ -289,7 +289,7 @@ namespace Echi.Gameplay
                 {
                     visual.sprite = sprite;
                     visual.color = Color.white;
-                    if (Kind < VillageBuilding.Market && VillageProduction.Job(Kind) != Trade.None && Workshop == null)
+                    if (Workshop == null && WorkshopVisual.RowFor(Kind) >= 0)
                     {
                         Workshop = visual.gameObject.AddComponent<WorkshopVisual>();
                         Workshop.Initialize(Kind);

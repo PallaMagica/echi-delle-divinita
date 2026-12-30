@@ -171,7 +171,9 @@ namespace Echi.Gameplay
             {
                 village.Economy.Crafts.HerbReserve = village.Dispensary.Reserve;
                 village.Economy.Crafts.Work(CityGoods.Building(job), seconds, Stock);
-                village.Hygiene.Activity(Site(job).Kind, (float)village.Economy.Crafts.LastWork);
+                float worked = (float)village.Economy.Crafts.LastWork;
+                if (worked > 0) Site(job).Workshop?.MarkWorking();
+                village.Hygiene.Activity(Site(job).Kind, worked);
                 return;
             }
             if (village.Development.Era >= 3) village.Hygiene.Activity(Site(job).Kind, seconds);

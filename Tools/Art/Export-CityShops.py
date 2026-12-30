@@ -73,7 +73,7 @@ def shop(kind):
             tile(x,11,5,10,2,5);dot(x+2,13,0);dot(x+1,16,6)
         for x in (2,20):line(x,12,x,19,8);dot(x+1,17,9)
         return
-    if kind in ('olivegrove','vineyard','herbgarden','apiary','claypit','sheepfold'):
+    if kind in ('olivegrove','vineyard','herbgarden','claypit','sheepfold'):
         rect(2,10,21,18,8 if kind!='claypit' else 4)
         for y in range(11,19,3):
             for x in range(3+y%2,21,4):dot(x,y,9 if kind!='claypit' else 5)
@@ -95,11 +95,6 @@ def shop(kind):
             for x,y in [(5,7),(9,4),(14,6),(4,11),(12,10),(17,13)]:
                 tile(x,y,6,5,4,5)
             line(7,18,14,9,6);line(10,9,15,12,0)
-        elif kind=='apiary':
-            for x,y in [(4,5),(13,5),(8,12),(16,13)]:
-                tile(x,y,7,7,5,6);line(x+1,y+3,x+5,y+3,4)
-                dot(x+3,y+5,0);line(x+2,y-1,x+4,y-1,2)
-            for x,y in [(6,3),(16,2),(4,15)]:dot(x,y,0);dot(x+1,y,6)
         else:
             tile(2,6,13,9,2,5);roof(1,2,15,4);rect(6,10,10,14,0)
             sheep(17,11);sheep(7,16);sheep(15,17)
@@ -110,17 +105,11 @@ def shop(kind):
     tile(13,11,6,6,2,5)
     if kind in ('pottery','jeweller','soapworks'):
         tile(14,1,5,8,3,6);line(14,2,18,2,0)
-    roof(1,3 if kind!='carpenter' else 4,22,4 if kind not in ('weaver','perfumer','dairy') else 2)
-    if kind in ('weaver','tailor'):
+    roof(1,3 if kind!='carpenter' else 4,22,4 if kind not in ('perfumer','dairy') else 2)
+    if kind=='tailor':
         for x,c in [(4,11),(8,4),(12,9),(16,7)]:
             rect(x,10,x+3,17,0);rect(x+1,10,x+2,16,c);line(x+1,15,x+2,15,6)
-        if kind=='tailor':line(5,11,18,11,2);rect(10,12,13,18,7);rect(9,12,14,13,7);line(10,16,13,16,4)
-    elif kind=='infirmary':
-        tile(11,2,9,9,7,6)
-        rect(15,4,15,8,11);rect(13,6,17,6,11)
-        for x in (4,11):line(x,11,x,19,3)
-        tile(12,16,10,5,2,6);rect(13,16,20,17,7)
-        dot(14,15,6);dot(15,15,6)
+        line(5,11,18,11,2);rect(10,12,13,18,7);rect(9,12,14,13,7);line(10,16,13,16,4)
     elif kind=='apothecary':
         tile(10,12,12,9,2,5)
         for x,c in ((12,8),(16,4),(20,10)):jug(x,14,c)
@@ -151,6 +140,10 @@ def shop(kind):
         line(16,10,16,13,5);rect(15,12,17,13,6)
 if __name__ == '__main__':
     for name in 'sheepfold weaver tailor dairy olivegrove oilpress vineyard winery apiary claypit herbgarden carpenter pottery soapworks perfumer jeweller infirmary apothecary well fountain latrine'.split():
+        if name in ('weaver', 'apiary', 'infirmary'):
+            source = Path(__file__).resolve().parents[2] / 'ArtSources/Buildings/Era3'
+            (root / (name+'.png')).write_bytes((source / (name+'.png')).read_bytes())
+            continue
         image=Image.new('RGBA',(24,24))
         pen=ImageDraw.Draw(image)
         shop(name)
