@@ -76,6 +76,10 @@ namespace Echi.Gameplay
         }
         public WorkerState State { get; private set; }
         public bool IsFarmer => coordinator != null && coordinator.IsFarmer(this);
+        internal Trade VisualTrade => expedition?.Traveller == this ? Trade.Explorer :
+            coordinator != null ? coordinator.TradeOf(this) : Trade.None;
+        internal Trade ActiveTrade { get; private set; }
+
         public VillagerActivity VisualWork
         {
             get
@@ -255,6 +259,7 @@ namespace Echi.Gameplay
                 if (movement.MoveTo(patient, Speed))
                 {
                     indoorsAtWork = true;
+                    ActiveTrade = Trade.Doctor;
                     village.Health.DoctorWork(Time.deltaTime);
                 }
                 return;
@@ -272,6 +277,7 @@ namespace Echi.Gameplay
             {
                 var crafts = village.Economy.Crafts;
                 var pharmacy = village.Dispensary;
+                if (pharmacy.Carrying || crafts.HasCargo) ActiveTrade = job;
                 if (pharmacy.Carrying)
                 {
                     if (AtWorkshop(production.Infirmary)) pharmacy.Deliver();
@@ -293,6 +299,8 @@ namespace Echi.Gameplay
                 if (AtWorkshop(production.Site(job)))
                 {
                     indoorsAtWork = !Outdoor(job);
+                    if (job == Trade.Merchant || (job == Trade.Smith && production.Smithy.Blocked == null))
+                        ActiveTrade = job;
                     production.Work(job, indoorsAtWork ? Time.deltaTime : ManualSeconds);
                 }
                 return;
@@ -306,6 +314,7 @@ namespace Echi.Gameplay
         private void Update()
         {
             if (Time.timeScale == 0f) return;
+            ActiveTrade = Trade.None;
             mining = false;
             indoorsAtWork = false;
             // Deliver before changing jobs or resting. The load belongs to this resident.

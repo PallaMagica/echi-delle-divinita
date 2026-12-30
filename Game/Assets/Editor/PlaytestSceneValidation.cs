@@ -37,6 +37,31 @@ public static class PlaytestSceneValidation
         if (!ok) throw new Exception($"{Cases[index].scene} step {step} · {detail}");
     }
 
+    private static void CheckCityArt(PrototypeBootstrap village, string scene)
+    {
+        if (scene != "Era3_Mercato" && scene != "Era3_Inverno") return;
+        var sheet = Resources.Load<Texture2D>("city_characters");
+        Require(sheet != null && sheet.width == 192 && sheet.height == 96 &&
+            sheet.filterMode == FilterMode.Point && sheet.mipmapCount == 1, "city atlas");
+        var visitor = village.Development.Production.Market.transform.Find("Asinello della carovana");
+        if (scene == "Era3_Mercato")
+        {
+            Require(visitor != null, "itinerant visitor restored");
+            var animal = visitor.GetComponent<SpriteRenderer>();
+            Require(animal.enabled && animal.sprite.texture == sheet && animal.sprite.rect.y == 0, "visitor pose");
+        }
+        else Require(visitor == null || !visitor.GetComponent<SpriteRenderer>().enabled, "absent caravan");
+
+        foreach (var (trade, row) in new[] { (Trade.Merchant, 0), (Trade.Doctor, 1),
+            (Trade.Porter, 4), (Trade.CraftPorter, 4) })
+        {
+            var person = village.Residents.First(w => village.Jobs.TradeOf(w) == trade);
+            var sprite = person.GetComponent<SpriteRenderer>().sprite;
+            Require(sprite.texture == sheet && sprite.rect.y == (5 - row) * 16 &&
+                sprite.pivot == new Vector2(8, 1) && sprite.pixelsPerUnit == 16, "paused outfit " + trade);
+        }
+    }
+
     private static void Tick()
     {
         try
@@ -57,6 +82,7 @@ public static class PlaytestSceneValidation
                 if (name == "Era3_Mercato") Require(!v.Economy.WagesActive && v.Jobs.Staffed(Trade.Merchant), "market");
                 if (name == "Era3_Botteghe") Require(v.Economy.WagesActive && v.Commerce.Caravans.HasRoute(0), "route");
                 if (name == "Era3_Inverno") Require(v.Residents.Any(w => v.Health.Resting(w.Routine.EconomyId)), "patient");
+                CheckCityArt(v, name);
                 initialTime = v.Life.Elapsed;
                 balance = v.Commerce.Balance;
                 Time.timeScale = 1;
@@ -82,6 +108,7 @@ public static class PlaytestSceneValidation
                 step++;
                 return;
             }
+            CheckCityArt(v, name);
             Require(v.Commerce.Balance == balance + 123 && v.Life.Elapsed > initialTime, "personal progress");
             Require((File.Exists(mainSave) ? File.ReadAllText(mainSave) : null) == original, "campaign slot");
             Debug.Log("PLAYTEST_PASS " + name);

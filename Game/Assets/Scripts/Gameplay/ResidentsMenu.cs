@@ -120,7 +120,10 @@ namespace Echi.Gameplay
             if (caption.Length > 26) caption = activity.Length <= 24 ? activity : role;
             menu.TwoLineCaption(x, y, residentPage.entry == index, name, caption);
             var pose = PoseFor(person);
-            ResidentTile(pose, x + 41, y + 8);
+            int row = pose == ResidentPose.Specialist ? CityCharacters.Row(person.VisualTrade) : -1;
+            if (row >= 0)
+                menu.Tile(CityCharacters.Sheet, 0, row, CityCharacters.Columns, CityCharacters.Rows, x + 27, y + 3, 160, 160);
+            else ResidentTile(pose, x + 41, y + 8);
             if (pose == ResidentPose.Specialist)
                 menu.Workplace(WorkplaceSprite(coordinator.TradeOf(person)), x + 201, y + 98);
         }

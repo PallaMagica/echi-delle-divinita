@@ -5,7 +5,7 @@ namespace Echi.Gameplay
 {
     public sealed partial class CaravanTrade
     {
-        private const int Visit = 60;
+        internal const int Visit = 60;
         private const string Traveller = "Carovana itinerante";
         private const int Size = TradeCatalog.Count;
 
@@ -46,6 +46,7 @@ namespace Echi.Gameplay
 
         private readonly int seed;
         private State state;
+        internal double VisitorRemaining => state.present ? state.time : 0;
         public bool Started => state != null && state.visits > 0;
 
         public CaravanTrade(int seed)

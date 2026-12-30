@@ -100,6 +100,7 @@ public static class VillagerAnimationValidation
             }
             Require(jobs.TrySetAssignments(0, 0, 0, 0, 0, 0) && worker.VisualWork == VillagerActivity.Idle,
                 "unassigned farmer does not keep a stale farm animation");
+            CheckCityCharacters(visual, worker, jobs, renderer);
             var food = root.AddComponent<FoodGathering>();
             var stone = root.AddComponent<StoneGathering>();
             Set(worker, "foodGathering", food); Set(worker, "stoneGathering", stone);
@@ -198,6 +199,42 @@ public static class VillagerAnimationValidation
         finally { UnityEngine.Object.DestroyImmediate(root); }
         Debug.Log("Villager animation validation PASS: PNG frames, feet pivots, actual work, timing and mirroring.");
     }
+
+    private static void CheckCityCharacters(VillagerVisual visual, WorkerController worker,
+        VillageJobCoordinator jobs, SpriteRenderer renderer)
+    {
+        var sheet = Resources.Load<Texture2D>("city_characters");
+        var assign = typeof(VillageJobCoordinator).GetMethod("SetTrade", BindingFlags.Instance | BindingFlags.NonPublic);
+        Set(visual, "worker", worker);
+        foreach (var (trade, row) in new[] { (Trade.Merchant, 0), (Trade.Doctor, 1), (Trade.Explorer, 2),
+            (Trade.Smith, 3), (Trade.Porter, 4), (Trade.CraftPorter, 4) })
+        {
+            Require((bool)assign.Invoke(jobs, new object[] { trade, true }), "assign " + trade);
+            void Pose(VillagerActivity activity, float time, int column)
+            {
+                Set(visual, "<Activity>k__BackingField", activity);
+                Set(visual, "animationTime", time);
+                Invoke(visual, "RenderFrame");
+                Require(renderer.sprite.texture == sheet &&
+                    renderer.sprite.rect == new Rect(16 * column, 16 * (5 - row), 16, 16),
+                    $"{trade} {activity} column {column}");
+            }
+            Pose(VillagerActivity.Idle, 0, 0);
+            Pose(VillagerActivity.Walk, .13f, 5);
+            if (trade == Trade.Explorer) Pose(VillagerActivity.Idle, 5.25f, 9);
+            else
+            {
+                Set(worker, "<ActiveTrade>k__BackingField", trade);
+                Pose(row == 4 ? VillagerActivity.Walk : VillagerActivity.Idle, 0, 8);
+                Set(worker, "<ActiveTrade>k__BackingField", Trade.None);
+            }
+            Pose(VillagerActivity.Idle, 0, 0);
+            Require((bool)assign.Invoke(jobs, new object[] { trade, false }), "release " + trade);
+        }
+        Invoke(visual, "RenderFrame");
+        Require(renderer.sprite.texture != sheet, "remove uniform on reassignment");
+    }
+
     private static void CheckCargo(VillagerVisual visual, WorkerController worker, StoneGathering stone,
         FoodGathering food, VillageSpecialWork special)
     {

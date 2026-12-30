@@ -50,6 +50,40 @@ namespace Echi.Gameplay
                 elapsed += step;
                 seconds -= step;
             }
+            DisplayVisitor();
+        }
+
+        private SpriteRenderer donkey;
+
+        private void DisplayVisitor()
+        {
+            var remaining = (float)Caravans.VisitorRemaining;
+            if (remaining <= 0)
+            {
+                if (donkey != null) donkey.enabled = false;
+                return;
+            }
+            if (donkey == null)
+            {
+                var market = village.Development.Production.Market;
+                if (market == null || !market.IsComplete) return;
+                donkey = new GameObject("Asinello della carovana").AddComponent<SpriteRenderer>();
+                donkey.transform.SetParent(market.transform, false);
+                donkey.transform.localScale = Vector3.one * .8f;
+                donkey.sortingOrder = 34;
+            }
+            // Derive arrival, grazing and departure from the saved visit clock.
+            float elapsed = CaravanTrade.Visit - remaining;
+            float approach = Mathf.Min(elapsed, remaining);
+            bool walking = approach < 2;
+            int beat = (int)(elapsed * 4) % 24;
+            int column = walking ? 4 + (int)(elapsed * 8) % 4 :
+                beat >= 20 ? 8 + beat - 20 : beat / 2 % 4;
+            donkey.enabled = true;
+            donkey.flipX = remaining < 2;
+            donkey.sprite = CityCharacters.Frame(5, column);
+            float x = Mathf.Lerp(-1.5f, -.375f, approach / 2);
+            donkey.transform.localPosition = new Vector3(Mathf.Round(x * 16) / 16, -.875f, 0);
         }
 
         internal bool NeedsSites => Array.IndexOf(contacts, null) >= 0;
@@ -158,6 +192,7 @@ namespace Echi.Gameplay
         {
             if (string.IsNullOrEmpty(data.caravans)) Caravans.Legacy(data.woodSold, data.stoneBought);
             else if (!Caravans.TryRestore(data.caravans)) throw new System.IO.InvalidDataException();
+            DisplayVisitor();
             foreach (var c in data.contacts ?? Array.Empty<Contact>())
             {
                 contacts[c.id] = c;

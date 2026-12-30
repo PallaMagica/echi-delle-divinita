@@ -32,6 +32,8 @@ namespace Echi.Gameplay
         private float animationTime;
         private float idleOffset;
         private bool facingRight = true;
+        private Trade displayedTrade;
+        private bool working;
         private Gesture gesture;
         private float gestureStart = -10f;
         private float focusX;
@@ -106,6 +108,7 @@ namespace Echi.Gameplay
             if (Time.deltaTime <= 0f)
             {
                 if (!spriteRenderer.enabled) HideCargo();
+                else if (worker != null && displayedTrade != worker.VisualTrade) RefreshAppearance();
                 return;
             }
             if (worker == null) worker = GetComponent<WorkerController>();
@@ -176,6 +179,18 @@ namespace Echi.Gameplay
                 Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length;
             spriteRenderer.flipX = !facingRight;
             var frame = frames[index];
+            var role = worker != null ? worker.VisualTrade : Trade.None;
+            var active = worker != null && worker.isActiveAndEnabled && role != Trade.None &&
+                (worker.ActiveTrade == role || (role == Trade.Porter && worker.Parcels > 0));
+            if (stage == null && CityCharacters.Row(role) >= 0 &&
+                (Activity == VillagerActivity.Idle || Activity == VillagerActivity.Walk))
+            {
+                if (Activity == VillagerActivity.Idle && active && (!working || displayedTrade != role))
+                    animationTime = 0;
+                frame = CityCharacters.Resident(role, Activity == VillagerActivity.Walk, active, animationTime, index);
+            }
+            displayedTrade = role;
+            working = active;
             if (stage == null && routine != null && (Activity == VillagerActivity.Idle || Activity == VillagerActivity.Walk))
             {
                 float elapsed = Time.time - gestureStart;
