@@ -7,6 +7,20 @@ namespace Echi.Gameplay
     public sealed class VillageJobCoordinator : MonoBehaviour
     {
         private readonly List<WorkerController> workers = new List<WorkerController>();
+        private IList<WorkerController> roster;
+        // A retired worker can still be queried while returning home. Only the
+        // current occupant of this coordinator's slot has a job.
+        internal int SlotOf(WorkerController worker)
+        {
+            int slot = worker?.WorkforceSlot ?? -1;
+            return (uint)slot < workers.Count && ReferenceEquals(workers[slot], worker) ? slot : -1;
+        }
+
+        private void Reindex(int first = 0)
+        {
+            for (int i = first; i < workers.Count; i++) workers[i].WorkforceSlot = i;
+        }
+
         private readonly List<WorkerController> waitingWorkers = new List<WorkerController>();
         private readonly List<TreeResource> trees = new List<TreeResource>();
         private readonly List<ConstructionSite> constructions = new List<ConstructionSite>();
@@ -16,7 +30,7 @@ namespace Echi.Gameplay
         public int StoneGatherers { get; private set; }
         public bool IsStoneGatherer(WorkerController worker)
         {
-            var index = workers.IndexOf(worker);
+            var index = SlotOf(worker);
             return index >= Lumberjacks + Builders + Gatherers &&
                 index < Lumberjacks + Builders + Gatherers + StoneGatherers;
         }
@@ -25,7 +39,7 @@ namespace Echi.Gameplay
         public int Gatherers { get; private set; }
         public bool IsGatherer(WorkerController worker)
         {
-            var index = workers.IndexOf(worker);
+            var index = SlotOf(worker);
             return index >= Lumberjacks + Builders && index < Lumberjacks + Builders + Gatherers;
         }
         public int Lumberjacks { get; private set; }
@@ -34,7 +48,7 @@ namespace Echi.Gameplay
         public int Researchers { get; private set; }
         private bool InRole(WorkerController worker, int first, int count)
         {
-            var index = workers.IndexOf(worker);
+            var index = SlotOf(worker);
             return index >= first && index < first + count;
         }
         public bool IsFarmer(WorkerController worker) => InRole(worker, Lumberjacks + Builders + Gatherers + StoneGatherers, Farmers);
@@ -76,7 +90,7 @@ namespace Echi.Gameplay
         public Trade TradeOf(WorkerController worker)
         {
             if (trades.Count == 0) return Trade.None;
-            var slot = workers.IndexOf(worker) - RegularJobs;
+            var slot = SlotOf(worker) - RegularJobs;
             return slot >= 0 && slot < trades.Count ? trades[slot] : Trade.None;
         }
         public int Caretakers
@@ -118,8 +132,10 @@ namespace Echi.Gameplay
             int index = trades.IndexOf(trade);
             if (index < 0) return;
             int current = RegularJobs + index;
-            int old = workers.IndexOf(previous);
+            int old = SlotOf(previous);
             (workers[old], workers[current]) = (workers[current], workers[old]);
+            workers[old].WorkforceSlot = old;
+            workers[current].WorkforceSlot = current;
         }
 
         internal bool SetTrade(Trade trade, bool enable)
@@ -136,6 +152,7 @@ namespace Echi.Gameplay
                 trades.RemoveAt(index);
                 workers.RemoveAt(slot);
                 workers.Insert(RegularJobs + trades.Count, released);
+                Reindex(slot);
             }
             AssignmentsChanged?.Invoke();
             return true;
@@ -172,6 +189,7 @@ namespace Echi.Gameplay
                 var specialists = workers.GetRange(previous, trades.Count);
                 workers.RemoveRange(previous, trades.Count);
                 workers.InsertRange(RegularJobs, specialists);
+                Reindex(Mathf.Min(previous, RegularJobs));
             }
             waitingWorkers.Clear();
             if (changed) AssignmentsChanged?.Invoke();
@@ -180,17 +198,17 @@ namespace Echi.Gameplay
 
         public bool IsLumberjack(WorkerController worker)
         {
-            var index = workers.IndexOf(worker);
+            var index = SlotOf(worker);
             return index >= 0 && index < Lumberjacks;
         }
 
         public bool IsBuilder(WorkerController worker)
         {
-            var index = workers.IndexOf(worker);
+            var index = SlotOf(worker);
             return index >= Lumberjacks && index < Lumberjacks + Builders;
         }
 
-        public IList<WorkerController> Workers { get { return workers.AsReadOnly(); } }
+        public IList<WorkerController> Workers => roster ??= workers.AsReadOnly();
         public IReadOnlyList<TreeResource> Trees { get { return trees; } }
         public Storage SharedStorage { get { return storage; } }
         public ConstructionSite Construction { get { return constructions.Count == 0 ? null : constructions[constructions.Count - 1]; } }
@@ -238,24 +256,28 @@ namespace Echi.Gameplay
 
         public void RegisterWorker(WorkerController worker)
         {
-            if (worker != null && !workers.Contains(worker)) workers.Add(worker);
+            if (worker == null || SlotOf(worker) >= 0) return;
+            worker.WorkforceSlot = workers.Count;
+            workers.Add(worker);
         }
 
         internal void RestoreWorkforce(IEnumerable<WorkerController> adults)
         {
             workers.Clear();
             workers.AddRange(adults);
+            Reindex();
         }
 
         internal string Retire(WorkerController worker, VillageDevelopment development)
         {
-            var slot = workers.IndexOf(worker);
+            var slot = SlotOf(worker);
             if (slot < 0) return "";
             ReleaseWorker(worker);
             worker.EndCareer();
             if (slot >= workers.Count - Unassigned)
             {
                 workers.RemoveAt(slot);
+                Reindex(slot);
                 return "";
             }
             // Roles are contiguous ranges. Fill the precise vacancy without moving other crews.
@@ -263,6 +285,7 @@ namespace Echi.Gameplay
             {
                 var substitute = workers[workers.Count - 1];
                 workers[slot] = substitute;
+                substitute.WorkforceSlot = slot;
                 workers.RemoveAt(workers.Count - 1);
                 return " Subentra " + substitute.Routine.Name + ".";
             }
@@ -286,6 +309,7 @@ namespace Echi.Gameplay
                 if (trade != Trade.None) trades.RemoveAt(slot - RegularJobs);
             }
             workers.RemoveAt(slot);
+            Reindex(slot);
             ChangingWorkforce = true;
             try { AssignmentsChanged?.Invoke(); }
             finally { ChangingWorkforce = false; }
@@ -329,7 +353,7 @@ namespace Echi.Gameplay
             }
 
             waitingWorkers.RemoveAt(0);
-            approachPoint = GetApproachPoint(selectedTree.transform.position, workers.IndexOf(worker), .9f);
+            approachPoint = GetApproachPoint(selectedTree.transform.position, SlotOf(worker), .9f);
             return true;
         }
 
@@ -350,7 +374,7 @@ namespace Echi.Gameplay
                 site = candidate;
                 CancelWaiting(worker);
                 if (movement == null)
-                    approachPoint = GetApproachPoint(candidate.transform.position, workers.IndexOf(worker), 1.15f);
+                    approachPoint = GetApproachPoint(candidate.transform.position, SlotOf(worker), 1.15f);
                 return true;
             }
             return false;
@@ -394,7 +418,7 @@ namespace Echi.Gameplay
 
         public Vector2 GetStorageApproach(WorkerController worker)
         {
-            var index = worker == null ? 0 : workers.IndexOf(worker);
+            var index = worker == null ? 0 : SlotOf(worker);
             return storage == null ? Vector2.zero : GetApproachPoint(storage.transform.position, index, .85f);
         }
 

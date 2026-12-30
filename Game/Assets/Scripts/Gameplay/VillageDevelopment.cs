@@ -116,7 +116,7 @@ namespace Echi.Gameplay
         public FieldPlot AssignedField(WorkerController worker)
         {
             var j = village.Jobs;
-            var index = j.Workers.IndexOf(worker) - j.Lumberjacks - j.Builders - j.Gatherers - j.StoneGatherers;
+            var index = j.SlotOf(worker) - j.Lumberjacks - j.Builders - j.Gatherers - j.StoneGatherers;
             if (index < 0 || index >= j.Farmers) return null;
             foreach (var field in fields)
             {

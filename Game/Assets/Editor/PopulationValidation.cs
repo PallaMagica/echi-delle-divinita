@@ -30,6 +30,7 @@ public static class PopulationValidation
     [MenuItem("Echi/Check Population Rules")]
     public static void Check()
     {
+        CheckRosterChanges();
         CheckFounderHousing();
         CheckDistributedConsumption();
         CheckShortageRecovery();
@@ -43,6 +44,41 @@ public static class PopulationValidation
         CheckFoodLimits();
         CheckSimulationSpeeds();
         Debug.Log("Population PASS: founder shelters, distributed rations, bounded hunger, paused arrivals, recovery, rolling statistics and growth beyond 21.");
+    }
+
+    private static void CheckRosterChanges()
+    {
+        var root = new GameObject("Roster validation");
+        root.SetActive(false);
+        try
+        {
+            var jobs = root.AddComponent<VillageJobCoordinator>();
+            var roster = jobs.Workers;
+            var crew = new WorkerController[6];
+            for (int i = 0; i < crew.Length; i++)
+            {
+                crew[i] = root.AddComponent<WorkerController>();
+                jobs.RegisterWorker(crew[i]);
+            }
+            jobs.RegisterWorker(crew[0]);
+            Require(roster.Count == 6, "duplicate registration");
+            const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance;
+            var assignment = typeof(VillageJobCoordinator).GetMethod("SetTrade", hidden);
+            bool Set(Trade trade, bool on) => (bool)assignment.Invoke(jobs, new object[] { trade, on });
+            Require(Set(Trade.Miller, true) && Set(Trade.Baker, true), "specialist assignments");
+            Require(jobs.TrySetAssignments(1, 1, 1, 1) && jobs.IsLumberjack(crew[2]) &&
+                jobs.IsBuilder(crew[3]) && jobs.IsGatherer(crew[4]) && jobs.IsStoneGatherer(crew[5]) &&
+                jobs.TradeOf(crew[0]) == Trade.Miller && jobs.TradeOf(crew[1]) == Trade.Baker, "grow crews");
+            Require(jobs.TrySetAssignments(1, 0, 0, 0) && Set(Trade.Miller, false) &&
+                jobs.TradeOf(crew[0]) == Trade.None && jobs.TradeOf(crew[1]) == Trade.Baker &&
+                roster[1] == crew[1], "release and shift specialists");
+            typeof(VillageJobCoordinator).GetMethod("RestoreWorkforce", hidden)
+                .Invoke(jobs, new object[] { new[] { crew[5], crew[4], crew[3] } });
+            Require(jobs.IsLumberjack(crew[5]) && jobs.TradeOf(crew[4]) == Trade.Baker &&
+                !jobs.IsLumberjack(crew[2]) && jobs.TradeOf(crew[1]) == Trade.None, "restore workforce");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     private static void CheckFounderHousing()

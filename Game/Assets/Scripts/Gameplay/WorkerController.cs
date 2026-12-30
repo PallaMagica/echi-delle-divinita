@@ -155,6 +155,7 @@ namespace Echi.Gameplay
                 return tree == null ? (Vector2?)null : (Vector2)tree.transform.position;
             }
         }
+        internal int WorkforceSlot { get; set; } = -1;
         public int WorkerId { get { return GetInstanceID(); } }
         public string TargetName { get { return road != null ? "Sentiero" : target != null ? target.name : preparationTree != null ? preparationTree.name :
             State == WorkerState.MoveToClearance || State == WorkerState.Clearing ? "Sgombero" :

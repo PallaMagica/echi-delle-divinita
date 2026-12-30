@@ -380,7 +380,7 @@ namespace Echi.Gameplay
             data.parents = Parents;
             data.partner = partner;
             data.child = child;
-            data.workOrder = Jobs.Workers.IndexOf(worker);
+            data.workOrder = Jobs.SlotOf(worker);
             data.houseNumber = HouseNumber;
             data.resting = Resting;
             data.sleepingInside = Resting && indoors;
