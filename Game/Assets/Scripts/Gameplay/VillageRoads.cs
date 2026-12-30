@@ -35,6 +35,8 @@ namespace Echi.Gameplay
             this.development = development;
         }
 
+        internal int Count => segments.Count;
+
         internal void Lay(IReadOnlyList<Vector3Int> route)
         {
             foreach (var cell in route)

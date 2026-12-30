@@ -57,14 +57,24 @@ namespace Echi.Gameplay
 
         private readonly CaravanVisuals routeVisuals = new CaravanVisuals();
 
+        private (int lots, int roads, int fields)? plannedLayout;
+        private int plannedVisitors;
+
         private void DisplayVisitors()
         {
             var market = village.Development.Production.Market;
             if (market == null || !market.IsComplete) return;
+            int visitors = CaravanVisuals.VisibleVisitors(Caravans);
+            if (visitors != plannedVisitors || plannedLayout != village.MarketLayout)
+            {
+                if (visitors != 0) village.PlanVisitors(routeVisuals, market.transform.position, visitors);
+                plannedVisitors = visitors;
+                plannedLayout = village.MarketLayout;
+            }
             routeVisuals.Display(market.transform, Caravans);
 
             var remaining = (float)Caravans.VisitorRemaining;
-            if (remaining <= 0)
+            if (remaining <= 0 || !routeVisuals.DonkeyStop.HasValue)
             {
                 if (donkey != null) donkey.enabled = false;
                 return;
@@ -79,15 +89,15 @@ namespace Echi.Gameplay
             // Derive arrival, grazing and departure from the saved visit clock.
             float elapsed = CaravanTrade.Visit - remaining;
             float approach = Mathf.Min(elapsed, remaining);
-            bool walking = approach < 2;
+            bool walking = routeVisuals.DonkeyRange > 0 && approach < 2;
             int beat = (int)(elapsed * 4) % 24;
             int column = walking ? 4 + (int)(elapsed * 8) % 4 :
                 beat >= 20 ? 8 + beat - 20 : beat / 2 % 4;
             donkey.enabled = true;
             donkey.flipX = remaining < 2;
             donkey.sprite = CityCharacters.Frame(5, column);
-            float x = Mathf.Lerp(-1.5f, -.375f, approach / 2);
-            donkey.transform.localPosition = new Vector3(Mathf.Round(x * 16) / 16, -.875f, 0);
+            float travel = Mathf.Round((approach / 2 - 1) * routeVisuals.DonkeyRange * 16) / 16;
+            donkey.transform.localPosition = routeVisuals.DonkeyStop.Value + Vector3.right * travel;
         }
 
         internal bool NeedsSites => Array.IndexOf(contacts, null) >= 0;

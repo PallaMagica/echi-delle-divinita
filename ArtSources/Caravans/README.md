@@ -11,9 +11,15 @@ le città. Le offerte effettive variano a ogni viaggio.
 
 Nella scena **Era3_Botteghe** la carovana di Thalassia è già al mercato.
 Alla ripresa del tempo restano circa 14 secondi di sosta. Le carovane
-delle rotte percorrono un tratto locale davanti al mercato durante gli
-ultimi due secondi di avvicinamento e i primi due di ritorno. La sosta
-dura 60 secondi. L’asinello itinerante ha un calendario indipendente.
+delle rotte si avvicinano al mercato negli ultimi due secondi del viaggio
+e ripartono nei primi due del ritorno. La sosta dura 60 secondi.
+L’asinello itinerante ha un calendario indipendente.
+
+Il gioco cerca un tratto libero che includa un sentiero entro sei celle dal
+mercato. La lunghezza del tratto limita il movimento. Se manca lo spazio
+per le quattro celle del convoglio, compare solo l’asino da soma della città.
+Se tutti i tratti sono occupati, la visita prosegue senza animazione.
+Queste scelte grafiche lasciano invariati ordini, merci e tempi di scambio.
 
 L’[atlante di gioco](../../Game/Assets/Art/Resources/caravans.png) contiene
 12 colonne da 80×24 px. Ogni città ha due righe, prima la sosta e poi la

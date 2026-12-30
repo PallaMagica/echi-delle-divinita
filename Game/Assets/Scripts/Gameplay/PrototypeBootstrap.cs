@@ -585,6 +585,36 @@ namespace Echi.Gameplay
             return false;
         }
 
+        internal (int lots, int roads, int fields) MarketLayout =>
+            (reservedHouseCells.Count, coordinator.Roads?.Count ?? 0, Development.Fields.Count);
+
+        internal void PlanVisitors(CaravanVisuals visuals, Vector3 market, int visitors)
+        {
+            var ground = biomeWorld.GroundTilemap;
+            var origin = ground.WorldToCell(market);
+            var trees = new HashSet<Vector3Int>();
+            foreach (var tree in biomeWorld.HarvestableTrees)
+                if (tree != null) trees.Add(ground.WorldToCell(tree.transform.position));
+
+            CaravanVisuals.Ground Terrain(int x, int y)
+            {
+                var cell = origin + new Vector3Int(x, y, 0);
+                var center = (Vector2)ground.GetCellCenterWorld(cell);
+                if (reservedHouseCells.Contains(cell) || center == villageCenter ||
+                    Vector2.Distance(center, storage.transform.position) < 1.5f || trees.Contains(cell) ||
+                    biomeWorld.IsFarmlandCell(cell) || biomeWorld.DecorationTilemap.HasTile(cell) ||
+                    !biomeWorld.IsWalkableCell(cell)) return CaravanVisuals.Ground.Blocked;
+                return villagePathMap.HasTile(cell) ? CaravanVisuals.Ground.Road : CaravanVisuals.Ground.Open;
+            }
+
+            const int radius = CaravanVisuals.Radius;
+            var cells = new CaravanVisuals.Ground[2 * radius + 1, 2 * radius + 1];
+            for (int x = -radius; x <= radius; x++)
+            for (int y = -radius; y <= radius; y++)
+                cells[x + radius, y + radius] = Terrain(x, y);
+            visuals.Plan(cells, visitors);
+        }
+
         private Tilemap FindVillagePathMap()
         {
             var ground = biomeWorld == null ? null : biomeWorld.GroundTilemap;

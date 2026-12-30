@@ -42,8 +42,20 @@ public static class PlaytestSceneValidation
         if (scene == "Era3_Botteghe")
         {
             var train = village.Development.Production.Market.transform.Find("Carovana 0");
-            Require(train != null && train.GetComponent<SpriteRenderer>().sprite.texture ==
+            Require(train != null && train.GetComponent<SpriteRenderer>().enabled &&
+                train.GetComponent<SpriteRenderer>().sprite.texture ==
                 Resources.Load<Texture2D>("caravans"), "Thalassia at market on paused load");
+            var caravan = train.GetComponent<SpriteRenderer>();
+            Require(caravan.sprite.rect.width == 80, "spazio per il convoglio completo di Thalassia");
+            var ground = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var feet = ground.WorldToCell(train.position);
+            var min = ground.WorldToCell(caravan.bounds.min + Vector3.right * .01f);
+            var max = ground.WorldToCell(caravan.bounds.max - Vector3.right * .01f);
+            foreach (var site in UnityEngine.Object.FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
+            {
+                var cell = ground.WorldToCell(site.transform.position);
+                Require(cell.y != feet.y || cell.x < min.x || cell.x > max.x, "carovana fuori dai lotti");
+            }
             return;
         }
         if (scene != "Era3_Mercato" && scene != "Era3_Inverno") return;

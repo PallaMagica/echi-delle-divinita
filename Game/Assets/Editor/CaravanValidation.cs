@@ -221,6 +221,14 @@ public static class CaravanValidation
                 atlas.filterMode == FilterMode.Point && atlas.mipmapCount == 1, "atlante carovane");
             var type = typeof(CaravanTrade).Assembly.GetType("Echi.Gameplay.CaravanVisuals");
             var visuals = Activator.CreateInstance(type);
+            var ground = type.GetNestedType("Ground", System.Reflection.BindingFlags.NonPublic);
+            var road = Enum.Parse(ground, "Road");
+            var plan = type.GetMethod("Plan", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic);
+            var cells = Array.CreateInstance(ground, 13, 13);
+            for (int y = 0; y < 13; y += 2)
+            for (int x = 0; x < 13; x++) cells.SetValue(road, x, y);
+            plan.Invoke(visuals, new object[] { cells, 15 });
             var display = type.GetMethod("Display", System.Reflection.BindingFlags.Instance |
                 System.Reflection.BindingFlags.NonPublic);
             void Show(double seconds)
@@ -259,6 +267,19 @@ public static class CaravanValidation
             trade = Reload(trade);
             Show(0);
             Require(Train(0).sprite == pose && Train(0).transform.localPosition == parked, "pausa dopo il carico");
+            var narrow = Array.CreateInstance(ground, 13, 13);
+            narrow.SetValue(road, 6, 5);
+            narrow.SetValue(road, 3, 8);
+            plan.Invoke(visuals, new object[] { narrow, 15 });
+            Show(0);
+            Require(Train(0).enabled && Train(0).sprite.rect.width == 16 &&
+                Train(0).transform.localPosition == new Vector3(-3, 1.625f, 0) &&
+                !Train(1).enabled && !Train(2).enabled, "solo l'asino da soma sul sentiero stretto");
+            plan.Invoke(visuals, new object[] { narrow, 4 });
+            Show(0);
+            Require(!Train(0).enabled && Train(2).enabled && Train(2).transform.localPosition.x == 0,
+                "posto libero per Elaia in assenza delle altre città");
+            plan.Invoke(visuals, new object[] { cells, 15 });
             Show(60);
             CheckPoses(true);
             Require(Train(0).transform.localPosition.x < parked.x, "partenza dal mercato");
