@@ -137,3 +137,6 @@ InitTestScene*.unity*
 
 # Generated local gameplay balancing reports (design in TELEMETRY_DESIGN.md).
 /BalanceReports/
+
+# Dedicated Unity population benchmark player
+/Game/TempBench/
