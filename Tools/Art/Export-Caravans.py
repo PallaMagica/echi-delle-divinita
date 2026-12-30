@@ -1,5 +1,6 @@
 """Generate 80 × 24 caravan poses from the separate concept layers (Pillow)."""
 from pathlib import Path
+from foreign_people import resident
 from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parents[2]
@@ -57,6 +58,8 @@ def animal(base, t, moving):
 
 
 def trader(city, t, moving):
+    if city != 0:
+        return resident(city, t if moving else t // 3, moving)
     im = tile(traders, city, 16)
     pen = ImageDraw.Draw(im)
     if moving:
@@ -112,6 +115,8 @@ def frame(city, t, moving):
     pen = ImageDraw.Draw(im)
     pen.line((38, 17, 51, 17), wood)
     pen.line([(58, 17 + (t % 2 if moving else 0)), (63, 19), (68, 18)], wood)
+    if city == 2:
+        pen.line((68, 18, 74, 15), wood)
     im.alpha_composite(animal(tile(packs, city, 16), (t+1) % 12, moving), (1, 8))
     im.alpha_composite(wagon(city, t, moving), (18, 0))
     im.alpha_composite(animal(draught, t, moving), (45, 8))

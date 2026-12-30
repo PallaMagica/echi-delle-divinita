@@ -23,6 +23,9 @@ public static class ForeignCityValidation
 
     public static void Check()
     {
+        var atlas = Resources.Load<Texture2D>("foreign_people");
+        Require(atlas != null && atlas.width == 128 && atlas.height == 48 &&
+            atlas.filterMode == FilterMode.Point && atlas.mipmapCount == 1, "atlante dei popoli");
         for (int id = 0; id < 3; id++)
         {
             var far = new ForeignCity(-913, id, 87.5);

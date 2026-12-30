@@ -95,7 +95,7 @@ namespace Echi.Gameplay
         private void DrawDiplomacy(VillageCommerce port, int id)
         {
             var city = port.City(id);
-            GUILayout.Label($"{city.PeopleName} · {city.Species} · {city.Character}", Body);
+            city.DrawPeople();
             if (GUILayout.Button($"Diplomazia · {city.Standing} ({city.Relations:+0;-0;0})",
                 diplomacyOpen ? Button : QuietButton))
             {
@@ -104,7 +104,6 @@ namespace Echi.Gameplay
             }
             if (!diplomacyOpen) return;
 
-            GUILayout.Label(city.Culture, Title);
             GUILayout.Label($"Prezzi di acquisto dalla prossima partenza: {city.Markup:+0;-0;0}%. " +
                 $"Il primo scambio del giorno vale +{city.TradeGain} nei rapporti.", Body);
             GUILayout.Label(city.LastDecision + " · " + city.LastTrade, Muted);

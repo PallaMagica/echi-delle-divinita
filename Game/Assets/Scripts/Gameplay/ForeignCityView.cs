@@ -7,6 +7,29 @@ namespace Echi.Gameplay
     {
         private readonly Dictionary<string, Texture2D> art = new Dictionary<string, Texture2D>();
 
+        private static Texture2D peopleAtlas;
+
+        private void DrawResident(Vector2 feet, bool walking, int phase, int size, bool left = false)
+        {
+            if (peopleAtlas == null) peopleAtlas = Resources.Load<Texture2D>("foreign_people");
+            if (peopleAtlas == null) return;
+            int frame = ((int)(s.time * (walking ? 5 : 2) % 4) + phase) % 4;
+            int column = (walking ? 4 : 0) + frame;
+            var uv = new Rect((column + (left ? 1 : 0)) / 8f, (2 - Id) / 3f, left ? -.125f : .125f, 1f / 3);
+            var target = new Rect(Mathf.Round(feet.x - size / 2f), Mathf.Round(feet.y - size * 15f / 16), size, size);
+            GUI.DrawTextureWithTexCoords(target, peopleAtlas, uv);
+        }
+
+        internal void DrawPeople()
+        {
+            GUILayout.BeginHorizontal();
+            var icon = GUILayoutUtility.GetRect(48, 48, GUILayout.Width(48));
+            if (Event.current.type == EventType.Repaint)
+                DrawResident(new Vector2(icon.center.x, icon.yMax - 3), false, 0, 48);
+            GUILayout.Label($"{PeopleName} · {Species} · {Character}\n{Culture}", VillageUITheme.Body);
+            GUILayout.EndHorizontal();
+        }
+
         public void DrawSummary()
         {
             GUILayout.Label($"{Name}  ·  {s.population}/{s.beds} posti occupati  ·  {s.cash / 100m:0.00} dracme");
@@ -24,8 +47,9 @@ namespace Echi.Gameplay
         public void DrawVisit()
         {
             Flush();
+            DrawPeople();
             DrawSummary();
-            Rect map = GUILayoutUtility.GetRect(1, 352, GUILayout.ExpandWidth(true));
+            Rect map = GUILayoutUtility.GetRect(1, 392, GUILayout.ExpandWidth(true));
             if (Event.current.type == EventType.Repaint) DrawDistrict(map);
             GUILayout.Label("Botteghe  ·  un addetto per sede attiva  ·  6 s per tratta inclusi nel lotto");
             for (int i = 0; i < Lines; i++)
@@ -92,13 +116,15 @@ namespace Echi.Gameplay
                 Vector2 site = Site(i);
                 Fill(new Rect(site.x - 5, Mathf.Min(site.y, market.y), 10, Mathf.Abs(site.y - market.y)), road);
             }
+            Fill(new Rect(0, 369, w, 12), road);
             Picture("Buildings/market", market, 64);
             for (int i = 0; i < s.beds / 2 + (s.project == House ? 1 : 0); i++)
             {
                 int plot = (Seed & 1) == 0 ? i : 6 - i;
                 Picture(i < s.beds / 2 ? "Buildings/stone_house" : "Buildings/construction",
-                    new Vector2((plot + .5f) * w / 7, 344), 57);
+                    new Vector2((plot + .5f) * w / 7, 365), 57);
             }
+            int workers = 0;
             for (int i = 0; i < Lines; i++)
             {
                 if (!s.built[i] && s.project != i) continue;
@@ -120,10 +146,19 @@ namespace Echi.Gameplay
                 Vector2 worker = distance < across ? Vector2.MoveTowards(market, bend, distance)
                     : Vector2.MoveTowards(bend, site, distance - across);
                 worker.x += 18;
-                string motion = travel < 1 ? "walk_" : "idle_";
-                Picture("VillagerPng/era_" + motion + ((int)(s.time * 5 % 4)), worker, 36);
+                bool returning = progress >= r.duration - Trip;
+                DrawResident(worker, travel < 1, i, 48, (site.x < market.x) != returning);
+                workers++;
                 if (progress >= r.duration - Trip || progress < Trip && r.cost > 0)
                     Fill(new Rect(worker.x + 6, worker.y - 15, 8, 8), new Color(1, .74f, .25f));
+            }
+            // The simulation tracks residents as a count. Show everyone outside
+            // the active production lines in pairs along the residential lane.
+            for (int i = 0; i < s.population - workers; i++)
+            {
+                int plot = (Seed & 1) == 0 ? i / 2 : 6 - i / 2;
+                float x = (plot + (i % 2 == 0 ? .27f : .73f)) * w / 7;
+                DrawResident(new Vector2(x, 377 + (i % 2) * 7), false, i, 32, i % 2 == 1);
             }
             GUI.EndGroup();
         }

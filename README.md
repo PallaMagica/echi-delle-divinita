@@ -97,6 +97,15 @@ Thalassia produce tessuti e tuniche, Petrea pietra e rame, Elaia olive e olio.
 Il tempo continua a scorrere anche nel villaggio. Puoi mettere in pausa
 o tornare con Esc. Se salvi in visita, al caricamento riparti dal villaggio.
 
+La visita mostra un quartiere animato con mercato, strade, case e botteghe.
+Il consiglio locale decide assunzioni e cantieri. Gli addetti si muovono tra
+mercato e bottega seguendo i tempi di produzione. Le figure davanti alle case
+rappresentano il resto della popolazione. La città simula abitanti e posti letto
+come totali, senza percorsi individuali per ogni residente. Puoi riconoscere
+i Talassiani dalle tuniche azzurre, i ciclopi di Petrea dalle spalle larghe
+e dagli elmi di rame e i centauri di Elaia dal corpo equino. Anche le guide
+delle carovane mantengono questi tratti al tuo mercato.
+
 Dalla terza era ritrovi i contatti in **Governo → Mercato → Rotte**.
 Con il mercante al banco scegli **Apri rotta**. Gli **Scambi abituali**
 descrivono la specializzazione della città. In **Offerte di questo viaggio**
