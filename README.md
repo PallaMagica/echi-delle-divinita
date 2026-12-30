@@ -1178,3 +1178,7 @@ not as a player construction control.
 **Echi ? Check Worker Movement** verifies a land detour, blocked destination,
 and distance bound. The UI panel was verified at the current Game view size;
 its placement tools should be checked in a manual Play session after changes.
+
+## Prestazioni della popolazione
+
+[Metodo, risultati e istruzioni per la prova di carico](POPULATION_BENCHMARK.md)
