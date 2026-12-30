@@ -169,6 +169,7 @@ namespace Echi.Gameplay
             storage = sharedStorage;
             construction = site;
             movement = gameObject.AddComponent<WorkerMovement>();
+            movement.Bind(village?.Terrain, coordinator);
             foodGathering = gameObject.AddComponent<FoodGathering>();
             foodGathering.Initialize(sharedStorage, movement);
             stoneGathering = gameObject.AddComponent<StoneGathering>();

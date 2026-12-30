@@ -16,6 +16,14 @@ namespace Echi.Gameplay
         private readonly List<Vector3Int> route = new List<Vector3Int>();
         private InfiniteBiomeWorld world;
         private Tilemap ground;
+        private VillageJobCoordinator jobs;
+
+        internal void Bind(InfiniteBiomeWorld terrain, VillageJobCoordinator coordinator)
+        {
+            world = terrain;
+            jobs = coordinator;
+        }
+
         private Vector2 destination;
         private Vector3Int targetCell;
         private int routeIndex;
@@ -43,7 +51,7 @@ namespace Echi.Gameplay
             if (ground == null) return false;
             RefreshStructures();
             var start = ground.WorldToCell(transform.position);
-            if (!world.IsWalkableCell(start) || blockedStructures.Contains(cell)) return false;
+            if (!world.IsWalkableCell(start) || Blocked(cell)) return false;
             var candidatePath = new List<Vector3Int>();
             return TryFindPath(start, cell, next => next == start || IsPassable(next, cell), candidatePath);
         }
@@ -66,7 +74,7 @@ namespace Echi.Gameplay
             if (ground == null) return false;
             RefreshStructures();
             var entrance = ground.WorldToCell(center) + Vector3Int.down;
-            if (!world.IsWalkableCell(entrance) || blockedStructures.Contains(entrance) ||
+            if (!world.IsWalkableCell(entrance) || Blocked(entrance) ||
                 (world.DecorationTilemap != null && world.DecorationTilemap.HasTile(entrance))) return false;
             var start = ground.WorldToCell(transform.position);
             var path = new List<Vector3Int>();
@@ -95,7 +103,7 @@ namespace Echi.Gameplay
             foreach (var cell in candidates)
             {
                 // A work tile must be genuinely free, unlike a gatherable destination prop.
-                if (!world.IsWalkableCell(cell) || blockedStructures.Contains(cell) ||
+                if (!world.IsWalkableCell(cell) || Blocked(cell) ||
                     (world.DecorationTilemap != null && world.DecorationTilemap.HasTile(cell))) continue;
                 if (!TryFindPath(start, cell, next => next == start || IsPassable(next, cell), path)) continue;
                 approach = ground.GetCellCenterWorld(cell);
@@ -239,8 +247,8 @@ namespace Echi.Gameplay
                 {
                     var next = current.Cell + offset;
                     var nextCost = current.Cost + 1;
-                    if (nextCost > MaxPathLength || closed.Contains(next) || !passable(next) ||
-                        (cost.TryGetValue(next, out var old) && old <= nextCost)) continue;
+                    if (nextCost > MaxPathLength || closed.Contains(next) ||
+                        (cost.TryGetValue(next, out var old) && old <= nextCost) || !passable(next)) continue;
                     cost[next] = nextCost;
                     previous[next] = current.Cell;
                     Push(open, new Node(next, nextCost, nextCost + Distance(next, goal)));
@@ -257,21 +265,25 @@ namespace Echi.Gameplay
             var decoration = world.DecorationTilemap == null ? null : world.DecorationTilemap.GetTile(cell);
             if (decoration != null && decoration.name.StartsWith("buildings_", System.StringComparison.OrdinalIgnoreCase))
                 return false;
-            if (blockedStructures.Contains(cell)) return false;
+            if (Blocked(cell)) return false;
             return decoration == null;
         }
+
+        private bool Blocked(Vector3Int cell) =>
+            blockedStructures.Contains(cell) || world.DistrictPlots.Contains(cell) || world.HasTreeAt(cell);
 
         private void RefreshStructures()
         {
             blockedStructures.Clear();
-            blockedStructures.UnionWith(world.DistrictPlots);
-            foreach (var house in FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None))
+            // Standalone movement probes have no village coordinator.
+            var sites = jobs != null ? jobs.Constructions :
+                FindObjectsByType<ConstructionSite>(FindObjectsSortMode.None);
+            for (int i = 0; i < sites.Count; i++)
             {
-                if (house == null || !house.IsPrepared) continue;
+                var house = sites[i];
+                if (house == null || !house.gameObject.activeInHierarchy || !house.IsPrepared) continue;
                 blockedStructures.Add(ground.WorldToCell(house.transform.position));
             }
-            foreach (var tree in world.HarvestableTrees)
-                if (tree != null) blockedStructures.Add(ground.WorldToCell(tree.transform.position));
         }
 
         private static int Distance(Vector3Int a, Vector3Int b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);

@@ -36,6 +36,25 @@ public static class CityTradePlayValidation
         Camera.main.transform.position = new Vector3(center.x, center.y, Camera.main.transform.position.z);
     }
 
+    private static void CheckTerrain()
+    {
+        var world = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>();
+        var ground = world.GroundTilemap;
+        for (int x = -48; x <= 64; x += 2)
+        for (int y = -48; y <= 64; y += 2)
+        {
+            var cell = new Vector3Int(x, y, 0);
+            bool passable = ground.HasTile(cell);
+            for (int dx = 0; dx < 2; dx++)
+            for (int dy = 0; dy < 2; dy++)
+            {
+                var point = ground.GetCellCenterWorld(cell + new Vector3Int(dx, dy, 0));
+                passable &= world.TrySampleMapBiome(point, out int biome) && biome >= 2 && biome <= 8;
+            }
+            Require(world.IsWalkableCell(cell) == passable, "terrain cache");
+        }
+    }
+
     private static void CheckDistrict(VillageCommerce port)
     {
         var market = GameObject.Find("Thalassia");
@@ -101,6 +120,7 @@ public static class CityTradePlayValidation
             v.Population.SetArrivalsAllowed(false);
             if (step == 0)
             {
+                CheckTerrain();
                 Require(!v.Development.Build(VillageBuilding.Market), "early market");
                 typeof(VillageDevelopment).GetProperty("Era").SetValue(v.Development, 2);
                 depot.DepositFood(15);

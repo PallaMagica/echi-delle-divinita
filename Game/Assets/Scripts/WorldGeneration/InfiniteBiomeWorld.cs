@@ -281,14 +281,37 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private int cachedCampfireRevision = -1;
     private int placementRevision;
     private bool cachedCampfireValid;
+    private readonly HashSet<Vector3Int> treeObstacles = new();
+    private int obstacleRevision = -1;
+
+    // Tree placement, depletion and chunk changes already invalidate placementRevision.
+    internal bool HasTreeAt(Vector3Int cell)
+    {
+        if (obstacleRevision != placementRevision)
+        {
+            treeObstacles.Clear();
+            foreach (var tree in harvestableTrees)
+                if (tree != null) treeObstacles.Add(baseTilemap.WorldToCell(tree.transform.position));
+            obstacleRevision = placementRevision;
+        }
+        return treeObstacles.Contains(cell);
+    }
+
     public IReadOnlyList<TreeResource> HarvestableTrees => harvestableTrees;
     public event Action<TreeResource> TreeSpawned;
     public event Action<TreeResource> TreeRemoved;
+
+    // Retain only the walkability bit for each loaded cell, using the same
+    // four corner samples that generated the terrain.
+    private readonly Dictionary<Vector2Int, bool[]> walkableChunks = new();
 
     /// <summary>Loaded land passable by people; buildings have stricter terrain rules.</summary>
     public bool IsWalkableCell(Vector3Int cell)
     {
         if (!initialized && !Initialize() || baseTilemap.GetTile(cell) == null) return false;
+        var chunk = new Vector2Int(FloorDivide(cell.x, chunkSize), FloorDivide(cell.y, chunkSize));
+        if (walkableChunks.TryGetValue(chunk, out var cells))
+            return cells[(cell.y - chunk.y * chunkSize) * chunkSize + cell.x - chunk.x * chunkSize];
         for (var y = 0; y <= 1; y++)
         for (var x = 0; x <= 1; x++)
         {
@@ -872,6 +895,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private void GenerateChunk(Vector2Int chunk)
     {
         landscape.Begin(chunk);
+        var walkable = new bool[chunkSize * chunkSize];
         var originX = chunk.x * chunkSize;
         var originY = chunk.y * chunkSize;
         var cornerWidth = chunkSize + 1;
@@ -887,12 +911,14 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             for (var x = 0; x < chunkSize; x++)
             {
                 var biomeId = GetLowestCornerBiome(x, y);
+                walkable[y * chunkSize + x] = biomeId >= 2 && GetTransitionMask(x, y, 9) == 0;
                 baseTiles[y * chunkSize + x] = GetGroundVariant(biomeId, originX + x, originY + y);
                 landscape.AddCell(chunk, originX + x, originY + y, biomeId,
                     biomeId < 2 ? GetTransitionMask(x, y, 2) : 0);
             }
         }
         baseTilemap.SetTilesBlock(bounds, baseTiles);
+        walkableChunks[chunk] = walkable;
         placementRevision++;
 
         for (var biomeId = 1; biomeId < biomes.Length; biomeId++)
@@ -1227,6 +1253,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
             }
             Array.Clear(layerTiles, 0, layerTiles.Length);
             var bounds = new BoundsInt(chunk.x * chunkSize, chunk.y * chunkSize, 0, chunkSize, chunkSize, 1);
+            walkableChunks.Remove(chunk);
             baseTilemap.SetTilesBlock(bounds, layerTiles);
             for (var biomeId = 1; biomeId < biomes.Length; biomeId++)
                 transitionTilemaps[biomeId].SetTilesBlock(bounds, layerTiles);
@@ -1314,6 +1341,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
         treeCells.Clear();
         treesByChunk.Clear();
         placementRevision++;
+        walkableChunks.Clear();
         baseTilemap.ClearAllTiles();
         for (var biomeId = 1; biomeId < transitionTilemaps.Length; biomeId++)
             if (transitionTilemaps[biomeId] != null) transitionTilemaps[biomeId].ClearAllTiles();
