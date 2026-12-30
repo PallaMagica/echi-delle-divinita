@@ -1182,3 +1182,5 @@ its placement tools should be checked in a manual Play session after changes.
 ## Prestazioni della popolazione
 
 [Metodo, risultati e istruzioni per la prova di carico](POPULATION_BENCHMARK.md)
+
+[Prove con quartieri estesi, spostamenti di gruppo ed economie esterne](POPULATION_DISTRICTS.md)

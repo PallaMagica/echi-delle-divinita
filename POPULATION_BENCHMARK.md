@@ -39,7 +39,9 @@ dispositivi o risoluzioni.
 
 ## Risultati con traffico
 
-**Sul Mac di prova consigliamo un obiettivo di 1.000 abitanti.**
+**Con gli edifici fissi dello scenario iniziale il Mac di prova sostiene 1.000 abitanti.**
+Per le città con edifici e strade proporzionati alla popolazione usare le
+[misure della seconda fase](POPULATION_DISTRICTS.md).
 A ×3 i due campioni a 1.000 abitanti rispettano il criterio. Anche il singolo
 campione a 1.250 lo rispetta. A 1.500 abitanti il p99 varia fra 10,99 e
 23,67 ms e solo una delle due prove rientra nel tempo previsto.
