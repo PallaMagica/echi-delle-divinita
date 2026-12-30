@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Echi.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -48,7 +49,7 @@ public static class CityCraftsPlayValidation
             var depot = v.Resources;
             var production = v.Development.Production;
             var crafts = economy.Crafts;
-            if (step == 6)
+            if (step == 7)
             {
                 Require(v.Jobs.Staffed(Trade.CraftPorter) && production.Site(Trade.Tailor).IsComplete, "staff and sites");
                 Require(SnapshotTimes.Match(shopping, economy.Shopping.ExportJson()) && SnapshotTimes.Match(stock, crafts.ExportJson()), "stock and clothing");
@@ -57,7 +58,7 @@ public static class CityCraftsPlayValidation
                 EditorApplication.Exit(0);
                 return;
             }
-            if (step != 5) Time.timeScale = 15;
+            if (step != 6) Time.timeScale = 15;
             v.Population.SetArrivalsAllowed(false);
             if (depot.StoredFood < 10) depot.DepositFood(10);
             if (step == 0)
@@ -83,30 +84,41 @@ public static class CityCraftsPlayValidation
                     if (!site.IsComplete) return;
                 }
                 v.Jobs.TrySetAssignments(0, 0, 0, 0);
-                Require(production.Assign(Trade.CraftPorter, true) && production.Assign(Trade.Shepherd, true), "shepherd");
+                Require(production.Assign(Trade.Shepherd, true) && production.Assign(Trade.CraftPorter, true), "shepherd");
                 crafts.SetPriority(Good.Milk, 0);
                 step++;
             }
-            else if (step == 2 && crafts.Count(Good.Wool) >= 2)
+            else if (step == 2 && crafts.HasCargo)
             {
-                Require(production.Assign(Trade.Shepherd, false) && production.Assign(Trade.Weaver, true), "weaver");
+                var porter = v.Jobs.Workers.Single(w => v.Jobs.TradeOf(w) == Trade.CraftPorter);
+                Require(v.Jobs.TrySetAssignments(1, 0) && v.Jobs.TradeOf(porter) == Trade.CraftPorter,
+                    "porter keeps wool when adding a lumberjack");
+                Require(production.Assign(Trade.Shepherd, false) && v.Jobs.TradeOf(porter) == Trade.CraftPorter,
+                    "porter keeps wool when releasing another specialist");
+                Require(v.Jobs.TrySetAssignments(0, 0) && v.Jobs.TradeOf(porter) == Trade.CraftPorter &&
+                    crafts.HasCargo, "porter keeps wool when releasing the lumberjack");
                 step++;
             }
-            else if (step == 3 && crafts.Count(Good.Cloth) >= 1)
+            else if (step == 3 && crafts.Count(Good.Wool) >= 2)
+            {
+                Require(production.Assign(Trade.Weaver, true), "weaver");
+                step++;
+            }
+            else if (step == 4 && crafts.Count(Good.Cloth) >= 1)
             {
                 Require(production.Assign(Trade.Weaver, false) && production.Assign(Trade.Tailor, true), "tailor");
                 Require(production.Assign(Trade.Merchant, true) && economy.Activate(), "merchant");
                 economy.Families.Pay(v.Residents[0].Routine.EconomyId, 400, treasury);
                 step++;
             }
-            else if (step == 4 && economy.Shopping.Receipts > 0)
+            else if (step == 5 && economy.Shopping.Receipts > 0)
             {
                 Require(economy.Shopping.Receipts == 400 && treasury.BalanceCents + economy.Families.TotalCents == 400,
                     "tunic revenue");
                 Time.timeScale = 0;
                 step++;
             }
-            else if (step == 5)
+            else if (step == 6)
             {
                 balance = treasury.BalanceCents;
                 paid = economy.Families.TotalCents;

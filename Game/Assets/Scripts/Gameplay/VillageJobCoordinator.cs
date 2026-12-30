@@ -106,7 +106,6 @@ namespace Echi.Gameplay
         }
         public bool Staffed(Trade trade) => trades.Contains(trade);
         internal Trade[] CaptureTrades() => trades.ToArray();
-        // Keep long journeys with the same resident when adjacent job slots change.
         private WorkerController Specialist(Trade trade)
         {
             int index = trades.IndexOf(trade);
@@ -127,12 +126,17 @@ namespace Echi.Gameplay
         {
             if (trade == Trade.None || (enable ? Unassigned == 0 || trade != Trade.Caretaker && Staffed(trade) : !Staffed(trade)))
                 return false;
-            var explorer = Specialist(Trade.Explorer);
-            var miner = Specialist(Trade.Miner);
             if (enable) trades.Add(trade);
-            else trades.RemoveAt(trades.LastIndexOf(trade));
-            KeepSpecialist(Trade.Explorer, explorer);
-            KeepSpecialist(Trade.Miner, miner);
+            else
+            {
+                // Remove the matching resident and role together, including repeated caretaker slots.
+                int index = trades.LastIndexOf(trade);
+                int slot = RegularJobs + index;
+                var released = workers[slot];
+                trades.RemoveAt(index);
+                workers.RemoveAt(slot);
+                workers.Insert(RegularJobs + trades.Count, released);
+            }
             AssignmentsChanged?.Invoke();
             return true;
         }
@@ -154,16 +158,21 @@ namespace Echi.Gameplay
             if (farmers < 0 || researchers < 0 || lumberjacks < 0 || builders < 0 || gatherers < 0 || stoneGatherers < 0 ||
                 lumberjacks + builders + gatherers + stoneGatherers + farmers + researchers + trades.Count > workers.Count) return false;
             var changed = Lumberjacks != lumberjacks || Builders != builders || Gatherers != gatherers || StoneGatherers != stoneGatherers || Farmers != farmers || Researchers != researchers;
-            var explorer = Specialist(Trade.Explorer);
-            var miner = Specialist(Trade.Miner);
+            int previous = RegularJobs;
             Farmers = farmers;
             Researchers = researchers;
             StoneGatherers = stoneGatherers;
             Gatherers = gatherers;
             Lumberjacks = lumberjacks;
             Builders = builders;
-            KeepSpecialist(Trade.Explorer, explorer);
-            KeepSpecialist(Trade.Miner, miner);
+            // The workforce is ordered as regular crews, specialists, then unassigned adults.
+            // Move the whole specialist block so a change of crew size cannot transfer a job.
+            if (previous != RegularJobs && trades.Count > 0)
+            {
+                var specialists = workers.GetRange(previous, trades.Count);
+                workers.RemoveRange(previous, trades.Count);
+                workers.InsertRange(RegularJobs, specialists);
+            }
             waitingWorkers.Clear();
             if (changed) AssignmentsChanged?.Invoke();
             return true;

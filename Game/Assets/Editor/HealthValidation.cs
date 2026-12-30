@@ -116,13 +116,16 @@ public static class HealthValidation
             Work(1);
             Require(families.VisitFee == 100 && families.Available(2) == 0 && health.Doses == 12 &&
                 !health.AddDose(), "prenotazione e capienza");
+            Work(3);
+            Require(jobs.TrySetAssignments(1, 0), "aggiunta boscaiolo durante la visita");
+            Call(health, "Advance", 258 * Hour, Hour / 2);
+            Require(jobs.TradeOf(doctor) == Trade.Doctor && families.VisitFee == 100 && Held() == "Remedy",
+                "stesso medico, tariffa e dose dopo il cambio di organico");
+            Require(jobs.TrySetAssignments(0, 0) && jobs.TradeOf(doctor) == Trade.Doctor, "rilascio boscaiolo");
             Reload();
             Call(health, "SetEmergency", true);
             Reload();
             Require(families.Available(2) == 100 && families.VisitFee == 0, "rilascio immediato");
-            Call(health, "Advance", 258 * Hour, Hour / 2);
-            Work(3);
-            Reload();
             Require(Held() == "Remedy", "fiala durante la cura dopo il caricamento");
             Work(4.5f);
             Require(Held() == "None", "fiala rimossa al termine della visita");
