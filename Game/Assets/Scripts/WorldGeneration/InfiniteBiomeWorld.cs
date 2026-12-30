@@ -280,6 +280,7 @@ public sealed class InfiniteBiomeWorld : MonoBehaviour
     private Vector3 cachedCampfireLocation;
     private int cachedCampfireRevision = -1;
     private int placementRevision;
+    internal int PlacementRevision => placementRevision;
     private bool cachedCampfireValid;
     private readonly HashSet<Vector3Int> treeObstacles = new();
     private int obstacleRevision = -1;

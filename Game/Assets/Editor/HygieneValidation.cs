@@ -20,6 +20,40 @@ public static class HygieneValidation
     private static Resident Person(int id, int x, int wait = 0) =>
         new Resident { id = id, door = new Vector3Int(x, 0), wait = wait };
 
+    private static void CachedCoverage()
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic;
+        var root = new GameObject("Service network validation");
+        root.SetActive(false);
+        try
+        {
+            var village = root.AddComponent<PrototypeBootstrap>();
+            var jobs = root.AddComponent<VillageJobCoordinator>();
+            typeof(PrototypeBootstrap).GetField("coordinator", flags).SetValue(village, jobs);
+            typeof(PrototypeBootstrap).GetField("workers", flags).SetValue(village, Array.Empty<WorkerController>());
+            var hygiene = new VillageHygiene(village);
+            object Step(double elapsed)
+            {
+                typeof(VillageHygiene).GetMethod("Advance", flags)
+                    .Invoke(hygiene, new object[] { elapsed, 2d });
+                return typeof(VillageHygiene).GetField("water", flags).GetValue(hygiene);
+            }
+
+            var first = Step(0);
+            Require(first != null && ReferenceEquals(first, Step(2)), "rete invariata");
+            var lot = root.AddComponent<ConstructionSite>();
+            jobs.RegisterConstruction(lot);
+            var unprepared = Step(4);
+            Require(!ReferenceEquals(first, unprepared), "nuovo lotto");
+            lot.Initialize(null, null);
+            var prepared = Step(6);
+            Require(!ReferenceEquals(unprepared, prepared), "sgombero del lotto");
+            Require(!ReferenceEquals(prepared, Step(VillageLife.DaySeconds - 2)), "priorità alla nuova alba");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
     public static void Coverage()
     {
         var well = Site(1, B.Well, 0);
@@ -87,6 +121,7 @@ public static class HygieneValidation
     [MenuItem("Echi/Check Hygiene")]
     public static void Check()
     {
+        CachedCoverage();
         Coverage();
         Maintenance();
         var hygiene = new VillageHygiene(null);

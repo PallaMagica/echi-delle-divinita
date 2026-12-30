@@ -48,6 +48,21 @@ namespace Echi.Gameplay
         public int SanitationUsers => sanitation?.Count ?? 0;
         private double refresh;
         private int siteCount;
+        private int terrainRevision;
+        private readonly List<(bool prepared, bool complete)> siteStates = new();
+        private readonly List<(Task task, bool closed)> latrines = new();
+
+        private bool NetworkChanged()
+        {
+            if (terrainRevision != (world == null ? 0 : world.PlacementRevision) ||
+                siteStates.Count != Sites.Count) return true;
+            for (int i = 0; i < Sites.Count; i++)
+                if (siteStates[i] != (Sites[i].IsPrepared, Sites[i].IsComplete)) return true;
+            foreach (var (task, closed) in latrines)
+                if (task.Closed != closed) return true;
+            return false;
+        }
+
         private int[] homes = Array.Empty<int>();
 
         private bool Moved()
@@ -104,6 +119,9 @@ namespace Echi.Gameplay
         {
             refresh = 2;
             siteCount = Sites.Count;
+            terrainRevision = world == null ? 0 : world.PlacementRevision;
+            siteStates.Clear();
+            latrines.Clear();
             blocked.Clear();
             passable.Clear();
             points.Clear();
@@ -115,13 +133,16 @@ namespace Echi.Gameplay
             for (int i = 0; i < Sites.Count; i++)
             {
                 var site = Sites[i];
+                siteStates.Add((site.IsPrepared, site.IsComplete));
                 if (site.IsPrepared) blocked.Add(Cell(site.transform.position));
                 if (!site.IsComplete) continue;
                 int id = i + 1;
                 var door = Door(site);
                 if (site.Kind == B.Latrine)
                 {
-                    if (Crew.Register(door, id).Closed) continue;
+                    var latrine = Crew.Register(door, id);
+                    latrines.Add((latrine, latrine.Closed));
+                    if (latrine.Closed) continue;
                 }
                 else if (site.Kind != B.Well && site.Kind != B.Fountain)
                 {
@@ -205,6 +226,9 @@ namespace Echi.Gameplay
                     if (!available) task.worker = 0;
                 }
                 refresh -= step;
+                // Keep the regular two-second check. Only rerun both flow solvers
+                // for changed inputs. Moves, dawn and explicit edits still force Ensure.
+                if (refresh <= 0 && !NetworkChanged()) refresh = 2;
                 if (step == untilDawn)
                 {
                     int newWater = 0, newToilets = 0;
