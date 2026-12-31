@@ -28,7 +28,8 @@ campagna di miglioramento delle case. Con utensili, muratura, una casa di pietra
 casa del sapere, ricerca dell'agricoltura, campi di grano, granaio e sospensione
 degli arrivi. Dalla seconda era gli abitanti possono presentare richieste al sovrano.
 Le decisioni del sovrano influenzano la fiducia del villaggio e il ritmo degli arrivi.
-I rapporti fra gruppi restano uno sviluppo futuro.
+Dopo le prime esplorazioni, il sovrano può avviare trattative con gli altri
+popoli, dichiarare guerra e organizzare la difesa contro le incursioni.
 
 ## Scene di playtest
 
@@ -275,6 +276,48 @@ diffidenza (da −39 a −10). In neutralità il prezzo resta quello di base.
 L’amicizia (da +20) concede il 10% di sconto e la fratellanza (da +60) il 20%.
 I prezzi cambiano alla partenza successiva. I salvataggi precedenti assegnano
 a ogni città il suo rapporto iniziale.
+
+### Guerra e incursioni
+
+In **Governo → Città scoperte → Diplomazia** puoi scegliere **Dichiara
+guerra** e confermare dopo aver letto quanti soldati partiranno e quando.
+La guerra porta i rapporti a −60 o peggio, interrompe le visite e revoca
+la rotta e gli ordini. La carovana già in viaggio restituisce il carico
+alla città. Gli altri contatti restano indipendenti.
+
+Anche una città straniera può dichiarare guerra. Se un tributo porta i
+rapporti alla soglia indicata o più in basso, la città invia un ultimatum.
+Resta un giorno intero per intervenire prima della seconda alba. Supera
+la soglia con un dono, i colloqui o uno scambio. Se i rapporti restano
+alla soglia o peggiorano, la città dichiara guerra alla scadenza.
+
+| Popolo | Soglia | Preparazione minima | Truppe |
+|---|---:|---:|---|
+| Talassiani | −50 | 45 s | 3–4 lancieri |
+| Petrei | −40 | 30 s | 2–3 ciclopi lenti, resistenti e forti |
+| Eleati | −55 | 60 s | 2–3 centauri rapidi, più vulnerabili |
+
+Il numero di soldati dipende dalla popolazione della città. Le partenze
+avvengono fra le 6 e le 18, a distanza di almeno un giorno per città.
+Una sola incursione alla volta può attraversare la mappa. Se è in corso
+uno scontro con il predone, la colonna attende. La cronaca avvisa quando
+i soldati partono. **Mostra incursori** in **Lavori → Difesa** o in
+**Diplomazia** porta la visuale sulle truppe in marcia.
+
+Usa **Schiera** per presidiare il percorso o il deposito. Le compagnie
+già in posizione combattono automaticamente. Puoi schierarne più di una.
+Le pattuglie, le reclute al presidio e i civili restano fuori dallo scontro.
+**Rientra** ritira i tuoi soldati e lascia proseguire gli incursori. Quando
+il primo raggiunge il deposito, la città prende fino a un legno libero per
+soldato superstite. Il legname riservato alle botteghe resta protetto.
+
+Dall'alba successiva alla dichiarazione, **Concludi la pace** richiama
+subito gli incursori della città e porta i rapporti a −25. Le rotte vanno
+riaperte manualmente. Il salvataggio conserva gli ultimatum, le partenze
+previste, le posizioni e la salute delle truppe. La simulazione delle città
+straniere mantiene la popolazione aggregata e genera i soldati alla partenza.
+In questa fase il sovrano può difendere il territorio e intercettare le
+colonne, mentre assedi e conquiste restano sviluppi futuri.
 
 ## Stipendi, famiglie e mercato
 
