@@ -31,7 +31,7 @@ namespace Echi.Gameplay
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(label, Body, GUILayout.Width(Px(100)));
-            value = GUILayout.TextField(value, 20, GUILayout.Height(Px(30)));
+            value = NumberField(label, value, 20, GUILayout.Height(Px(30)));
             GUILayout.EndHorizontal();
 
             cents = null;

@@ -821,7 +821,10 @@ manca la riserva richiesta, l'arrivo attende il rifornimento.
 ## Governo e interfaccia del villaggio
 
 La fascia superiore mostra legno, pietra, cibo, abitanti e letti; giorno, ora,
-pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
+pausa e velocità restano a destra. **Spazio** mette in pausa o riprende alla
+velocità precedente (×1 all’avvio). **1**, **2** e **3**, anche sul tastierino
+numerico, avviano il tempo rispettivamente a ×1, ×2 e ×3.
+La barra inferiore apre **Lavori**,
 **Costruzioni**, **Scorte**, **Abitanti**, **Governo** e **Sapere**.
 
 **Lavori**, **Costruzioni**, **Scorte**, **Abitanti**, **Governo**, **Sapere** e **Cronaca** condividono una finestra centrale.

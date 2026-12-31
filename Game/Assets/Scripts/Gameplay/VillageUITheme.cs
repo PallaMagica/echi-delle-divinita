@@ -12,6 +12,19 @@ namespace Echi.Gameplay
         public static readonly Color Plum = new Color(.157f, .145f, .212f);
         public static readonly Color Success = new Color(.59f, .82f, .64f);
         public static readonly Color Warning = new Color(1f, .66f, .40f);
+        // Update reads keyboard input before IMGUI draws the current frame.
+        private static int numberFocusFrame = -2;
+        internal static bool EditingNumber => numberFocusFrame == Time.frameCount - 1;
+
+        internal static string NumberField(string label, string value, int length, GUILayoutOption option)
+        {
+            GUI.SetNextControlName(label);
+            string result = GUILayout.TextField(value, length, option);
+            if (Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() == label)
+                numberFocusFrame = Time.frameCount;
+            return result;
+        }
+
         private static GUIStyle badgeStyle;
         private static Font serif;
         private static Font heading;

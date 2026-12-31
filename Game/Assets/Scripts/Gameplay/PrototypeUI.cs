@@ -53,10 +53,33 @@ namespace Echi.Gameplay
             (ShowWorkPanel && WorkPanelRect.Contains(guiPoint)) ||
             (tutorial != null && tutorial.BlocksWorldInput(guiPoint));
 
+        private float resumeSpeed = 1f;
+
         private void Update()
         {
-            if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
-            HandleEscape();
+            var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.escapeKey.wasPressedThisFrame) { HandleEscape(); return; }
+            if (workers == null || ledger == null || Visiting || VillageUITheme.EditingNumber) return;
+            if (keys.ctrlKey.isPressed || keys.altKey.isPressed || keys.shiftKey.isPressed ||
+                keys.leftMetaKey.isPressed || keys.rightMetaKey.isPressed) return;
+
+            if (keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame) SetSpeed(1f);
+            else if (keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame) SetSpeed(2f);
+            else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) SetSpeed(3f);
+            else if (keys.spaceKey.wasPressedThisFrame)
+            {
+                if (Time.timeScale > 0f) SetSpeed(0f);
+                else if (Messenger != null && Messenger.PausedForMessage) Messenger.ResumeAfterMessage();
+                else SetSpeed(resumeSpeed);
+            }
+        }
+
+        private void SetSpeed(float speed)
+        {
+            if (speed > 0f) resumeSpeed = speed;
+            else if (Time.timeScale > 0f) resumeSpeed = Time.timeScale;
+            Time.timeScale = speed;
         }
 
         private void HandleEscape()
@@ -393,7 +416,7 @@ namespace Echi.Gameplay
                 var active = Mathf.Approximately(speed, i);
                 var button = new Rect(rect.x + i * 49 * s, rect.y, 44 * s, rect.height);
                 if (GUI.Button(button, i == 0 ? "Ⅱ" : "×" + i, active ? VillageUITheme.ScreenButton : VillageUITheme.ScreenQuietButton))
-                    Time.timeScale = i;
+                    SetSpeed(i);
             }
         }
 

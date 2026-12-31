@@ -205,7 +205,7 @@ namespace Echi.Gameplay
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(label, Body);
-            string result = GUILayout.TextField(value, 9, GUILayout.Width(90));
+            string result = NumberField(label, value, 9, GUILayout.Width(90));
             GUILayout.EndHorizontal();
             return result;
         }
