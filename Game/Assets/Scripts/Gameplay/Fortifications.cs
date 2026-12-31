@@ -27,6 +27,7 @@ namespace Echi.Gameplay
         internal static readonly string[] Art = { "curtain_wall", "gatehouse", "watchtower" };
         internal static readonly int[] Wood = { 1, 3, 4 }, Stone = { 2, 1, 5 };
         private readonly Dictionary<Vector3Int, Section> defenses = new();
+        private readonly List<Section> towers = new();
         private readonly List<Section> projects = new();
         private readonly PrototypeBootstrap village;
         internal Fortifications(PrototypeBootstrap owner) => village = owner;
@@ -83,6 +84,7 @@ namespace Echi.Gameplay
         {
             if (!defenses.Remove(cell, out var item)) return false;
             village.SetFortLot(cell, false);
+            if (item.kind == FortKind.Tower) towers.Remove(item);
             projects.Remove(item);
             Object.Destroy(item.art.gameObject);
             return true;
@@ -91,6 +93,7 @@ namespace Echi.Gameplay
         private void Add(Section item)
         {
             defenses.Add(item.cell, item);
+            if (item.kind == FortKind.Tower) towers.Add(item);
             village.SetFortLot(item.cell, true);
             if (item.work > 0) projects.Add(item);
             item.art = new GameObject(Names[(int)item.kind]).AddComponent<SpriteRenderer>();
@@ -212,9 +215,9 @@ namespace Echi.Gameplay
 
         internal void Defend(ForeignRaid raid, float dt)
         {
-            foreach (var item in defenses.Values)
+            foreach (var item in towers)
             {
-                if (item.kind != FortKind.Tower || item.health <= 0) continue;
+                if (item.health <= 0) continue;
                 item.cooldown = Mathf.Max(0, item.cooldown - dt);
                 if (item.cooldown > 0) continue;
                 item.cooldown = .5f;
@@ -238,15 +241,8 @@ namespace Echi.Gameplay
 
         private bool Staffed(Vector2 center)
         {
-            foreach (var group in village.Jobs.Companies)
-            {
-                if (group.Order != CompanyOrder.Hold) continue;
-                for (int i = 0; i < MilitaryCompany.Capacity; i++)
-                {
-                    var w = group.Member(i);
-                    if (Skirmish.Ready(w) && ((Vector2)w.transform.position - center).sqrMagnitude <= 4.1f) return true;
-                }
-            }
+            foreach (var entry in village.Front.Near(center))
+                if ((entry.Position - center).sqrMagnitude <= 4.1f) return true;
             return false;
         }
 

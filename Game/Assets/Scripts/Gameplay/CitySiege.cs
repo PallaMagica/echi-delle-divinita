@@ -89,30 +89,26 @@ namespace Echi.Gameplay
             Vector2 gate = CityCenter(city.Id);
             WorkerController first = null;
             float best = 16.01f;
-            var groups = village.Jobs.Companies;
-            for (int j = 0; j < groups.Count; j++)
+            // The order can be issued while paused or before LateUpdate.
+            if (!attack) village.Front.Refresh(village.Jobs.Companies);
+            foreach (var entry in village.Front.Near(gate))
             {
-                var group = groups[j];
-                if (group.Order != CompanyOrder.Hold || group.Battle != null) continue;
-                for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                Vector2 delta = gate - entry.Position;
+                if (delta.sqrMagnitude > 16.01f) continue;
+                var soldier = entry.Soldier;
+                if (soldier.Company == null || soldier.Company.Battle != null) continue;
+                if (delta.sqrMagnitude < best) { best = delta.sqrMagnitude; first = soldier; }
+                if (!attack || soldier.AttackDelay > 0) continue;
+                soldier.Strike(delta.x);
+                village.Forts.Bolt(entry.Position + Vector2.up * .5f, gate);
+                if (city.Breach(4 + 3 * (int)soldier.Spear + soldier.TrainingLevel))
                 {
-                    var soldier = group.Member(i);
-                    if (!Skirmish.Ready(soldier)) continue;
-                    Vector2 delta = gate - (Vector2)soldier.transform.position;
-                    if (delta.sqrMagnitude > 16.01f) continue;
-                    if (delta.sqrMagnitude < best) { best = delta.sqrMagnitude; first = soldier; }
-                    if (!attack || soldier.AttackDelay > 0) continue;
-                    soldier.Strike(delta.x);
-                    village.Forts.Bolt(soldier.transform.position + Vector3.up * .5f, gate);
-                    if (city.Breach(4 + 3 * (int)soldier.Spear + soldier.TrainingLevel))
-                    {
-                        city.Record(DiplomaticAction.Peace, 0);
-                        city.DisplayGate(contacts[city.Id].site.marker);
-                        if (Raid?.City == city) FinishRaid("Ritiro delle truppe");
-                        village.GetComponent<VillageMessenger>().Report(city.Name + " si arrende",
-                            "La guarnigione ha ceduto. La guerra è finita e le compagnie attendono ordini.", gate, true);
-                        return null;
-                    }
+                    city.Record(DiplomaticAction.Peace, 0);
+                    city.DisplayGate(contacts[city.Id].site.marker);
+                    if (Raid?.City == city) FinishRaid("Ritiro delle truppe");
+                    village.GetComponent<VillageMessenger>().Report(city.Name + " si arrende",
+                        "La guarnigione ha ceduto. La guerra è finita e le compagnie attendono ordini.", gate, true);
+                    return null;
                 }
             }
             return first;

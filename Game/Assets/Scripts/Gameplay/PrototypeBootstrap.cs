@@ -204,7 +204,7 @@ namespace Echi.Gameplay
             gameObject.AddComponent<VillageCelebrations>().Initialize(this);
         }
 
-        // Resolve blows after everyone has moved and before the next simulation tick.
+        internal BattlePositions Front { get; } = new();
 #if ECHI_BENCHMARK
         internal double CombatMilliseconds { get; private set; }
 #endif
@@ -216,6 +216,8 @@ namespace Echi.Gameplay
 #endif
             Forts?.Animate(Time.deltaTime);
             Battle?.Advance(Time.deltaTime);
+            // Resolve blows after all workers have moved. Drop stale entries on the first peaceful frame.
+            Front.Refresh(Commerce != null && (Commerce.Raid != null || Commerce.SiegeActive) ? Jobs.Companies : null);
             Commerce?.Raid?.Advance(Time.deltaTime);
             Commerce?.AdvanceSieges(Time.deltaTime);
 #if ECHI_BENCHMARK

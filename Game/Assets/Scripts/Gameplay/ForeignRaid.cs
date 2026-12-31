@@ -105,29 +105,25 @@ namespace Echi.Gameplay
         {
             if (village.Jobs.Workers.Count < 2) return null;
             WorkerController nearest = null;
-            float best = 25;
-            var companies = village.Jobs.Companies;
-            for (int j = 0; j < companies.Count; j++)
+            float best = BattlePositions.Radius * BattlePositions.Radius;
+            foreach (var entry in village.Front.Near(w.position))
             {
-                var group = companies[j];
-                if (group.Order != CompanyOrder.Hold) continue;
-                for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                Vector2 delta = w.position - entry.Position;
+                float distance = delta.sqrMagnitude;
+                if (distance >= BattlePositions.Radius * BattlePositions.Radius) continue;
+                // A previous attacker can have killed this soldier during the same tick.
+                var defender = entry.Soldier;
+                if (defender.Company == null) continue;
+                if (distance < best)
                 {
-                    var defender = group.Member(i);
-                    if (!Skirmish.Ready(defender)) continue;
-                    Vector2 delta = w.position - (Vector2)defender.transform.position;
-                    float distance = delta.sqrMagnitude;
-                    if (distance < best)
-                    {
-                        nearest = defender;
-                        best = distance;
-                    }
-                    int damage = Skirmish.Counter(defender, delta, w.mover);
-                    if (damage == 0) continue;
-                    w.hit = Time.time + .18f;
-                    w.health = Mathf.Max(0, w.health - damage);
-                    if (w.health == 0) return null;
+                    nearest = defender;
+                    best = distance;
                 }
+                int damage = Skirmish.Counter(defender, delta, w.mover);
+                if (damage == 0) continue;
+                w.hit = Time.time + .18f;
+                w.health = Mathf.Max(0, w.health - damage);
+                if (w.health == 0) return null;
             }
             return nearest;
         }

@@ -113,10 +113,13 @@ namespace Echi.Gameplay
             var camera = Camera.main;
             if (camera == null || camera.GetComponent<WorldCameraController>()?.IsMapView == true) return;
             float s = VillageUILayout.Scale;
+            int width = Screen.width, height = Screen.height;
             void Bar(Vector2 position, float fraction, Color color)
             {
                 var point = camera.WorldToScreenPoint(position + Vector2.up * 1.15f);
-                var rect = new Rect(point.x - 15 * s, Screen.height - point.y, 30 * s, 5 * s);
+                if (point.z <= 0 || point.x < -15 * s || point.x > width + 15 * s ||
+                    point.y < 0 || point.y > height + 5 * s) return;
+                var rect = new Rect(point.x - 15 * s, height - point.y, 30 * s, 5 * s);
                 Fill(rect, Color.black);
                 Fill(new Rect(rect.x + s, rect.y + s, 28 * s * fraction, 3 * s), color);
             }
@@ -140,8 +143,10 @@ namespace Echi.Gameplay
                             Bar(fort.art.transform.position + Vector3.up, (float)fort.health / fort.Capacity, Gold);
                     }
                 }
-                foreach (var group in coordinator.Companies)
+                var companies = coordinator.Companies;
+                for (int j = 0; j < companies.Count; j++)
                 {
+                    var group = companies[j];
                     if (group.Order != CompanyOrder.Hold) continue;
                     for (int i = 0; i < MilitaryCompany.Capacity; i++)
                     {

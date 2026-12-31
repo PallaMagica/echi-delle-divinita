@@ -67,6 +67,39 @@ namespace Echi.Gameplay
             return sites.Length;
         }
 
+        // Compare both membership and priority with a full scan, outside timed frames.
+        private static void CheckPositions(PrototypeBootstrap village, Vector2[] posts)
+        {
+            var index = village.Front;
+            index.Refresh(village.Jobs.Companies);
+            var expected = new List<WorkerController>();
+            foreach (var group in village.Jobs.Companies)
+                for (int seat = 0; seat < MilitaryCompany.Capacity; seat++)
+                    if (group.Order == CompanyOrder.Hold && Skirmish.Ready(group.Member(seat)))
+                        expected.Add(group.Member(seat));
+            if (expected.Count == 0) throw new InvalidOperationException("No ready soldiers");
+            var offsets = new[] { Vector2.zero, Vector2.left * 4, Vector2.up * 4.99f, Vector2.right * 2 };
+            foreach (var post in posts)
+            foreach (var offset in offsets)
+            {
+                var point = post + offset;
+                int next = 0;
+                foreach (var entry in index.Near(point))
+                {
+                    if ((entry.Position - point).sqrMagnitude >= 25) continue;
+                    while (next < expected.Count && ((Vector2)expected[next].transform.position - point).sqrMagnitude >= 25) next++;
+                    if (next == expected.Count || entry.Soldier != expected[next++])
+                        throw new InvalidOperationException("Unexpected target or changed priority");
+                }
+                for (; next < expected.Count; next++)
+                    if (((Vector2)expected[next].transform.position - point).sqrMagnitude < 25)
+                        throw new InvalidOperationException("Missing nearby target");
+            }
+            index.Refresh(null);
+            if (posts.Any(p => index.Near(p).Count != 0)) throw new InvalidOperationException("Stale battlefield");
+            Debug.Log($"MIL_INDEX_PASS ready={expected.Count} queries={posts.Length * offsets.Length}");
+        }
+
         private IEnumerator MilitaryLoad()
         {
             distant = Array.Empty<ForeignCity>();
@@ -118,6 +151,7 @@ namespace Echi.Gameplay
                 combat.Sort();
                 double P(List<double> values, double p) => values[(int)Math.Ceiling(values.Count * p) - 1];
                 Debug.Log(FormattableString.Invariant($"MIL_RESULT soldiers={count} enemies={enemies} forts={forts} companies={v.Jobs.Companies.Count} fps={samples.Count/previous:F1} p50={P(samples,.5):F3} p95={P(samples,.95):F3} p99={P(samples,.99):F3} max={samples.Last():F3} combat50={P(combat,.5):F3} combat99={P(combat,.99):F3} sim={(v.Life.Elapsed-start)/previous:F3} gc={GC.CollectionCount(0)-gc} frames={samples.Count} paints={renders} damage={hits} gate={gateDamage}"));
+                CheckPositions(v, posts);
             }
             Application.Quit();
         }
