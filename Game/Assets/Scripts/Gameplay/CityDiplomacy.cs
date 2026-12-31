@@ -53,7 +53,7 @@ namespace Echi.Gameplay
                 return departure <= Day / 2 ? preparation : preparation + (int)Math.Ceiling(Day - departure);
             }
         }
-        internal bool CanDepart => AtWar && s.nextRaid <= s.time && s.time % Day <= Day / 2;
+        internal bool CanDepart => AtWar && !Besieged && s.nextRaid <= s.time && s.time % Day <= Day / 2;
         internal int Strength => Math.Min(4, s.population / 4 + (Id == 0 ? 1 : 0));
         internal double Departure => s.nextRaid;
         internal void Mobilize()
@@ -102,6 +102,7 @@ namespace Echi.Gameplay
             s.relations = Relations + Change(action);
             s.lastActionDay = Today;
             s.lastAction = action;
+            SetSiege(false);
             s.nextRaid = AtWar ? s.time + Mobilization : 0;
             if (AtWar || Relations > Threshold) s.ultimatumDay = 0;
             else if (action == DiplomaticAction.Tribute) s.ultimatumDay = Today + 2;
@@ -133,6 +134,9 @@ namespace Echi.Gameplay
         {
             long day = state.tick / Day + 1;
             bool war = state.lastAction == DiplomaticAction.War;
+            if (state.siegeDamage < 0 || state.siegeDamage >= StrengthOfGate(state.id) ||
+                !(state.volley >= 0 && state.volley <= 2) ||
+                !war && (state.besieged || state.siegeDamage != 0 || state.volley != 0)) return false;
             return state.relations is >= -100 and <= 100 &&
                 (war ? state.relations <= -60 && state.nextRaid > 0 && state.nextRaid <= state.time + Day + .00001 :
                     state.nextRaid == 0) &&
@@ -175,6 +179,7 @@ namespace Echi.Gameplay
         private void Declare(ForeignCity city, bool foreign)
         {
             city.Record(DiplomaticAction.War, 0);
+            city.DisplayGate(contacts[city.Id].site.marker);
             Caravans.Revoke(city.Id);
             if (visiting == city.Id) Leave();
             village.GetComponent<VillageMessenger>()?.Report(foreign ? city.Name + " dichiara guerra" : "Guerra con " + city.Name,
@@ -193,6 +198,7 @@ namespace Echi.Gameplay
                 timber < 0 && !Stock.TryDeposit(-timber, "diplomacy")) return false;
             if (action == DiplomaticAction.War) { Declare(city, false); return true; }
             city.Record(action, timber);
+            city.DisplayGate(contacts[id].site.marker);
             if (action == DiplomaticAction.Peace && Raid?.City == city) FinishRaid("Pace conclusa");
             if (city.Ultimatum > 0)
                 village.GetComponent<VillageMessenger>()?.Report("Ultimatum di " + city.Name,

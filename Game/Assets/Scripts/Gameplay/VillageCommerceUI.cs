@@ -120,8 +120,24 @@ namespace Echi.Gameplay
             {
                 GUILayout.Label("Guerra · Visite e scambi interrotti", Title);
                 GUILayout.Label(city.LastDecision, Muted);
-                if (port.Raid?.City == city) DrawIncursion(port.Raid);
+                GUILayout.Label($"Porta di {city.Name} · {city.FortHealth}/{city.FortStrength} PV", Body);
+                if (city.Besieged)
+                {
+                    GUILayout.Label("Assedio in corso · Le nuove partenze sono sospese.", Body);
+                    if (GUILayout.Button("Interrompi assedio", QuietButton)) { port.Siege(id, false); GUIUtility.ExitGUI(); }
+                }
                 else
+                {
+                    GUILayout.Label("Schiera entro 4 celle dal centro. La guarnigione può uccidere i tuoi soldati. La resa impone la pace.", Muted);
+                    if (GUILayout.Button("Assedia " + city.Name, QuietButton))
+                    {
+                        if (!port.Siege(id, true))
+                            port.Report("Servono soldati schierati vicino alla città e almeno due adulti in servizio.");
+                        GUIUtility.ExitGUI();
+                    }
+                }
+                if (port.Raid?.City == city) DrawIncursion(port.Raid);
+                else if (!city.Besieged)
                 {
                     int seconds = Mathf.Max(0, Mathf.CeilToInt((float)(city.Departure - city.TimeSeconds)));
                     GUILayout.Label($"{city.Strength} soldati · " + (seconds > 0 ? $"partenza fra {seconds} s" : "pronti a partire"), Body);

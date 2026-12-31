@@ -71,6 +71,7 @@ namespace Echi.Gameplay
                 actor.transform.position = w.position;
                 w.mover = actor.AddComponent<WorkerMovement>();
                 w.mover.Bind(village.Terrain, village.Jobs);
+                w.mover.Attacker = true;
                 w.body = new GameObject("Soldato").AddComponent<SpriteRenderer>();
                 w.body.transform.SetParent(actor.transform, false);
                 w.body.sortingOrder = 36;
@@ -131,10 +132,22 @@ namespace Echi.Gameplay
             return nearest;
         }
 
+        internal void Shoot(Soldier w, Vector2 origin)
+        {
+            w.hit = Time.time + .2f;
+            w.health = Mathf.Max(0, w.health - 14);
+            village.Forts.Bolt(origin, w.position + Vector2.up * .45f);
+            if (w.health > 0) return;
+            UnityEngine.Object.Destroy(w.mover.gameObject);
+            Count--;
+        }
+
         internal void Advance(float dt)
         {
             Data.remaining -= dt;
             if (Data.remaining <= 0) { village.Commerce.FinishRaid("Incursori in ritirata"); return; }
+            village.Forts.Defend(this, dt);
+            if (Count == 0) { village.Commerce.FinishRaid("Incursione respinta"); return; }
             Vector2 depot = village.Jobs.SharedStorage.transform.position;
             foreach (var w in Data.troops)
             {
@@ -160,6 +173,17 @@ namespace Echi.Gameplay
                 {
                     bool arrived = w.mover.MoveTo(goal, Speed);
                     w.position = w.mover.transform.position;
+                    if (w.mover.Barrier is { } fort)
+                    {
+                        if ((w.cooldown -= dt) <= 0)
+                        {
+                            w.cooldown = 2;
+                            w.thrust = Time.time + .35f;
+                            village.Forts.Damage(fort, City.Id == 1 ? 20 : 12);
+                        }
+                        Pose(w, false);
+                        continue;
+                    }
                     if (target == null && arrived) { village.Commerce.FinishRaid("Deposito raggiunto", true); return; }
                     if (w.mover.Unreachable) { village.Commerce.FinishRaid("Passaggio bloccato"); return; }
                 }

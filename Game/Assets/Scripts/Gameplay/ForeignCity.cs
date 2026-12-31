@@ -23,6 +23,9 @@ namespace Echi.Gameplay
             public DiplomaticAction lastAction;
             public long ultimatumDay;
             public double nextRaid;
+            public bool besieged;
+            public int siegeDamage;
+            public float volley;
             public double time;
             public long cash, tick;
             public int[] stock, progress;

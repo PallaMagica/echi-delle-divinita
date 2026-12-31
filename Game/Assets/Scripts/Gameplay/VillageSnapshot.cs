@@ -11,6 +11,7 @@ namespace Echi.Gameplay
         public string treasury, caravans;
         public VillageCommerce.Contact[] contacts;
         public ForeignRaid.Column raid;
+        public Fortifications.Section[] forts;
         public string households, payroll, market, crafts, shopping, health, hygiene, dispensary;
         public bool wagesActive, marketOpenedToday;
         public int exportedBread, breadReserve, marketReserveSeconds;

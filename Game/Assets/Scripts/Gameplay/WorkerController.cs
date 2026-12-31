@@ -81,13 +81,14 @@ namespace Echi.Gameplay
             coordinator != null ? coordinator.TradeOf(this) : Trade.None;
         internal Trade ActiveTrade { get; private set; }
 
+        internal Vector2? FortWork { get; set; }
         public VillagerActivity VisualWork
         {
             get
             {
                 if (Routine != null && (Routine.Resting || Routine.Returning)) return VillagerActivity.Idle;
                 if (mining) return VillagerActivity.MineStone;
-                if (State == WorkerState.ImproveRoad) return VillagerActivity.Build;
+                if (FortWork.HasValue || State == WorkerState.ImproveRoad) return VillagerActivity.Build;
                 if (State == WorkerState.Building && construction != null && construction.IsClaimedBy(WorkerId))
                     return VillagerActivity.Build;
                 if (IsFarmer && specialWork != null && specialWork.isActiveAndEnabled)
@@ -144,6 +145,7 @@ namespace Echi.Gameplay
         {
             get
             {
+                if (FortWork.HasValue) return FortWork;
                 if (State == WorkerState.ImproveRoad) return targetPosition;
                 if (State == WorkerState.Building && construction != null)
                     return (Vector2)construction.transform.position + construction.VisualOffset;
@@ -188,7 +190,7 @@ namespace Echi.Gameplay
         public int Vitality => Mathf.CeilToInt(100 - wounds);
         private float melee;
         private bool InCombat => Company?.Battle != null ||
-            melee > 0 && Company?.Order == CompanyOrder.Hold && village.Commerce.Raid != null;
+            melee > 0 && Company?.Order == CompanyOrder.Hold;
         internal bool Recovering => wounds >= 50 && !InCombat;
         internal float AttackDelay { get; private set; }
         internal float Swing => Skirmish.Swing(attackUntil);
@@ -198,7 +200,7 @@ namespace Echi.Gameplay
 
         internal void Strike(float dx)
         {
-            if (village.Commerce.Raid != null) melee = 3;
+            if (Company?.Battle == null) melee = 3;
             StrikeRight = dx >= 0;
             attackUntil = Time.time + .35f;
             AttackDelay = StrikeInterval;
@@ -206,7 +208,7 @@ namespace Echi.Gameplay
 
         internal bool Wound(int damage)
         {
-            if (village.Commerce.Raid != null) melee = 3;
+            if (Company?.Battle == null) melee = 3;
             hitUntil = Time.time + .2f;
             wounds += damage;
             return wounds >= 100;
@@ -460,6 +462,7 @@ namespace Echi.Gameplay
         private void Update()
         {
             if (Time.timeScale == 0f) return;
+            FortWork = null;
             if (AttackDelay > 0) AttackDelay = Mathf.Max(0, AttackDelay - Time.deltaTime);
             if (melee > 0) melee = Mathf.Max(0, melee - Time.deltaTime);
             if (wounds > 0 && !InCombat)
@@ -569,6 +572,12 @@ namespace Echi.Gameplay
             var available = carried == 0 && (State == WorkerState.FindResource || State == WorkerState.Idle);
             if (specialWork != null && specialWork.Tick(available && coordinator.IsFarmer(this),
                 available && coordinator.IsResearcher(this))) return;
+            if (available && coordinator.Forts?.HasWork == true && coordinator.IsBuilder(this) &&
+                coordinator.Forts.Build(this, movement, Speed, ManualSeconds))
+            {
+                coordinator.CancelWaiting(this);
+                return;
+            }
             var trade = coordinator.TradeOf(this);
             if (available && trade != Trade.None)
             {

@@ -248,6 +248,7 @@ namespace Echi.Gameplay
                 c.city = ForeignCity.Restore(c.economy);
                 c.site = village.Exploration.Sites.At(c.cell);
                 Settle(c);
+                c.city.DisplayGate(c.site.marker);
             }
             if (data.raid?.troops?.Length > 0) Raid = new ForeignRaid(village, City(data.raid.origin), data.raid);
         }

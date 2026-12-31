@@ -39,6 +39,7 @@ namespace Echi.Gameplay
                 building.IsPrepared && building.gameObject.activeInHierarchy;
         }
 
+        internal Fortifications Forts { get; set; }
         internal WorkerMovement.GroupRoute LastRoute { get; } = new();
         internal VillageRoads Roads { get; set; }
         private Storage storage;

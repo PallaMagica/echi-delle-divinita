@@ -17,7 +17,7 @@ namespace Echi.Gameplay
             ("Commercio", B.Market, new B?[] { B.Market }),
             ("Sanità e igiene", B.Fountain, new B?[] { B.Infirmary, B.Apothecary, B.Well, B.Fountain, B.Latrine }),
             ("Sapere", B.ResearchHall, new B?[] { B.ResearchHall }),
-            ("Difesa", B.Barracks, new B?[] { B.Barracks, B.Armory, B.TrainingGround })
+            ("Difesa", B.Barracks, new B?[] { B.Barracks, B.Armory, B.TrainingGround, null, null, null })
         };
 
         private static readonly (string title, string icon)[] ConstructionTabs = System.Array.ConvertAll(
@@ -38,6 +38,13 @@ namespace Echi.Gameplay
         private void DrawConstructionCard(int index, int x, int y)
         {
             var kind = ConstructionCategories[constructionPage.category].entries[index];
+            if (!kind.HasValue && ConstructionCategories[constructionPage.category].icon == B.Barracks)
+            {
+                int pixel = index == 5 ? 5 : 7;
+                menu.Workplace(Fortifications.Art[index - 3], x + 153, y + 111, pixel);
+                menu.Caption(index, x, y, Fortifications.Names[index - 3]);
+                return;
+            }
             menu.Picture(kind, x + 153, y + 111, false);
             menu.Caption(index, x, y, EntryName(kind));
         }
@@ -49,6 +56,8 @@ namespace Echi.Gameplay
             menu.Grid(entries.Length, DrawConstructionCard);
             var selectedKind = entries[constructionPage.entry];
             if (selectedKind == B.House) DrawHousing(dev);
+            else if (!selectedKind.HasValue && ConstructionCategories[constructionPage.category].icon == B.Barracks)
+                DrawFortCard((FortKind)(constructionPage.entry - 3));
             else if (!selectedKind.HasValue) DrawFields(dev);
             else DrawBuildingOrder(dev, selectedKind.Value);
         }

@@ -35,7 +35,7 @@ namespace Echi.Gameplay
 
         public bool Intercept(MilitaryCompany group)
         {
-            if (Company != null || village.Commerce.Raid != null || group == null || group.Order != CompanyOrder.Hold || group.NeedsRecovery ||
+            if (Company != null || village.Commerce.Raid != null || village.Commerce.SiegeActive || group == null || group.Order != CompanyOrder.Hold || group.NeedsRecovery ||
                 village.Jobs.Workers.Count < 2 || !village.Jobs.Companies.Contains(group)) return false;
             for (int i = 0; i < MilitaryCompany.Capacity; i++)
             {
@@ -46,7 +46,7 @@ namespace Echi.Gameplay
                 for (int j = 0; j < 4; j++)
                 {
                     var cell = origin + Directions[(group.Turns + j) % 4] * 4;
-                    if (!soldier.CanStand(cell) || !mover.CanMarch(cell, origin)) continue;
+                    if (village.Forts.At(cell)?.health > 0 || !soldier.CanStand(cell) || !mover.CanMarch(cell, origin)) continue;
                     bool occupied = false;
                     for (int k = 0; k < MilitaryCompany.Capacity; k++)
                         if (group.Member(k) != null && group.Target(k) == cell) occupied = true;
@@ -72,6 +72,7 @@ namespace Echi.Gameplay
             actor.transform.position = state.position;
             enemy = actor.AddComponent<WorkerMovement>();
             enemy.Bind(village.Terrain, village.Jobs);
+            enemy.Attacker = true;
             sprite = new GameObject("Bandito").AddComponent<SpriteRenderer>();
             sprite.transform.SetParent(actor.transform, false);
             sprite.sprite = Resources.Load<Sprite>("Buildings/raider");
@@ -139,6 +140,16 @@ namespace Echi.Gameplay
             {
                 enemy.MoveTo(enemy.FieldCellCenter(goal), 1.6f);
                 state.position = enemy.transform.position;
+                if (enemy.Barrier is { } fort)
+                {
+                    walking = false;
+                    if ((state.cooldown -= dt) <= 0)
+                    {
+                        attackUntil = Time.time + .35f;
+                        state.cooldown = Interval;
+                        village.Forts.Damage(fort, 12);
+                    }
+                }
                 if (enemy.Unreachable) { End("Il predone si ritira"); return; }
             }
             else if ((state.cooldown -= dt) <= 0)

@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-public static class CityTradePlayValidation
+public static partial class CityTradePlayValidation
 {
     private static double started;
     private static int attempts, original, step;
@@ -238,6 +238,8 @@ public static class CityTradePlayValidation
             var production = v.Development.Production;
             var port = v.Commerce;
             var routes = port.Caravans;
+            if (siege && step >= 1 && port.Known(0)) { CheckSiege(v); return; }
+            if (defenses && step >= 1 && port.Known(0)) { CheckDefenses(v); return; }
             if (ultimatum && step >= 1 && port.Known(0)) { CheckUltimatum(v); return; }
             if (war && step >= 3) { CheckWar(v); return; }
             if (step == 4)

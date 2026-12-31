@@ -45,6 +45,7 @@ namespace Echi.Gameplay
         private float WorkContentWidth => WorkPanelRect.width - 48 * VillageUILayout.Scale - (GUI.skin.verticalScrollbar.fixedWidth + 4);
 
         public bool BlocksWorldInput(Vector2 guiPoint) => Visiting || GalleryOpen ||
+            planning.HasValue && FortPanel.Contains(guiPoint) ||
             selectedCompany != null && OrdersRect.Contains(guiPoint) ||
             (village != null && village.Development != null && village.Development.BlocksWorldInput(guiPoint)) ||
             VillageUILayout.Header.Contains(guiPoint) || VillageUILayout.Navigation.Contains(guiPoint) ||
@@ -61,6 +62,7 @@ namespace Echi.Gameplay
         private void HandleEscape()
         {
             if (Visiting) { EndVisit(); return; }
+            if (planning.HasValue) { planning = null; return; }
             if (CancelCommand()) return;
             if (village?.Development != null && village.Development.PlacingField)
             { village.Development.CancelFieldPlacement(); return; }
@@ -78,6 +80,7 @@ namespace Echi.Gameplay
 
         private void OpenSection(VillageSection target)
         {
+            planning = null;
             selectedCompany = null;
             BeginAim(Aim.None);
             if (village?.Development != null && village.Development.PlacingField) village.Development.CancelFieldPlacement();
@@ -144,6 +147,7 @@ namespace Echi.Gameplay
             DrawHud();
             if (DebugOpen) return;
             DrawCommands();
+            DrawFortOrders();
             DrawNavigation();
             if (GalleryOpen) { DrawGallery(); return; }
             if (ShowWorkPanel) DrawWorkAssignments();

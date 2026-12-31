@@ -161,8 +161,12 @@ namespace Echi.Gameplay
             return false;
         }
 
+        internal bool Attacker { get; set; }
+        internal Fortifications.Section Barrier { get; private set; }
+
         public bool MoveTo(Vector2 target, float speed)
         {
+            Barrier = null;
             if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
             if (world == null)
             {
@@ -186,6 +190,12 @@ namespace Echi.Gameplay
             if (Unreachable) return false;
             if (routeIndex < route.Count)
             {
+                // Attackers follow the route up to its first intact defense, never through it.
+                if (Attacker && jobs.Forts.At(route[routeIndex]) is { health: > 0 } fort)
+                {
+                    Barrier = fort;
+                    return false;
+                }
                 var waypoint = (Vector2)ground.GetCellCenterWorld(route[routeIndex]);
                 transform.position = Vector2.MoveTowards(transform.position, waypoint, speed * Time.deltaTime);
                 if (Vector2.Distance(transform.position, waypoint) <= .04f) routeIndex++;
@@ -332,12 +342,14 @@ namespace Echi.Gameplay
         private bool IsPassable(Vector3Int cell, Vector3Int goal)
         {
             if (!world.IsWalkableCell(cell)) return false;
+            if (!Attacker && cell == goal && jobs?.Forts?.Blocks(cell) == true) return false;
             // The destination prop or the work site itself is approachable.
             if (cell == goal) return true;
             return (world.DecorationTilemap == null || !world.DecorationTilemap.HasTile(cell)) && !Blocked(cell);
         }
 
         private bool Blocked(Vector3Int cell) =>
+            (!Attacker && jobs?.Forts?.Blocks(cell) == true) ||
             (jobs != null ? jobs.BlocksMovement(cell, ground) : blockedStructures.Contains(cell)) ||
             world.DistrictPlots.Contains(cell) || world.HasTreeAt(cell);
 

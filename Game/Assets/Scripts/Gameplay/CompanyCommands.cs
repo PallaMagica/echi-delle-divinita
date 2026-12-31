@@ -58,6 +58,7 @@ namespace Echi.Gameplay
         internal bool HandleCompanyInput(Vector2 point, Vector3 position, bool overUI)
         {
             preview = false;
+            if (HandleFortInput(position, overUI)) return true;
             if (operationOpen || Visiting || DebugOpen || village.Development.PlacingField) return false;
             if (selectedCompany?.Count == 0) selectedCompany = null;
             var mouse = Mouse.current;
@@ -107,7 +108,8 @@ namespace Echi.Gameplay
         {
             var fight = village?.Battle;
             var raid = village?.Commerce?.Raid;
-            if ((fight?.Company == null && raid == null) || Event.current.type != EventType.Repaint || operationOpen) return;
+            bool siege = village?.Commerce?.SiegeActive == true;
+            if ((fight?.Company == null && raid == null && !siege) || Event.current.type != EventType.Repaint || operationOpen) return;
             var camera = Camera.main;
             if (camera == null || camera.GetComponent<WorldCameraController>()?.IsMapView == true) return;
             float s = VillageUILayout.Scale;
@@ -118,10 +120,26 @@ namespace Echi.Gameplay
                 Fill(rect, Color.black);
                 Fill(new Rect(rect.x + s, rect.y + s, 28 * s * fraction, 3 * s), color);
             }
-            if (raid != null)
+            if (siege || raid != null)
             {
-                foreach (var w in raid.Data.troops)
-                    if (w.health > 0 && w.delay <= 0) Bar(w.position, (float)w.health / raid.Health, new Color(1, .27f, .22f));
+                if (siege)
+                    for (int id = 0; id < 3; id++)
+                    {
+                        if (!village.Commerce.Besieged(id)) continue;
+                        var city = village.Commerce.City(id);
+                        Bar(village.Commerce.CityCenter(id) + Vector2.up, (float)city.FortHealth / city.FortStrength, Warning);
+                    }
+                if (raid != null)
+                {
+                    foreach (var w in raid.Data.troops)
+                    {
+                        if (w.health <= 0 || w.delay > 0) continue;
+                        Bar(w.position, (float)w.health / raid.Health, new Color(1, .27f, .22f));
+                        var fort = w.mover.Barrier;
+                        if (fort != null && fort.health > 0 && fort.art != null)
+                            Bar(fort.art.transform.position + Vector3.up, (float)fort.health / fort.Capacity, Gold);
+                    }
+                }
                 foreach (var group in coordinator.Companies)
                 {
                     if (group.Order != CompanyOrder.Hold) continue;
@@ -246,6 +264,18 @@ namespace Echi.Gameplay
             }
             var fight = village.Battle;
             var raid = village.Commerce.Raid;
+            int id = village.Commerce.NearbyEnemy(group);
+            if (id >= 0 && fight.Company == null)
+            {
+                var city = village.Commerce.City(id);
+                GUI.Label(Row(168, 27), $"{city.Name} · Porta {city.FortHealth}/{city.FortStrength} PV", Body);
+                if (GUI.Button(Row(201, 38), city.Besieged ? "Interrompi assedio" : "Assedia · rischio di morte", ScreenButton))
+                {
+                    BeginAim(Aim.None);
+                    if (!village.Commerce.Siege(id, !city.Besieged)) commandError = "Servono almeno due adulti in servizio.";
+                }
+                return;
+            }
             if (raid != null)
             {
                 GUI.Label(Row(168, 27), $"{raid.City.Name} · {raid.Count} incursori verso il deposito", Body);
@@ -257,6 +287,11 @@ namespace Echi.Gameplay
             {
                 GUI.Label(Row(168, 27), $"Predone · {fight.EnemyHealth}/{Skirmish.MaxHealth} PV contro {fight.Company.Name}", Body);
                 GUI.Label(Row(197, 38), "Un nuovo ordine alla compagnia la ritira.", Muted);
+                return;
+            }
+            if (village.Commerce.SiegeActive)
+            {
+                GUI.Label(Row(168, 27), "Assedio in corso · Schiera vicino alla città.", Body);
                 return;
             }
             if (group.NeedsRecovery)

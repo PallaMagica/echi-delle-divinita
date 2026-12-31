@@ -180,6 +180,7 @@ namespace Echi.Gameplay
             Economy = new VillageEconomy(this);
             Commerce = new VillageCommerce(this, biomeWorld == null ? 0 : biomeWorld.Seed);
             Battle = new Skirmish(this);
+            coordinator.Forts = Forts = new Fortifications(this);
             Life = new VillageLife(this, biomeWorld == null ? 0 : biomeWorld.Seed);
             Health = new VillageHealth(this);
             Hygiene = new VillageHygiene(this);
@@ -207,8 +208,10 @@ namespace Echi.Gameplay
         private void LateUpdate()
         {
             if (Time.timeScale == 0 || Time.deltaTime <= 0) return;
+            Forts?.Animate(Time.deltaTime);
             Battle?.Advance(Time.deltaTime);
             Commerce?.Raid?.Advance(Time.deltaTime);
+            Commerce?.AdvanceSieges(Time.deltaTime);
         }
 
         private void Update()
@@ -305,6 +308,7 @@ namespace Echi.Gameplay
                 roads = coordinator.Roads?.Capture(),
                 familyProgress = Life.FamilyProgress,
                 deaths = Life.Deaths, memorial = Life.Memorial.ToArray(),
+                forts = Forts.Capture(),
                 residents = workers.Select(w => w.Capture()).ToArray(),
                 sites = coordinator.Constructions.Select(s => s.Capture(biomeWorld.GroundTilemap)).ToArray(),
                 lumberjacks = coordinator.Lumberjacks, builders = coordinator.Builders,
@@ -357,6 +361,7 @@ namespace Echi.Gameplay
                 Development.RegisterBuilding(site, s.upgrading);
             }
             Development.Restore(data);
+            Forts.Restore(data.forts);
             coordinator.Roads?.Restore(data.roads);
             GetComponent<VillagePetitions>().Restore(data);
             for (var i = 0; i < workers.Length; i++) workers[i].Restore(data.residents[i]);

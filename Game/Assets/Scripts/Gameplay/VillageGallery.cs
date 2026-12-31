@@ -336,8 +336,8 @@ namespace Echi.Gameplay
             if (kind == B.Dairy || kind == B.Fountain || kind == B.Apiary) y -= pixel / 2;
             if (kind == B.Apiary) x -= pixel / 2;
             if (kind == B.Forge) x += 3 * pixel / 2;
-            int size = image.width * pixel;
-            GUI.DrawTexture(Area(x - size / 2, y - size / 2, size, size), image);
+            int width = image.width * pixel, height = image.height * pixel;
+            GUI.DrawTexture(Area(x - width / 2, y - height / 2, width, height), image);
         }
 
         public void Text(string value, int x, int y, int width, int size, bool bold = true,
