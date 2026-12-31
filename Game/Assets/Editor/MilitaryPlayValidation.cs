@@ -12,6 +12,16 @@ public static class MilitaryPlayValidation
     private static int guard, militia;
     private static float training;
 
+    private static bool companies;
+    private static Vector3Int a, b;
+    private static int[] roster;
+
+    public static void RunCompanies()
+    {
+        companies = true;
+        Run();
+    }
+
     public static void Run()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Use a batch validation copy.");
@@ -44,6 +54,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (companies) { CheckCompanies(v); return; }
             var jobs = v.Jobs;
             var production = v.Development.Production;
             var save = v.GetComponent<VillageSave>();
@@ -176,5 +187,77 @@ public static class MilitaryPlayValidation
             }
         }
         catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+    }
+
+    private static void CheckCompanies(PrototypeBootstrap village)
+    {
+        var jobs = village.Jobs;
+        var production = village.Development.Production;
+        var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+        var origin = map.WorldToCell(village.VillageCenter);
+        village.Population.SetArrivalsAllowed(false);
+        if (village.Resources.StoredFood < 10) village.Resources.DepositFood(10);
+        if (step == 0)
+        {
+            foreach (Formation shape in Enum.GetValues(typeof(Formation)))
+            for (int turns = 0; turns < 4; turns++)
+                Require(Enumerable.Range(0, 8).Select(i => MilitaryCompany.Offset(shape, i, turns)).Distinct().Count() == 8,
+                    "distinct positions for " + shape);
+            Require(jobs.TrySetAssignments(0, 0, 0, 0), "release workers");
+            for (int i = 0; i < 7; i++) Require(village.DebugSpawnResident(village.VillageCenter), "spawn");
+            for (int i = 0; i < 3; i++) Require(production.Assign(Trade.Militia, true), "recruit");
+            var first = jobs.Companies.Single();
+            var free = (from x in Enumerable.Range(-9, 19) from y in Enumerable.Range(-9, 19)
+                        let cell = origin + new Vector3Int(x, y)
+                        where first.CanStand(cell, Formation.Wedge, 1) select cell).ToList();
+            Require(free.Count > 1, "formation space");
+            a = free.First();
+            b = free.Last();
+            Require(first.Deploy(Formation.Wedge, a, b, 1), "deploy patrol");
+            Require(!first.Deploy(Formation.Line, origin + Vector3Int.right * 200) &&
+                !first.Deploy(Formation.Column, a, a) && first.Order == CompanyOrder.Patrol &&
+                first.Destination == a, "reject invalid orders atomically");
+            for (int i = 0; i < 7; i++) Require(production.Assign(Trade.Militia, true), "reserves");
+            Require(first.Count == 3 && jobs.Companies.Count == 2 && jobs.Companies[1].Count == 7,
+                "new recruits stay in the village");
+            roster = Enumerable.Range(0, 3).Select(i => first.Member(i).Routine.EconomyId).ToArray();
+            step++;
+        }
+        var company = jobs.Companies[0];
+        Time.timeScale = 5;
+        if (step == 1 && company.Destination == b)
+        {
+            for (int i = 0; i < 3; i++)
+                Require(map.WorldToCell(company.Member(i).transform.position) == a + MilitaryCompany.Offset(Formation.Wedge, i, 1),
+                    "all reached first waypoint");
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload patrol");
+            step++;
+        }
+        else if (step == 2)
+        {
+            Require(jobs.Companies.Count == 2 && company.Count == 3 && company.Destination == b &&
+                company.Shape == Formation.Wedge && company.Turns == 1 && company.Order == CompanyOrder.Patrol &&
+                roster.SequenceEqual(Enumerable.Range(0, 3).Select(i => company.Member(i).Routine.EconomyId)),
+                "patrol membership and direction restored");
+            step++;
+        }
+        else if (step == 3 && company.Destination == a)
+        {
+            Require(company.Deploy(Formation.Wedge, a, turns: 1), "hold order");
+            step++;
+        }
+        else if (step == 4 && Enumerable.Range(0, 3).All(i =>
+            map.WorldToCell(company.Member(i).transform.position) == company.Target(i)))
+        {
+            Require(company.Order == CompanyOrder.Hold, "hold destination");
+            company.Recall();
+            Require(company.Order == CompanyOrder.Garrison, "recall");
+            for (int i = 0; i < 10; i++) Require(production.Assign(Trade.Militia, false), "discharge");
+            Require(jobs.Companies.Count == 0 && jobs.Unassigned == 10, "empty companies removed");
+            Debug.Log("COMPANIES_PASS formations, reserves, patrol, reload, hold, recall and discharge");
+            EditorApplication.Exit(0);
+        }
     }
 }

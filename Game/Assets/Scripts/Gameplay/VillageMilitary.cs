@@ -94,6 +94,20 @@ namespace Echi.Gameplay
             else DrawCompany(Trade.Guard, "Guardie · caserma", fit > 0);
 
             if (fit == 0) GUILayout.Label("Libera un adulto da un incarico civile o attendi la guarigione dei malati.", VillageUITheme.Muted);
+            if (Jobs.Companies.Count > 0)
+            {
+                GUILayout.Space(8);
+                GUILayout.Label("Compagnie", VillageUITheme.Title);
+                GUILayout.Label("Fino a 8 persone. Gli ordini sul campo sospendono le esercitazioni.", VillageUITheme.Muted);
+                foreach (var group in Jobs.Companies)
+                {
+                    if (GUILayout.Button($"{group.Name} · {group.Count}/8 · {group.Status}   ›", VillageUITheme.QuietButton))
+                    {
+                        village.GetComponent<PrototypeUI>().SelectCompany(group);
+                        GUIUtility.ExitGUI();
+                    }
+                }
+            }
             DrawReadiness();
             if (Jobs.Staffed(Trade.Militia) || Jobs.Staffed(Trade.Guard))
             {
@@ -105,8 +119,8 @@ namespace Echi.Gameplay
                     if (!Military(role)) continue;
                     var person = worker.Routine;
                     string status = person.Sick ? "Malattia" : person.ShouldRest || person.Resting ? "Riposo" :
-                        worker.PostBlocked ? "Percorso bloccato" : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
-                    GUILayout.Label($"{person.Name} · {Role(role)} · {status}", VillageUITheme.Body);
+                        worker.PostBlocked ? "Percorso bloccato" : worker.Deployed ? worker.Company.Status : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
+                    GUILayout.Label($"{person.Name} · {worker.Company.Name} · {status}", VillageUITheme.Body);
                     string level = worker.TrainingLevel switch { 2 => "Esperto", 1 => "Addestrato", _ => "Recluta" };
                     GUILayout.Label($"{level} · {worker.DrillSeconds:0}/60 s · Lancia {Metal(worker.Spear)} · Corazza {Metal(worker.Cuirass)}", VillageUITheme.Muted);
                 }
@@ -165,7 +179,7 @@ namespace Echi.Gameplay
                 if (Jobs.TradeOf(worker) == role)
                 {
                     total++;
-                    if (worker.ActiveTrade == role && !worker.Routine.ShouldRest) present++;
+                    if (!worker.Deployed && worker.ActiveTrade == role && !worker.Routine.ShouldRest) present++;
                 }
             GUILayout.Label($"{name} · {present} in posizione su {total}", VillageUITheme.Body);
             GUILayout.BeginHorizontal();

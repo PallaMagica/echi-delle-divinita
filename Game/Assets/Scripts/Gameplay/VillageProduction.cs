@@ -11,6 +11,7 @@ namespace Echi.Gameplay
     internal sealed class ProductionState
     {
         public Trade[] staff;
+        public MilitaryCompany.Record[] companies;
         public int flour, ovenFlour, bread, eggs, nextPickup;
         public float milling, baking, feeding, burning, smelting;
         public bool preferIron, drillMilitia, drillGuards;
@@ -104,6 +105,7 @@ namespace Echi.Gameplay
         internal void Capture(VillageSnapshot data)
         {
             state.staff = Jobs.CaptureTrades();
+            state.companies = Jobs.CaptureCompanies();
             data.production = state;
             data.tracksBreadProduction = true;
             data.breadProduced = BreadProduced;
@@ -123,6 +125,7 @@ namespace Echi.Gameplay
                 foreach (var job in state.staff)
                     if (Military(job)) Jobs.SetTrade(job, true);
                     else Assign(job, true);
+            Jobs.RestoreCompanies(state.companies);
         }
 
         private bool Ready(Trade job) => Site(job) != null && Site(job).IsComplete;
@@ -305,6 +308,7 @@ namespace Echi.Gameplay
             if (worker.Cargo == Freight.Bread) return "Consegna pane";
             if (worker.Cargo == Freight.Eggs) return "Consegna uova";
             var role = Jobs.TradeOf(worker);
+            if (worker.Deployed) return worker.Company.Status;
             if (Military(role)) return worker.Drilling ? "Addestramento" : worker.ActiveTrade == role ? "Di guardia" : "Verso il presidio";
             if (role == Trade.Doctor) return village.Health.Destination.HasValue ? "Visita domiciliare" : "Infermeria";
             if (role == Trade.Caretaker) return "Igiene e manutenzione";

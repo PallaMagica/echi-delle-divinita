@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echi.Gameplay
+{
+    public enum Formation { Line, Column, Wedge, Square, Open, ShieldWall }
+    public enum CompanyOrder { Garrison, Hold, Patrol }
+
+    public sealed class MilitaryCompany
+    {
+        public const int Capacity = 8;
+        [System.Serializable]
+        internal sealed class Record
+        {
+            public Trade role;
+            public int number, turns;
+            public Formation formation;
+            public CompanyOrder order;
+            public Vector3Int first, second;
+            public bool returning;
+            // One-based specialist positions. Zero is a vacancy, including after retirement.
+            public int[] seats = new int[Capacity];
+        }
+
+        private readonly Record data;
+        private readonly WorkerController[] members = new WorkerController[Capacity];
+        public Trade Role => data.role;
+        public int Number => data.number;
+        public int Count { get; private set; }
+        public Formation Shape => data.formation;
+        public int Turns => data.turns;
+        public CompanyOrder Order => data.order;
+        public Vector3Int First => data.first;
+        public Vector3Int Second => data.second;
+        public Vector3Int Destination => data.returning ? First : Order == CompanyOrder.Patrol ? Second : First;
+        public string Name => (Role == Trade.Militia ? "Milizia " : "Guardie ") + Number;
+        public string Status => Order == CompanyOrder.Patrol ? "Pattuglia" :
+            Order == CompanyOrder.Hold ? "Schieramento" : "Presidio";
+        public WorkerController Member(int seat) => members[seat];
+
+        internal MilitaryCompany(Record record) => data = record;
+
+        internal void Join(WorkerController person, int seat)
+        {
+            members[seat] = person;
+            person.Company = this;
+            person.CompanySeat = seat;
+            Count++;
+        }
+
+        internal void Leave(WorkerController person)
+        {
+            members[person.CompanySeat] = null;
+            person.Company = null;
+            Count--;
+        }
+
+        internal Record Capture(int regularJobs)
+        {
+            for (int i = 0; i < Capacity; i++)
+                data.seats[i] = members[i] == null ? 0 : members[i].WorkforceSlot - regularJobs + 1;
+            return data;
+        }
+
+        internal static bool Valid(Record[] records, Trade[] staff)
+        {
+            if (records == null || records.Length == 0) return true; // Pre-company saves.
+            if (staff == null) return false;
+            var used = new HashSet<int>();
+            var names = new HashSet<(Trade, int)>();
+            foreach (var r in records)
+            {
+                if (r == null || !VillageProduction.Military(r.role) || r.number < 1 ||
+                    !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||
+                    (uint)r.order > (uint)CompanyOrder.Patrol || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
+                    r.first.z != 0 || r.second.z != 0 || r.returning && r.order != CompanyOrder.Patrol ||
+                    r.order == CompanyOrder.Patrol && r.first == r.second) return false;
+                int before = used.Count;
+                foreach (int slot in r.seats)
+                    if (slot != 0 && (slot < 1 || slot > staff.Length || staff[slot - 1] != r.role || !used.Add(slot))) return false;
+                if (used.Count == before) return false;
+            }
+            return used.Count == System.Array.FindAll(staff, VillageProduction.Military).Length;
+        }
+
+        // Grow from the centre out so adding a recruit never shifts an existing position.
+        public static Vector3Int Offset(Formation shape, int seat, int turns = 0)
+        {
+            int side = (seat + 1) / 2 * (seat % 2 == 0 ? 1 : -1);
+            var offset = shape switch
+            {
+                Formation.Column => new Vector3Int(0, side),
+                Formation.Wedge => new Vector3Int(side, -Mathf.Abs(side)),
+                Formation.Square => Square[seat],
+                Formation.ShieldWall => new Vector3Int(seat % 4 - 1, -(seat / 4)),
+                Formation.Open => new Vector3Int(side % 3 * 2, side / 3 * 2),
+                _ => new Vector3Int(side, 0)
+            };
+            for (int i = 0; i < turns; i++) offset = new Vector3Int(offset.y, -offset.x);
+            return offset;
+        }
+
+        private static readonly Vector3Int[] Square =
+        {
+            Vector3Int.up, new(-1, 1), new(1, 1), Vector3Int.left,
+            Vector3Int.right, Vector3Int.down, new(-1, -1), new(1, -1)
+        };
+
+        public Vector3Int Target(int seat) => Destination + Offset(Shape, seat, Turns);
+
+        public bool CanStand(Vector3Int center, Formation shape, int turns = 0)
+        {
+            if ((uint)shape > (uint)Formation.ShieldWall || (uint)turns > 3) return false;
+            for (int i = 0; i < Capacity; i++)
+                if (members[i] != null && !members[i].CanStand(center + Offset(shape, i, turns))) return false;
+            return Count > 0;
+        }
+
+        public bool Deploy(Formation shape, Vector3Int first, Vector3Int? second = null, int turns = 0)
+        {
+            if (!CanStand(first, shape, turns) ||
+                second.HasValue && (first == second.Value || !CanStand(second.Value, shape, turns))) return false;
+            for (int i = 0; i < Capacity; i++)
+            {
+                var member = members[i];
+                if (member == null) continue;
+                var offset = Offset(shape, i, turns);
+                if (!member.CanMarch(first + offset, second + offset)) return false;
+            }
+            data.formation = shape;
+            data.turns = turns;
+            data.order = second.HasValue ? CompanyOrder.Patrol : CompanyOrder.Hold;
+            data.first = first;
+            data.second = second ?? first;
+            data.returning = second.HasValue;
+            ResumeMarch();
+            return true;
+        }
+
+        public void Recall()
+        {
+            data.order = CompanyOrder.Garrison;
+            data.returning = false;
+            ResumeMarch();
+        }
+
+        private void ResumeMarch()
+        {
+            foreach (var member in members) if (member != null) member.ResumeMarch();
+        }
+
+        internal void Arrived()
+        {
+            if (Order != CompanyOrder.Patrol) return;
+            foreach (var member in members)
+                if (member != null && !member.Routine.ShouldRest && member.ActiveTrade != Role) return;
+            data.returning = !data.returning;
+            ResumeMarch();
+        }
+    }
+}

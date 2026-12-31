@@ -82,6 +82,8 @@ namespace Echi.Gameplay
                     !VillageProduction.Military(job) && (job >= Trade.Merchant && data.era < 3 || job >= Trade.Explorer && data.era < 2))) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
+            if (!MilitaryCompany.Valid(data.production?.companies, data.production?.staff))
+                throw new InvalidDataException("Compagnie non valide");
             if (data.forge != null && !data.forge.Valid(data)) throw new InvalidDataException();
             if (data.charcoal < 0 || data.charcoal > ResourceLedger.CharcoalLimit ||
                 data.copperIngots < 0 || data.ironIngots < 0 ||

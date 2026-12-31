@@ -155,6 +155,27 @@ namespace Echi.Gameplay
                 return tree == null ? (Vector2?)null : (Vector2)tree.transform.position;
             }
         }
+        public MilitaryCompany Company { get; internal set; }
+        internal int CompanySeat { get; set; }
+        internal bool Deployed => Company != null && Company.Order != CompanyOrder.Garrison;
+        internal bool CanStand(Vector3Int cell) => cell.z == 0 && village.Exploration.Known(cell) && movement.CanStand(cell);
+        internal bool CanMarch(Vector3Int first, Vector3Int? second)
+        {
+            // Validate recall too. A sequence of short marches must not strand
+            // the soldier beyond the pathfinder's maximum range.
+            var post = village.Development.Production.Post(Company.Role, PostIndex);
+            var home = village.Terrain.GroundTilemap.WorldToCell(post);
+            return movement.CanMarch(movement.CurrentGroundCell, first) && movement.CanMarch(first, home) &&
+                (!second.HasValue || movement.CanMarch(first, second.Value) && movement.CanMarch(second.Value, home));
+        }
+
+        internal void ResumeMarch()
+        {
+            retryPost = 0;
+            ActiveTrade = Trade.None;
+            Drilling = false;
+        }
+
         private float retryPost;
         internal bool PostBlocked => retryPost > Time.time;
         public ToolMetal Spear { get; private set; }
@@ -289,10 +310,23 @@ namespace Echi.Gameplay
             {
                 if (PostBlocked) return;
                 var command = village.Development.Production;
-                bool drill = TrainingLevel < 2 && command.TrainingEnabled(job);
-                var destination = drill ? command.DrillPost(job, PostIndex) : command.Post(job, PostIndex);
+                bool deployed = Deployed;
+                bool drill = !deployed && TrainingLevel < 2 && command.TrainingEnabled(job);
+                var destination = deployed ? movement.FieldCellCenter(Company.Target(CompanySeat)) :
+                    drill ? command.DrillPost(job, PostIndex) : command.Post(job, PostIndex);
+                if (deployed && !movement.CanStand(Company.Target(CompanySeat)))
+                {
+                    retryPost = Time.time + 2f;
+                    return;
+                }
                 if (movement.MoveTo(destination, Speed * (1f + .05f * TrainingLevel)))
                 {
+                    if (deployed)
+                    {
+                        ActiveTrade = job;
+                        Company.Arrived();
+                        return;
+                    }
                     var store = village.Resources.Tools;
                     if (store.HasStock)
                     {

@@ -1,0 +1,203 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using static Echi.Gameplay.VillageUITheme;
+
+namespace Echi.Gameplay
+{
+    public sealed partial class PrototypeUI
+    {
+        private enum Aim { None, Hold, PatrolStart, PatrolEnd }
+        private MilitaryCompany selectedCompany;
+        private Formation formation;
+        private int turns;
+        private static readonly string[] Facing = { "Nord", "Est", "Sud", "Ovest" };
+        private Aim aim;
+        private Vector3Int firstPoint, cursor;
+        private bool preview;
+        private string commandError;
+        private static readonly string[] Formations = { "Linea", "Colonna", "Cuneo", "Quadrato", "Ordine sparso", "Muro di scudi" };
+
+        private Rect OrdersRect
+        {
+            get
+            {
+                float s = VillageUILayout.Scale;
+                float width = Mathf.Min(Screen.width - 16, 452 * s);
+                return new Rect(Screen.width - width - 8, VillageUILayout.Top + 8, width, 206 * s);
+            }
+        }
+
+        internal void SelectCompany(MilitaryCompany company)
+        {
+            village.Development.ClearSelection();
+            tutorial?.Collapse();
+            CloseOperation();
+            selectedCompany = company;
+            formation = company.Shape;
+            turns = company.Turns;
+            BeginAim(Aim.None);
+        }
+
+        private void BeginAim(Aim next)
+        {
+            aim = next;
+            preview = false;
+            commandError = null;
+        }
+
+        private bool CancelCommand()
+        {
+            if (selectedCompany == null) return false;
+            if (aim == Aim.None) selectedCompany = null;
+            BeginAim(Aim.None);
+            return true;
+        }
+
+        // Called before normal world selection so a single click cannot also open an inspector.
+        internal bool HandleCompanyInput(Vector2 point, Vector3 position, bool overUI)
+        {
+            preview = false;
+            if (operationOpen || Visiting || DebugOpen || village.Development.PlacingField) return false;
+            if (selectedCompany?.Count == 0) selectedCompany = null;
+            var mouse = Mouse.current;
+            if (selectedCompany != null && mouse.rightButton.wasPressedThisFrame) return CancelCommand();
+            if (overUI) return true;
+            if (selectedCompany != null && aim != Aim.None)
+            {
+                cursor = village.Terrain.GroundTilemap.WorldToCell(position);
+                preview = true;
+                if (!mouse.leftButton.wasPressedThisFrame) return true;
+                if (!selectedCompany.CanStand(cursor, formation, turns))
+                    commandError = "Scegli un’area esplorata e libera.";
+                else if (aim == Aim.PatrolStart)
+                {
+                    firstPoint = cursor;
+                    BeginAim(Aim.PatrolEnd);
+                }
+                else if (selectedCompany.Deploy(formation, aim == Aim.PatrolEnd ? firstPoint : cursor,
+                    aim == Aim.PatrolEnd ? cursor : null, turns)) BeginAim(Aim.None);
+                else commandError = "Percorso bloccato o troppo lungo. Riprova.";
+                return true;
+            }
+            if (!mouse.leftButton.wasPressedThisFrame) return false;
+            WorkerController nearest = null;
+            float best = .6f * .6f;
+            var companies = coordinator.Companies;
+            for (int j = 0; j < companies.Count; j++)
+                for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                {
+                    var soldier = companies[j].Member(i);
+                    if (soldier == null || !soldier.GetComponent<SpriteRenderer>().enabled) continue;
+                    var delta = (Vector2)(soldier.transform.position - position) + Vector2.up * .4f;
+                    if (delta.sqrMagnitude >= best) continue;
+                    nearest = soldier;
+                    best = delta.sqrMagnitude;
+                }
+            if (nearest != null && nearest.Company != selectedCompany)
+            {
+                SelectCompany(nearest.Company);
+                return true;
+            }
+            selectedCompany = null;
+            return false;
+        }
+
+        private void DrawCommands()
+        {
+            var group = selectedCompany;
+            if (group == null || group.Count == 0 || operationOpen || Camera.main == null ||
+                Camera.main.GetComponent<WorldCameraController>()?.IsMapView == true) return;
+            float s = VillageUILayout.Scale;
+            Rect panel = OrdersRect;
+            if (Event.current.type == EventType.Repaint)
+            {
+                var camera = Camera.main;
+                var map = village.Terrain.GroundTilemap;
+                void Mark(Vector3 world, Color color, float size)
+                {
+                    Vector3 pixel = camera.WorldToScreenPoint(world);
+                    float r = size * s;
+                    Fill(new Rect(pixel.x - r, Screen.height - pixel.y - 2 * s, r * 2, 4 * s), color);
+                    Fill(new Rect(pixel.x - 2 * s, Screen.height - pixel.y - r, 4 * s, r * 2), color);
+                }
+                bool free = preview && group.CanStand(cursor, formation, turns);
+                for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                {
+                    var soldier = group.Member(i);
+                    if (soldier == null) continue;
+                    if (soldier.GetComponent<SpriteRenderer>().enabled)
+                        Mark(soldier.transform.position, Gold, 6);
+                    if (aim == Aim.None && group.Order != CompanyOrder.Garrison)
+                    {
+                        Mark(map.GetCellCenterWorld(group.Target(i)), Success, 7);
+                        if (group.Order == CompanyOrder.Patrol)
+                        {
+                            var other = group.Destination == group.First ? group.Second : group.First;
+                            Mark(map.GetCellCenterWorld(other + MilitaryCompany.Offset(group.Shape, i, group.Turns)), Bronze, 5);
+                        }
+                    }
+                    if (aim == Aim.PatrolEnd)
+                        Mark(map.GetCellCenterWorld(firstPoint + MilitaryCompany.Offset(formation, i, turns)), Gold, 7);
+                    if (preview)
+                        Mark(map.GetCellCenterWorld(cursor + MilitaryCompany.Offset(formation, i, turns)),
+                            free ? Success : Warning, 8);
+                }
+            }
+
+            DrawPanel(panel);
+            float w = panel.width - 32 * s;
+            Rect Row(float y, float height, float start = 0, float portion = 1) =>
+                new(panel.x + 16 * s + start * w, panel.y + y * s, w * portion, height * s);
+            GUI.Label(Row(10, 32, 0, .9f), $"{group.Name} · {group.Count} · {group.Status}", Title);
+            if (GUI.Button(Row(8, 34, .91f, .09f), "×", ScreenQuietButton))
+            {
+                selectedCompany = null;
+                BeginAim(Aim.None);
+                return;
+            }
+            if (GUI.Button(Row(47, 39, 0, .66f), Formations[(int)formation] + "   ›", ScreenQuietButton))
+            {
+                formation = (Formation)(((int)formation + 1) % Formations.Length);
+                if (aim == Aim.PatrolEnd) BeginAim(Aim.PatrolStart);
+                commandError = null;
+            }
+            if (GUI.Button(Row(47, 39, .68f, .32f), Facing[turns] + "   ›", ScreenQuietButton))
+            {
+                turns = (turns + 1) % 4;
+                if (aim == Aim.PatrolEnd) BeginAim(Aim.PatrolStart);
+                commandError = null;
+            }
+            if (GUI.Button(Row(93, 42, 0, .32f), "Schiera", aim == Aim.Hold ? ScreenButton : ScreenQuietButton))
+                BeginAim(Aim.Hold);
+            if (GUI.Button(Row(93, 42, .34f, .32f), "Pattuglia", aim is Aim.PatrolStart or Aim.PatrolEnd ? ScreenButton : ScreenQuietButton))
+                BeginAim(Aim.PatrolStart);
+            if (GUI.Button(Row(93, 42, .68f, .32f), "Rientra", ScreenQuietButton))
+            {
+                group.Recall();
+                BeginAim(Aim.None);
+            }
+            string hint = aim switch
+            {
+                Aim.Hold => "Indica dove mantenere la posizione.",
+                Aim.PatrolStart => "Indica la prima tappa della pattuglia.",
+                Aim.PatrolEnd => "Indica la seconda tappa della pattuglia.",
+                _ => "Scegli la formazione e impartisci un ordine."
+            };
+            if (aim == Aim.None && group.Order != CompanyOrder.Garrison)
+            {
+                int present = 0, resting = 0, blocked = 0;
+                for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                {
+                    var soldier = group.Member(i);
+                    if (soldier == null) continue;
+                    if (soldier.Routine.ShouldRest) resting++;
+                    else if (soldier.PostBlocked) blocked++;
+                    else if (soldier.ActiveTrade == group.Role) present++;
+                }
+                hint = $"Arrivati {present}/{group.Count} · A riposo {resting} · Bloccati {blocked}";
+            }
+            GUI.Label(Row(141, 27), commandError ?? hint, Body);
+            GUI.Label(Row(168, 27), "Esc o tasto destro per annullare o chiudere.", Muted);
+        }
+    }
+}

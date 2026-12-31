@@ -154,6 +154,54 @@ namespace Echi.Gameplay
             workers[current].WorkforceSlot = current;
         }
 
+        private readonly List<MilitaryCompany> companies = new();
+        public IReadOnlyList<MilitaryCompany> Companies => companies;
+
+        private void Enlist(WorkerController worker, Trade role)
+        {
+            foreach (var group in companies)
+            {
+                if (group.Role != role || group.Order != CompanyOrder.Garrison || group.Count == MilitaryCompany.Capacity) continue;
+                for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                    if (group.Member(i) == null) { group.Join(worker, i); return; }
+            }
+            int number = 1;
+            foreach (var existing in companies)
+                if (existing.Role == role) number = Mathf.Max(number, existing.Number + 1);
+            var company = new MilitaryCompany(new MilitaryCompany.Record { role = role, number = number });
+            companies.Add(company);
+            company.Join(worker, 0);
+        }
+
+        private void DisbandMember(WorkerController person)
+        {
+            var company = person.Company;
+            if (company == null) return;
+            company.Leave(person);
+            if (company.Count == 0) companies.Remove(company);
+        }
+
+        internal MilitaryCompany.Record[] CaptureCompanies() =>
+            companies.ConvertAll(c => c.Capture(RegularJobs)).ToArray();
+
+        internal void RestoreCompanies(MilitaryCompany.Record[] saved)
+        {
+            if (saved == null || saved.Length == 0) return;
+            companies.Clear();
+            foreach (var record in saved)
+            {
+                var group = new MilitaryCompany(record);
+                companies.Add(group);
+                for (int i = 0; i < record.seats.Length; i++)
+                {
+                    if (record.seats[i] == 0) continue;
+                    int slot = record.seats[i] - 1;
+                    if (slot >= trades.Count || trades[slot] != record.role) throw new System.IO.InvalidDataException();
+                    group.Join(workers[RegularJobs + slot], i);
+                }
+            }
+        }
+
         private void UpdatePosts()
         {
             int militia = 0, guards = 0;
@@ -183,14 +231,22 @@ namespace Echi.Gameplay
         {
             if (trade == Trade.None || (enable ? Unassigned == 0 || trade != Trade.Caretaker && !VillageProduction.Military(trade) && Staffed(trade) : !Staffed(trade)))
                 return false;
-            if (enable) trades.Add(trade);
+            if (enable)
+            {
+                if (VillageProduction.Military(trade)) Enlist(workers[RegularJobs + trades.Count], trade);
+                trades.Add(trade);
+            }
             else
             {
                 // Remove the matching resident and role together, including repeated caretaker slots.
                 int index = trades.LastIndexOf(trade);
                 int slot = RegularJobs + index;
                 var released = workers[slot];
-                if (VillageProduction.Military(trade)) released.ReturnEquipment();
+                if (VillageProduction.Military(trade))
+                {
+                    DisbandMember(released);
+                    released.ReturnEquipment();
+                }
                 trades.RemoveAt(index);
                 workers.RemoveAt(slot);
                 workers.Insert(RegularJobs + trades.Count, released);
@@ -318,6 +374,7 @@ namespace Echi.Gameplay
             var slot = SlotOf(worker);
             if (slot < 0) return "";
             ReleaseWorker(worker);
+            DisbandMember(worker);
             worker.EndCareer();
             if (slot >= workers.Count - Unassigned)
             {

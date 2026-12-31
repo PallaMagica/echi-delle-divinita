@@ -22,6 +22,7 @@ namespace Echi.Gameplay
         internal void Bind(InfiniteBiomeWorld terrain, VillageJobCoordinator coordinator)
         {
             world = terrain;
+            ground = terrain == null ? null : terrain.GroundTilemap;
             jobs = coordinator;
         }
 
@@ -93,6 +94,15 @@ namespace Echi.Gameplay
             if (!world.IsWalkableCell(start) || Blocked(cell)) return false;
             var candidatePath = new List<Vector3Int>();
             return TryFindPath(start, cell, next => next == start || IsPassable(next, cell), candidatePath);
+        }
+
+        internal bool CanStand(Vector3Int cell) => world != null && world.IsWalkableCell(cell) &&
+            (world.DecorationTilemap == null || !world.DecorationTilemap.HasTile(cell)) && !Blocked(cell);
+
+        internal bool CanMarch(Vector3Int start, Vector3Int end)
+        {
+            using var lease = ListPool<Vector3Int>.Get(out var path);
+            return TryFindPath(start, end, cell => cell == start || IsPassable(cell, end), path);
         }
 
         public Vector2 FieldCellCenter(Vector3Int cell)

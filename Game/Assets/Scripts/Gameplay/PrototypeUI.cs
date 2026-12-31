@@ -45,6 +45,7 @@ namespace Echi.Gameplay
         private float WorkContentWidth => WorkPanelRect.width - 48 * VillageUILayout.Scale - (GUI.skin.verticalScrollbar.fixedWidth + 4);
 
         public bool BlocksWorldInput(Vector2 guiPoint) => Visiting || GalleryOpen ||
+            selectedCompany != null && OrdersRect.Contains(guiPoint) ||
             (village != null && village.Development != null && village.Development.BlocksWorldInput(guiPoint)) ||
             VillageUILayout.Header.Contains(guiPoint) || VillageUILayout.Navigation.Contains(guiPoint) ||
             MessageToggleRect.Contains(guiPoint) || (HasNotice && VillageUILayout.Notice.Contains(guiPoint)) ||
@@ -60,6 +61,7 @@ namespace Echi.Gameplay
         private void HandleEscape()
         {
             if (Visiting) { EndVisit(); return; }
+            if (CancelCommand()) return;
             if (village?.Development != null && village.Development.PlacingField)
             { village.Development.CancelFieldPlacement(); return; }
             if (tutorial != null && tutorial.IsExpanded) tutorial.Collapse();
@@ -76,6 +78,8 @@ namespace Echi.Gameplay
 
         private void OpenSection(VillageSection target)
         {
+            selectedCompany = null;
+            BeginAim(Aim.None);
             if (village?.Development != null && village.Development.PlacingField) village.Development.CancelFieldPlacement();
             if (target == VillageSection.Chronicle)
             {
@@ -139,6 +143,7 @@ namespace Echi.Gameplay
             GUI.depth = 0;
             DrawHud();
             if (DebugOpen) return;
+            DrawCommands();
             DrawNavigation();
             if (GalleryOpen) { DrawGallery(); return; }
             if (ShowWorkPanel) DrawWorkAssignments();
