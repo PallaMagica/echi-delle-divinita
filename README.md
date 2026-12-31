@@ -121,10 +121,10 @@ del 5%. A 60 secondi il bonus raggiunge il 10% e il soldato torna al
 presidio. L'esperienza appartiene alla persona e si conserva al congedo.
 L'organico mostra livello, progressi ed equipaggiamento individuale.
 
-### Specialità della fanteria
+### Specialità delle squadre
 
 In **Lavori → Difesa → Squadre e reparti** premi **Specializza** sotto
-una squadra al presidio. Milizia e guardie possono scegliere tra quattro ruoli.
+una squadra al presidio. Milizia e guardie possono scegliere tra cinque ruoli.
 Per cambiare una squadra in missione usa prima **Rientra**.
 
 - **Lancieri**. Con la lancia colpiscono fino a 2,05 celle di distanza
@@ -138,6 +138,8 @@ Per cambiare una squadra in missione usa prima **Rientra**.
   un danno, anche con il muro di scudi.
 - **Arcieri**. Tirano dalla seconda linea contro predoni e incursori.
   Con la faretra vuota o in mischia combattono a mani nude.
+- **Cavalleria**. Usa la lancia e si muove il 60% più velocemente in
+  servizio quando è in sella. Chi aspetta un cavallo combatte a piedi.
 
 **Equipaggiati** conta i soldati con la dotazione richiesta. Al presidio
 o al campo ciascuno restituisce l’arma incompatibile anche se la nuova
@@ -166,6 +168,28 @@ La portata va da oltre 1,48 fino a 5 celle. Ogni freccia impiega 0,36
 secondi e infligge all’impatto 12 danni più 3 per livello di addestramento.
 Il salvataggio conserva anche le frecce in volo. Per assaltare una porta
 impiega la fanteria da mischia.
+
+### Scuderia e cavalleria
+
+Dalla seconda era costruisci la **Scuderia** nella seconda pagina di
+**Costruzioni → Difesa**. Costa 6 legni e 4 pietre. Puoi averne una
+per villaggio. In **Lavori → Difesa** specializza una squadra al presidio
+in **Cavalleria** e ordina la preparazione di uno o otto cavalli.
+Ogni cavallo consuma subito 2 unità di grano dalle scorte alimentari.
+
+I cavalieri in servizio senza cavallo raggiungono la scuderia e lavorano
+insieme. Servono 20 secondi di lavoro per cavallo. Se sono tutti in
+missione o a riposo, il lavoro rimane in sospeso. I cavalli liberi hanno
+la precedenza sui nuovi ordini. La lancia si ordina separatamente in
+armeria. Il pannello distingue i soldati in sella da quelli in sella
+con lancia. Il congedo restituisce il cavallo alla scuderia. Se cambi
+specialità, la cavalcatura torna disponibile al presidio o al campo.
+
+Seleziona una singola squadra di cavalleria con almeno un soldato in
+sella e premi **Aggira**. Indica prima il passaggio sul fianco, poi la
+posizione da difendere. La squadra attende i compagni in servizio alla
+prima tappa, prosegue verso la seconda e vi rimane schierata. La scelta
+del fianco spetta a te. La manovra non assegna danni da carica.
 
 ### Squadre, reparti e ordini sulla mappa
 

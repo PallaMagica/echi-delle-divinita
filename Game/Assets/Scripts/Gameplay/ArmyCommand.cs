@@ -99,16 +99,18 @@ namespace Echi.Gameplay
             return true;
         }
 
-        public bool Commit()
+        public bool Commit(bool flank = false)
         {
             if (!ready) return false;
+            if (flank && (!waypoint.HasValue || Scope != CommandScope.Squad ||
+                units[0].Specialty != Infantry.Cavalry || units[0].Mounted == 0)) return false;
             // Do not interrupt a battle or an existing patrol until every route is valid.
             for (int i = 0; i < units.Count; i++)
                 if (!units[i].CanDeploy(shape, waypoint.HasValue ? first[i] : pending[i],
                     waypoint.HasValue ? pending[i] : null, turns)) return false;
             for (int i = 0; i < units.Count; i++)
                 units[i].ApplyOrder(shape, waypoint.HasValue ? first[i] : pending[i],
-                    waypoint.HasValue ? pending[i] : null, turns);
+                    waypoint.HasValue ? pending[i] : null, turns, flank);
             Reset();
             return true;
         }

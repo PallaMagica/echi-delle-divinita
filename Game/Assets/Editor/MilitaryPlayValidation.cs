@@ -399,19 +399,31 @@ public static class MilitaryPlayValidation
             guard = rider.Routine.EconomyId;
             var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
             var origin = map.WorldToCell(village.VillageCenter);
-            bool deployed = false;
-            for (int x = -8; x <= 8 && !deployed; x++)
-                for (int y = -8; y <= 8 && !deployed; y++)
-                    deployed = group.Deploy(Formation.Column, origin + new Vector3Int(x, y));
-            Require(deployed && !group.Specialize(Infantry.Spearmen), "mounted deployment");
+            var command = new ArmyCommand();
+            command.Select(jobs.Companies, group, CommandScope.Squad);
+            var cells = (from x in Enumerable.Range(-7, 15) from y in Enumerable.Range(-7, 15)
+                let cell = origin + new Vector3Int(x, y)
+                where command.Plan(cell, Formation.Column, 0) select cell).ToArray();
+            a = cells.First();
+            b = cells.Last();
+            Require(command.BeginPatrol(a, Formation.Column, 0) && !command.Plan(a, Formation.Column, 0) &&
+                command.Plan(b, Formation.Column, 0) && command.Commit(flank: true) &&
+                group.Order == CompanyOrder.Flank && group.Destination == a &&
+                !group.Specialize(Infantry.Spearmen), "mounted flanking order");
             original = village.GetInstanceID();
             Require(save.SaveVillage() && save.LoadVillage(), "reload mounted order");
             step++;
         }
         else if (step == 5)
         {
-            Require(group.Mounted == 1 && group.Order == CompanyOrder.Hold &&
-                jobs.Workers.Single(w => w.Mounted).Routine.EconomyId == guard, "rider identity");
+            Require(group.Mounted == 1 && jobs.Workers.Single(w => w.Mounted).Routine.EconomyId == guard,
+                "rider identity");
+            if (group.Order == CompanyOrder.Flank)
+            {
+                Require(group.Destination == a && group.Second == b, "restore both waypoints");
+                return;
+            }
+            Require(group.Order == CompanyOrder.Hold && group.Destination == b, "hold after one pass");
             var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
             if (Enumerable.Range(0, 2).Any(i => map.WorldToCell(group.Member(i).transform.position) != group.Target(i))) return;
             group.Recall();
@@ -429,7 +441,7 @@ public static class MilitaryPlayValidation
             if (group.Mounted != 1) return;
             Require(production.Assign(Trade.Militia, false) && production.Assign(Trade.Militia, false) &&
                 production.Horses == 1 && jobs.Companies.Count == 0, "discharge returns mount once");
-            Debug.Log("CAVALRY_PASS stable construction, grain, preparation, partial issue, mounted march, two reloads, recall and reuse");
+            Debug.Log("CAVALRY_PASS stable construction, grain, preparation, partial issue, flanking, two reloads, recall and reuse");
             EditorApplication.Exit(0);
         }
     }

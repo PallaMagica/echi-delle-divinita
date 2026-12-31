@@ -5,7 +5,7 @@ namespace Echi.Gameplay
 {
     public enum Infantry { Spearmen, Swordsmen, Heavy, Archers, Cavalry }
     public enum Formation { Line, Column, Wedge, Square, Open, ShieldWall }
-    public enum CompanyOrder { Garrison, Hold, Patrol }
+    public enum CompanyOrder { Garrison, Hold, Patrol, Flank }
 
     public sealed class MilitaryCompany
     {
@@ -102,7 +102,7 @@ namespace Echi.Gameplay
         public Vector3Int Destination => data.returning ? First : Order == CompanyOrder.Patrol ? Second : First;
         public string Name => (Role == Trade.Militia ? "Milizia " : "Guardie ") + Number;
         public string Status => Battle != null ? "In battaglia" : Order == CompanyOrder.Patrol ? "Pattuglia" :
-            Order == CompanyOrder.Hold ? "Schieramento" : "Presidio";
+            Order == CompanyOrder.Flank ? "Aggiramento" : Order == CompanyOrder.Hold ? "Schieramento" : "Presidio";
         internal bool NeedsRecovery
         {
             get
@@ -154,9 +154,10 @@ namespace Echi.Gameplay
                 if (r == null || !VillageProduction.Military(r.role) || r.number < 1 ||
                     (uint)r.infantry > (uint)Infantry.Cavalry || r.armySlot < 0 || r.armySlot > 0 && !slots.Add(r.armySlot) ||
                     !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||
-                    (uint)r.order > (uint)CompanyOrder.Patrol || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
+                    (uint)r.order > (uint)CompanyOrder.Flank || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
                     r.first.z != 0 || r.second.z != 0 || r.returning && r.order != CompanyOrder.Patrol ||
-                    r.order == CompanyOrder.Patrol && r.first == r.second) return false;
+                    r.order == CompanyOrder.Flank && r.infantry != Infantry.Cavalry ||
+                    (r.order is CompanyOrder.Patrol or CompanyOrder.Flank) && r.first == r.second) return false;
                 if (r.engaged)
                 {
                     if (fighting || r.order != CompanyOrder.Hold || r.encounter == null || !r.encounter.Valid) return false;
@@ -225,14 +226,14 @@ namespace Echi.Gameplay
             return true;
         }
 
-        internal void ApplyOrder(Formation shape, Vector3Int first, Vector3Int? second, int turns)
+        internal void ApplyOrder(Formation shape, Vector3Int first, Vector3Int? second, int turns, bool flank = false)
         {
             data.formation = shape;
             data.turns = turns;
-            data.order = second.HasValue ? CompanyOrder.Patrol : CompanyOrder.Hold;
+            data.order = flank ? CompanyOrder.Flank : second.HasValue ? CompanyOrder.Patrol : CompanyOrder.Hold;
             data.first = first;
             data.second = second ?? first;
-            data.returning = second.HasValue;
+            data.returning = !flank && second.HasValue;
             ResumeMarch();
         }
 
@@ -251,10 +252,15 @@ namespace Echi.Gameplay
 
         internal void Arrived()
         {
-            if (Order != CompanyOrder.Patrol) return;
+            if (Order is not (CompanyOrder.Patrol or CompanyOrder.Flank)) return;
             foreach (var member in members)
                 if (member != null && !member.Routine.ShouldRest && member.ActiveTrade != Role) return;
-            data.returning = !data.returning;
+            if (Order == CompanyOrder.Flank)
+            {
+                data.first = data.second;
+                data.order = CompanyOrder.Hold;
+            }
+            else data.returning = !data.returning;
             ResumeMarch();
         }
     }
