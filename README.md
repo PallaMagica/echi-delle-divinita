@@ -152,8 +152,39 @@ dei nuovi equipaggiamenti. Il salvataggio conserva composizione, posizioni
 assegnate, orientamento e prossima tappa. Le partite precedenti raggruppano
 automaticamente i soldati al presidio.
 
-Il combattimento e gli effetti di armi e formazioni sui danni sono sviluppi
-futuri.
+### Combattimento contro un predone
+
+Seleziona una compagnia, usa **Schiera** su un tratto di terreno aperto
+e aspetta che i soldati siano in posizione. Premi **Intercetta un predone**
+e conferma. Per la prima prova conviene schierare almeno tre persone in
+linea o a muro di scudi, con spazio libero davanti. Una recluta isolata e
+senza equipaggiamento rischia di morire.
+
+Il predone entra in campo a quattro celle da un soldato, cerca il bersaglio
+più vicino e avanza aggirando gli ostacoli. Solo la compagnia incaricata
+partecipa. I soldati tengono la posizione e colpiscono automaticamente a
+portata. Le barre verdi mostrano la salute dei difensori, quella rossa
+i punti vita del predone. **Rientra** interrompe subito lo scontro. Anche
+un nuovo schieramento o una pattuglia confermati ordinano la ritirata.
+
+- Ogni soldato ha 100 punti vita. Un colpo infligge 9 danni senza lancia,
+  15 con il rame e 21 con il ferro. Ogni livello di addestramento aggiunge
+  3 danni. Le lance colpiscono anche oltre la prima fila.
+- Il predone ha 120 punti vita e infligge 17 danni. La corazza di rame
+  ne assorbe 5, quella di ferro 10. Ogni livello di addestramento assorbe
+  un altro punto. Il muro di scudi assorbe altri 3 danni se un compagno
+  in posizione occupa una cella adiacente sul lato, davanti o dietro.
+- A zero punti vita la morte è permanente. Il nome entra nel memoriale,
+  il posto resta vacante e l'equipaggiamento torna alle scorte.
+  Dopo lo scontro chi ha al massimo 50 punti vita va a riposo fino a
+  superare la soglia. Le ferite guariscono più in fretta a riposo.
+  Puoi seguire il recupero in **Lavori → Difesa → Organico**.
+
+Si può affrontare un solo predone alla volta. Servono almeno due adulti
+in età lavorativa nel villaggio. Il predone si ritira dopo un minuto di
+simulazione o se perde il contatto. Il salvataggio conserva ferite,
+posizione del predone e tempi fra i colpi. Questi incontri facoltativi
+non coinvolgono i villaggi stranieri e non cambiano la diplomazia.
 
 ## Terza era e tesoreria
 
