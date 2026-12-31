@@ -316,8 +316,52 @@ subito gli incursori della città e porta i rapporti a −25. Le rotte vanno
 riaperte manualmente. Il salvataggio conserva gli ultimatum, le partenze
 previste, le posizioni e la salute delle truppe. La simulazione delle città
 straniere mantiene la popolazione aggregata e genera i soldati alla partenza.
-In questa fase il sovrano può difendere il territorio e intercettare le
-colonne, mentre assedi e conquiste restano sviluppi futuri.
+
+### Fortificazioni
+
+Dalla seconda era apri **Costruzioni → Difesa**, scegli una fortificazione
+e premi **Posa sulla mappa**. Ogni clic autorizza un tratto di una cella e
+consuma subito i materiali. Puoi cambiare tipo senza uscire dalla posa.
+Usa **Esc** o il clic destro per terminare. Assegna almeno un costruttore
+in **Lavori**. Più costruttori possono lavorare su tratti diversi.
+
+| Difesa | Legno | Pietra | Resistenza | Funzione |
+|---|---:|---:|---:|---|
+| Mura | 1 | 2 | 120 PV | Bloccano il passaggio a tutti |
+| Porta | 3 | 1 | 80 PV | Lascia transitare gli abitanti e ferma gli incursori |
+| Torre | 4 | 5 | 100 PV | Blocca il passaggio e tira sugli incursori se presidiata |
+
+Scegli terreno esplorato, libero e raggiungibile entro 24 celle dal centro.
+Lascia una porta sulle vie di accesso per evitare di isolare i lavoratori.
+Controlla i passaggi in entrambe le direzioni. **Schiera** un soldato entro
+due celle dalla torre per attivarla. Finché resta in servizio, la torre
+colpisce un incursore entro sei celle per 14 danni ogni due secondi.
+
+Gli incursori colpiscono il primo tratto integro lungo il percorso. A zero
+punti vita si apre una breccia. Per ispezionare un tratto, torna in modalità
+di posa e fai clic sulla struttura. **Ripara** costa un legno e una pietra
+e richiede un costruttore. **Demolisci** libera la cella dopo una conferma,
+senza recuperare i materiali. Il salvataggio conserva i lavori e i danni.
+
+### Assediare una città
+
+1. Durante una guerra usa **Mostra sulla mappa** nella scheda della città.
+2. Usa **Schiera** per portare i soldati entro quattro celle dal centro
+   straniero. Scegli una formazione che entri nello spazio disponibile.
+3. Premi **Assedia** dal pannello della compagnia o da **Diplomazia**.
+   Partecipano tutti i soldati schierati a portata. La guarnigione risponde
+   ogni due secondi e può ucciderli. Le corazze e il muro di scudi riducono
+   i danni. Lance e addestramento accelerano la caduta della porta.
+
+L'assedio sospende le nuove partenze della città. Le colonne già in marcia
+restano attive. La porta ha 240 PV a Thalassia, 300 a Petrea e 200 a Elaia.
+**Interrompi assedio** ferma gli attacchi, mentre **Rientra** richiama solo
+la compagnia selezionata. Se tutti lasciano la posizione, l'assedio termina.
+I danni restano fino alla pace, anche dopo aver ricaricato la partita.
+
+La caduta della porta impone la resa. La guerra finisce, gli incursori
+si ritirano e i rapporti passano a −25. Le compagnie attendono nuovi ordini.
+La città resta indipendente. L'annessione del territorio è uno sviluppo futuro.
 
 ## Stipendi, famiglie e mercato
 
