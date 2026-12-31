@@ -67,6 +67,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (cavalry) { CheckCavalry(v); return; }
             if (combat) { CheckCombat(v); return; }
             if (army) { CheckArmy(v); return; }
             if (companies) { CheckCompanies(v); return; }
@@ -329,6 +330,108 @@ public static class MilitaryPlayValidation
             }
         }
         catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+    }
+
+    private static bool cavalry;
+    public static void RunCavalry()
+    {
+        cavalry = true;
+        Run();
+    }
+
+    private static void CheckCavalry(PrototypeBootstrap village)
+    {
+        var dev = village.Development;
+        var production = dev.Production;
+        var jobs = village.Jobs;
+        var store = village.Resources;
+        var save = village.GetComponent<VillageSave>();
+        village.Population.SetArrivalsAllowed(false);
+        if (store.StoredFood < 10) store.DepositFood(10);
+        Time.timeScale = 6;
+        if (step == 0)
+        {
+            Require(!dev.Build(VillageBuilding.Stable) && !production.PrepareHorses(1), "stable gates");
+            Require(jobs.TrySetAssignments(0, 1, 0, 0), "builder");
+            typeof(VillageDevelopment).GetProperty("Era").SetValue(dev, 2);
+            store.TryDeposit(store.FreeWoodSpace);
+            store.DepositStone(10);
+            Require(dev.Build(VillageBuilding.Stable) && !dev.Build(VillageBuilding.Stable) &&
+                !production.PrepareHorses(1), "authorize one stable");
+            step++;
+            return;
+        }
+        if (step == 1)
+        {
+            store.TryDeposit(store.FreeWoodSpace);
+            store.DepositStone(10);
+            if (!production.Stable.IsComplete) return;
+            Require(Resources.Load<Sprite>("Buildings/stable") != null && Enumerable.Range(0, 5).All(i =>
+                Resources.Load<Sprite>("Buildings/rider_" + i) != null), "rider and stable artwork");
+            Require(jobs.TrySetAssignments(0, 0, 0, 0) && production.RecruitBatch(Trade.Militia, 2) == 2, "riders");
+            Require(jobs.Companies.Single().Specialize(Infantry.Cavalry) && !production.PrepareHorses(1) &&
+                store.DepositFood(2, "agriculture") == 2 && !production.PrepareHorses(8) &&
+                production.PrepareHorses(1) && store.GrainStock == 0, "fund one mount");
+            step++;
+            return;
+        }
+        var group = jobs.Companies.Single();
+        if (step == 2)
+        {
+            if (production.HorseProgress < .2f) return;
+            training = production.HorseProgress;
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload training");
+            step++;
+        }
+        else if (step == 3)
+        {
+            Require(production.Stable.IsComplete && production.HorseOrders == 1 &&
+                production.HorseProgress >= training - .001f && group.Specialty == Infantry.Cavalry, "restore stable");
+            step++;
+        }
+        else if (step == 4)
+        {
+            if (group.Mounted == 0) return;
+            var rider = group.Member(0).Mounted ? group.Member(0) : group.Member(1);
+            Require(group.Mounted == 1 && production.HorseOrders == 0 && production.Horses == 0 &&
+                Mathf.Approximately(rider.MarchFactor, 1.6f), "one horse for two people");
+            guard = rider.Routine.EconomyId;
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var origin = map.WorldToCell(village.VillageCenter);
+            bool deployed = false;
+            for (int x = -8; x <= 8 && !deployed; x++)
+                for (int y = -8; y <= 8 && !deployed; y++)
+                    deployed = group.Deploy(Formation.Column, origin + new Vector3Int(x, y));
+            Require(deployed && !group.Specialize(Infantry.Spearmen), "mounted deployment");
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload mounted order");
+            step++;
+        }
+        else if (step == 5)
+        {
+            Require(group.Mounted == 1 && group.Order == CompanyOrder.Hold &&
+                jobs.Workers.Single(w => w.Mounted).Routine.EconomyId == guard, "rider identity");
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            if (Enumerable.Range(0, 2).Any(i => map.WorldToCell(group.Member(i).transform.position) != group.Target(i))) return;
+            group.Recall();
+            Require(group.Specialize(Infantry.Spearmen), "dismount");
+            step++;
+        }
+        else if (step == 6)
+        {
+            if (production.Horses != 1) return;
+            Require(group.Mounted == 0 && group.Specialize(Infantry.Cavalry), "reuse mount");
+            step++;
+        }
+        else if (step == 7)
+        {
+            if (group.Mounted != 1) return;
+            Require(production.Assign(Trade.Militia, false) && production.Assign(Trade.Militia, false) &&
+                production.Horses == 1 && jobs.Companies.Count == 0, "discharge returns mount once");
+            Debug.Log("CAVALRY_PASS stable construction, grain, preparation, partial issue, mounted march, two reloads, recall and reuse");
+            EditorApplication.Exit(0);
+        }
     }
 
     private static void CheckCombat(PrototypeBootstrap village)

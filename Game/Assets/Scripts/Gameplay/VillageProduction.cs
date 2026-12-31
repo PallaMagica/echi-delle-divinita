@@ -12,6 +12,8 @@ namespace Echi.Gameplay
     {
         public Trade[] staff;
         public MilitaryCompany.Record[] companies;
+        public int horses, horseOrders;
+        public float horseWork;
         public int flour, ovenFlour, bread, eggs, nextPickup;
         public float milling, baking, feeding, burning, smelting;
         public bool preferIron, drillMilitia, drillGuards;
@@ -88,6 +90,7 @@ namespace Echi.Gameplay
         };
         internal void Register(ConstructionSite site)
         {
+            if (site.Kind == VillageBuilding.Stable) Stable = site;
             if (site.Kind == VillageBuilding.Armory) Armory = site;
             if (site.Kind == VillageBuilding.TrainingGround) TrainingGround = site;
             if (site.Kind == VillageBuilding.Barracks) Barracks = site;
@@ -335,7 +338,8 @@ namespace Echi.Gameplay
             var job = Job(site.Kind);
             if (job == Trade.Guard || SupportBuilding(site.Kind))
             {
-                if (site.IsComplete) DrawMilitary();
+                if (site.IsComplete && site.Kind == VillageBuilding.Stable) DrawStable();
+                else if (site.IsComplete) DrawMilitary();
                 else GUILayout.Label(Title(site.Kind) + " · 6 legni e 4 pietre", VillageUITheme.Muted);
                 return;
             }

@@ -7,17 +7,79 @@ namespace Echi.Gameplay
     {
         public ConstructionSite Barracks { get; private set; }
         public ConstructionSite Armory { get; private set; }
+        public ConstructionSite Stable { get; private set; }
         public ConstructionSite TrainingGround { get; private set; }
 
         internal static bool SupportBuilding(VillageBuilding kind) =>
-            kind is VillageBuilding.Armory or VillageBuilding.TrainingGround;
+            kind is VillageBuilding.Armory or VillageBuilding.TrainingGround or VillageBuilding.Stable;
         internal static bool Inspectable(VillageBuilding kind) => SupportBuilding(kind) || Job(kind) != Trade.None;
         internal ConstructionSite Building(VillageBuilding kind) => kind switch
         {
+            VillageBuilding.Stable => Stable,
             VillageBuilding.Armory => Armory,
             VillageBuilding.TrainingGround => TrainingGround,
             _ => Site(Job(kind))
         };
+
+        public const int HorseSeconds = 20;
+        public int Horses => state.horses;
+        public int HorseOrders => state.horseOrders;
+        public float HorseProgress => state.horseWork / HorseSeconds;
+
+        public bool PrepareHorses(int count)
+        {
+            if (Stable?.IsComplete != true || count < 1 || count > MilitaryCompany.Capacity ||
+                !Stock.ProcessGrain(count * 2, "stable")) return false;
+            state.horseOrders += count;
+            village.Reports.Record("player_decision", "stable", count.ToString());
+            return true;
+        }
+
+        // Work stays with the stable when the rider rests, changes squad or is called away.
+        internal bool TakeHorse(float seconds)
+        {
+            if (state.horses > 0)
+            {
+                state.horses--;
+                return true;
+            }
+            if (state.horseOrders == 0) return false;
+            state.horseWork += seconds;
+            if (state.horseWork < HorseSeconds) return false;
+            state.horseOrders--;
+            state.horseWork = state.horseOrders == 0 ? 0 : state.horseWork - HorseSeconds;
+            return true;
+        }
+
+        internal void ReturnHorse() => state.horses++;
+
+        private void DrawStable()
+        {
+            GUILayout.Label($"Scuderia · {Horses} cavalli liberi · {HorseOrders} da preparare", VillageUITheme.Title);
+            if (Stable?.IsComplete != true)
+            {
+                GUILayout.Label("Completa la scuderia in Costruzioni → Difesa.", VillageUITheme.Muted);
+                return;
+            }
+            GUILayout.Label($"Grano disponibile · {Stock.GrainStock} · 2 per cavallo, consumati all’ordine.", VillageUITheme.Body);
+            GUILayout.Label("I cavalieri al presidio lavorano insieme in scuderia. Servono 20 secondi di lavoro per cavallo. Il congedo libera la cavalcatura.", VillageUITheme.Muted);
+            if (HorseOrders > 0) VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale), HorseProgress);
+            GUILayout.BeginHorizontal();
+            bool enabled = GUI.enabled;
+            void Order(int count)
+            {
+                GUI.enabled = enabled && Stock.GrainStock >= count * 2;
+                if (GUILayout.Button(count == 1 ? "Prepara 1 cavallo" : "Prepara 8 cavalli", VillageUITheme.QuietButton))
+                {
+                    PrepareHorses(count);
+                    GUIUtility.ExitGUI();
+                }
+            }
+            Order(1);
+            Order(8);
+            GUI.enabled = enabled;
+            GUILayout.EndHorizontal();
+        }
 
         public bool TrainingEnabled(Trade role) => TrainingGround?.IsComplete == true &&
             (role == Trade.Militia ? state.drillMilitia : role == Trade.Guard && state.drillGuards);
@@ -113,6 +175,8 @@ namespace Echi.Gameplay
             Choice(Infantry.Spearmen, "Lancieri · Lancia per colpire dalla seconda fila");
             Choice(Infantry.Swordsmen, "Spadaccini · Colpi più rapidi con la spada");
             Choice(Infantry.Heavy, "Fanteria pesante · Spada e corazza");
+            Choice(Infantry.Cavalry, "Cavalleria · Cavallo e lancia");
+            GUILayout.Label("A cavallo la marcia è più veloce del 60%. Ordina i cavalli in Scuderia. Chi aspetta combatte a piedi.", VillageUITheme.Muted);
             Choice(Infantry.Archers, "Arcieri · Arco e 12 frecce per soldato");
             GUILayout.Label("Gli arcieri tirano fino a 5 celle. Richiamali per rifornirli. Contro le porte serve la fanteria.", VillageUITheme.Muted);
             GUILayout.Label("La fanteria pesante subisce meno danni e abbatte le porte più in fretta. Marcia più lentamente.", VillageUITheme.Muted);
@@ -158,6 +222,7 @@ namespace Echi.Gameplay
                     DrawInfantry(group);
                 }
             }
+            DrawStable();
             DrawReadiness();
             if (Jobs.Staffed(Trade.Militia) || Jobs.Staffed(Trade.Guard))
             {
@@ -169,13 +234,13 @@ namespace Echi.Gameplay
                     if (!Military(role)) continue;
                     var person = worker.Routine;
                     string status = worker.Recovering ? "Convalescenza" : person.Sick ? "Malattia" : person.ShouldRest || person.Resting ? "Riposo" :
-                        worker.PostBlocked ? "Percorso bloccato" : worker.Deployed ? worker.Company.Status : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
+                        worker.PostBlocked ? "Percorso bloccato" : worker.Deployed ? worker.Company.Status : worker.TendingHorse ? "In scuderia" : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
                     GUILayout.Label($"{person.Name} · {worker.Company.Name} · {status} · {worker.Vitality} PV", VillageUITheme.Body);
                     string level = worker.TrainingLevel switch { 2 => "Esperto", 1 => "Addestrato", _ => "Recluta" };
                     string weapon = worker.Bow ? $"Arco · {worker.Arrows}/{WorkerController.QuiverSize} frecce" :
                         worker.Weapon == ToolMetal.None ? "Disarmato" :
                         (worker.Sword != ToolMetal.None ? "Spada " : "Lancia ") + Metal(worker.Weapon);
-                    GUILayout.Label($"{level} · {worker.DrillSeconds:0}/60 s · {weapon} · Corazza {Metal(worker.Cuirass)}", VillageUITheme.Muted);
+                    GUILayout.Label($"{level} · {worker.DrillSeconds:0}/60 s · {(worker.Mounted ? "A cavallo · " : "")}{weapon} · Corazza {Metal(worker.Cuirass)}", VillageUITheme.Muted);
                 }
             }
         }

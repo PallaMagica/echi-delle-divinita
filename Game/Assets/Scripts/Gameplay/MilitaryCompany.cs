@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum Infantry { Spearmen, Swordsmen, Heavy, Archers }
+    public enum Infantry { Spearmen, Swordsmen, Heavy, Archers, Cavalry }
     public enum Formation { Line, Column, Wedge, Square, Open, ShieldWall }
     public enum CompanyOrder { Garrison, Hold, Patrol }
 
@@ -45,12 +45,25 @@ namespace Echi.Gameplay
             Infantry.Swordsmen => "Spadaccini",
             Infantry.Heavy => "Fanteria pesante",
             Infantry.Archers => "Arcieri",
+            Infantry.Cavalry => "Cavalleria",
             _ => "Lancieri"
         };
 
         public string Readiness => Specialty == Infantry.Archers
             ? $"Arcieri · Pronti {Equipped}/{Count} · {Arrows} frecce"
+            : Specialty == Infantry.Cavalry ? $"In sella {Mounted}/{Count} · Con lancia {Equipped}"
             : $"{SpecialtyName} · Equipaggiati {Equipped}/{Count}";
+
+        public int Mounted
+        {
+            get
+            {
+                int count = 0;
+                foreach (var member in members)
+                    if (member != null && member.Mounted) count++;
+                return count;
+            }
+        }
 
         public int Arrows
         {
@@ -76,7 +89,7 @@ namespace Echi.Gameplay
 
         public bool Specialize(Infantry specialty)
         {
-            if (Order != CompanyOrder.Garrison || (uint)specialty > (uint)Infantry.Archers) return false;
+            if (Order != CompanyOrder.Garrison || (uint)specialty > (uint)Infantry.Cavalry) return false;
             data.infantry = specialty;
             return true;
         }
@@ -139,7 +152,7 @@ namespace Echi.Gameplay
             foreach (var r in records)
             {
                 if (r == null || !VillageProduction.Military(r.role) || r.number < 1 ||
-                    (uint)r.infantry > (uint)Infantry.Archers || r.armySlot < 0 || r.armySlot > 0 && !slots.Add(r.armySlot) ||
+                    (uint)r.infantry > (uint)Infantry.Cavalry || r.armySlot < 0 || r.armySlot > 0 && !slots.Add(r.armySlot) ||
                     !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||
                     (uint)r.order > (uint)CompanyOrder.Patrol || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
                     r.first.z != 0 || r.second.z != 0 || r.returning && r.order != CompanyOrder.Patrol ||

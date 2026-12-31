@@ -316,6 +316,8 @@ namespace Echi.Gameplay
                     else if (soldier.ActiveTrade == unit.Role) present++;
                 }
                 hint = $"Arrivati {present}/{assigned} · A riposo {resting} · Bloccati {blocked}";
+                if (SquadOnly && group.Specialty == Infantry.Cavalry && group.Order == CompanyOrder.Hold)
+                    hint = $"Arrivati {present}/{assigned} · In sella {group.Mounted} · Bloccati {blocked}";
                 if (SquadOnly && group.Specialty == Infantry.Archers && group.Order == CompanyOrder.Hold)
                     hint = $"Arrivati {present}/{assigned} · {group.Arrows} frecce · Pronti {group.Equipped}/{group.Count}";
             }

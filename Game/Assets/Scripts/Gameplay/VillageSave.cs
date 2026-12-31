@@ -130,12 +130,18 @@ namespace Echi.Gameplay
                     (person.parentA != 0 && person.parentA == person.parentB))
                     throw new InvalidDataException();
             }
-            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.TrainingGround ||
+            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.Stable ||
                 (s.kind >= VillageBuilding.Barracks ? data.era < 2 : s.kind >= VillageBuilding.Market && data.era < 3)) ||
                 data.sites.Where(s => s.kind >= VillageBuilding.Barracks).GroupBy(s => s.kind).Any(g => g.Count() > 1) ||
                 data.production?.staff?.Contains(Trade.Guard) == true &&
                 !data.sites.Any(s => s.kind == VillageBuilding.Barracks && s.state == ConstructionState.Complete)) throw new InvalidDataException();
             bool Complete(VillageBuilding kind) => data.sites.Any(s => s.kind == kind && s.state == ConstructionState.Complete);
+            var stable = data.production;
+            if (stable != null && (stable.horses < 0 || stable.horseOrders < 0 ||
+                !(stable.horseWork >= 0 && stable.horseWork < VillageProduction.HorseSeconds) ||
+                stable.horseOrders == 0 && stable.horseWork != 0)) throw new InvalidDataException();
+            if ((stable?.horses > 0 || stable?.horseOrders > 0 || data.residents.Any(r => r.horse)) &&
+                !Complete(VillageBuilding.Stable)) throw new InvalidDataException();
             if ((data.forge?.HasStock == true || data.forge?.order is ForgedTool.Spear or ForgedTool.Cuirass or ForgedTool.Sword or ForgedTool.Bow or ForgedTool.Arrows ||
                 data.residents.Any(r => r.bow || r.spear != ToolMetal.None || r.sword != ToolMetal.None || r.cuirass != ToolMetal.None)) &&
                 (!Complete(VillageBuilding.Armory) || !Complete(VillageBuilding.Forge))) throw new InvalidDataException();

@@ -17,7 +17,7 @@ namespace Echi.Gameplay
             ("Commercio", B.Market, new B?[] { B.Market }),
             ("Sanità e igiene", B.Fountain, new B?[] { B.Infirmary, B.Apothecary, B.Well, B.Fountain, B.Latrine }),
             ("Sapere", B.ResearchHall, new B?[] { B.ResearchHall }),
-            ("Difesa", B.Barracks, new B?[] { B.Barracks, B.Armory, B.TrainingGround, null, null, null })
+            ("Difesa", B.Barracks, new B?[] { B.Barracks, B.Armory, B.TrainingGround, null, null, null, B.Stable })
         };
 
         private static readonly (string title, string icon)[] ConstructionTabs = System.Array.ConvertAll(
@@ -178,6 +178,7 @@ namespace Echi.Gameplay
         private static string Purpose(B kind, VillageDevelopment dev) => kind switch
         {
             B.Armory => "Distribuisce armi, frecce e corazze.",
+            B.Stable => "Prepara i cavalli per milizia e guardie.",
             B.TrainingGround => "Addestra milizia e guardie.",
             B.Barracks => "Accoglie le guardie. Costa 6 legni e 4 pietre.",
             B.Granary => $"+{dev.GranaryBonus} posti. Il grano dura il doppio.",

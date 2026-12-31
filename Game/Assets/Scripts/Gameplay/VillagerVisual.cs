@@ -40,6 +40,8 @@ namespace Echi.Gameplay
         private float idleOffset;
         private bool facingRight = true;
         private Trade displayedTrade;
+        private static readonly Sprite[] riders = new Sprite[5];
+        private bool riding;
         private static Sprite militiaBadge, guardBadge;
         private static Sprite bow, copperSpear, ironSpear, copperSword, ironSword, copperCuirass, ironCuirass;
         private SpriteRenderer weapon, cuirass;
@@ -119,7 +121,7 @@ namespace Echi.Gameplay
             if (Time.deltaTime <= 0f)
             {
                 if (!spriteRenderer.enabled) HideCargo();
-                else if (worker != null && displayedTrade != worker.VisualTrade) RefreshAppearance();
+                else if (worker != null && (displayedTrade != worker.VisualTrade || riding && !worker.Mounted)) RefreshAppearance();
                 return;
             }
             if (worker == null) worker = GetComponent<WorkerController>();
@@ -226,6 +228,15 @@ namespace Echi.Gameplay
                     if (reacting && Activity == VillagerActivity.Idle && Mathf.Abs(focusX - transform.position.x) > .05f)
                         spriteRenderer.flipX = focusX < transform.position.x;
                 }
+            }
+            riding = worker != null && worker.Mounted && VillageProduction.Military(role) &&
+                cargo == CargoKind.None && Activity is VillagerActivity.Idle or VillagerActivity.Walk &&
+                !routine.ShouldRest && !routine.Resting;
+            if (riding)
+            {
+                int pose = Activity == VillagerActivity.Idle ? 0 : 1 + Mathf.FloorToInt(animationTime * 12) % 4;
+                if (riders[pose] == null) riders[pose] = Resources.Load<Sprite>("Buildings/rider_" + pose);
+                frame = riders[pose];
             }
             spriteRenderer.sprite = frame;
             RenderImpact(index, secondsPerFrame);
@@ -339,6 +350,7 @@ namespace Echi.Gameplay
                 load.sortingOrder = spriteRenderer.sortingOrder + 2;
                 load.flipX = !facingRight;
                 float height = Activity == VillagerActivity.Walk && index % 2 == 1 ? 4 : 5;
+                if (riding) height = Activity == VillagerActivity.Walk && Mathf.FloorToInt(animationTime * 12) % 2 == 1 ? 9 : 10;
                 RenderEquipment(height);
                 int side = !worker.Bow && worker.Weapon == ToolMetal.None ? 4 : -4;
                 load.transform.localPosition = new Vector3(facingRight ? side : -side, height) / 16f;

@@ -175,11 +175,15 @@ namespace Echi.Gameplay
         {
             retryPost = 0;
             ActiveTrade = Trade.None;
+            TendingHorse = false;
             Drilling = false;
         }
 
         private float retryPost;
         internal bool PostBlocked => retryPost > Time.time;
+        private bool horse;
+        public bool Mounted => horse && Company?.Specialty == Infantry.Cavalry;
+        public bool TendingHorse { get; private set; }
         public const int QuiverSize = 12;
         public bool Bow { get; private set; }
         public int Arrows { get; private set; }
@@ -189,12 +193,13 @@ namespace Echi.Gameplay
         public bool HeavyEquipped => Company?.Specialty == Infantry.Heavy && Sword != ToolMetal.None && Cuirass != ToolMetal.None;
         public bool EquippedForRole => Company != null && Company.Specialty switch
         {
+            Infantry.Cavalry => Mounted && Spear != ToolMetal.None,
             Infantry.Spearmen => Spear != ToolMetal.None,
             Infantry.Swordsmen => Sword != ToolMetal.None,
             Infantry.Archers => Bow && Arrows > 0,
             _ => HeavyEquipped
         };
-        public float MarchFactor => (1f + .05f * TrainingLevel) * (HeavyEquipped ? .8f : 1f);
+        public float MarchFactor => (1f + .05f * TrainingLevel) * (Mounted ? 1.6f : HeavyEquipped ? .8f : 1f);
         public float Reach => Spear == ToolMetal.None ? 1.48f : 2.05f;
         public float StrikePeriod => Sword != ToolMetal.None && Company?.Specialty == Infantry.Swordsmen ? 1.2f : StrikeInterval;
         public int StrikeDamage => 9 + (int)Weapon * 6 + TrainingLevel * 3;
@@ -250,8 +255,16 @@ namespace Echi.Gameplay
             Strike(dx);
         }
 
+        private void Dismount()
+        {
+            if (!horse) return;
+            village.Development.Production.ReturnHorse();
+            horse = false;
+        }
+
         internal void ReturnEquipment()
         {
+            Dismount();
             if (Bow || Weapon != ToolMetal.None || Cuirass != ToolMetal.None)
             {
                 var store = village.Resources.Tools;
@@ -261,6 +274,7 @@ namespace Echi.Gameplay
                 store.Store(ForgedTool.Cuirass, Cuirass);
                 Sword = Spear = Cuirass = ToolMetal.None;
             }
+            TendingHorse = false;
             Drilling = false;
             ActiveTrade = Trade.None;
             retryPost = 0;
@@ -295,7 +309,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot.Resident
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
-                bow = Bow, arrows = Arrows, spear = Spear, sword = Sword, cuirass = Cuirass, drillSeconds = DrillSeconds,
+                horse = this.horse, bow = Bow, arrows = Arrows, spear = Spear, sword = Sword, cuirass = Cuirass, drillSeconds = DrillSeconds,
                 wounds = this.wounds, attackDelay = AttackDelay, melee = this.melee,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
@@ -311,6 +325,7 @@ namespace Echi.Gameplay
         {
             transform.position = data.position;
             Routine?.Restore(data);
+            horse = data.horse;
             Bow = data.bow;
             Arrows = data.arrows;
             Spear = data.spear;
@@ -385,6 +400,13 @@ namespace Echi.Gameplay
                 if (PostBlocked) return;
                 var command = village.Development.Production;
                 bool deployed = Deployed;
+                if (!deployed && Company.Specialty == Infantry.Cavalry && !horse &&
+                    command.Stable?.IsComplete == true && (command.Horses > 0 || command.HorseOrders > 0))
+                {
+                    TendingHorse = true;
+                    if (AtWorkshop(command.Stable)) horse = command.TakeHorse(ManualSeconds);
+                    return;
+                }
                 bool drill = !deployed && TrainingLevel < 2 && command.TrainingEnabled(job);
                 var destination = deployed ? movement.FieldCellCenter(Company.Target(CompanySeat)) :
                     drill ? command.DrillPost(job, PostIndex) : command.Post(job, PostIndex);
@@ -401,6 +423,7 @@ namespace Echi.Gameplay
                         Company.Arrived();
                         return;
                     }
+                    if (Company.Specialty != Infantry.Cavalry) Dismount();
                     var store = village.Resources.Tools;
                     if (Company.Specialty != Infantry.Archers) ReturnBow(store);
                     if (Company.Specialty == Infantry.Archers)
@@ -420,7 +443,7 @@ namespace Echi.Gameplay
                             store.arrows -= refill;
                         }
                     }
-                    else if (Company.Specialty == Infantry.Spearmen)
+                    else if (Company.Specialty is Infantry.Spearmen or Infantry.Cavalry)
                     {
                         store.Store(ForgedTool.Sword, Sword);
                         Sword = ToolMetal.None;
@@ -532,6 +555,7 @@ namespace Echi.Gameplay
             if (melee > 0) melee = Mathf.Max(0, melee - Time.deltaTime);
             if (wounds > 0 && !InCombat)
                 wounds = Mathf.Max(0, wounds - Time.deltaTime * (Routine.Resting ? 1f : .4f));
+            TendingHorse = false;
             Drilling = false;
             ActiveTrade = Trade.None;
             mining = false;
