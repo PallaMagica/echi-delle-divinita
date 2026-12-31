@@ -95,3 +95,56 @@ ECHI_COUNTS=500 ECHI_SPEED=3 ECHI_TRAFFIC=1 ECHI_DISTRICT=1 ECHI_CITIES=24 \
   "$app/Contents/MacOS/Game" -batchmode -nographics -job-worker-count 2 \
   -logFile /tmp/phase2correct.log
 ```
+
+## Terza fase · picchi di elaborazione
+
+Il 31 dicembre 2026 abbiamo ripetuto il confronto sullo stesso M2, questa
+volta collegato alla corrente. I [campioni della terza fase](POPULATION_SPIKES.csv)
+confrontano la revisione `f95af24` con la revisione `5d1eceb`.
+I risultati a batteria riportati sopra restano separati.
+
+Le misure diagnostiche senza grafica hanno evidenziato picchi sia nel calcolo
+della copertura igienica sia nelle ricerche di percorso. I tempi delle singole
+funzioni, rilevati in una copia strumentata, sono esclusi dal confronto finale.
+
+- Chi condivide l'ingresso di casa riusa la lista ordinata dei servizi
+  raggiungibili. Ogni abitante conserva la propria priorità e il proprio posto.
+  Quando fallisce la ricerca di un posto, il calcolo evita di riesplorare
+  le stesse sezioni sature per le richieste successive della stessa rete.
+- La manutenzione trova strade e latrine per posizione e identificativo.
+  L'indice viene ricreato dopo il caricamento. La lista salvata conserva
+  l'ordine usato per scegliere tra incarichi con la stessa priorità.
+- Una ricerca di percorso scarta le mete circondate da ostacoli e i tragitti
+  che supererebbero le 96 celle anche proseguendo in linea diretta.
+- Da 64 lavoratori in poi, dopo un viaggio impossibile verso cibo o pietra,
+  i raccoglitori riprovano in 16 gruppi, dopo 5–5,47 secondi di simulazione.
+  Lo scaglionamento riguarda solo i tentativi falliti. Il movimento e le
+  consegne proseguono a ogni fotogramma.
+
+Per ripetere il confronto, creare la build su ciascuna revisione e usare
+il comando Metal sopra con `ECHI_COUNTS=500,1000,1000,500`. Tutti gli altri
+parametri restano uguali. Le due ripetizioni per popolazione permettono
+di osservare la variabilità a breve termine. Il p99 è calcolato separatamente
+per ciascuna finestra di otto secondi.
+
+| Versione | Abitanti | FPS medi | p95 (ms) | p99 (ms) | Massimo (ms) | Velocità |
+|---|---:|---:|---:|---:|---:|---:|
+| Prima | 500 | 193,3 | 8,68 | 12,03 | 26,75 | 3,01 |
+| Prima | 1000 | 114,6 | 9,59 | 44,63 | 47,50 | 3,00 |
+| Prima | 1000 | 113,4 | 9,63 | 45,07 | 48,87 | 3,00 |
+| Prima | 500 | 198,8 | 8,53 | 12,57 | 28,83 | 3,00 |
+| Dopo | 500 | 195,9 | 8,65 | 11,86 | 17,16 | 3,00 |
+| Dopo | 1000 | 115,2 | 10,93 | 15,19 | 23,98 | 3,00 |
+| Dopo | 1000 | 116,4 | 10,75 | 16,30 | 17,60 | 3,00 |
+| Dopo | 500 | 198,6 | 8,58 | 11,27 | 17,61 | 3,00 |
+
+A 1.000 abitanti la media dei due p99 scende da 44,85 a 15,75 ms
+(circa il 65% in meno). Entrambi i p99 finali rispettano il criterio dei
+60 FPS. Il fotogramma peggiore dura 23,98 ms. Il p95 sale da circa
+9,6 a 10,8 ms e la mediana resta vicina a 8,4 ms. Il beneficio si concentra
+quindi sui picchi più rari. Nelle due prove finali i camminatori completano
+783 tragitti per finestra contro i 792 iniziali. La velocità simulata resta ×3.
+
+Queste prove brevi sostengono l'obiettivo di 1.000 abitanti per questo
+scenario. Restano da verificare le partite prolungate, il passaggio fra
+stagioni e le battaglie con unità che interagiscono tra loro.
