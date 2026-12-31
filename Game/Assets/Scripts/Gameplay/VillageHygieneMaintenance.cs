@@ -37,12 +37,21 @@ namespace Echi.Gameplay
             return null;
         }
 
+        // The serialized list preserves task order for tie-breaking. Recreate
+        // this lookup lazily after loading, then append new jobs to both.
+        [NonSerialized] private Dictionary<(Vector3Int, int), Task> byLocation;
+
         public Task Register(Vector3Int cell, int latrine = 0)
         {
-            var task = tasks.Find(t => t.cell == cell && t.latrine == latrine);
-            if (task != null) return task;
+            if (byLocation == null || byLocation.Count != tasks.Count)
+            {
+                byLocation = new Dictionary<(Vector3Int, int), Task>(tasks.Count);
+                foreach (var existing in tasks) byLocation.TryAdd((existing.cell, existing.latrine), existing);
+            }
+            if (byLocation.TryGetValue((cell, latrine), out var task)) return task;
             task = new Task { cell = cell, latrine = latrine };
             tasks.Add(task);
+            byLocation.Add((cell, latrine), task);
             return task;
         }
 

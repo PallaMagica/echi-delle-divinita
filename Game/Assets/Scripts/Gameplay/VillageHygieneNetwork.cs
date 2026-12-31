@@ -37,6 +37,8 @@ namespace Echi.Gameplay
         {
             public readonly List<Edge> edges = new List<Edge>();
             public Edge incoming;
+            public Node visitedFrom;
+            public bool saturated;
             public Edge Connect(Node other, int seats)
             {
                 var edge = new Edge { next = other, free = seats };
@@ -49,19 +51,19 @@ namespace Echi.Gameplay
 
         // Reassign a previous resident to an alternative if this frees a place.
         // Never remove service from someone with higher precedence.
-        private static void Assign(Node start, Node end)
+        private static void Assign(Node start, Node end, List<Node> queue)
         {
-            var queue = new Queue<Node>();
-            var seen = new HashSet<Node> { start };
-            queue.Enqueue(start);
-            while (queue.Count > 0)
+            queue.Clear();
+            queue.Add(start);
+            start.visitedFrom = start;
+            for (int i = 0; i < queue.Count; i++)
             {
-                var current = queue.Dequeue();
-                foreach (var edge in current.edges)
+                foreach (var edge in queue[i].edges)
                 {
-                    if (edge.free == 0 || !seen.Add(edge.next)) continue;
+                    if (edge.free == 0 || edge.next.saturated || edge.next.visitedFrom == start) continue;
+                    edge.next.visitedFrom = start;
                     edge.next.incoming = edge;
-                    if (edge.next != end) { queue.Enqueue(edge.next); continue; }
+                    if (edge.next != end) { queue.Add(edge.next); continue; }
                     for (var n = end; n != start; n = n.incoming.back.next)
                     {
                         n.incoming.free--;
@@ -70,6 +72,9 @@ namespace Echi.Gameplay
                     return;
                 }
             }
+            // No residual edge leaves this set. Future residents only add edges
+            // into it, so no successful augmenting path can ever change it.
+            foreach (var node in queue) node.saturated = true;
         }
 
         private static Dictionary<Vector3Int, int> Distances(Vector3Int door, Func<Vector3Int, bool> open)
@@ -122,19 +127,34 @@ namespace Echi.Gameplay
                 else if (p.kind == B.Fountain) limits.Add(p.id, node.Connect(sources[p.source], FountainCapacity));
                 else limits.Add(p.id, node.Connect(end, LatrineCapacity));
             }
+            // People sharing an entrance have identical choices, but keep
+            // separate priorities and capacities in the flow graph.
+            var choices = new Dictionary<Vector3Int, int[]>();
+            var nearby = new List<(int distance, int id)>();
+            int[] Options(Vector3Int door)
+            {
+                if (choices.TryGetValue(door, out var cached)) return cached;
+                nearby.Clear();
+                foreach (var pair in distances)
+                    if (pair.Value.TryGetValue(door, out int distance)) nearby.Add((distance, pair.Key));
+                nearby.Sort();
+                var options = new int[nearby.Count];
+                for (int i = 0; i < options.Length; i++) options[i] = nearby[i].id;
+                return choices[door] = options;
+            }
             var requests = residents.Select(r => new
             {
                 person = r,
-                options = nodes.Keys.Where(i => distances[i].ContainsKey(r.door))
-                    .OrderBy(i => distances[i][r.door]).ThenBy(i => i).ToArray(),
+                options = Options(r.door),
                 node = new Node()
             }).OrderBy(r => r.options.Length).ThenByDescending(r => r.person.wait)
                 .ThenBy(r => r.person.id).ToArray();
+            var queue = new List<Node>();
             foreach (var request in requests)
             {
                 if (request.options.Length == 0) continue;
                 foreach (int i in request.options) request.node.Connect(nodes[i], 1);
-                Assign(request.node, end);
+                Assign(request.node, end, queue);
             }
             foreach (var request in requests)
             {

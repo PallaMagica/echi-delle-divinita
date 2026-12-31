@@ -56,6 +56,14 @@ public static class HygieneValidation
 
     public static void Coverage()
     {
+        // The first 24 fill well 1. Later requests with only that option fail,
+        // but the last household can still reach well 2 through the overlap.
+        var crowded = Enumerable.Range(1, 500).Select(i => Person(i, i == 500 ? 10 : 0));
+        var overflow = new VillageHygieneNetwork(new[] { Site(1, B.Well, 0), Site(2, B.Well, 20) },
+            crowded, cell => cell.y == 0);
+        Require(overflow.Count == 25 && overflow.Service(24) == 1 && overflow.Service(25) == 0 &&
+            overflow.Service(500) == 2, "priorità e alternativa dopo la saturazione");
+
         var well = Site(1, B.Well, 0);
         var fountain = Site(2, B.Fountain, 3, 1);
         var second = Site(3, B.Fountain, 5, 1);
@@ -136,6 +144,10 @@ public static class HygieneValidation
         Require(hygiene.TryRestore(json), "manutenzione in corso");
         var saved = hygiene.ExportJson();
         var restored = JsonUtility.FromJson<Snapshot>(saved).maintenance;
+        int originalCount = restored.tasks.Count;
+        Require(restored.Register(Vector3Int.right, 2).priority &&
+            restored.Register(Vector3Int.right) != restored.Register(Vector3Int.right, 2) &&
+            restored.tasks.Count == originalCount + 1, "indice strade e latrine dopo il caricamento");
         Require(restored.Current.priority && restored.Current.waiting == 10 && restored.Work(4) &&
             restored.repairs == LatrineWork && saved.Contains("\"well\":3"), "priorità, collegamento e scadenza");
         Require(!hygiene.TryRestore(json.Replace("\"well\":3", "\"well\":4")) &&
