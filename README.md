@@ -70,6 +70,31 @@ I salvataggi conservano le migliorie e i lavori parziali. Nei villaggi salvati
 prima di questa modifica le strade ripartono dalla terra battuta.
 Nella terza era i costruttori liberi passano al lastricato.
 
+## Difesa del villaggio
+
+Dalla fondazione apri **Lavori → Difesa** e premi **Mobilita**. Ogni ordine
+assegna alla milizia un adulto libero e in salute. Se tutti lavorano,
+riduci prima un incarico civile. I miliziani, riconoscibili dallo scudo
+rosso, si radunano sulle strade vicine al falò.
+
+Dalla seconda era autorizza la **Caserma** in **Costruzioni → Difesa**.
+Puoi costruirne una per villaggio. Servono un costruttore, 6 legni e 4
+pietre. A lavori conclusi usa **Recluta** nella caserma o in **Lavori →
+Difesa**. Le guardie con lo scudo blu presidiano le vie di accesso alla
+caserma.
+
+L'organico mostra chi ha raggiunto il posto, chi è in viaggio e chi
+riposa, è malato o ha il percorso bloccato. Gli abitanti terminano le
+consegne in corso e continuano a seguire le proprie routine. Quando le
+paghe sono attive, entrambi gli incarichi maturano uno stipendio regolabile
+in **Stipendi**. Il congedo libera l'ultima persona reclutata nel corpo
+scelto. Puoi quindi assegnarle un nuovo lavoro civile. Un pensionamento
+lascia il posto vacante fino al prossimo reclutamento.
+
+Questa prima fase gestisce il presidio. Gli scudi indicano il corpo di
+appartenenza. Produzione di armi, addestramento, ordini tattici e combattimento
+sono sviluppi futuri.
+
 ## Terza era e tesoreria
 
 In **Sapere** controlla i requisiti dell'Era della città. Dalla seconda era
