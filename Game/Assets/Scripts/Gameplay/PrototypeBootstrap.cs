@@ -205,13 +205,23 @@ namespace Echi.Gameplay
         }
 
         // Resolve blows after everyone has moved and before the next simulation tick.
+#if ECHI_BENCHMARK
+        internal double CombatMilliseconds { get; private set; }
+#endif
         private void LateUpdate()
         {
             if (Time.timeScale == 0 || Time.deltaTime <= 0) return;
+#if ECHI_BENCHMARK
+            long combatStart = System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
             Forts?.Animate(Time.deltaTime);
             Battle?.Advance(Time.deltaTime);
             Commerce?.Raid?.Advance(Time.deltaTime);
             Commerce?.AdvanceSieges(Time.deltaTime);
+#if ECHI_BENCHMARK
+            CombatMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - combatStart) *
+                1000d / System.Diagnostics.Stopwatch.Frequency;
+#endif
         }
 
         private void Update()

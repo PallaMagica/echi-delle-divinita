@@ -11,7 +11,7 @@ using Debug = UnityEngine.Debug;
 namespace Echi.Gameplay
 {
     // Only the dedicated benchmark build includes this driver.
-    public sealed class PopulationBenchmark : MonoBehaviour
+    public sealed partial class PopulationBenchmark : MonoBehaviour
     {
         private static int[] targets;
         private WorkerMovement[] walkers;
@@ -72,6 +72,11 @@ namespace Echi.Gameplay
 
         private IEnumerator Start()
         {
+            if (Environment.GetCommandLineArgs().Contains("-militaryBench"))
+            {
+                yield return MilitaryLoad();
+                yield break;
+            }
             bool district = Option("DISTRICT", 0) == 1;
             groupSize = Math.Max(1, Option("GROUP", 1));
             bool traffic = Environment.GetEnvironmentVariable("ECHI_TRAFFIC") == "1";
