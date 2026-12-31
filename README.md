@@ -1386,3 +1386,5 @@ its placement tools should be checked in a manual Play session after changes.
 [Metodo, risultati e istruzioni per la prova di carico](POPULATION_BENCHMARK.md)
 
 [Prove con quartieri estesi, spostamenti di gruppo ed economie esterne](POPULATION_DISTRICTS.md)
+
+[Prove di carico con compagnie, incursori, assedi e fortificazioni](MILITARY_BENCHMARK.md)
