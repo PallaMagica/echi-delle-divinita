@@ -25,6 +25,15 @@ namespace Echi.Gameplay
             jobs = coordinator;
         }
 
+        // Spread simultaneous failed gathering trips across half a simulation
+        // second. Keep the minimum cooldown and leave active trips untouched.
+        internal float GatheringRetryDelay()
+        {
+            if (jobs == null || jobs.WorkforceCount < 64) return 5f;
+            int slot = jobs.SlotOf(GetComponent<WorkerController>());
+            return slot < 0 ? 5f : 5f + (slot % 16) / 32f;
+        }
+
         private Vector2 destination;
         private Vector3Int targetCell;
         private int routeIndex;
@@ -261,6 +270,18 @@ namespace Echi.Gameplay
                 Distance(start, goal) > MaxPathLength) return false;
             if (start == goal) return true;
 
+            // A resource surrounded by obstacles cannot be approached from
+            // any direction. Avoid flooding the entire reachable region.
+            bool entrance = false;
+            foreach (var offset in Neighbors)
+            {
+                var cell = goal + offset;
+                if (Distance(start, cell) >= MaxPathLength || !passable(cell)) continue;
+                entrance = true;
+                break;
+            }
+            if (!entrance) return false;
+
             using var heapLease = ListPool<Node>.Get(out var open);
             using var costLease = DictionaryPool<Vector3Int, int>.Get(out var cost);
             using var previousLease = DictionaryPool<Vector3Int, Vector3Int>.Get(out var previous);
@@ -286,11 +307,13 @@ namespace Echi.Gameplay
                 {
                     var next = current.Cell + offset;
                     var nextCost = current.Cost + 1;
-                    if (nextCost > MaxPathLength || closed.Contains(next) ||
+                    // Even an unobstructed return toward the goal must fit the path limit.
+                    int estimate = nextCost + Distance(next, goal);
+                    if (estimate > MaxPathLength || closed.Contains(next) ||
                         (cost.TryGetValue(next, out var old) && old <= nextCost) || !passable(next)) continue;
                     cost[next] = nextCost;
                     previous[next] = current.Cell;
-                    Push(open, new Node(next, nextCost, nextCost + Distance(next, goal)));
+                    Push(open, new Node(next, nextCost, estimate));
                 }
             }
             return false;
@@ -301,11 +324,7 @@ namespace Echi.Gameplay
             if (!world.IsWalkableCell(cell)) return false;
             // The destination prop or the work site itself is approachable.
             if (cell == goal) return true;
-            var decoration = world.DecorationTilemap == null ? null : world.DecorationTilemap.GetTile(cell);
-            if (decoration != null && decoration.name.StartsWith("buildings_", System.StringComparison.OrdinalIgnoreCase))
-                return false;
-            if (Blocked(cell)) return false;
-            return decoration == null;
+            return (world.DecorationTilemap == null || !world.DecorationTilemap.HasTile(cell)) && !Blocked(cell);
         }
 
         private bool Blocked(Vector3Int cell) =>

@@ -71,7 +71,7 @@ namespace Echi.Gameplay
                     source.Release(GetInstanceID());
                     source = null;
                     timer = 0;
-                    searchAt = Time.time + 5f;
+                    searchAt = Time.time + movement.GatheringRetryDelay();
                 }
                 return true;
             }

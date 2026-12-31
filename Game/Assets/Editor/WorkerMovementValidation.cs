@@ -43,8 +43,55 @@ public static class WorkerMovementValidation
         water.Remove(Vector3Int.up);
         Require(WorkerMovement.TryFindPath(start, goal, Land, route) && route.Count == 6,
             "a failed search leaves the pooled frontier empty");
+        Require(WorkerMovement.TryFindPath(start, Vector3Int.right * 96, cell => true, route) &&
+            route.Count == 96, "a route exactly at the limit is legal");
+        int probes = 0;
+        Require(!WorkerMovement.TryFindPath(start, Vector3Int.right * 96,
+            cell => { probes++; return cell != Vector3Int.right; }, route) && probes <= 4,
+            "an impossible detour is pruned before exploring the surrounding land");
+        probes = 0;
+        Require(!WorkerMovement.TryFindPath(start, goal, cell =>
+        {
+            probes++;
+            var delta = cell - goal;
+            return Mathf.Abs(delta.x) + Mathf.Abs(delta.y) != 1;
+        }, route) && probes == 6, "a sealed goal needs only its four entrance checks");
+        CheckGatheringRetries();
         CheckHouseFootprint();
         Debug.Log("Worker movement validation PASS.");
+    }
+
+    private static void CheckGatheringRetries()
+    {
+        var root = new GameObject("Gathering retries");
+        root.SetActive(false);
+        try
+        {
+            var jobs = root.AddComponent<VillageJobCoordinator>();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var bind = typeof(WorkerMovement).GetMethod("Bind", flags);
+            var delay = typeof(WorkerMovement).GetMethod("GatheringRetryDelay", flags);
+            var movers = new List<WorkerMovement>();
+            for (int i = 0; i < 64; i++)
+            {
+                var person = new GameObject();
+                person.transform.SetParent(root.transform);
+                jobs.RegisterWorker(person.AddComponent<WorkerController>());
+                var mover = person.AddComponent<WorkerMovement>();
+                bind.Invoke(mover, new object[] { null, jobs });
+                movers.Add(mover);
+                if (i < 63) Require((float)delay.Invoke(mover, null) == 5f, "small village retry");
+            }
+            var delays = new HashSet<float>();
+            foreach (var mover in movers)
+            {
+                float seconds = (float)delay.Invoke(mover, null);
+                Require(seconds >= 5 && seconds < 5.5f, "bounded retry");
+                delays.Add(seconds);
+            }
+            Require(delays.Count == 16, "large groups retry in separate slots");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     private static void CheckHouseFootprint()
