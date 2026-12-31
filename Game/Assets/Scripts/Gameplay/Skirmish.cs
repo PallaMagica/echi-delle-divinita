@@ -11,8 +11,9 @@ namespace Echi.Gameplay
         {
             public Vector2 position;
             public int health, losses;
+            public ArcherVolley volley = new();
             public float cooldown, remaining;
-            public bool Valid => health > 0 && health <= MaxHealth && (uint)losses < MilitaryCompany.Capacity &&
+            public bool Valid => volley?.Valid() != false && health > 0 && health <= MaxHealth && (uint)losses < MilitaryCompany.Capacity &&
                 cooldown >= 0 && cooldown <= Interval && remaining > 0 && remaining <= Duration &&
                 float.IsFinite(position.x) && float.IsFinite(position.y);
         }
@@ -73,6 +74,8 @@ namespace Echi.Gameplay
             enemy = actor.AddComponent<WorkerMovement>();
             enemy.Bind(village.Terrain, village.Jobs);
             enemy.Attacker = true;
+            state.volley ??= new ArcherVolley();
+            state.volley.Restore(village.Forts, actor.transform);
             sprite = new GameObject("Bandito").AddComponent<SpriteRenderer>();
             sprite.transform.SetParent(actor.transform, false);
             sprite.sprite = Resources.Load<Sprite>("Buildings/raider");
@@ -103,6 +106,13 @@ namespace Echi.Gameplay
                 End("Il predone si allontana");
                 return;
             }
+            int impact = state.volley.Advance(dt);
+            if (impact > 0)
+            {
+                state.health -= impact;
+                hitUntil = Time.time + .18f;
+                if (state.health <= 0) { End("Predone sconfitto"); return; }
+            }
             WorkerController target = null;
             float nearest = float.MaxValue;
             var cell = enemy.CurrentGroundCell;
@@ -117,6 +127,7 @@ namespace Echi.Gameplay
                     nearest = distance;
                     target = soldier;
                 }
+                state.volley.Fire(village, soldier, enemy, delta, state.health);
                 int damage = Counter(soldier, delta, enemy);
                 if (damage == 0) continue;
                 state.health -= damage;

@@ -249,7 +249,82 @@ public static class MilitaryPlayValidation
                 var soldier = Find(Trade.Guard);
                 if (soldier.Sword != ToolMetal.Iron) return;
                 Require(production.Assign(Trade.Guard, false) && soldier.Weapon == ToolMetal.None, "return sword");
-                Debug.Log("MILITARY_PASS barracks, armory, forge, training, infantry, swords, heavy armor and four reloads");
+                Require(Resources.Load<Sprite>("Buildings/bow") != null && Resources.Load<Sprite>("Buildings/arrow") != null, "archery artwork");
+                depot.TryDeposit(depot.FreeWoodSpace);
+                int wood = depot.StoredWood;
+                Require(production.Assign(Trade.Guard, true) && Find(Trade.Guard).Company.Specialize(Infantry.Archers) &&
+                    !production.Smithy.Commission(ForgedTool.Bow, ToolMetal.Iron) &&
+                    production.Smithy.Commission(ForgedTool.Bow, ToolMetal.None) && depot.StoredWood == wood - 2,
+                    "wooden bow order");
+                original = v.GetInstanceID();
+                Require(save.SaveVillage() && save.LoadVillage(), "reload bow order");
+                step++;
+            }
+            else if (step == 15)
+            {
+                var archer = Find(Trade.Guard);
+                if (!archer.Bow) return;
+                int wood = depot.StoredWood;
+                Require(archer.Weapon == ToolMetal.None && archer.Arrows == 0 && !archer.EquippedForRole &&
+                    production.Smithy.Commission(ForgedTool.Arrows, ToolMetal.None) && depot.StoredWood == wood - 1,
+                    "empty bow and arrow order");
+                step++;
+            }
+            else if (step == 16)
+            {
+                var archer = Find(Trade.Guard);
+                if (!archer.EquippedForRole) return;
+                var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+                var center = map.WorldToCell(v.VillageCenter);
+                var squad = archer.Company;
+                var line = (from x in Enumerable.Range(-9, 19) from y in Enumerable.Range(-9, 19)
+                    let cell = center + new Vector3Int(x, y)
+                    where Enumerable.Range(0, 5).All(i => squad.CanStand(cell + Vector3Int.up * i, Formation.Line))
+                    orderby x*x+y*y select cell).First();
+                Require(squad.Arrows == 12 && squad.Deploy(Formation.Line, line), "full quiver and deployment");
+                step++;
+            }
+            else if (step == 17)
+            {
+                Time.timeScale = 1;
+                if (!v.Battle.Intercept(Find(Trade.Guard).Company)) return;
+                step++;
+            }
+            else if (step == 18)
+            {
+                Time.timeScale = 1;
+                var archer = Find(Trade.Guard);
+                if (archer.Arrows == 12) return;
+                Require(archer.Arrows == 11 && archer.Vitality == 100 && v.Battle.EnemyHealth == Skirmish.MaxHealth,
+                    "one shot in flight before contact");
+                original = v.GetInstanceID();
+                Require(save.SaveVillage() && save.LoadVillage(), "save mid-flight");
+                step++;
+            }
+            else if (step == 19)
+            {
+                Time.timeScale = 1;
+                var archer = Find(Trade.Guard);
+                Require(archer.Bow && archer.Arrows == 11 && archer.Company.Specialty == Infantry.Archers, "saved ammunition");
+                if (v.Battle.EnemyHealth == Skirmish.MaxHealth) return;
+                Require(v.Battle.EnemyHealth == Skirmish.MaxHealth - 12 - 3 * archer.TrainingLevel &&
+                    archer.Vitality == 100, "delayed impact once after reload");
+                archer.Company.Recall();
+                step++;
+            }
+            else if (step == 20)
+            {
+                var archer = Find(Trade.Guard);
+                if (archer.Arrows != 12) return;
+                Require(production.Assign(Trade.Guard, false) && !archer.Bow && archer.Arrows == 0 &&
+                    production.Assign(Trade.Militia, true) && Find(Trade.Militia).Company.Specialize(Infantry.Archers),
+                    "return bow and remaining ammunition");
+                step++;
+            }
+            else if (step == 21)
+            {
+                if (Find(Trade.Militia).Arrows != 12) return;
+                Debug.Log("MILITARY_PASS barracks, forge, infantry, archery, flight reload, impact, resupply and reissue");
                 EditorApplication.Exit(0);
             }
         }

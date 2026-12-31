@@ -169,26 +169,29 @@ namespace Echi.Gameplay
         {
             internal SpriteRenderer art;
             internal Vector2 origin, delta;
-            internal float progress;
+            internal float progress, duration;
+            internal Transform target;
         }
         private readonly List<Shot> arrows = new();
         private int flying;
 
-        internal void Bolt(Vector2 origin, Vector2 target)
+        internal void Bolt(Vector2 origin, Vector2 target, Transform follow = null, float remaining = 0)
         {
             if ((target - origin).sqrMagnitude < .01f) return;
             if (flying == arrows.Count)
             {
                 var art = new GameObject("Dardo").AddComponent<SpriteRenderer>();
-                art.sprite = Resources.Load<Sprite>("Buildings/copper_spear");
+                art.sprite = Resources.Load<Sprite>("Buildings/arrow");
                 art.sortingOrder = 39;
-                art.transform.localScale = Vector3.one * .55f;
+                art.transform.localScale = Vector3.one * .85f;
                 arrows.Add(new Shot { art = art });
             }
             var shot = arrows[flying++];
             shot.origin = origin;
             shot.delta = target - origin;
-            shot.progress = 0;
+            shot.target = follow;
+            shot.duration = follow == null ? .26f : ArcherVolley.Flight;
+            shot.progress = follow == null ? 0 : 1 - remaining / shot.duration;
             shot.art.transform.position = origin;
             shot.art.transform.up = shot.delta;
             shot.art.enabled = true;
@@ -199,7 +202,8 @@ namespace Echi.Gameplay
             for (int i = flying - 1; i >= 0; i--)
             {
                 var shot = arrows[i];
-                shot.progress += dt / .26f;
+                shot.progress += dt / shot.duration;
+                if (shot.target != null) shot.delta = (Vector2)shot.target.position + Vector2.up * .45f - shot.origin;
                 if (shot.progress >= 1)
                 {
                     shot.art.enabled = false;
@@ -208,8 +212,9 @@ namespace Echi.Gameplay
                     continue;
                 }
                 float t = shot.progress;
-                shot.art.transform.position = shot.origin + shot.delta * t + Vector2.up * (1.6f * t * (1 - t));
-                shot.art.transform.up = shot.delta + Vector2.up * (1.6f - 3.2f * t);
+                float arc = shot.target == null ? 1.6f : 3.2f;
+                shot.art.transform.position = shot.origin + shot.delta * t + Vector2.up * (arc * t * (1 - t));
+                shot.art.transform.up = shot.delta + Vector2.up * (arc * (1 - 2 * t));
             }
         }
 

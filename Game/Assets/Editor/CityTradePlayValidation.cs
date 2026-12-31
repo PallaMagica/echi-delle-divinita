@@ -67,6 +67,15 @@ public static partial class CityTradePlayValidation
     private static Vector2 column, approach;
     private static int timber, strength;
 
+    private static bool archerSupport;
+    private static float closest = float.MaxValue;
+
+    public static void RunArchers()
+    {
+        archerSupport = true;
+        RunWar();
+    }
+
     public static void RunWar()
     {
         war = true;
@@ -136,6 +145,27 @@ public static partial class CityTradePlayValidation
                 typeof(WorkerController).GetProperty("Spear").SetValue(squad.Member(i), ToolMetal.Iron);
                 typeof(WorkerController).GetProperty("Cuirass").SetValue(squad.Member(i), ToolMetal.Iron);
             }
+            if (archerSupport)
+            {
+                Require(village.DebugSpawnResident(village.VillageCenter) && production.Assign(Trade.Militia, true),
+                    "reserve archer");
+                var archers = village.Jobs.Companies[1];
+                // Choose a clear firing lane behind the line, toward the depot.
+                bool ready = false;
+                Require(archers.Specialize(Infantry.Archers), "choose archers");
+                var rear = map.WorldToCell(depot) - squad.Target(0);
+                var axis = squad.Turns == 0 ? Vector3Int.up : Vector3Int.right;
+                if (Vector3.Dot(rear, axis) < 0) axis = -axis;
+                for (int i = 0; i < 3 && !ready; i++)
+                {
+                    var front = squad.Target(i);
+                    if (archers.CanStand(front - axis, Formation.Line))
+                        ready = archers.Deploy(Formation.Line, front + axis);
+                }
+                Require(ready, "deploy rear rank");
+                typeof(WorkerController).GetProperty("Bow").SetValue(archers.Member(0), true);
+                typeof(WorkerController).GetProperty("Arrows").SetValue(archers.Member(0), WorkerController.QuiverSize);
+            }
             step++;
         }
         else if (step == 7)
@@ -146,12 +176,25 @@ public static partial class CityTradePlayValidation
         }
         else if (step == 8)
         {
-            if (port.Raid != null) return;
+            if (port.Raid != null)
+            {
+                if (archerSupport)
+                    closest = Mathf.Min(closest, Vector2.Distance(port.Raid.Position, village.Jobs.Companies[1].Member(0).transform.position));
+                return;
+            }
             var messages = village.GetComponent<VillageMessenger>().Messages;
             Require(store.StoredWood == timber && village.Life.Deaths == 0 &&
                 messages[messages.Count - 1].Title == "Incursione respinta", "repel second raid");
             Require(port.Negotiate(0, DiplomaticAction.Peace) && port.Relations(0) == -25 &&
                 !port.AtWar(0) && port.Visit(0), "peace and visits");
+            if (archerSupport)
+            {
+                var archers = village.Jobs.Companies[1];
+                var archer = archers.Member(0);
+                Require(archers.Arrows < WorkerController.QuiverSize,
+                    $"rear rank fired, closest {closest}, goal {archers.Target(0)}, at {archer.transform.position}, rest {archer.Routine.ShouldRest}");
+                Debug.Log("ARCHERS_PASS mixed defense against a foreign raid");
+            }
             Debug.Log("WAR_PASS declaration, embargo, march, reload, looting, defense and peace");
             EditorApplication.Exit(0);
         }

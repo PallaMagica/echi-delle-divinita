@@ -316,6 +316,8 @@ namespace Echi.Gameplay
                     else if (soldier.ActiveTrade == unit.Role) present++;
                 }
                 hint = $"Arrivati {present}/{assigned} · A riposo {resting} · Bloccati {blocked}";
+                if (SquadOnly && group.Specialty == Infantry.Archers && group.Order == CompanyOrder.Hold)
+                    hint = $"Arrivati {present}/{assigned} · {group.Arrows} frecce · Pronti {group.Equipped}/{group.Count}";
             }
             GUI.Label(Row(141, 27), commandError ?? hint, Body);
             if (!SquadOnly)
@@ -325,7 +327,7 @@ namespace Echi.Gameplay
             }
             if (group.Order != CompanyOrder.Hold || aim != Aim.None)
             {
-                GUI.Label(Row(168, 27), aim == Aim.None ? $"{group.SpecialtyName} · Equipaggiati {group.Equipped}/{group.Count}" :
+                GUI.Label(Row(168, 27), aim == Aim.None ? group.Readiness :
                     "Esc o tasto destro per annullare o chiudere.", Muted);
                 return;
             }

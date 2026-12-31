@@ -12,6 +12,7 @@ namespace Echi.Gameplay
             public Vector2 position;
             public int health;
             public float delay, cooldown;
+            public ArcherVolley volley = new();
             [NonSerialized] internal WorkerMovement mover;
             [NonSerialized] internal SpriteRenderer body, spear;
             [NonSerialized] internal float hit, thrust;
@@ -42,7 +43,7 @@ namespace Echi.Gameplay
             bool alive = false;
             foreach (var w in column.troops)
             {
-                if (w == null || w.health < 0 || w.health > Vitality(city) ||
+                if (w == null || w.volley?.Valid() == false || w.health < 0 || w.health > Vitality(city) ||
                     !(w.delay >= 0 && w.delay <= 4 && w.cooldown >= 0 && w.cooldown <= 2) ||
                     !float.IsFinite(w.position.x) || !float.IsFinite(w.position.y)) return false;
                 alive |= w.health > 0;
@@ -72,6 +73,8 @@ namespace Echi.Gameplay
                 w.mover = actor.AddComponent<WorkerMovement>();
                 w.mover.Bind(village.Terrain, village.Jobs);
                 w.mover.Attacker = true;
+                w.volley ??= new ArcherVolley();
+                w.volley.Restore(village.Forts, actor.transform);
                 w.body = new GameObject("Soldato").AddComponent<SpriteRenderer>();
                 w.body.transform.SetParent(actor.transform, false);
                 w.body.sortingOrder = 36;
@@ -110,7 +113,7 @@ namespace Echi.Gameplay
             {
                 Vector2 delta = w.position - entry.Position;
                 float distance = delta.sqrMagnitude;
-                if (distance >= BattlePositions.Radius * BattlePositions.Radius) continue;
+                if (distance > BattlePositions.Radius * BattlePositions.Radius) continue;
                 // A previous attacker can have killed this soldier during the same tick.
                 var defender = entry.Soldier;
                 if (defender.Company == null) continue;
@@ -119,6 +122,7 @@ namespace Echi.Gameplay
                     nearest = defender;
                     best = distance;
                 }
+                w.volley.Fire(village, defender, w.mover, delta, w.health);
                 int damage = Skirmish.Counter(defender, delta, w.mover);
                 if (damage == 0) continue;
                 w.hit = Time.time + .18f;
@@ -154,7 +158,13 @@ namespace Echi.Gameplay
                     if (w.delay == 0) w.mover.gameObject.SetActive(true);
                     continue;
                 }
-                var target = Defend(w);
+                int impact = w.volley.Advance(dt);
+                if (impact > 0)
+                {
+                    w.hit = Time.time + .18f;
+                    w.health = Mathf.Max(0, w.health - impact);
+                }
+                var target = w.health == 0 ? null : Defend(w);
                 if (w.health == 0)
                 {
                     UnityEngine.Object.Destroy(w.mover.gameObject);

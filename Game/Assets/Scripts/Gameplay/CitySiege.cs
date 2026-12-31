@@ -56,6 +56,7 @@ namespace Echi.Gameplay
 
         internal int NearbyEnemy(MilitaryCompany group)
         {
+            if (group.Specialty == Infantry.Archers) return -1;
             foreach (var contact in contacts)
             {
                 if (contact?.city == null || !contact.city.AtWar) continue;
@@ -63,7 +64,7 @@ namespace Echi.Gameplay
                 for (int i = 0; i < MilitaryCompany.Capacity; i++)
                 {
                     var soldier = group.Member(i);
-                    if (Skirmish.Ready(soldier) && ((Vector2)soldier.transform.position - gate).sqrMagnitude <= 16.01f)
+                    if (Skirmish.Ready(soldier) && !soldier.Bow && ((Vector2)soldier.transform.position - gate).sqrMagnitude <= 16.01f)
                         return contact.id;
                 }
             }
@@ -96,7 +97,7 @@ namespace Echi.Gameplay
                 Vector2 delta = gate - entry.Position;
                 if (delta.sqrMagnitude > 16.01f) continue;
                 var soldier = entry.Soldier;
-                if (soldier.Company == null || soldier.Company.Battle != null) continue;
+                if (soldier.Company == null || soldier.Company.Battle != null || soldier.Company.Specialty == Infantry.Archers || soldier.Bow) continue;
                 if (delta.sqrMagnitude < best) { best = delta.sqrMagnitude; first = soldier; }
                 if (!attack || soldier.AttackDelay > 0) continue;
                 soldier.Strike(delta.x);

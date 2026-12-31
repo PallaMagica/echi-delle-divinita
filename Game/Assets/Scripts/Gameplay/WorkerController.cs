@@ -180,6 +180,9 @@ namespace Echi.Gameplay
 
         private float retryPost;
         internal bool PostBlocked => retryPost > Time.time;
+        public const int QuiverSize = 12;
+        public bool Bow { get; private set; }
+        public int Arrows { get; private set; }
         public ToolMetal Spear { get; private set; }
         public ToolMetal Sword { get; private set; }
         public ToolMetal Weapon => Sword != ToolMetal.None ? Sword : Spear;
@@ -188,6 +191,7 @@ namespace Echi.Gameplay
         {
             Infantry.Spearmen => Spear != ToolMetal.None,
             Infantry.Swordsmen => Sword != ToolMetal.None,
+            Infantry.Archers => Bow && Arrows > 0,
             _ => HeavyEquipped
         };
         public float MarchFactor => (1f + .05f * TrainingLevel) * (HeavyEquipped ? .8f : 1f);
@@ -231,13 +235,29 @@ namespace Echi.Gameplay
 
         public bool Drilling { get; private set; }
 
+        private void ReturnBow(ForgeState store)
+        {
+            if (!Bow) return;
+            store.bows++;
+            store.arrows += Arrows;
+            Bow = false;
+            Arrows = 0;
+        }
+
+        internal void LooseArrow(float dx)
+        {
+            Arrows--;
+            Strike(dx);
+        }
+
         internal void ReturnEquipment()
         {
-            if (Weapon != ToolMetal.None || Cuirass != ToolMetal.None)
+            if (Bow || Weapon != ToolMetal.None || Cuirass != ToolMetal.None)
             {
                 var store = village.Resources.Tools;
                 store.Store(ForgedTool.Spear, Spear);
                 store.Store(ForgedTool.Sword, Sword);
+                ReturnBow(store);
                 store.Store(ForgedTool.Cuirass, Cuirass);
                 Sword = Spear = Cuirass = ToolMetal.None;
             }
@@ -275,7 +295,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot.Resident
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
-                spear = Spear, sword = Sword, cuirass = Cuirass, drillSeconds = DrillSeconds,
+                bow = Bow, arrows = Arrows, spear = Spear, sword = Sword, cuirass = Cuirass, drillSeconds = DrillSeconds,
                 wounds = this.wounds, attackDelay = AttackDelay, melee = this.melee,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
@@ -291,6 +311,8 @@ namespace Echi.Gameplay
         {
             transform.position = data.position;
             Routine?.Restore(data);
+            Bow = data.bow;
+            Arrows = data.arrows;
             Spear = data.spear;
             Sword = data.sword;
             Cuirass = data.cuirass;
@@ -380,7 +402,25 @@ namespace Echi.Gameplay
                         return;
                     }
                     var store = village.Resources.Tools;
-                    if (Company.Specialty == Infantry.Spearmen)
+                    if (Company.Specialty != Infantry.Archers) ReturnBow(store);
+                    if (Company.Specialty == Infantry.Archers)
+                    {
+                        store.Store(ForgedTool.Spear, Spear);
+                        store.Store(ForgedTool.Sword, Sword);
+                        Spear = Sword = ToolMetal.None;
+                        if (!Bow && store.bows > 0)
+                        {
+                            store.bows--;
+                            Bow = true;
+                        }
+                        if (Bow)
+                        {
+                            int refill = Mathf.Min(QuiverSize - Arrows, store.arrows);
+                            Arrows += refill;
+                            store.arrows -= refill;
+                        }
+                    }
+                    else if (Company.Specialty == Infantry.Spearmen)
                     {
                         store.Store(ForgedTool.Sword, Sword);
                         Sword = ToolMetal.None;

@@ -364,7 +364,7 @@ namespace Echi.Gameplay
                 return;
             }
             GUILayout.Label(job == Trade.Merchant ? "Un extra alimentare a persona al giorno" :
-                job == Trade.Smith ? $"1 lingotto e 1 carbone · {VillageForge.Seconds} s" :
+                job == Trade.Smith ? $"Metallo o legno · {VillageForge.Seconds} s" :
                 job == Trade.CharcoalBurner ? $"2 legni → 2 carboni · {BurnSeconds} s" :
                 job == Trade.Smelter ? $"2 minerali e 1 carbone → 1 lingotto · {SmeltSeconds} s" :
                 job == Trade.Miller ? "2 grani → 2 farine · 12 s" :

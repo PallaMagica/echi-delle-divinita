@@ -177,7 +177,7 @@ namespace Echi.Gameplay
 
         private static string Purpose(B kind, VillageDevelopment dev) => kind switch
         {
-            B.Armory => "Distribuisce lance, spade e corazze.",
+            B.Armory => "Distribuisce armi, frecce e corazze.",
             B.TrainingGround => "Addestra milizia e guardie.",
             B.Barracks => "Accoglie le guardie. Costa 6 legni e 4 pietre.",
             B.Granary => $"+{dev.GranaryBonus} posti. Il grano dura il doppio.",

@@ -41,7 +41,7 @@ namespace Echi.Gameplay
         private bool facingRight = true;
         private Trade displayedTrade;
         private static Sprite militiaBadge, guardBadge;
-        private static Sprite copperSpear, ironSpear, copperSword, ironSword, copperCuirass, ironCuirass;
+        private static Sprite bow, copperSpear, ironSpear, copperSword, ironSword, copperCuirass, ironCuirass;
         private SpriteRenderer weapon, cuirass;
         private bool reactingToBlow;
         private bool working;
@@ -255,11 +255,17 @@ namespace Echi.Gameplay
 
         private void RenderEquipment(float height)
         {
-            if (worker.Weapon != ToolMetal.None)
+            if (worker.Bow || worker.Weapon != ToolMetal.None)
             {
                 if (weapon == null) weapon = CargoRenderer("Arma");
                 bool blade = worker.Sword != ToolMetal.None;
-                if (blade)
+                weapon.flipX = worker.Bow && !facingRight;
+                if (worker.Bow)
+                {
+                    if (bow == null) bow = Resources.Load<Sprite>("Buildings/bow");
+                    weapon.sprite = bow;
+                }
+                else if (blade)
                 {
                     if (ironSword == null) ironSword = Resources.Load<Sprite>("Buildings/iron_sword");
                     if (copperSword == null) copperSword = Resources.Load<Sprite>("Buildings/copper_sword");
@@ -274,11 +280,11 @@ namespace Echi.Gameplay
                 weapon.sortingOrder = spriteRenderer.sortingOrder + 1;
                 float swing = worker.Drilling ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.time * 4f)), 4) : worker.Swing;
                 int side = facingRight ? 1 : -1;
-                float angle = blade ? 22 + 105 * swing : 8 + 65 * swing;
+                float angle = worker.Bow ? 12 - 24 * swing : blade ? 22 + 105 * swing : 8 + 65 * swing;
                 var rotation = Quaternion.Euler(0, 0, -side * angle);
                 weapon.transform.localRotation = rotation;
                 weapon.transform.localPosition = (new Vector3(side * (5 + 2 * swing), height) +
-                    rotation * Vector3.up * 4) / 16f;
+                    rotation * Vector3.up * (worker.Bow ? 0 : 4)) / 16f;
                 weapon.enabled = true;
             }
             else if (weapon != null) weapon.enabled = false;
@@ -334,7 +340,7 @@ namespace Echi.Gameplay
                 load.flipX = !facingRight;
                 float height = Activity == VillagerActivity.Walk && index % 2 == 1 ? 4 : 5;
                 RenderEquipment(height);
-                int side = worker.Weapon == ToolMetal.None ? 4 : -4;
+                int side = !worker.Bow && worker.Weapon == ToolMetal.None ? 4 : -4;
                 load.transform.localPosition = new Vector3(facingRight ? side : -side, height) / 16f;
                 load.enabled = true;
                 return;

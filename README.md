@@ -124,7 +124,7 @@ L'organico mostra livello, progressi ed equipaggiamento individuale.
 ### Specialità della fanteria
 
 In **Lavori → Difesa → Squadre e reparti** premi **Specializza** sotto
-una squadra al presidio. Milizia e guardie possono scegliere tra tre ruoli.
+una squadra al presidio. Milizia e guardie possono scegliere tra quattro ruoli.
 Per cambiare una squadra in missione usa prima **Rientra**.
 
 - **Lancieri**. Con la lancia colpiscono fino a 2,05 celle di distanza
@@ -136,12 +136,36 @@ Per cambiare una squadra in missione usa prima **Rientra**.
   colpo e infligge 5 danni aggiuntivi alle porte. La velocità di marcia
   in servizio si riduce del 20%. Ogni colpo ricevuto infligge almeno
   un danno, anche con il muro di scudi.
+- **Arcieri**. Tirano dalla seconda linea contro predoni e incursori.
+  Con la faretra vuota o in mischia combattono a mani nude.
 
 **Equipaggiati** conta i soldati con la dotazione richiesta. Al presidio
 o al campo ciascuno restituisce l’arma incompatibile anche se la nuova
 manca. In quel caso combatte a mani nude finché riceve l’arma. La corazza
 protegge anche lancieri e spadaccini. I soldati già in missione tengono
 l’equipaggiamento che portano con sé.
+
+### Arcieri e rifornimenti
+
+Con armeria e fucina complete, assegna un fabbro e ordina un **arco**
+per 2 legni o **24 frecce** per 1 legno in **Lavori → Difesa → Armeria**.
+Ogni ordine occupa la fucina per 20 secondi. Il legno viene consumato
+subito e si perde se annulli il lavoro. Per otto arcieri con faretre
+piene occorrono otto archi e quattro lotti di frecce.
+
+Al presidio o al campo ciascun arciere ritira un arco e fino a 12 frecce.
+**Pronti** indica quanti hanno arco e munizioni. Il pannello mostra anche
+il totale delle frecce rimaste. Usa **Rientra** per rifornire la squadra.
+Il congedo restituisce l’arco e le frecce inutilizzate.
+
+Usa **Schiera** per tenere gli arcieri dietro i lancieri. Durante le
+incursioni le squadre in posizione combattono insieme. Contro un predone
+interviene solo la squadra incaricata. Il tiro supera le file amiche e
+richiede un passaggio libero tra le celle, senza alberi, edifici o mura.
+La portata va da oltre 1,48 fino a 5 celle. Ogni freccia impiega 0,36
+secondi e infligge all’impatto 12 danni più 3 per livello di addestramento.
+Il salvataggio conserva anche le frecce in volo. Per assaltare una porta
+impiega la fanteria da mischia.
 
 ### Squadre, reparti e ordini sulla mappa
 
@@ -211,7 +235,7 @@ portata. Le barre verdi mostrano la salute dei difensori, quella rossa
 i punti vita del predone. **Rientra** interrompe subito lo scontro. Anche
 un nuovo schieramento o una pattuglia confermati ordinano la ritirata.
 
-- Ogni soldato ha 100 punti vita. Un colpo infligge 9 danni senza arma,
+- Ogni soldato ha 100 punti vita. Un colpo in mischia infligge 9 danni senza arma,
   15 con il rame e 21 con il ferro. Ogni livello di addestramento aggiunge
   3 danni. Le lance colpiscono anche oltre la prima fila.
 - Il predone ha 120 punti vita e infligge 17 danni. La corazza di rame
