@@ -235,7 +235,7 @@ namespace Echi.Gameplay
             if (riding)
             {
                 int pose = Activity == VillagerActivity.Idle ? 0 : 1 + Mathf.FloorToInt(animationTime * 12) % 4;
-                if (riders[pose] == null) riders[pose] = Resources.Load<Sprite>("Buildings/rider_" + pose);
+                if (riders[pose] == null) riders[pose] = Resources.Load<Sprite>("VillagerPng/rider_" + pose);
                 frame = riders[pose];
             }
             spriteRenderer.sprite = frame;

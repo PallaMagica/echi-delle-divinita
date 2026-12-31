@@ -367,7 +367,7 @@ public static class MilitaryPlayValidation
             store.DepositStone(10);
             if (!production.Stable.IsComplete) return;
             Require(Resources.Load<Sprite>("Buildings/stable") != null && Enumerable.Range(0, 5).All(i =>
-                Resources.Load<Sprite>("Buildings/rider_" + i) != null), "rider and stable artwork");
+                Resources.Load<Sprite>("VillagerPng/rider_" + i) is Sprite frame && frame.pivot.y < 2), "rider and stable artwork");
             Require(jobs.TrySetAssignments(0, 0, 0, 0) && production.RecruitBatch(Trade.Militia, 2) == 2, "riders");
             Require(jobs.Companies.Single().Specialize(Infantry.Cavalry) && !production.PrepareHorses(1) &&
                 store.DepositFood(2, "agriculture") == 2 && !production.PrepareHorses(8) &&
