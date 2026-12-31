@@ -57,7 +57,7 @@ namespace Echi.Gameplay
             if (Click(1322, 40, 66, 60)) return false;
             for (int j = 0; j < tabs.Length; j++)
             {
-                int y = 217 + j * 78;
+                int y = tabs.Length == 8 ? 211 + j * 76 : 217 + j * 78;
                 bool active = current.category == j;
                 if (active) Patch(640, 912, 329, 76, 43, y - 38);
                 if (tabs[j].icon != null) PaintSprite(tabs[j].icon, 90, y, true);

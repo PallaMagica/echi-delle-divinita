@@ -155,6 +155,9 @@ namespace Echi.Gameplay
                 return tree == null ? (Vector2?)null : (Vector2)tree.transform.position;
             }
         }
+        private float retryPost;
+        internal bool PostBlocked => retryPost > Time.time;
+        internal int PostIndex { get; set; }
         internal int WorkforceSlot { get; set; } = -1;
         public int WorkerId { get { return GetInstanceID(); } }
         public string TargetName { get { return road != null ? "Sentiero" : target != null ? target.name : preparationTree != null ? preparationTree.name :
@@ -256,6 +259,18 @@ namespace Echi.Gameplay
 
         private void WorkTrade(Trade job)
         {
+            if (VillageProduction.Military(job))
+            {
+                if (PostBlocked) return;
+                if (movement.MoveTo(village.Development.Production.Post(job, PostIndex), Speed))
+                    ActiveTrade = job;
+                else if (movement.Unreachable)
+                {
+                    movement.ClearRoute();
+                    retryPost = Time.time + 2f + PostIndex % 16 / 32f;
+                }
+                return;
+            }
             if (job == Trade.Miner)
             {
                 ore = coordinator.GetComponent<VillageExploration>().Mining.Work(movement, Speed, out mining, ManualSeconds);

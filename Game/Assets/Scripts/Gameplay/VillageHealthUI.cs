@@ -122,7 +122,7 @@ namespace Echi.Gameplay
                 jobs.IsGatherer(worker) || jobs.IsStoneGatherer(worker) || jobs.TradeOf(worker) is
                     Trade.Explorer or Trade.Porter or Trade.Miner or Trade.Shepherd or Trade.OliveGrower or
                     Trade.VineGrower or Trade.Beekeeper or Trade.ClayDigger or Trade.Herbalist or
-                    Trade.CraftPorter or Trade.Doctor or Trade.Breeder or Trade.Caretaker;
+                    Trade.CraftPorter or Trade.Doctor or Trade.Breeder or Trade.Caretaker or Trade.Militia or Trade.Guard;
         }
 
         public void DrawForecast()

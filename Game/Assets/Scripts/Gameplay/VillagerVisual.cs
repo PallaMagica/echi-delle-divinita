@@ -40,6 +40,7 @@ namespace Echi.Gameplay
         private float idleOffset;
         private bool facingRight = true;
         private Trade displayedTrade;
+        private static Sprite militiaBadge, guardBadge;
         private bool working;
         private Gesture gesture;
         private float gestureStart = -10f;
@@ -258,6 +259,23 @@ namespace Echi.Gameplay
                 var step = Mathf.FloorToInt((Time.time - unloadStart) / .06f);
                 unloading.enabled = step < 4;
                 unloading.transform.position = unloadOrigin + unloadStep * step;
+            }
+            // The badge uses the existing hand layer. Goods being delivered
+            // take precedence and resting residents put the badge away.
+            if (kind == CargoKind.None && VillageProduction.Military(displayedTrade) &&
+                Activity is VillagerActivity.Walk or VillagerActivity.Idle &&
+                !worker.Routine.ShouldRest && !worker.Routine.Resting)
+            {
+                if (load == null) load = CargoRenderer("Carried goods");
+                if (militiaBadge == null) militiaBadge = Resources.Load<Sprite>("Buildings/militia_badge");
+                if (guardBadge == null) guardBadge = Resources.Load<Sprite>("Buildings/guard_badge");
+                load.sprite = displayedTrade == Trade.Guard ? guardBadge : militiaBadge;
+                load.sortingOrder = spriteRenderer.sortingOrder + 1;
+                load.flipX = !facingRight;
+                float height = Activity == VillagerActivity.Walk && index % 2 == 1 ? 4 : 5;
+                load.transform.localPosition = new Vector3(facingRight ? 4 : -4, height) / 16f;
+                load.enabled = true;
+                return;
             }
             if (kind == CargoKind.None || (Activity != VillagerActivity.Walk && Activity != VillagerActivity.Idle))
             {

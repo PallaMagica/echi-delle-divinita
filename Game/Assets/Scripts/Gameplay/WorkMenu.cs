@@ -10,7 +10,7 @@ namespace Echi.Gameplay
         {
             ("Villaggio", "stone_house"), ("Alimentazione", "granary"), ("Botteghe", "carpenter"),
             ("Metallurgia", "forge"), ("Commercio", "market"), ("Sanità e igiene", "fountain"),
-            ("Esplorazione", "mine_entry")
+            ("Esplorazione", "mine_entry"), ("Difesa", "barracks")
         };
 
         // Delivery roles have no workplace of their own.
@@ -75,6 +75,7 @@ namespace Echi.Gameplay
                     menu.Text("L’esplorazione si sblocca nella seconda era.", 445, 418, 900, 36);
                 else menu.Details(DrawExplorationJobs);
             }
+            else if (workPage.category == 7) menu.Details(village.Development.Production.DrawMilitary);
             else DrawSpecialists();
         }
 

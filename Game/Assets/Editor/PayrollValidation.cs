@@ -10,6 +10,13 @@ public static class PayrollValidation
     public static void Check()
     {
         var payroll = new VillagePayroll();
+        // The last pre-military version ended with the caretaker rate.
+        var legacy = payroll.ExportJson().Replace(",300,300]", "]");
+        Require(legacy != payroll.ExportJson() && payroll.TryRestore(legacy), "Pre-military wage policy");
+        var defence = new int[7 + (int)Trade.Guard];
+        defence[6 + (int)Trade.Militia] = 2;
+        defence[6 + (int)Trade.Guard] = 1;
+        Require(payroll.DailyNetCents(defence) == 900, "Military rates and headcount");
         var treasury = new VillageTreasury();
         long[] received = new long[8];
         Action<int, long> pay = (id, amount) => received[id] += amount;

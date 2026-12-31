@@ -16,7 +16,8 @@ namespace Echi.Gameplay
             ("Metallurgia", B.Forge, new B?[] { B.Kiln, B.Foundry, B.Forge }),
             ("Commercio", B.Market, new B?[] { B.Market }),
             ("Sanità e igiene", B.Fountain, new B?[] { B.Infirmary, B.Apothecary, B.Well, B.Fountain, B.Latrine }),
-            ("Sapere", B.ResearchHall, new B?[] { B.ResearchHall })
+            ("Sapere", B.ResearchHall, new B?[] { B.ResearchHall }),
+            ("Difesa", B.Barracks, new B?[] { B.Barracks })
         };
 
         private static readonly (string title, string icon)[] ConstructionTabs = System.Array.ConvertAll(
@@ -167,6 +168,7 @@ namespace Echi.Gameplay
 
         private static string Purpose(B kind, VillageDevelopment dev) => kind switch
         {
+            B.Barracks => "Accoglie le guardie. Costa 6 legni e 4 pietre.",
             B.Granary => $"+{dev.GranaryBonus} posti. Il grano dura il doppio.",
             B.Mill => "Macina il grano per ottenere farina.",
             B.Bakery => "Cuoci il pane con la farina.",

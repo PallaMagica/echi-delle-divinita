@@ -97,7 +97,7 @@ namespace Echi.Gameplay
 
         internal int[] EconomicCounts()
         {
-            var counts = new int[7 + (int)Trade.Caretaker];
+            var counts = new int[7 + (int)Trade.Guard];
             for (int i = 0; i < workers.Count; i++) counts[EconomicJob(i)]++;
             return counts;
         }
@@ -154,9 +154,34 @@ namespace Echi.Gameplay
             workers[current].WorkforceSlot = current;
         }
 
+        private void UpdatePosts()
+        {
+            int militia = 0, guards = 0;
+            for (int i = 0; i < trades.Count; i++)
+            {
+                if (trades[i] == Trade.Militia) workers[RegularJobs + i].PostIndex = militia++;
+                if (trades[i] == Trade.Guard) workers[RegularJobs + i].PostIndex = guards++;
+            }
+        }
+
+        internal bool Recruit(Trade role)
+        {
+            if (!VillageProduction.Military(role)) return false;
+            int first = workers.Count - Unassigned;
+            for (int i = first; i < workers.Count; i++)
+            {
+                if (workers[i].Routine.Sick) continue;
+                (workers[i], workers[first]) = (workers[first], workers[i]);
+                workers[i].WorkforceSlot = i;
+                workers[first].WorkforceSlot = first;
+                return SetTrade(role, true);
+            }
+            return false;
+        }
+
         internal bool SetTrade(Trade trade, bool enable)
         {
-            if (trade == Trade.None || (enable ? Unassigned == 0 || trade != Trade.Caretaker && Staffed(trade) : !Staffed(trade)))
+            if (trade == Trade.None || (enable ? Unassigned == 0 || trade != Trade.Caretaker && !VillageProduction.Military(trade) && Staffed(trade) : !Staffed(trade)))
                 return false;
             if (enable) trades.Add(trade);
             else
@@ -170,6 +195,7 @@ namespace Echi.Gameplay
                 workers.Insert(RegularJobs + trades.Count, released);
                 Reindex(slot);
             }
+            if (VillageProduction.Military(trade)) UpdatePosts();
             AssignmentsChanged?.Invoke();
             return true;
         }
@@ -299,7 +325,7 @@ namespace Echi.Gameplay
                 return "";
             }
             // Roles are contiguous ranges. Fill the precise vacancy without moving other crews.
-            if (Unassigned > 0)
+            if (Unassigned > 0 && !VillageProduction.Military(TradeOf(worker)))
             {
                 var substitute = workers[workers.Count - 1];
                 workers[slot] = substitute;
@@ -328,6 +354,7 @@ namespace Echi.Gameplay
             }
             workers.RemoveAt(slot);
             Reindex(slot);
+            UpdatePosts();
             ChangingWorkforce = true;
             try { AssignmentsChanged?.Invoke(); }
             finally { ChangingWorkforce = false; }

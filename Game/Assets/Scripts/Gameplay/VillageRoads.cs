@@ -36,6 +36,7 @@ namespace Echi.Gameplay
         }
 
         internal int Count => segments.Count;
+        internal IEnumerable<Vector3Int> Cells => segments.Keys;
 
         internal void Lay(IReadOnlyList<Vector3Int> route)
         {

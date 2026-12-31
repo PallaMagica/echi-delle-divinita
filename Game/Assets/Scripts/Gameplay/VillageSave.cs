@@ -77,9 +77,9 @@ namespace Echi.Gameplay
                 (long)data.grainStock + data.berries + data.mushrooms + data.bread + data.eggs > data.food ||
                 data.food > data.foodCapacity || !FoodPantry.Valid(data) ||
                 data.production?.staff != null && (data.production.staff.Length > data.residents.Length ||
-                data.production.staff.Where(job => job != Trade.Caretaker).GroupBy(job => job).Any(group => group.Count() > 1) ||
-                data.production.staff.Any(job => job <= Trade.None || job > Trade.Caretaker || job >= Trade.Merchant && data.era < 3 ||
-                    job >= Trade.Explorer && data.era < 2)) ||
+                data.production.staff.Where(job => job != Trade.Caretaker && !VillageProduction.Military(job)).GroupBy(job => job).Any(group => group.Count() > 1) ||
+                data.production.staff.Any(job => job <= Trade.None || job > Trade.Guard ||
+                    !VillageProduction.Military(job) && (job >= Trade.Merchant && data.era < 3 || job >= Trade.Explorer && data.era < 2))) ||
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
             if (data.forge != null && !data.forge.Valid(data)) throw new InvalidDataException();
@@ -120,8 +120,11 @@ namespace Echi.Gameplay
                     (person.parentA != 0 && person.parentA == person.parentB))
                     throw new InvalidDataException();
             }
-            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.Latrine ||
-                s.kind >= VillageBuilding.Market && data.era < 3)) throw new InvalidDataException();
+            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.Barracks ||
+                (s.kind == VillageBuilding.Barracks ? data.era < 2 : s.kind >= VillageBuilding.Market && data.era < 3)) ||
+                data.sites.Count(s => s.kind == VillageBuilding.Barracks) > 1 ||
+                data.production?.staff?.Contains(Trade.Guard) == true &&
+                !data.sites.Any(s => s.kind == VillageBuilding.Barracks && s.state == ConstructionState.Complete)) throw new InvalidDataException();
             var houses = data.sites.Count(s => s.kind == VillageBuilding.House);
             if (data.campaign.Any(i => i < 0 || i >= houses) ||
                 data.fields.Any(f => f.width < 1 || f.height < 1 || f.width > 15 || f.height > 15 ||

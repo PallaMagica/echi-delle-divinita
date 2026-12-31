@@ -148,6 +148,7 @@ namespace Echi.Gameplay
             Trade.Miller => "mill", Trade.Baker => "bakery", Trade.Breeder => "coop",
             Trade.Merchant => "market", Trade.Doctor => "infirmary", Trade.Apothecary => "apothecary",
             Trade.Smith => "forge", Trade.Smelter => "foundry", Trade.CharcoalBurner => "kiln",
+            Trade.Militia => "campfire_idle_1", Trade.Guard => "barracks",
             Trade.Caretaker => "fountain", Trade.Miner => "mine_entry", Trade.Explorer => "campfire_idle_1",
             Trade.Porter or Trade.CraftPorter => "storage_cart_3",
             _ => CityGoods.Building(trade).ToString().ToLowerInvariant()

@@ -4,7 +4,7 @@ namespace Echi.Gameplay
 {
     public enum Trade { None, Miller, Baker, Breeder, Porter, Explorer, Miner, CharcoalBurner, Smelter, Smith, Merchant,
         Shepherd, Weaver, Tailor, Cheesemaker, OliveGrower, Presser, VineGrower, Winemaker, Beekeeper,
-        ClayDigger, Herbalist, Carpenter, Potter, SoapMaker, Perfumer, Jeweller, CraftPorter, Doctor, Apothecary, Caretaker }
+        ClayDigger, Herbalist, Carpenter, Potter, SoapMaker, Perfumer, Jeweller, CraftPorter, Doctor, Apothecary, Caretaker, Militia, Guard }
     public enum Freight { None, Flour, Bread, Eggs }
 
     [System.Serializable]
@@ -16,7 +16,7 @@ namespace Echi.Gameplay
         public bool preferIron;
     }
 
-    public sealed class VillageProduction
+    public sealed partial class VillageProduction
     {
         private readonly PrototypeBootstrap village;
         private ProductionState state = new ProductionState();
@@ -38,8 +38,9 @@ namespace Echi.Gameplay
         public bool MetallurgyUnlocked => village.Development.Era >= 2 &&
             (Stock.Copper > 0 || Stock.Iron > 0 || Smithy.Unlocked);
         internal static bool IsMetal(Trade job) => job == Trade.CharcoalBurner || job == Trade.Smelter || job == Trade.Smith;
-        internal bool Available(Trade job) => job >= Trade.Merchant ? village.Development.Era >= 3 :
-            job == Trade.Smith ? Smithy.Unlocked : IsMetal(job) ? MetallurgyUnlocked : Unlocked;
+        internal bool Available(Trade job) => job == Trade.Militia || (job == Trade.Guard ? village.Development.Era >= 2 :
+            job >= Trade.Merchant ? village.Development.Era >= 3 :
+            job == Trade.Smith ? Smithy.Unlocked : IsMetal(job) ? MetallurgyUnlocked : Unlocked);
         internal string MetalInventory => $"Carbone {Stock.Charcoal}/{ResourceLedger.CharcoalLimit} · Lingotti di rame {Stock.CopperIngots} · di ferro {Stock.IronIngots}";
         // Alternate when both ores are available. Only this workshop can withdraw ore.
         private bool UseIron => Stock.Iron >= 2 && (Stock.Copper < 2 || state.preferIron);
@@ -67,7 +68,8 @@ namespace Echi.Gameplay
             VillageBuilding.Coop => "Pollaio", VillageBuilding.ResearchHall => "Casa del sapere",
             VillageBuilding.Granary => "Granaio", _ => "Abitazione"
         };
-        internal static Trade Job(VillageBuilding kind) => kind >= VillageBuilding.Well ? Trade.Caretaker :
+        internal static Trade Job(VillageBuilding kind) => kind == VillageBuilding.Barracks ? Trade.Guard :
+            kind >= VillageBuilding.Well ? Trade.Caretaker :
             kind == VillageBuilding.Infirmary ? Trade.Doctor : kind == VillageBuilding.Apothecary ? Trade.Apothecary :
             kind >= VillageBuilding.Sheepfold ? CityGoods.Job(kind) : kind switch
         {
@@ -78,12 +80,13 @@ namespace Echi.Gameplay
         };
         public ConstructionSite Site(Trade job) => job >= Trade.Shepherd && job < Trade.CraftPorter ? shops[job - Trade.Shepherd] : job switch
         {
-            Trade.Doctor => Infirmary, Trade.Apothecary => Apothecary, Trade.Merchant => Market,
+            Trade.Guard => Barracks, Trade.Doctor => Infirmary, Trade.Apothecary => Apothecary, Trade.Merchant => Market,
             Trade.Smith => Forge, Trade.CharcoalBurner => Kiln, Trade.Smelter => Foundry,
             Trade.Miller => Mill, Trade.Baker => Bakery, Trade.Breeder => Coop, _ => null
         };
         internal void Register(ConstructionSite site)
         {
+            if (site.Kind == VillageBuilding.Barracks) Barracks = site;
             if (site.Kind == VillageBuilding.Infirmary) Infirmary = site;
             if (site.Kind == VillageBuilding.Apothecary) Apothecary = site;
             if (site.Kind >= VillageBuilding.Sheepfold && site.Kind <= VillageBuilding.Jeweller) shops[site.Kind - VillageBuilding.Sheepfold] = site;
@@ -114,12 +117,16 @@ namespace Echi.Gameplay
         internal void RestoreStaff()
         {
             if (state.staff != null)
-                foreach (var job in state.staff) Assign(job, true);
+                foreach (var job in state.staff)
+                    if (Military(job)) Jobs.SetTrade(job, true);
+                    else Assign(job, true);
         }
 
         private bool Ready(Trade job) => Site(job) != null && Site(job).IsComplete;
         public bool Assign(Trade job, bool enable)
         {
+            if (Military(job))
+                return enable ? (job == Trade.Militia || Ready(Trade.Guard)) && Jobs.Recruit(job) : Jobs.SetTrade(job, false);
             if (job == Trade.Caretaker) return (!enable || Available(job)) && Jobs.SetTrade(job, enable);
             if (job == Trade.CraftPorter)
                 return (!enable || Available(job) && (Ready(Trade.Apothecary) || System.Array.Exists(shops, site => site != null && site.IsComplete))) &&
@@ -165,6 +172,7 @@ namespace Echi.Gameplay
         internal void Work(Trade job, float seconds)
         {
             if (!Ready(job) || !Jobs.Staffed(job) || Blocked(job) != null) return;
+            if (Military(job)) return;
             if (job == Trade.Apothecary) { village.Dispensary.Work(seconds); return; }
             if (job == Trade.Doctor) { village.Health.DoctorWork(seconds); return; }
             if (job >= Trade.Shepherd)
@@ -294,6 +302,7 @@ namespace Echi.Gameplay
             if (worker.Cargo == Freight.Bread) return "Consegna pane";
             if (worker.Cargo == Freight.Eggs) return "Consegna uova";
             var role = Jobs.TradeOf(worker);
+            if (Military(role)) return worker.ActiveTrade == role ? "Di guardia" : "Verso il presidio";
             if (role == Trade.Doctor) return village.Health.Destination.HasValue ? "Visita domiciliare" : "Infermeria";
             if (role == Trade.Caretaker) return "Igiene e manutenzione";
             if (role == Trade.Apothecary) return village.Dispensary.Status;
@@ -317,6 +326,12 @@ namespace Echi.Gameplay
         internal void DrawSite(ConstructionSite site)
         {
             var job = Job(site.Kind);
+            if (job == Trade.Guard)
+            {
+                if (site.IsComplete) DrawMilitary();
+                else GUILayout.Label("Caserma · 6 legni e 4 pietre", VillageUITheme.Muted);
+                return;
+            }
             if (job >= Trade.Doctor)
             {
                 if (!site.IsComplete) { GUILayout.Label("Cantiere · 6 legni e 4 pietre", VillageUITheme.Muted); return; }
