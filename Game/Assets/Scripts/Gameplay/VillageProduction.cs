@@ -13,7 +13,7 @@ namespace Echi.Gameplay
         public Trade[] staff;
         public int flour, ovenFlour, bread, eggs, nextPickup;
         public float milling, baking, feeding, burning, smelting;
-        public bool preferIron;
+        public bool preferIron, drillMilitia, drillGuards;
     }
 
     public sealed partial class VillageProduction
@@ -68,7 +68,8 @@ namespace Echi.Gameplay
             VillageBuilding.Coop => "Pollaio", VillageBuilding.ResearchHall => "Casa del sapere",
             VillageBuilding.Granary => "Granaio", _ => "Abitazione"
         };
-        internal static Trade Job(VillageBuilding kind) => kind == VillageBuilding.Barracks ? Trade.Guard :
+        internal static Trade Job(VillageBuilding kind) => SupportBuilding(kind) ? Trade.None :
+            kind == VillageBuilding.Barracks ? Trade.Guard :
             kind >= VillageBuilding.Well ? Trade.Caretaker :
             kind == VillageBuilding.Infirmary ? Trade.Doctor : kind == VillageBuilding.Apothecary ? Trade.Apothecary :
             kind >= VillageBuilding.Sheepfold ? CityGoods.Job(kind) : kind switch
@@ -86,6 +87,8 @@ namespace Echi.Gameplay
         };
         internal void Register(ConstructionSite site)
         {
+            if (site.Kind == VillageBuilding.Armory) Armory = site;
+            if (site.Kind == VillageBuilding.TrainingGround) TrainingGround = site;
             if (site.Kind == VillageBuilding.Barracks) Barracks = site;
             if (site.Kind == VillageBuilding.Infirmary) Infirmary = site;
             if (site.Kind == VillageBuilding.Apothecary) Apothecary = site;
@@ -302,7 +305,7 @@ namespace Echi.Gameplay
             if (worker.Cargo == Freight.Bread) return "Consegna pane";
             if (worker.Cargo == Freight.Eggs) return "Consegna uova";
             var role = Jobs.TradeOf(worker);
-            if (Military(role)) return worker.ActiveTrade == role ? "Di guardia" : "Verso il presidio";
+            if (Military(role)) return worker.Drilling ? "Addestramento" : worker.ActiveTrade == role ? "Di guardia" : "Verso il presidio";
             if (role == Trade.Doctor) return village.Health.Destination.HasValue ? "Visita domiciliare" : "Infermeria";
             if (role == Trade.Caretaker) return "Igiene e manutenzione";
             if (role == Trade.Apothecary) return village.Dispensary.Status;
@@ -326,10 +329,10 @@ namespace Echi.Gameplay
         internal void DrawSite(ConstructionSite site)
         {
             var job = Job(site.Kind);
-            if (job == Trade.Guard)
+            if (job == Trade.Guard || SupportBuilding(site.Kind))
             {
                 if (site.IsComplete) DrawMilitary();
-                else GUILayout.Label("Caserma · 6 legni e 4 pietre", VillageUITheme.Muted);
+                else GUILayout.Label(Title(site.Kind) + " · 6 legni e 4 pietre", VillageUITheme.Muted);
                 return;
             }
             if (job >= Trade.Doctor)

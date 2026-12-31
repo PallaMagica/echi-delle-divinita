@@ -99,7 +99,7 @@ namespace Echi.Gameplay
         private float InspectorHeight => selectedBuilding is FieldPlot ?
             249 + (FieldsDelegated ? 58 : 0) + (inspectorDetails || confirmFieldRemoval ? 265 : 0) :
             selectedBuilding is WorkerController ? 380 : selectedBuilding == ResearchHall ||
-            selectedBuilding is ConstructionSite tradeSite && VillageProduction.Job(tradeSite.Kind) != Trade.None ? 400 : 280;
+            selectedBuilding is ConstructionSite tradeSite && VillageProduction.Inspectable(tradeSite.Kind) ? 400 : 280;
         private Rect InspectorRect => VillageUILayout.Inspector(InspectorHeight);
         public bool BlocksWorldInput(Vector2 point) => (PlacingField && FieldPanel.Contains(point)) ||
             selectedBuilding != null && UI != null && UI.ShowInspector && InspectorRect.Contains(point);
@@ -152,7 +152,7 @@ namespace Echi.Gameplay
                 if (Mathf.Abs(field.transform.position.x - position.x) <= field.Width * .5f && Mathf.Abs(field.transform.position.y - position.y) <= field.Height * .5f)
                 { Inspect(field); return; }
             foreach (var site in village.Jobs.Constructions)
-                if (VillageProduction.Job(site.Kind) != Trade.None && Vector2.Distance(position, site.transform.position) <= 1.1f)
+                if (VillageProduction.Inspectable(site.Kind) && Vector2.Distance(position, site.transform.position) <= 1.1f)
                 { Inspect(site); return; }
             if (ResearchHall != null && Vector2.Distance(position, ResearchHall.transform.position) <= 1.1f) Inspect(ResearchHall);
             else if (Granary != null && Vector2.Distance(position, Granary.transform.position) <= 1.1f) Inspect(Granary);
@@ -345,7 +345,7 @@ namespace Echi.Gameplay
             }
             else if (selectedBuilding is ConstructionSite site)
             {
-                if (VillageProduction.Job(site.Kind) != Trade.None)
+                if (VillageProduction.Inspectable(site.Kind))
                 {
                     Production.DrawSite(site);
                     if (GUILayout.Button("Mostra", VillageUITheme.QuietButton)) FocusSelection();
@@ -555,7 +555,11 @@ namespace Echi.Gameplay
         {
             if (Era < 2 || kind == VillageBuilding.House) return false;
             var job = VillageProduction.Job(kind);
-            if (job != Trade.None)
+            if (VillageProduction.SupportBuilding(kind))
+            {
+                if (Production.Building(kind) != null) return false;
+            }
+            else if (job != Trade.None)
             {
                 if (!Production.Available(job) || Production.Site(job) != null) return false;
             }

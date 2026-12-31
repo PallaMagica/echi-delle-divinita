@@ -10,6 +10,7 @@ public static class MilitaryPlayValidation
     private static double started;
     private static int attempts, original, step;
     private static int guard, militia;
+    private static float training;
 
     public static void Run()
     {
@@ -104,7 +105,73 @@ public static class MilitaryPlayValidation
                     "restored soldiers");
                 Require(production.Assign(Trade.Militia, false) && Find(Trade.Guard).Routine.EconomyId == guard &&
                     production.Assign(Trade.Guard, false) && jobs.Unassigned == 3, "demobilise");
-                Debug.Log("MILITARY_PASS recruitment, workforce, barracks, posts, two reloads and discharge");
+                Require(!production.SetTraining(Trade.Militia, true), "no drill without grounds");
+                Require(jobs.TrySetAssignments(0, 1, 0, 0), "military works");
+                typeof(ResourceLedger).GetProperty("CopperIngots").SetValue(depot, 1);
+                typeof(ResourceLedger).GetProperty("IronIngots").SetValue(depot, 1);
+                typeof(ResourceLedger).GetProperty("Charcoal").SetValue(depot, 2);
+                step++;
+            }
+            else if (step == 5)
+            {
+                depot.TryDeposit(depot.FreeWoodSpace);
+                depot.DepositStone(10);
+                var smithy = production.Smithy;
+                foreach (var kind in new[] { VillageBuilding.Forge, VillageBuilding.Armory, VillageBuilding.TrainingGround })
+                {
+                    var site = jobs.Constructions.FirstOrDefault(b => b.Kind == kind);
+                    if (site == null)
+                    {
+                        if (kind == VillageBuilding.Armory)
+                            Require(!smithy.Commission(ForgedTool.Spear, ToolMetal.Copper), "no armory");
+                        Require(v.Development.Build(kind) && !v.Development.Build(kind), "unique " + kind);
+                        return;
+                    }
+                    if (!site.IsComplete) return;
+                }
+                Require(jobs.TrySetAssignments(0, 0, 0, 0) && production.Assign(Trade.Smith, true) &&
+                    production.Assign(Trade.Militia, true), "smith and trainee");
+                Require(smithy.Commission(ForgedTool.Spear, ToolMetal.Copper) &&
+                    !depot.TryConsumeCopper(1, true) && !smithy.Commission(ForgedTool.Axes, ToolMetal.Iron),
+                    "shared forge and reserved ingot");
+                step++;
+            }
+            else if (step == 6)
+            {
+                if (Find(Trade.Militia).Spear != ToolMetal.Copper) return;
+                Require(depot.Charcoal == 1 && depot.CopperIngots == 0 &&
+                    production.Smithy.Commission(ForgedTool.Cuirass, ToolMetal.Iron) &&
+                    production.SetTraining(Trade.Militia, true), "spear delivered, drill ordered");
+                step++;
+            }
+            else if (step == 7)
+            {
+                var soldier = Find(Trade.Militia);
+                if (soldier.Cuirass != ToolMetal.Iron || soldier.TrainingLevel < 1) return;
+                Require(depot.Charcoal == 0 && depot.IronIngots == 0 && !production.Smithy.HasMetalTools, "metal consumed, civilian tools unchanged");
+                training = soldier.DrillSeconds;
+                original = v.GetInstanceID();
+                Require(save.SaveVillage() && save.LoadVillage(), "reload equipment");
+                step++;
+            }
+            else if (step == 8)
+            {
+                var soldier = Find(Trade.Militia);
+                Require(soldier.Spear == ToolMetal.Copper && soldier.Cuirass == ToolMetal.Iron &&
+                    soldier.DrillSeconds >= training - .01f && jobs.Staffed(Trade.Smith) &&
+                    production.TrainingEnabled(Trade.Militia), "saved equipment and training");
+                Require(production.SetTraining(Trade.Militia, false) && production.Assign(Trade.Militia, false) &&
+                    soldier.Spear == ToolMetal.None && soldier.Cuirass == ToolMetal.None && soldier.TrainingLevel >= 1,
+                    "equipment returned, experience retained");
+                Require(production.Assign(Trade.Guard, true) && production.SetTraining(Trade.Guard, true), "reissue");
+                step++;
+            }
+            else if (step == 9)
+            {
+                var soldier = Find(Trade.Guard);
+                if (soldier.TrainingLevel < 2 || soldier.Drilling) return;
+                Require(soldier.Spear == ToolMetal.Copper && soldier.Cuirass == ToolMetal.Iron, "reissued equipment");
+                Debug.Log("MILITARY_PASS barracks, armory, forge, training, discharge, reissue and three reloads");
                 EditorApplication.Exit(0);
             }
         }

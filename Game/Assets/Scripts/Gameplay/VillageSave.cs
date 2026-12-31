@@ -112,7 +112,9 @@ namespace Echi.Gameplay
             for (var i = 0; i < data.residents.Length; i++)
             {
                 var person = data.residents[i];
-                if (person == null || (uint)person.ore > (uint)Ore.Iron || (uint)person.freight > (uint)Freight.Eggs || person.parcels < 0 ||
+                if (person == null || (uint)person.spear > 2 || (uint)person.cuirass > 2 ||
+                    !(person.drillSeconds >= 0 && person.drillSeconds <= WorkerController.FullTraining) ||
+                    (uint)person.ore > (uint)Ore.Iron || (uint)person.freight > (uint)Freight.Eggs || person.parcels < 0 ||
                     (!string.IsNullOrEmpty(person.heldFood) && person.heldFood != "berries" && person.heldFood != "mushrooms") ||
                     (person.freight == Freight.None) != (person.parcels == 0) || person.parentA < 0 || person.parentB < 0 ||
                     (person.parentA == 0) != (person.parentB == 0) ||
@@ -120,11 +122,18 @@ namespace Echi.Gameplay
                     (person.parentA != 0 && person.parentA == person.parentB))
                     throw new InvalidDataException();
             }
-            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.Barracks ||
-                (s.kind == VillageBuilding.Barracks ? data.era < 2 : s.kind >= VillageBuilding.Market && data.era < 3)) ||
-                data.sites.Count(s => s.kind == VillageBuilding.Barracks) > 1 ||
+            if (data.sites.Any(s => s == null || (uint)s.kind > (uint)VillageBuilding.TrainingGround ||
+                (s.kind >= VillageBuilding.Barracks ? data.era < 2 : s.kind >= VillageBuilding.Market && data.era < 3)) ||
+                data.sites.Where(s => s.kind >= VillageBuilding.Barracks).GroupBy(s => s.kind).Any(g => g.Count() > 1) ||
                 data.production?.staff?.Contains(Trade.Guard) == true &&
                 !data.sites.Any(s => s.kind == VillageBuilding.Barracks && s.state == ConstructionState.Complete)) throw new InvalidDataException();
+            bool Complete(VillageBuilding kind) => data.sites.Any(s => s.kind == kind && s.state == ConstructionState.Complete);
+            if ((data.forge?.HasStock == true || data.forge?.order is ForgedTool.Spear or ForgedTool.Cuirass ||
+                data.residents.Any(r => r.spear != ToolMetal.None || r.cuirass != ToolMetal.None)) &&
+                (!Complete(VillageBuilding.Armory) || !Complete(VillageBuilding.Forge))) throw new InvalidDataException();
+            if ((data.production?.drillMilitia == true || data.production?.drillGuards == true ||
+                data.residents.Any(r => r.drillSeconds > 0)) && !Complete(VillageBuilding.TrainingGround))
+                throw new InvalidDataException();
             var houses = data.sites.Count(s => s.kind == VillageBuilding.House);
             if (data.campaign.Any(i => i < 0 || i >= houses) ||
                 data.fields.Any(f => f.width < 1 || f.height < 1 || f.width > 15 || f.height > 15 ||

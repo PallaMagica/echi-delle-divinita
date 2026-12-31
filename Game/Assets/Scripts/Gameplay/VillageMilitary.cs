@@ -6,6 +6,35 @@ namespace Echi.Gameplay
     public sealed partial class VillageProduction
     {
         public ConstructionSite Barracks { get; private set; }
+        public ConstructionSite Armory { get; private set; }
+        public ConstructionSite TrainingGround { get; private set; }
+
+        internal static bool SupportBuilding(VillageBuilding kind) =>
+            kind is VillageBuilding.Armory or VillageBuilding.TrainingGround;
+        internal static bool Inspectable(VillageBuilding kind) => SupportBuilding(kind) || Job(kind) != Trade.None;
+        internal ConstructionSite Building(VillageBuilding kind) => kind switch
+        {
+            VillageBuilding.Armory => Armory,
+            VillageBuilding.TrainingGround => TrainingGround,
+            _ => Site(Job(kind))
+        };
+
+        public bool TrainingEnabled(Trade role) => TrainingGround?.IsComplete == true &&
+            (role == Trade.Militia ? state.drillMilitia : role == Trade.Guard && state.drillGuards);
+
+        public bool SetTraining(Trade role, bool enabled)
+        {
+            if (!Military(role) || enabled && TrainingGround?.IsComplete != true) return false;
+            if (role == Trade.Guard) state.drillGuards = enabled;
+            else state.drillMilitia = enabled;
+            return true;
+        }
+
+        private readonly Rally drillGround = new();
+        internal Vector2 DrillPost(Trade role, int slot) =>
+            drillGround.Position(Jobs.Roads, village.Entrance(TrainingGround.Plan, TrainingGround.transform.position),
+                slot, village) + Vector2.up * (role == Trade.Guard ? .18f : -.18f);
+
         internal static bool Military(Trade job) => job is Trade.Militia or Trade.Guard;
 
         // Reuse connected streets. Only a change to the network or the rally
@@ -65,6 +94,7 @@ namespace Echi.Gameplay
             else DrawCompany(Trade.Guard, "Guardie · caserma", fit > 0);
 
             if (fit == 0) GUILayout.Label("Libera un adulto da un incarico civile o attendi la guarigione dei malati.", VillageUITheme.Muted);
+            DrawReadiness();
             if (Jobs.Staffed(Trade.Militia) || Jobs.Staffed(Trade.Guard))
             {
                 GUILayout.Space(8);
@@ -75,9 +105,56 @@ namespace Echi.Gameplay
                     if (!Military(role)) continue;
                     var person = worker.Routine;
                     string status = person.Sick ? "Malattia" : person.ShouldRest || person.Resting ? "Riposo" :
-                        worker.PostBlocked ? "Percorso bloccato" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
+                        worker.PostBlocked ? "Percorso bloccato" : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
                     GUILayout.Label($"{person.Name} · {Role(role)} · {status}", VillageUITheme.Body);
+                    string level = worker.TrainingLevel switch { 2 => "Esperto", 1 => "Addestrato", _ => "Recluta" };
+                    GUILayout.Label($"{level} · {worker.DrillSeconds:0}/60 s · Lancia {Metal(worker.Spear)} · Corazza {Metal(worker.Cuirass)}", VillageUITheme.Muted);
                 }
+            }
+        }
+
+        private static string Metal(ToolMetal metal) => metal == ToolMetal.Iron ? "ferro" :
+            metal == ToolMetal.Copper ? "rame" : "—";
+
+        private void DrawReadiness()
+        {
+            GUILayout.Space(8);
+            GUILayout.Label("Addestramento", VillageUITheme.Title);
+            if (TrainingGround?.IsComplete != true)
+                GUILayout.Label("Completa il campo di addestramento in Costruzioni → Difesa.", VillageUITheme.Muted);
+            else
+            {
+                GUILayout.Label("Durante le esercitazioni il presidio si riduce. A 20 e 60 s la velocità in servizio aumenta del 5% e del 10%. Gli esperti tornano al posto.", VillageUITheme.Muted);
+                TrainingButton(Trade.Militia, "Milizia");
+                if (Barracks?.IsComplete == true) TrainingButton(Trade.Guard, "Guardie");
+            }
+            GUILayout.Space(8);
+            GUILayout.Label("Armeria", VillageUITheme.Title);
+            if (Armory?.IsComplete != true)
+            {
+                GUILayout.Label("Completa l’armeria in Costruzioni → Difesa.", VillageUITheme.Muted);
+                return;
+            }
+            var store = Stock.Tools;
+            GUILayout.Label($"Lance disponibili · {store.copperSpears} rame · {store.ironSpears} ferro", VillageUITheme.Body);
+            GUILayout.Label($"Corazze disponibili · {store.copperCuirasses} rame · {store.ironCuirasses} ferro", VillageUITheme.Body);
+            GUILayout.Label("Consegna automatica al presidio o al campo. Il ferro sostituisce il rame. Il congedo restituisce i pezzi.", VillageUITheme.Muted);
+            if (Forge?.IsComplete != true)
+                GUILayout.Label("Completa la fucina per produrre equipaggiamento.", VillageUITheme.Muted);
+            else
+            {
+                GUILayout.Label(MetalInventory, VillageUITheme.Muted);
+                Smithy.DrawEquipment();
+            }
+        }
+
+        private void TrainingButton(Trade role, string name)
+        {
+            bool training = TrainingEnabled(role);
+            if (GUILayout.Button(name + (training ? " · Sospendi esercitazioni" : " · Avvia esercitazioni"), VillageUITheme.QuietButton))
+            {
+                SetTraining(role, !training);
+                GUIUtility.ExitGUI();
             }
         }
 

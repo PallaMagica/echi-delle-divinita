@@ -17,7 +17,7 @@ namespace Echi.Gameplay
             ("Commercio", B.Market, new B?[] { B.Market }),
             ("Sanità e igiene", B.Fountain, new B?[] { B.Infirmary, B.Apothecary, B.Well, B.Fountain, B.Latrine }),
             ("Sapere", B.ResearchHall, new B?[] { B.ResearchHall }),
-            ("Difesa", B.Barracks, new B?[] { B.Barracks })
+            ("Difesa", B.Barracks, new B?[] { B.Barracks, B.Armory, B.TrainingGround })
         };
 
         private static readonly (string title, string icon)[] ConstructionTabs = System.Array.ConvertAll(
@@ -110,7 +110,7 @@ namespace Echi.Gameplay
         {
             string name = EntryName(kind);
             var job = VillageProduction.Job(kind);
-            var site = kind == B.Granary ? dev.Granary : kind == B.ResearchHall ? dev.ResearchHall : dev.Production.Site(job);
+            var site = kind == B.Granary ? dev.Granary : kind == B.ResearchHall ? dev.ResearchHall : dev.Production.Building(kind);
             if (site != null)
             {
                 menu.Footer(name, site.IsComplete ? Purpose(kind, dev) : "In costruzione");
@@ -168,6 +168,8 @@ namespace Echi.Gameplay
 
         private static string Purpose(B kind, VillageDevelopment dev) => kind switch
         {
+            B.Armory => "Distribuisce lance e corazze forgiate.",
+            B.TrainingGround => "Addestra milizia e guardie.",
             B.Barracks => "Accoglie le guardie. Costa 6 legni e 4 pietre.",
             B.Granary => $"+{dev.GranaryBonus} posti. Il grano dura il doppio.",
             B.Mill => "Macina il grano per ottenere farina.",

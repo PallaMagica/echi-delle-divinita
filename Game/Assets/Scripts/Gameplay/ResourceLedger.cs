@@ -95,6 +95,10 @@ namespace Echi.Gameplay
                     case ForgedTool.Axes: Tools.axes = Tools.metal; break;
                     case ForgedTool.Picks: Tools.picks = Tools.metal; break;
                     case ForgedTool.Sickles: Tools.sickles = Tools.metal; break;
+                    case ForgedTool.Spear:
+                    case ForgedTool.Cuirass:
+                        Tools.Store(Tools.order, Tools.metal);
+                        break;
                     default: return false;
                 }
                 Charcoal--;

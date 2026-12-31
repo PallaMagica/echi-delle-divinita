@@ -190,6 +190,7 @@ namespace Echi.Gameplay
                 int index = trades.LastIndexOf(trade);
                 int slot = RegularJobs + index;
                 var released = workers[slot];
+                if (VillageProduction.Military(trade)) released.ReturnEquipment();
                 trades.RemoveAt(index);
                 workers.RemoveAt(slot);
                 workers.Insert(RegularJobs + trades.Count, released);

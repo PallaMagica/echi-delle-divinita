@@ -41,6 +41,8 @@ namespace Echi.Gameplay
         private bool facingRight = true;
         private Trade displayedTrade;
         private static Sprite militiaBadge, guardBadge;
+        private static Sprite copperSpear, ironSpear, copperCuirass, ironCuirass;
+        private SpriteRenderer spear, cuirass;
         private bool working;
         private Gesture gesture;
         private float gestureStart = -10f;
@@ -241,8 +243,45 @@ namespace Echi.Gameplay
             return item;
         }
 
+        private void RenderEquipment(float height)
+        {
+            if (worker.Spear != ToolMetal.None)
+            {
+                if (spear == null) spear = CargoRenderer("Lancia");
+                if (ironSpear == null) ironSpear = Resources.Load<Sprite>("Buildings/iron_spear");
+                if (copperSpear == null) copperSpear = Resources.Load<Sprite>("Buildings/copper_spear");
+                spear.sprite = worker.Spear == ToolMetal.Iron ? ironSpear : copperSpear;
+                spear.sortingOrder = spriteRenderer.sortingOrder + 1;
+                // Rotate around the grip, four pixels below the centre of the shaft.
+                float thrust = worker.Drilling ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.time * 4f)), 4) : 0;
+                int side = facingRight ? 1 : -1;
+                var rotation = Quaternion.Euler(0, 0, -side * (8 + 65 * thrust));
+                spear.transform.localRotation = rotation;
+                spear.transform.localPosition = (new Vector3(side * (5 + 2 * thrust), height) +
+                    rotation * Vector3.up * 4) / 16f;
+                spear.enabled = true;
+            }
+            if (worker.Cuirass != ToolMetal.None)
+            {
+                if (cuirass == null) cuirass = CargoRenderer("Corazza");
+                if (ironCuirass == null) ironCuirass = Resources.Load<Sprite>("Buildings/iron_cuirass");
+                if (copperCuirass == null) copperCuirass = Resources.Load<Sprite>("Buildings/copper_cuirass");
+                cuirass.sprite = worker.Cuirass == ToolMetal.Iron ? ironCuirass : copperCuirass;
+                cuirass.sortingOrder = spriteRenderer.sortingOrder + 1;
+                cuirass.transform.localPosition = Vector3.up * (height + 1) / 16f;
+                cuirass.enabled = true;
+            }
+        }
+
+        private void HideEquipment()
+        {
+            if (spear != null) spear.enabled = false;
+            if (cuirass != null) cuirass.enabled = false;
+        }
+
         private void HideCargo()
         {
+            HideEquipment();
             if (load != null) load.enabled = false;
             if (unloading != null) unloading.enabled = false;
         }
@@ -270,13 +309,16 @@ namespace Echi.Gameplay
                 if (militiaBadge == null) militiaBadge = Resources.Load<Sprite>("Buildings/militia_badge");
                 if (guardBadge == null) guardBadge = Resources.Load<Sprite>("Buildings/guard_badge");
                 load.sprite = displayedTrade == Trade.Guard ? guardBadge : militiaBadge;
-                load.sortingOrder = spriteRenderer.sortingOrder + 1;
+                load.sortingOrder = spriteRenderer.sortingOrder + 2;
                 load.flipX = !facingRight;
                 float height = Activity == VillagerActivity.Walk && index % 2 == 1 ? 4 : 5;
-                load.transform.localPosition = new Vector3(facingRight ? 4 : -4, height) / 16f;
+                RenderEquipment(height);
+                int side = worker.Spear == ToolMetal.None ? 4 : -4;
+                load.transform.localPosition = new Vector3(facingRight ? side : -side, height) / 16f;
                 load.enabled = true;
                 return;
             }
+            HideEquipment();
             if (kind == CargoKind.None || (Activity != VillagerActivity.Walk && Activity != VillagerActivity.Idle))
             {
                 if (load != null) load.enabled = false;

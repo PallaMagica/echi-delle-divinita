@@ -157,6 +157,27 @@ namespace Echi.Gameplay
         }
         private float retryPost;
         internal bool PostBlocked => retryPost > Time.time;
+        public ToolMetal Spear { get; private set; }
+        public ToolMetal Cuirass { get; private set; }
+        public float DrillSeconds { get; private set; }
+        public const int FullTraining = 60;
+        public int TrainingLevel => DrillSeconds >= FullTraining ? 2 : DrillSeconds >= 20 ? 1 : 0;
+        public bool Drilling { get; private set; }
+
+        internal void ReturnEquipment()
+        {
+            if (Spear != ToolMetal.None || Cuirass != ToolMetal.None)
+            {
+                var store = village.Resources.Tools;
+                store.Store(ForgedTool.Spear, Spear);
+                store.Store(ForgedTool.Cuirass, Cuirass);
+                Spear = Cuirass = ToolMetal.None;
+            }
+            Drilling = false;
+            ActiveTrade = Trade.None;
+            retryPost = 0;
+        }
+
         internal int PostIndex { get; set; }
         internal int WorkforceSlot { get; set; } = -1;
         public int WorkerId { get { return GetInstanceID(); } }
@@ -186,6 +207,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot.Resident
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
+                spear = Spear, cuirass = Cuirass, drillSeconds = DrillSeconds,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
             foodGathering.Capture(data);
@@ -200,6 +222,9 @@ namespace Echi.Gameplay
         {
             transform.position = data.position;
             Routine?.Restore(data);
+            Spear = data.spear;
+            Cuirass = data.cuirass;
+            DrillSeconds = data.drillSeconds;
             ore = data.ore;
             carried = data.wood;
             Cargo = data.freight;
@@ -225,6 +250,7 @@ namespace Echi.Gameplay
         private FoodGathering foodGathering;
         internal void EndCareer()
         {
+            ReturnEquipment();
             StopRoadWork();
             target = preparationTree = null;
             construction = null;
@@ -262,8 +288,24 @@ namespace Echi.Gameplay
             if (VillageProduction.Military(job))
             {
                 if (PostBlocked) return;
-                if (movement.MoveTo(village.Development.Production.Post(job, PostIndex), Speed))
-                    ActiveTrade = job;
+                var command = village.Development.Production;
+                bool drill = TrainingLevel < 2 && command.TrainingEnabled(job);
+                var destination = drill ? command.DrillPost(job, PostIndex) : command.Post(job, PostIndex);
+                if (movement.MoveTo(destination, Speed * (1f + .05f * TrainingLevel)))
+                {
+                    var store = village.Resources.Tools;
+                    if (store.HasStock)
+                    {
+                        Spear = ForgeState.Issue(Spear, ref store.copperSpears, ref store.ironSpears);
+                        Cuirass = ForgeState.Issue(Cuirass, ref store.copperCuirasses, ref store.ironCuirasses);
+                    }
+                    if (drill)
+                    {
+                        Drilling = true;
+                        DrillSeconds = Mathf.Min(FullTraining, DrillSeconds + ManualSeconds);
+                    }
+                    else ActiveTrade = job;
+                }
                 else if (movement.Unreachable)
                 {
                     movement.ClearRoute();
@@ -351,6 +393,7 @@ namespace Echi.Gameplay
         private void Update()
         {
             if (Time.timeScale == 0f) return;
+            Drilling = false;
             ActiveTrade = Trade.None;
             mining = false;
             indoorsAtWork = false;
