@@ -13,7 +13,7 @@ namespace Echi.Gameplay
         internal sealed class Record
         {
             public Trade role;
-            public int number, turns;
+            public int number, turns, armySlot;
             public Formation formation;
             public CompanyOrder order;
             public Vector3Int first, second;
@@ -32,6 +32,9 @@ namespace Echi.Gameplay
         private readonly WorkerController[] members = new WorkerController[Capacity];
         public Trade Role => data.role;
         public int Number => data.number;
+        public int ArmySlot => data.armySlot;
+        public int Regiment => (ArmySlot - 1) / 4 + 1;
+        public int Battalion => (Regiment - 1) / 4 + 1;
         public int Count { get; private set; }
         public Formation Shape => data.formation;
         public int Turns => data.turns;
@@ -86,10 +89,12 @@ namespace Echi.Gameplay
             if (staff == null) return false;
             bool fighting = false;
             var used = new HashSet<int>();
+            var slots = new HashSet<int>();
             var names = new HashSet<(Trade, int)>();
             foreach (var r in records)
             {
                 if (r == null || !VillageProduction.Military(r.role) || r.number < 1 ||
+                    r.armySlot < 0 || r.armySlot > 0 && !slots.Add(r.armySlot) ||
                     !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||
                     (uint)r.order > (uint)CompanyOrder.Patrol || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
                     r.first.z != 0 || r.second.z != 0 || r.returning && r.order != CompanyOrder.Patrol ||
@@ -104,7 +109,8 @@ namespace Echi.Gameplay
                     if (slot != 0 && (slot < 1 || slot > staff.Length || staff[slot - 1] != r.role || !used.Add(slot))) return false;
                 if (used.Count == before) return false;
             }
-            return used.Count == System.Array.FindAll(staff, VillageProduction.Military).Length;
+            return (slots.Count == 0 || slots.Count == records.Length) &&
+                used.Count == System.Array.FindAll(staff, VillageProduction.Military).Length;
         }
 
         // Grow from the centre out so adding a recruit never shifts an existing position.
@@ -142,6 +148,13 @@ namespace Echi.Gameplay
 
         public bool Deploy(Formation shape, Vector3Int first, Vector3Int? second = null, int turns = 0)
         {
+            if (!CanDeploy(shape, first, second, turns)) return false;
+            ApplyOrder(shape, first, second, turns);
+            return true;
+        }
+
+        internal bool CanDeploy(Formation shape, Vector3Int first, Vector3Int? second, int turns)
+        {
             if (!CanStand(first, shape, turns) ||
                 second.HasValue && (first == second.Value || !CanStand(second.Value, shape, turns))) return false;
             for (int i = 0; i < Capacity; i++)
@@ -151,6 +164,11 @@ namespace Echi.Gameplay
                 var offset = Offset(shape, i, turns);
                 if (!member.CanMarch(first + offset, second + offset)) return false;
             }
+            return true;
+        }
+
+        internal void ApplyOrder(Formation shape, Vector3Int first, Vector3Int? second, int turns)
+        {
             data.formation = shape;
             data.turns = turns;
             data.order = second.HasValue ? CompanyOrder.Patrol : CompanyOrder.Hold;
@@ -158,7 +176,6 @@ namespace Echi.Gameplay
             data.second = second ?? first;
             data.returning = second.HasValue;
             ResumeMarch();
-            return true;
         }
 
         public void Recall()

@@ -12,7 +12,12 @@ public static class MilitaryPlayValidation
     private static int guard, militia;
     private static float training;
 
-    private static bool companies;
+    private static bool companies, army;
+    public static void RunArmy()
+    {
+        army = true;
+        Run();
+    }
     private static Vector3Int a, b;
     private static int[] roster;
 
@@ -63,6 +68,7 @@ public static class MilitaryPlayValidation
                 return;
             }
             if (combat) { CheckCombat(v); return; }
+            if (army) { CheckArmy(v); return; }
             if (companies) { CheckCompanies(v); return; }
             var jobs = v.Jobs;
             var production = v.Development.Production;
@@ -297,6 +303,71 @@ public static class MilitaryPlayValidation
             Debug.Log("COMBAT_PASS strikes, combat reload, casualty, memorial, reload, armor, victory, retreat, healing");
             EditorApplication.Exit(0);
         }
+    }
+
+    private static void CheckArmy(PrototypeBootstrap village)
+    {
+        var jobs = village.Jobs;
+        var units = jobs.Companies;
+        var production = village.Development.Production;
+        village.Population.SetArrivalsAllowed(false);
+        var command = new ArmyCommand();
+        if (step == 0)
+        {
+            Require(jobs.TrySetAssignments(0, 0, 0, 0), "release workers");
+            for (int i = 0; i < 126; i++) Require(village.DebugSpawnResident(village.VillageCenter), "spawn");
+            Require(production.RecruitBatch(Trade.Guard, 8) == 0 &&
+                production.RecruitBatch(Trade.Militia, 160) == 129 && jobs.Unassigned == 0, "limited recruitment");
+            Require(units.Count == 17 && units[16].Battalion == 2 && units[16].Regiment == 5, "hierarchy");
+            command.Select(units, units[0], CommandScope.Army);
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var center = map.WorldToCell(village.VillageCenter);
+            Require(command.Plan(center, Formation.ShieldWall, 0), "army space");
+            var last = units[16].Member(0).transform;
+            var home = last.position;
+            last.position = map.GetCellCenterWorld(center + Vector3Int.up * 200);
+            Require(!command.Commit() && units.All(u => u.Order == CompanyOrder.Garrison),
+                "last unreachable soldier cancels entire order");
+            last.position = home;
+            Require(command.Commit(), "army routes");
+            var positions = units.SelectMany(u => Enumerable.Range(0, u.Count).Select(u.Target)).ToArray();
+            Require(positions.Distinct().Count() == 129, "distinct destinations");
+            Require(!command.Plan(center + Vector3Int.up * 200, Formation.Line, 0) && !command.Commit() &&
+                positions.SequenceEqual(units.SelectMany(u => Enumerable.Range(0, u.Count).Select(u.Target))), "atomic rejection");
+            command.Select(units, units[0], CommandScope.Battalion);
+            Require(command.Units.Count == 16, "first battalion");
+            command.Recall();
+            Require(units.Take(16).All(u => u.Order == CompanyOrder.Garrison) &&
+                units[16].Order == CompanyOrder.Hold, "independent battalions");
+            command.Select(units, units[4], CommandScope.Regiment);
+            Require(command.Units.Count == 4 && command.BeginPatrol(center, Formation.ShieldWall, 1) &&
+                !command.Plan(center, Formation.ShieldWall, 1) &&
+                command.Plan(center + Vector3Int.right * 5, Formation.ShieldWall, 1) && command.Commit(), "regiment patrol");
+            units[5].Recall();
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload army");
+            step++;
+            return;
+        }
+        Require(units.Count == 17 && units[16].Battalion == 2 && units[16].Order == CompanyOrder.Hold &&
+            units.Count(u => u.Order == CompanyOrder.Patrol) == 3 && units[5].Order == CompanyOrder.Garrison &&
+            units[4].Regiment == 2 && units[4].Turns == 1, "restore mixed orders");
+        command.Select(units, units[16], CommandScope.Army);
+        command.Recall();
+        Require(units.All(u => u.Order == CompanyOrder.Garrison), "army recall");
+        // Simulate records written before army slots existed.
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var records = (Array)jobs.GetType().GetMethod("CaptureCompanies", flags).Invoke(jobs, null);
+        foreach (var record in records) record.GetType().GetField("armySlot").SetValue(record, 0);
+        jobs.GetType().GetMethod("RestoreCompanies", flags).Invoke(jobs, new object[] { records });
+        Require(units.Select(u => u.ArmySlot).SequenceEqual(Enumerable.Range(1, 17)), "legacy hierarchy");
+        for (int i = 129; i < 512; i++) Require(village.DebugSpawnResident(village.VillageCenter), "reinforcements");
+        Require(production.RecruitBatch(Trade.Militia, 383) == 383 && units.Count == 64, "four battalions");
+        command.Select(units, units[63], CommandScope.Army);
+        Require(command.Units.Sum(u => u.Count) == 512 && units[63].Battalion == 4, "full army");
+        Debug.Log("ARMY_PASS 129 deployed, independent battalions, patrol, recall, reload, legacy and 512 mobilised");
+        EditorApplication.Exit(0);
     }
 
     private static void CheckCompanies(PrototypeBootstrap village)

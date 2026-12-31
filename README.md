@@ -74,7 +74,9 @@ Nella terza era i costruttori liberi passano al lastricato.
 ## Difesa del villaggio
 
 Dalla fondazione apri **Lavori → Difesa** e premi **Mobilita**. Ogni ordine
-assegna alla milizia un adulto libero e in salute. Se tutti lavorano,
+assegna alla milizia un adulto libero e in salute. I pulsanti **+8** e
+**+32** reclutano fino al numero indicato, fermandosi quando finiscono
+gli adulti disponibili. Se tutti lavorano,
 riduci prima un incarico civile. I miliziani, riconoscibili dallo scudo
 rosso, si radunano sulle strade vicine al falò.
 
@@ -119,16 +121,29 @@ del 5%. A 60 secondi il bonus raggiunge il 10% e il soldato torna al
 presidio. L'esperienza appartiene alla persona e si conserva al congedo.
 L'organico mostra livello, progressi ed equipaggiamento individuale.
 
-### Compagnie e ordini sulla mappa
+### Squadre, reparti e ordini sulla mappa
 
-Milizia e guardie si organizzano separatamente in compagnie di massimo
+Milizia e guardie si organizzano separatamente in squadre (compagnie) di massimo
 otto persone. Una recluta entra nella prima compagnia del proprio corpo
 con un posto libero al presidio. Se tutte sono piene o in missione,
 si forma una nuova compagnia. Le compagnie vuote si sciolgono.
 
-Apri **Lavori → Difesa → Compagnie** e seleziona il gruppo oppure fai clic
-su un soldato visibile nella vista locale. Nel pannello in alto a destra
-premi il nome della formazione per scorrere linea, colonna, cuneo, quadrato,
+Apri **Lavori → Difesa → Squadre e reparti** e scegli una squadra oppure
+fai clic su un soldato nella vista locale. Nel pannello in alto a destra
+scegli a chi dare l'ordine.
+
+- **Squadra** comanda fino a 8 persone dello stesso corpo.
+- **Rep.** seleziona il reparto della squadra, fino a 4 squadre e 32 persone.
+- **Batt.** seleziona il battaglione, fino a 4 reparti e 128 persone.
+- **Esercito** seleziona tutti i battaglioni, inclusi milizia e guardie.
+
+I reparti si formano automaticamente in ordine di reclutamento. Una nuova
+squadra può occupare il posto di una sciolta senza rinumerare le altre.
+Un ordine successivo a una squadra lascia invariati quelli delle altre.
+Per intercettare un predone o avviare un assedio dal pannello torna a
+**Squadra**.
+
+Premi il nome della formazione per scorrere linea, colonna, cuneo, quadrato,
 ordine sparso e muro di scudi. Il pulsante accanto ruota lo schieramento
 di 90°. Le impostazioni si applicano quando confermi la destinazione.
 
@@ -138,6 +153,12 @@ di 90°. Le impostazioni si applicano quando confermi la destinazione.
   in servizio prima di invertire la marcia e ripete il percorso.
 - **Rientra** revoca l'ordine. Riprendono il presidio o le esercitazioni
   già attive per il corpo.
+
+Per gli ordini di gruppo ogni squadra mantiene la formazione scelta.
+Le squadre si dispongono attorno al punto indicato, ciascuna con celle
+riservate. Le pattuglie invertono la marcia indipendentemente per squadra.
+Se manca spazio o un percorso è impraticabile, tutte conservano gli
+ordini precedenti.
 
 L'anteprima indica in verde le posizioni libere ed esplorate e in arancione
 quelle da correggere. Al clic viene verificato anche il percorso di ciascun

@@ -12,7 +12,11 @@ namespace Echi.Gameplay
         private int turns;
         private static readonly string[] Facing = { "Nord", "Est", "Sud", "Ovest" };
         private Aim aim;
-        private Vector3Int firstPoint, cursor;
+        private Vector3Int cursor;
+        private readonly ArmyCommand command = new();
+        private int rosterVersion;
+        private bool free, planned;
+        private bool SquadOnly => command.Scope == CommandScope.Squad;
         private bool preview, confirmFight;
         private string commandError;
         private static readonly string[] Formations = { "Linea", "Colonna", "Cuneo", "Quadrato", "Ordine sparso", "Muro di scudi" };
@@ -23,7 +27,7 @@ namespace Echi.Gameplay
             {
                 float s = VillageUILayout.Scale;
                 float width = Mathf.Min(Screen.width - 16, 452 * s);
-                return new Rect(Screen.width - width - 8, VillageUILayout.Top + 8, width, (selectedCompany?.Order == CompanyOrder.Hold ? 252 : 206) * s);
+                return new Rect(Screen.width - width - 8, VillageUILayout.Top + 8, width, (SquadOnly && selectedCompany?.Order == CompanyOrder.Hold ? 296 : 250) * s);
             }
         }
 
@@ -35,13 +39,34 @@ namespace Echi.Gameplay
             selectedCompany = company;
             formation = company.Shape;
             turns = company.Turns;
+            SelectScope(CommandScope.Squad);
+        }
+
+        private void SelectScope(CommandScope scope)
+        {
+            command.Select(coordinator.Companies, selectedCompany, scope);
+            rosterVersion = coordinator.RosterVersion;
             BeginAim(Aim.None);
+        }
+
+        private void RefreshSelection()
+        {
+            if (selectedCompany == null || rosterVersion == coordinator.RosterVersion) return;
+            if (selectedCompany.Count == 0)
+            {
+                selectedCompany = null;
+                foreach (var unit in command.Units)
+                    if (unit.Count > 0) { selectedCompany = unit; break; }
+            }
+            if (selectedCompany != null) SelectScope(command.Scope);
         }
 
         private void BeginAim(Aim next)
         {
             confirmFight = false;
             aim = next;
+            planned = false;
+            if (next != Aim.PatrolEnd) command.Reset();
             preview = false;
             commandError = null;
         }
@@ -60,24 +85,27 @@ namespace Echi.Gameplay
             preview = false;
             if (HandleFortInput(position, overUI)) return true;
             if (operationOpen || Visiting || DebugOpen || village.Development.PlacingField) return false;
-            if (selectedCompany?.Count == 0) selectedCompany = null;
+            RefreshSelection();
             var mouse = Mouse.current;
             if (selectedCompany != null && mouse.rightButton.wasPressedThisFrame) return CancelCommand();
             if (overUI) return true;
             if (selectedCompany != null && aim != Aim.None)
             {
-                cursor = village.Terrain.GroundTilemap.WorldToCell(position);
-                preview = true;
-                if (!mouse.leftButton.wasPressedThisFrame) return true;
-                if (!selectedCompany.CanStand(cursor, formation, turns))
-                    commandError = "Scegli un’area esplorata e libera.";
-                else if (aim == Aim.PatrolStart)
+                var cell = village.Terrain.GroundTilemap.WorldToCell(position);
+                bool clicked = mouse.leftButton.wasPressedThisFrame;
+                if (!planned || cursor != cell || clicked)
                 {
-                    firstPoint = cursor;
-                    BeginAim(Aim.PatrolEnd);
+                    cursor = cell;
+                    planned = true;
+                    commandError = null;
+                    free = village.Exploration.Known(cursor) && (clicked && aim == Aim.PatrolStart
+                        ? command.BeginPatrol(cursor, formation, turns) : command.Plan(cursor, formation, turns));
                 }
-                else if (selectedCompany.Deploy(formation, aim == Aim.PatrolEnd ? firstPoint : cursor,
-                    aim == Aim.PatrolEnd ? cursor : null, turns)) BeginAim(Aim.None);
+                preview = true;
+                if (!clicked) return true;
+                if (!free) commandError = "Scegli un’area esplorata con più spazio.";
+                else if (aim == Aim.PatrolStart) BeginAim(Aim.PatrolEnd);
+                else if (command.Commit()) BeginAim(Aim.None);
                 else commandError = "Percorso bloccato o troppo lungo. Riprova.";
                 return true;
             }
@@ -95,7 +123,7 @@ namespace Echi.Gameplay
                     nearest = soldier;
                     best = delta.sqrMagnitude;
                 }
-            if (nearest != null && nearest.Company != selectedCompany)
+            if (nearest != null && (nearest.Company != selectedCompany || !SquadOnly))
             {
                 SelectCompany(nearest.Company);
                 return true;
@@ -168,7 +196,7 @@ namespace Echi.Gameplay
         private void DrawCommands()
         {
             DrawBattle();
-            if (selectedCompany?.Count == 0) selectedCompany = null;
+            RefreshSelection();
             var group = selectedCompany;
             if (group == null || group.Count == 0 || operationOpen || Camera.main == null ||
                 Camera.main.GetComponent<WorldCameraController>()?.IsMapView == true) return;
@@ -185,35 +213,63 @@ namespace Echi.Gameplay
                     Fill(new Rect(pixel.x - r, Screen.height - pixel.y - 2 * s, r * 2, 4 * s), color);
                     Fill(new Rect(pixel.x - 2 * s, Screen.height - pixel.y - r, 4 * s, r * 2), color);
                 }
-                bool free = preview && group.CanStand(cursor, formation, turns);
-                for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                if (preview && !free) Mark(map.GetCellCenterWorld(cursor), Warning, 10);
+                for (int index = 0; index < command.Units.Count; index++)
                 {
-                    var soldier = group.Member(i);
-                    if (soldier == null) continue;
-                    if (soldier.GetComponent<SpriteRenderer>().enabled)
-                        Mark(soldier.transform.position, Gold, 6);
-                    if (aim == Aim.None && group.Order != CompanyOrder.Garrison)
+                    var unit = command.Units[index];
+                    for (int i = 0; i < MilitaryCompany.Capacity; i++)
                     {
-                        Mark(map.GetCellCenterWorld(group.Target(i)), Success, 7);
-                        if (group.Order == CompanyOrder.Patrol)
+                        var soldier = unit.Member(i);
+                        if (soldier == null) continue;
+                        if (soldier.GetComponent<SpriteRenderer>().enabled)
+                            Mark(soldier.transform.position, Gold, 6);
+                        if (aim == Aim.None && unit.Order != CompanyOrder.Garrison)
                         {
-                            var other = group.Destination == group.First ? group.Second : group.First;
-                            Mark(map.GetCellCenterWorld(other + MilitaryCompany.Offset(group.Shape, i, group.Turns)), Bronze, 5);
+                            Mark(map.GetCellCenterWorld(unit.Target(i)), Success, 7);
+                            if (unit.Order == CompanyOrder.Patrol)
+                            {
+                                var other = unit.Destination == unit.First ? unit.Second : unit.First;
+                                Mark(map.GetCellCenterWorld(other + MilitaryCompany.Offset(unit.Shape, i, unit.Turns)), Bronze, 5);
+                            }
                         }
+                        if (aim == Aim.PatrolEnd)
+                            Mark(map.GetCellCenterWorld(command.Start[index] + MilitaryCompany.Offset(formation, i, turns)), Gold, 7);
+                        if (preview && free)
+                            Mark(map.GetCellCenterWorld(command.Preview[index] + MilitaryCompany.Offset(formation, i, turns)),
+                                Success, 8);
                     }
-                    if (aim == Aim.PatrolEnd)
-                        Mark(map.GetCellCenterWorld(firstPoint + MilitaryCompany.Offset(formation, i, turns)), Gold, 7);
-                    if (preview)
-                        Mark(map.GetCellCenterWorld(cursor + MilitaryCompany.Offset(formation, i, turns)),
-                            free ? Success : Warning, 8);
                 }
             }
 
             DrawPanel(panel);
             float w = panel.width - 32 * s;
             Rect Row(float y, float height, float start = 0, float portion = 1) =>
-                new(panel.x + 16 * s + start * w, panel.y + y * s, w * portion, height * s);
-            GUI.Label(Row(10, 32, 0, .9f), $"{group.Name} · {group.Count} · {group.Status}", Title);
+                new(panel.x + 16 * s + start * w, panel.y + (y >= 47 ? y + 44 : y) * s, w * portion, height * s);
+            int total = 0, deployed = 0;
+            foreach (var unit in command.Units)
+            {
+                total += unit.Count;
+                if (unit.Order != CompanyOrder.Garrison) deployed++;
+            }
+            string title = command.Scope switch
+            {
+                CommandScope.Army => "Esercito",
+                CommandScope.Battalion => $"Battaglione {group.Battalion}",
+                CommandScope.Regiment => $"Reparto {group.Regiment}",
+                _ => group.Name
+            };
+            GUI.Label(Row(10, 32, 0, .9f), SquadOnly ? $"{title} · {total} · {group.Status}" :
+                $"{title} · {total} soldati", Title);
+            void ScopeButton(int index, string label)
+            {
+                var scope = (CommandScope)index;
+                if (GUI.Button(Row(46, 37, index * .252f, .244f), label,
+                    scope == command.Scope ? ScreenButton : ScreenQuietButton)) SelectScope(scope);
+            }
+            ScopeButton(0, "Squadra");
+            ScopeButton(1, $"Rep. {group.Regiment}");
+            ScopeButton(2, $"Batt. {group.Battalion}");
+            ScopeButton(3, "Esercito");
             if (GUI.Button(Row(8, 34, .91f, .09f), "×", ScreenQuietButton))
             {
                 selectedCompany = null;
@@ -223,14 +279,12 @@ namespace Echi.Gameplay
             if (GUI.Button(Row(47, 39, 0, .66f), Formations[(int)formation] + "   ›", ScreenQuietButton))
             {
                 formation = (Formation)(((int)formation + 1) % Formations.Length);
-                if (aim == Aim.PatrolEnd) BeginAim(Aim.PatrolStart);
-                commandError = null;
+                BeginAim(aim == Aim.PatrolEnd ? Aim.PatrolStart : aim);
             }
             if (GUI.Button(Row(47, 39, .68f, .32f), Facing[turns] + "   ›", ScreenQuietButton))
             {
                 turns = (turns + 1) % 4;
-                if (aim == Aim.PatrolEnd) BeginAim(Aim.PatrolStart);
-                commandError = null;
+                BeginAim(aim == Aim.PatrolEnd ? Aim.PatrolStart : aim);
             }
             if (GUI.Button(Row(93, 42, 0, .32f), "Schiera", aim == Aim.Hold ? ScreenButton : ScreenQuietButton))
                 BeginAim(Aim.Hold);
@@ -238,7 +292,7 @@ namespace Echi.Gameplay
                 BeginAim(Aim.PatrolStart);
             if (GUI.Button(Row(93, 42, .68f, .32f), "Rientra", ScreenQuietButton))
             {
-                group.Recall();
+                command.Recall();
                 BeginAim(Aim.None);
             }
             string hint = aim switch
@@ -248,20 +302,27 @@ namespace Echi.Gameplay
                 Aim.PatrolEnd => "Indica la seconda tappa della pattuglia.",
                 _ => "Scegli la formazione e impartisci un ordine."
             };
-            if (aim == Aim.None && group.Order != CompanyOrder.Garrison)
+            if (aim == Aim.None && deployed > 0)
             {
-                int present = 0, resting = 0, blocked = 0;
+                int present = 0, resting = 0, blocked = 0, assigned = 0;
+                foreach (var unit in command.Units)
                 for (int i = 0; i < MilitaryCompany.Capacity; i++)
                 {
-                    var soldier = group.Member(i);
-                    if (soldier == null) continue;
+                    var soldier = unit.Member(i);
+                    if (soldier == null || unit.Order == CompanyOrder.Garrison) continue;
+                    assigned++;
                     if (soldier.Routine.ShouldRest) resting++;
                     else if (soldier.PostBlocked) blocked++;
-                    else if (soldier.ActiveTrade == group.Role) present++;
+                    else if (soldier.ActiveTrade == unit.Role) present++;
                 }
-                hint = $"Arrivati {present}/{group.Count} · A riposo {resting} · Bloccati {blocked}";
+                hint = $"Arrivati {present}/{assigned} · A riposo {resting} · Bloccati {blocked}";
             }
             GUI.Label(Row(141, 27), commandError ?? hint, Body);
+            if (!SquadOnly)
+            {
+                GUI.Label(Row(168, 27), $"Squadre in missione {deployed}/{command.Units.Count} · {group.Name} selezionata", Muted);
+                return;
+            }
             if (group.Order != CompanyOrder.Hold || aim != Aim.None)
             {
                 GUI.Label(Row(168, 27), "Esc o tasto destro per annullare o chiudere.", Muted);

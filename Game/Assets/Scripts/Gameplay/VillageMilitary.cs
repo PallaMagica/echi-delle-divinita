@@ -75,6 +75,14 @@ namespace Echi.Gameplay
             return militia.Position(Jobs.Roads, village.VillageCenter, slot, village) - Vector2.up * .18f;
         }
 
+        public int RecruitBatch(Trade role, int requested)
+        {
+            int recruited = 0;
+            if (Military(role))
+                while (recruited < requested && Assign(role, true)) recruited++;
+            return recruited;
+        }
+
         internal void DrawMilitary()
         {
             int fit = 0;
@@ -102,11 +110,11 @@ namespace Echi.Gameplay
             if (Jobs.Companies.Count > 0)
             {
                 GUILayout.Space(8);
-                GUILayout.Label("Compagnie", VillageUITheme.Title);
-                GUILayout.Label("Schiera fino a 8 persone e attendi l’arrivo per affrontare un predone. I caduti sono permanenti.", VillageUITheme.Muted);
+                GUILayout.Label("Squadre e reparti", VillageUITheme.Title);
+                GUILayout.Label("Seleziona una squadra per comandare anche il reparto, il battaglione o tutto l’esercito. I caduti sono permanenti.", VillageUITheme.Muted);
                 foreach (var group in Jobs.Companies)
                 {
-                    if (GUILayout.Button($"{group.Name} · {group.Count}/8 · {group.Status}   ›", VillageUITheme.QuietButton))
+                    if (GUILayout.Button($"Batt. {group.Battalion} · Rep. {group.Regiment} · {group.Name} · {group.Count}/8 · {group.Status}   ›", VillageUITheme.QuietButton))
                     {
                         village.GetComponent<PrototypeUI>().SelectCompany(group);
                         GUIUtility.ExitGUI();
@@ -193,6 +201,16 @@ namespace Echi.Gameplay
             if (GUILayout.Button(role == Trade.Militia ? "Mobilita" : "Recluta", VillageUITheme.Button))
             {
                 Assign(role, true);
+                GUIUtility.ExitGUI();
+            }
+            if (GUILayout.Button("+8", VillageUITheme.QuietButton))
+            {
+                RecruitBatch(role, 8);
+                GUIUtility.ExitGUI();
+            }
+            if (GUILayout.Button("+32", VillageUITheme.QuietButton))
+            {
+                RecruitBatch(role, 32);
                 GUIUtility.ExitGUI();
             }
             GUI.enabled = enabled && total > 0;

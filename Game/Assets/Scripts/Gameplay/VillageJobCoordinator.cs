@@ -157,9 +157,11 @@ namespace Echi.Gameplay
 
         private readonly List<MilitaryCompany> companies = new();
         public IReadOnlyList<MilitaryCompany> Companies => companies;
+        internal int RosterVersion { get; private set; }
 
         private void Enlist(WorkerController worker, Trade role)
         {
+            RosterVersion++;
             foreach (var group in companies)
             {
                 if (group.Role != role || group.Order != CompanyOrder.Garrison || group.Count == MilitaryCompany.Capacity) continue;
@@ -169,7 +171,11 @@ namespace Echi.Gameplay
             int number = 1;
             foreach (var existing in companies)
                 if (existing.Role == role) number = Mathf.Max(number, existing.Number + 1);
-            var company = new MilitaryCompany(new MilitaryCompany.Record { role = role, number = number });
+            int slot = 1;
+            var occupied = new HashSet<int>();
+            foreach (var existing in companies) occupied.Add(existing.ArmySlot);
+            while (occupied.Contains(slot)) slot++;
+            var company = new MilitaryCompany(new MilitaryCompany.Record { role = role, number = number, armySlot = slot });
             companies.Add(company);
             company.Join(worker, 0);
         }
@@ -178,6 +184,7 @@ namespace Echi.Gameplay
         {
             var company = person.Company;
             if (company == null) return;
+            RosterVersion++;
             company.Leave(person);
             if (company.Count == 0) companies.Remove(company);
         }
@@ -191,6 +198,8 @@ namespace Echi.Gameplay
             companies.Clear();
             foreach (var record in saved)
             {
+                // Older villages stored companies in recruitment order without a hierarchy.
+                if (record.armySlot == 0) record.armySlot = companies.Count + 1;
                 var group = new MilitaryCompany(record);
                 companies.Add(group);
                 for (int i = 0; i < record.seats.Length; i++)
