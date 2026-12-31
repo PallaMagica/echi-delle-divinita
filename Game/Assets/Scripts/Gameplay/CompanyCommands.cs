@@ -13,7 +13,7 @@ namespace Echi.Gameplay
         private static readonly string[] Facing = { "Nord", "Est", "Sud", "Ovest" };
         private Aim aim;
         private Vector3Int firstPoint, cursor;
-        private bool preview;
+        private bool preview, confirmFight;
         private string commandError;
         private static readonly string[] Formations = { "Linea", "Colonna", "Cuneo", "Quadrato", "Ordine sparso", "Muro di scudi" };
 
@@ -23,7 +23,7 @@ namespace Echi.Gameplay
             {
                 float s = VillageUILayout.Scale;
                 float width = Mathf.Min(Screen.width - 16, 452 * s);
-                return new Rect(Screen.width - width - 8, VillageUILayout.Top + 8, width, 206 * s);
+                return new Rect(Screen.width - width - 8, VillageUILayout.Top + 8, width, (selectedCompany?.Order == CompanyOrder.Hold ? 252 : 206) * s);
             }
         }
 
@@ -40,6 +40,7 @@ namespace Echi.Gameplay
 
         private void BeginAim(Aim next)
         {
+            confirmFight = false;
             aim = next;
             preview = false;
             commandError = null;
@@ -48,7 +49,7 @@ namespace Echi.Gameplay
         private bool CancelCommand()
         {
             if (selectedCompany == null) return false;
-            if (aim == Aim.None) selectedCompany = null;
+            if (aim == Aim.None && !confirmFight) selectedCompany = null;
             BeginAim(Aim.None);
             return true;
         }
@@ -102,8 +103,33 @@ namespace Echi.Gameplay
             return false;
         }
 
+        private void DrawBattle()
+        {
+            var fight = village?.Battle;
+            if (fight?.Company == null || Event.current.type != EventType.Repaint || operationOpen) return;
+            var camera = Camera.main;
+            if (camera == null || camera.GetComponent<WorldCameraController>()?.IsMapView == true) return;
+            float s = VillageUILayout.Scale;
+            void Bar(Vector2 position, float fraction, Color color)
+            {
+                var point = camera.WorldToScreenPoint(position + Vector2.up * 1.15f);
+                var rect = new Rect(point.x - 15 * s, Screen.height - point.y, 30 * s, 5 * s);
+                Fill(rect, Color.black);
+                Fill(new Rect(rect.x + s, rect.y + s, 28 * s * fraction, 3 * s), color);
+            }
+            Bar(fight.Position, (float)fight.EnemyHealth / Skirmish.MaxHealth, new Color(1, .27f, .22f));
+            for (int i = 0; i < MilitaryCompany.Capacity; i++)
+            {
+                var w = fight.Company.Member(i);
+                if (w != null && w.ActiveTrade == fight.Company.Role)
+                    Bar(w.transform.position, w.Vitality / 100f, Success);
+            }
+        }
+
         private void DrawCommands()
         {
+            DrawBattle();
+            if (selectedCompany?.Count == 0) selectedCompany = null;
             var group = selectedCompany;
             if (group == null || group.Count == 0 || operationOpen || Camera.main == null ||
                 Camera.main.GetComponent<WorldCameraController>()?.IsMapView == true) return;
@@ -197,7 +223,35 @@ namespace Echi.Gameplay
                 hint = $"Arrivati {present}/{group.Count} · A riposo {resting} · Bloccati {blocked}";
             }
             GUI.Label(Row(141, 27), commandError ?? hint, Body);
-            GUI.Label(Row(168, 27), "Esc o tasto destro per annullare o chiudere.", Muted);
+            if (group.Order != CompanyOrder.Hold || aim != Aim.None)
+            {
+                GUI.Label(Row(168, 27), "Esc o tasto destro per annullare o chiudere.", Muted);
+                return;
+            }
+            var fight = village.Battle;
+            if (fight.Company != null)
+            {
+                GUI.Label(Row(168, 27), $"Predone · {fight.EnemyHealth}/{Skirmish.MaxHealth} PV contro {fight.Company.Name}", Body);
+                GUI.Label(Row(197, 38), "Un nuovo ordine alla compagnia la ritira.", Muted);
+                return;
+            }
+            if (group.NeedsRecovery)
+            {
+                GUI.Label(Row(168, 27), "Attendi la guarigione dei feriti gravi.", Muted);
+                GUI.Label(Row(197, 38), "Tornano in servizio sopra 50 PV.", Body);
+                return;
+            }
+            GUI.Label(Row(168, 27), confirmFight ? "I caduti sono definitivi. Esc per annullare." :
+                "Attendi l’arrivo dei soldati. Rischio di morte.", Muted);
+            if (GUI.Button(Row(201, 38), confirmFight ? "Conferma lo scontro" : "Intercetta un predone", ScreenButton))
+            {
+                commandError = null;
+                if (!confirmFight) { confirmFight = true; return; }
+                confirmFight = false;
+                if (!fight.Intercept(group))
+                    commandError = village.Jobs.Workers.Count < 2 ? "Servono almeno due adulti in servizio." :
+                        "Attendi lo schieramento o cambia zona.";
+            }
         }
     }
 }

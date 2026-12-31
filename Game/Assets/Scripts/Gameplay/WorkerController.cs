@@ -183,6 +183,30 @@ namespace Echi.Gameplay
         public float DrillSeconds { get; private set; }
         public const int FullTraining = 60;
         public int TrainingLevel => DrillSeconds >= FullTraining ? 2 : DrillSeconds >= 20 ? 1 : 0;
+        public const float StrikeInterval = 1.65f;
+        private float wounds;
+        public int Vitality => Mathf.CeilToInt(100 - wounds);
+        internal bool Recovering => wounds >= 50 && Company?.Battle == null;
+        internal float AttackDelay { get; private set; }
+        internal float Swing => Skirmish.Swing(attackUntil);
+        internal bool Hit => Time.time < hitUntil;
+        internal bool StrikeRight { get; private set; }
+        private float attackUntil, hitUntil;
+
+        internal void Strike(float dx)
+        {
+            StrikeRight = dx >= 0;
+            attackUntil = Time.time + .35f;
+            AttackDelay = StrikeInterval;
+        }
+
+        internal bool Wound(int damage)
+        {
+            hitUntil = Time.time + .2f;
+            wounds += damage;
+            return wounds >= 100;
+        }
+
         public bool Drilling { get; private set; }
 
         internal void ReturnEquipment()
@@ -229,6 +253,7 @@ namespace Echi.Gameplay
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
                 spear = Spear, cuirass = Cuirass, drillSeconds = DrillSeconds,
+                wounds = this.wounds, attackDelay = AttackDelay,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
             foodGathering.Capture(data);
@@ -246,6 +271,8 @@ namespace Echi.Gameplay
             Spear = data.spear;
             Cuirass = data.cuirass;
             DrillSeconds = data.drillSeconds;
+            wounds = data.wounds;
+            AttackDelay = data.attackDelay;
             ore = data.ore;
             carried = data.wood;
             Cargo = data.freight;
@@ -427,6 +454,9 @@ namespace Echi.Gameplay
         private void Update()
         {
             if (Time.timeScale == 0f) return;
+            if (AttackDelay > 0) AttackDelay = Mathf.Max(0, AttackDelay - Time.deltaTime);
+            if (wounds > 0 && Company?.Battle == null)
+                wounds = Mathf.Max(0, wounds - Time.deltaTime * (Routine.Resting ? 1f : .4f));
             Drilling = false;
             ActiveTrade = Trade.None;
             mining = false;

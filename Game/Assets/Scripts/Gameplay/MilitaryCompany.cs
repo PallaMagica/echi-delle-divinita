@@ -17,12 +17,18 @@ namespace Echi.Gameplay
             public Formation formation;
             public CompanyOrder order;
             public Vector3Int first, second;
-            public bool returning;
+            public bool returning, engaged;
+            public Skirmish.Encounter encounter;
             // One-based specialist positions. Zero is a vacancy, including after retirement.
             public int[] seats = new int[Capacity];
         }
 
         private readonly Record data;
+        internal Skirmish Battle { get; set; }
+        internal void RestoreBattle(Skirmish battle)
+        {
+            if (data.engaged) battle.Begin(this, data.encounter);
+        }
         private readonly WorkerController[] members = new WorkerController[Capacity];
         public Trade Role => data.role;
         public int Number => data.number;
@@ -34,8 +40,18 @@ namespace Echi.Gameplay
         public Vector3Int Second => data.second;
         public Vector3Int Destination => data.returning ? First : Order == CompanyOrder.Patrol ? Second : First;
         public string Name => (Role == Trade.Militia ? "Milizia " : "Guardie ") + Number;
-        public string Status => Order == CompanyOrder.Patrol ? "Pattuglia" :
+        public string Status => Battle != null ? "In battaglia" : Order == CompanyOrder.Patrol ? "Pattuglia" :
             Order == CompanyOrder.Hold ? "Schieramento" : "Presidio";
+        internal bool NeedsRecovery
+        {
+            get
+            {
+                foreach (var member in members)
+                    if (member != null && member.Recovering) return true;
+                return false;
+            }
+        }
+
         public WorkerController Member(int seat) => members[seat];
 
         internal MilitaryCompany(Record record) => data = record;
@@ -52,13 +68,15 @@ namespace Echi.Gameplay
         {
             members[person.CompanySeat] = null;
             person.Company = null;
-            Count--;
+            if (--Count == 0) Battle?.End("Compagnia dispersa");
         }
 
         internal Record Capture(int regularJobs)
         {
             for (int i = 0; i < Capacity; i++)
                 data.seats[i] = members[i] == null ? 0 : members[i].WorkforceSlot - regularJobs + 1;
+            data.engaged = Battle != null;
+            data.encounter = Battle?.Capture();
             return data;
         }
 
@@ -66,6 +84,7 @@ namespace Echi.Gameplay
         {
             if (records == null || records.Length == 0) return true; // Pre-company saves.
             if (staff == null) return false;
+            bool fighting = false;
             var used = new HashSet<int>();
             var names = new HashSet<(Trade, int)>();
             foreach (var r in records)
@@ -75,6 +94,11 @@ namespace Echi.Gameplay
                     (uint)r.order > (uint)CompanyOrder.Patrol || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
                     r.first.z != 0 || r.second.z != 0 || r.returning && r.order != CompanyOrder.Patrol ||
                     r.order == CompanyOrder.Patrol && r.first == r.second) return false;
+                if (r.engaged)
+                {
+                    if (fighting || r.order != CompanyOrder.Hold || r.encounter == null || !r.encounter.Valid) return false;
+                    fighting = true;
+                }
                 int before = used.Count;
                 foreach (int slot in r.seats)
                     if (slot != 0 && (slot < 1 || slot > staff.Length || staff[slot - 1] != r.role || !used.Add(slot))) return false;
@@ -146,6 +170,7 @@ namespace Echi.Gameplay
 
         private void ResumeMarch()
         {
+            Battle?.End("Ritirata");
             foreach (var member in members) if (member != null) member.ResumeMarch();
         }
 

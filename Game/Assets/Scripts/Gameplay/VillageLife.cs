@@ -84,10 +84,7 @@ namespace Echi.Gameplay
                         Announce(resident, "Pensionamento", person.Name + " lascia il lavoro." + change);
                 }
                 if (person.Age < person.Lifespan) continue;
-                var entry = $"{person.Name} · {person.Age} anni";
-                memorial.Insert(0, entry);
-                if (memorial.Count > 20) memorial.RemoveAt(20);
-                Deaths++;
+                Remember(person, "");
                 Retirees--;
                 Announce(resident, "In ricordo di " + person.Name, $"Il villaggio dà l’ultimo saluto a {person.Name}. Aveva {person.Age} anni.");
                 Village.LoseResident(resident);
@@ -114,6 +111,21 @@ namespace Echi.Gameplay
                     return;
                 }
             }
+        }
+
+        private void Remember(ResidentRoutine person, string cause)
+        {
+            memorial.Insert(0, $"{person.Name} · {person.Age} anni{cause}");
+            if (memorial.Count > 20) memorial.RemoveAt(20);
+            Deaths++;
+        }
+
+        internal void Fallen(WorkerController resident)
+        {
+            Village.Jobs.Retire(resident, Village.Development);
+            Remember(resident.Routine, " · In battaglia");
+            Announce(resident, "Caduti in battaglia", resident.Routine.Name + " ha perso la vita difendendo il villaggio.");
+            Village.LoseResident(resident);
         }
 
         internal void Announce(WorkerController resident, string title, string detail, VillageMessenger.Kind kind = VillageMessenger.Kind.Village)
@@ -287,7 +299,7 @@ namespace Echi.Gameplay
         private ConstructionSite Home => HouseNumber == 0 ? null : life.Village.Houses[HouseNumber - 1];
         private VillageJobCoordinator Jobs => life.Village.Jobs;
         internal bool Sheltered => Resting || worker.UnderRoof;
-        internal bool Sick => life.Village?.Health?.Resting(EconomyId) == true;
+        internal bool Sick => worker.Recovering || life.Village?.Health?.Resting(EconomyId) == true;
         internal float OutdoorRate => life.Village?.Health?.OutdoorRate(EconomyId) ?? 1f;
         public bool ShouldRest
         {
@@ -487,6 +499,7 @@ namespace Echi.Gameplay
 
         internal string Activity(bool compact)
         {
+            if (worker.Recovering) return "In convalescenza";
             if (Resting) return compact ? "Riposa" : indoors ? "Dorme in casa" : "Riposa all’aperto";
             if (walking) return indoors ? "Rientra a casa" : "Va al falò";
             if (ShouldRest) return "Conclude il turno";
@@ -536,6 +549,7 @@ namespace Echi.Gameplay
                 GUILayout.Label(life.Village.Economy.Shopping.Describe(EconomyId), VillageUITheme.Muted);
                 if (!IsChild) GUILayout.Label(life.Village.Economy.Payroll.Describe(EconomyId), VillageUITheme.Muted);
             }
+            if (worker.Vitality < 100) GUILayout.Label($"Ferite · Salute {worker.Vitality}/100", VillageUITheme.Body);
             if (BornHere) GUILayout.Label("Genitori · " + Parents, VillageUITheme.Muted);
             if (IsChild)
             {

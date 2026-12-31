@@ -43,6 +43,7 @@ namespace Echi.Gameplay
         private static Sprite militiaBadge, guardBadge;
         private static Sprite copperSpear, ironSpear, copperCuirass, ironCuirass;
         private SpriteRenderer spear, cuirass;
+        private bool reactingToBlow;
         private bool working;
         private Gesture gesture;
         private float gestureStart = -10f;
@@ -187,7 +188,16 @@ namespace Echi.Gameplay
                 stage == "elder" ? .18f : stage == "child" || stage == "toddler" ? .105f : .12f;
             var index = Activity == VillagerActivity.Idle ? IdleFrameIndex(animationTime) :
                 Mathf.FloorToInt(animationTime / secondsPerFrame) % frames.Length;
+            float swing = worker == null || worker.AttackDelay <= 0 ? 0 : worker.Swing;
+            if (swing > 0) facingRight = worker.StrikeRight;
             spriteRenderer.flipX = !facingRight;
+            if (swing > 0 || reactingToBlow || worker != null && worker.Vitality < 100 && worker.Hit)
+            {
+                bool hit = worker != null && worker.Hit;
+                spriteRenderer.color = hit ? new Color(1, .4f, .35f) : Color.white;
+                transform.localRotation = Quaternion.Euler(0, 0, (facingRight ? 1 : -1) * (hit ? 10 : -16 * swing));
+                reactingToBlow = hit || swing > 0;
+            }
             var frame = frames[index];
             var role = worker != null ? worker.VisualTrade : Trade.None;
             var cargo = worker != null ? worker.CargoFor(role) : CargoKind.None;
@@ -253,7 +263,7 @@ namespace Echi.Gameplay
                 spear.sprite = worker.Spear == ToolMetal.Iron ? ironSpear : copperSpear;
                 spear.sortingOrder = spriteRenderer.sortingOrder + 1;
                 // Rotate around the grip, four pixels below the centre of the shaft.
-                float thrust = worker.Drilling ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.time * 4f)), 4) : 0;
+                float thrust = worker.Drilling ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.time * 4f)), 4) : worker.Swing;
                 int side = facingRight ? 1 : -1;
                 var rotation = Quaternion.Euler(0, 0, -side * (8 + 65 * thrust));
                 spear.transform.localRotation = rotation;

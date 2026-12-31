@@ -115,6 +115,7 @@ namespace Echi.Gameplay
             {
                 var person = data.residents[i];
                 if (person == null || (uint)person.spear > 2 || (uint)person.cuirass > 2 ||
+                    !(person.wounds >= 0 && person.wounds < 100 && person.attackDelay >= 0 && person.attackDelay <= WorkerController.StrikeInterval) ||
                     !(person.drillSeconds >= 0 && person.drillSeconds <= WorkerController.FullTraining) ||
                     (uint)person.ore > (uint)Ore.Iron || (uint)person.freight > (uint)Freight.Eggs || person.parcels < 0 ||
                     (!string.IsNullOrEmpty(person.heldFood) && person.heldFood != "berries" && person.heldFood != "mushrooms") ||

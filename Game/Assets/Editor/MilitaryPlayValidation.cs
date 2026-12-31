@@ -16,6 +16,14 @@ public static class MilitaryPlayValidation
     private static Vector3Int a, b;
     private static int[] roster;
 
+    private static bool combat;
+    private static int enemyHealth, health;
+    public static void RunCombat()
+    {
+        combat = true;
+        Run();
+    }
+
     public static void RunCompanies()
     {
         companies = true;
@@ -54,6 +62,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (combat) { CheckCombat(v); return; }
             if (companies) { CheckCompanies(v); return; }
             var jobs = v.Jobs;
             var production = v.Development.Production;
@@ -187,6 +196,107 @@ public static class MilitaryPlayValidation
             }
         }
         catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+    }
+
+    private static void CheckCombat(PrototypeBootstrap village)
+    {
+        var jobs = village.Jobs;
+        var battle = village.Battle;
+        var production = village.Development.Production;
+        var save = village.GetComponent<VillageSave>();
+        village.Population.SetArrivalsAllowed(false);
+        if (village.Resources.StoredFood < 10) village.Resources.DepositFood(10);
+        Time.timeScale = 4;
+        if (step == 0)
+        {
+            Require(Resources.Load<Sprite>("Buildings/raider") != null, "enemy artwork");
+            Require(jobs.TrySetAssignments(0, 0, 0, 0) && production.Assign(Trade.Militia, true), "mobilize");
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var origin = map.WorldToCell(village.VillageCenter);
+            var squad = jobs.Companies.Single();
+            Require(!battle.Intercept(squad), "no ambush at home");
+            a = (from x in Enumerable.Range(-6, 13) from y in Enumerable.Range(-6, 13)
+                let cell = origin + new Vector3Int(x, y)
+                where Enumerable.Range(0, 5).All(n => squad.CanStand(cell + Vector3Int.up * n, Formation.Line)) &&
+                    squad.CanStand(cell + Vector3Int.left, Formation.Line)
+                orderby x*x+y*y select cell).First();
+            Require(squad.Deploy(Formation.Line, a), "hold");
+            step++;
+        }
+        else if (step == 1)
+        {
+            if (!battle.Intercept(jobs.Companies.Single())) return;
+            Require(!battle.Intercept(jobs.Companies.Single()), "no overlapping encounter");
+            step++;
+        }
+        else if (step == 2)
+        {
+            var soldier = jobs.Companies.Single().Member(0);
+            if (soldier.Vitality > 50) return;
+            health = soldier.Vitality;
+            enemyHealth = battle.EnemyHealth;
+            Require(health == 49 && enemyHealth < Skirmish.MaxHealth, "three unarmored hits");
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload combat");
+            step++;
+        }
+        else if (step == 3)
+        {
+            Require(battle.Company == jobs.Companies.Single() && battle.EnemyHealth == enemyHealth &&
+                battle.Company.Member(0).Vitality == health, "resume combat with severe wounds");
+            step++;
+        }
+        else if (step == 4)
+        {
+            if (battle.Company != null) return;
+            Require(village.Life.Deaths == 1 && village.Population.Current == 2 && jobs.Workers.Count == 2 &&
+                jobs.Companies.Count == 0 && village.Life.Memorial[0].Contains("battaglia"), "permanent loss");
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload casualty");
+            step++;
+        }
+        else if (step == 5)
+        {
+            Require(village.Life.Deaths == 1 && battle.Company == null && jobs.Unassigned == 2, "no duplicate death");
+            Require(production.Assign(Trade.Militia, true) && production.Assign(Trade.Militia, true), "reserve");
+            var group = jobs.Companies.Single();
+            Require(group.Deploy(Formation.ShieldWall, a), "wall");
+            for (int i = 0; i < 2; i++)
+            {
+                typeof(WorkerController).GetProperty("Cuirass").SetValue(group.Member(i), ToolMetal.Iron);
+                typeof(WorkerController).GetProperty("Spear").SetValue(group.Member(i), ToolMetal.Copper);
+            }
+            step++;
+        }
+        else if (step == 6)
+        {
+            if (!battle.Intercept(jobs.Companies.Single())) return;
+            health = 100;
+            step++;
+        }
+        else if (step == 7)
+        {
+            if (battle.Company != null)
+            {
+                if (health == 100) health = jobs.Workers.Min(w => w.Vitality);
+                return;
+            }
+            Require(health == 96, "iron armor and adjacent shield reduce damage to four");
+            var group = jobs.Companies.Single();
+            Require(group.Count == 2 && village.Life.Deaths == 1 &&
+                Enumerable.Range(0, 2).Any(i => group.Member(i).Vitality < 100 && group.Member(i).Vitality >= 84),
+                "armored wall survives");
+            Require(battle.Intercept(group), "second interception");
+            group.Recall();
+            Require(battle.Company == null, "recall stops combat");
+            step++;
+        }
+        else if (step == 8)
+        {
+            if (jobs.Workers.Any(w => w.Vitality != 100)) return;
+            Debug.Log("COMBAT_PASS strikes, combat reload, casualty, memorial, reload, armor, victory, retreat, healing");
+            EditorApplication.Exit(0);
+        }
     }
 
     private static void CheckCompanies(PrototypeBootstrap village)

@@ -98,7 +98,7 @@ namespace Echi.Gameplay
             {
                 GUILayout.Space(8);
                 GUILayout.Label("Compagnie", VillageUITheme.Title);
-                GUILayout.Label("Fino a 8 persone. Gli ordini sul campo sospendono le esercitazioni.", VillageUITheme.Muted);
+                GUILayout.Label("Schiera fino a 8 persone e attendi l’arrivo per affrontare un predone. I caduti sono permanenti.", VillageUITheme.Muted);
                 foreach (var group in Jobs.Companies)
                 {
                     if (GUILayout.Button($"{group.Name} · {group.Count}/8 · {group.Status}   ›", VillageUITheme.QuietButton))
@@ -118,9 +118,9 @@ namespace Echi.Gameplay
                     var role = Jobs.TradeOf(worker);
                     if (!Military(role)) continue;
                     var person = worker.Routine;
-                    string status = person.Sick ? "Malattia" : person.ShouldRest || person.Resting ? "Riposo" :
+                    string status = worker.Recovering ? "Convalescenza" : person.Sick ? "Malattia" : person.ShouldRest || person.Resting ? "Riposo" :
                         worker.PostBlocked ? "Percorso bloccato" : worker.Deployed ? worker.Company.Status : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
-                    GUILayout.Label($"{person.Name} · {worker.Company.Name} · {status}", VillageUITheme.Body);
+                    GUILayout.Label($"{person.Name} · {worker.Company.Name} · {status} · {worker.Vitality} PV", VillageUITheme.Body);
                     string level = worker.TrainingLevel switch { 2 => "Esperto", 1 => "Addestrato", _ => "Recluta" };
                     GUILayout.Label($"{level} · {worker.DrillSeconds:0}/60 s · Lancia {Metal(worker.Spear)} · Corazza {Metal(worker.Cuirass)}", VillageUITheme.Muted);
                 }

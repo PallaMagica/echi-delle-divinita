@@ -68,6 +68,7 @@ namespace Echi.Gameplay
         public VillageExploration Exploration { get; private set; }
         [SerializeField] private VillageDevelopment.Settings developmentSettings = new VillageDevelopment.Settings();
         public IReadOnlyList<ConstructionSite> Houses => houses;
+        public Skirmish Battle { get; private set; }
         public VillageLife Life { get; private set; }
         public IReadOnlyList<WorkerController> Residents => workers;
         private float nextHousingDecision;
@@ -178,6 +179,7 @@ namespace Echi.Gameplay
 
             Economy = new VillageEconomy(this);
             Commerce = new VillageCommerce(this, biomeWorld == null ? 0 : biomeWorld.Seed);
+            Battle = new Skirmish(this);
             Life = new VillageLife(this, biomeWorld == null ? 0 : biomeWorld.Seed);
             Health = new VillageHealth(this);
             Hygiene = new VillageHygiene(this);
@@ -200,6 +202,9 @@ namespace Echi.Gameplay
             gameObject.AddComponent<VillagePetitions>().Initialize(this);
             gameObject.AddComponent<VillageCelebrations>().Initialize(this);
         }
+
+        // Resolve blows after everyone has moved and before the next simulation tick.
+        private void LateUpdate() => Battle?.Advance(Time.deltaTime);
 
         private void Update()
         {

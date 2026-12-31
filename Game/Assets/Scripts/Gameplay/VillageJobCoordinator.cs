@@ -199,6 +199,7 @@ namespace Echi.Gameplay
                     if (slot >= trades.Count || trades[slot] != record.role) throw new System.IO.InvalidDataException();
                     group.Join(workers[RegularJobs + slot], i);
                 }
+                group.RestoreBattle(GetComponent<PrototypeBootstrap>().Battle);
             }
         }
 
