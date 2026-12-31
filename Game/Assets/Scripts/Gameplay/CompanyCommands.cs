@@ -6,7 +6,7 @@ namespace Echi.Gameplay
 {
     public sealed partial class PrototypeUI
     {
-        private enum Aim { None, Hold, PatrolStart, PatrolEnd, FlankStart, FlankEnd }
+        private enum Aim { None, Hold, Mixed, PatrolStart, PatrolEnd, FlankStart, FlankEnd }
         private MilitaryCompany selectedCompany;
         private Formation formation;
         private int turns;
@@ -98,7 +98,8 @@ namespace Echi.Gameplay
                     cursor = cell;
                     planned = true;
                     commandError = null;
-                    free = village.Exploration.Known(cursor) && (clicked && (aim is Aim.PatrolStart or Aim.FlankStart)
+                    free = village.Exploration.Known(cursor) && (aim == Aim.Mixed
+                        ? command.PlanMixed(cursor, turns) : clicked && (aim is Aim.PatrolStart or Aim.FlankStart)
                         ? command.BeginPatrol(cursor, formation, turns) : command.Plan(cursor, formation, turns));
                 }
                 preview = true;
@@ -236,7 +237,7 @@ namespace Echi.Gameplay
                         if (aim is Aim.PatrolEnd or Aim.FlankEnd)
                             Mark(map.GetCellCenterWorld(command.Start[index] + MilitaryCompany.Offset(formation, i, turns)), Gold, 7);
                         if (preview && free)
-                            Mark(map.GetCellCenterWorld(command.Preview[index] + MilitaryCompany.Offset(formation, i, turns)),
+                            Mark(map.GetCellCenterWorld(command.Preview[index] + MilitaryCompany.Offset(command.ShapeFor(index), i, turns)),
                                 Success, 8);
                     }
                 }
@@ -277,8 +278,9 @@ namespace Echi.Gameplay
                 BeginAim(Aim.None);
                 return;
             }
-            if (GUI.Button(Row(47, 39, 0, .66f), Formations[(int)formation] + "   ›", ScreenQuietButton))
+            if (GUI.Button(Row(47, 39, 0, .66f), aim == Aim.Mixed ? "Formazione mista" : Formations[(int)formation] + "   ›", ScreenQuietButton))
             {
+                if (aim == Aim.Mixed) { BeginAim(Aim.Hold); return; }
                 formation = (Formation)(((int)formation + 1) % Formations.Length);
                 BeginAim(aim == Aim.PatrolEnd ? Aim.PatrolStart : aim == Aim.FlankEnd ? Aim.FlankStart : aim);
             }
@@ -288,12 +290,15 @@ namespace Echi.Gameplay
                 BeginAim(aim == Aim.PatrolEnd ? Aim.PatrolStart : aim == Aim.FlankEnd ? Aim.FlankStart : aim);
             }
             bool cavalry = SquadOnly && group.Specialty == Infantry.Cavalry && group.Mounted > 0;
-            float slot = cavalry ? .252f : .34f;
-            float width = cavalry ? .244f : .32f;
+            bool multi = !SquadOnly && command.Units.Count > 1;
+            float slot = cavalry || multi ? .252f : .34f;
+            float width = cavalry || multi ? .244f : .32f;
             if (GUI.Button(Row(93, 42, 0, width), "Schiera", aim == Aim.Hold ? ScreenButton : ScreenQuietButton))
                 BeginAim(Aim.Hold);
             if (GUI.Button(Row(93, 42, slot, width), "Pattuglia", aim is Aim.PatrolStart or Aim.PatrolEnd ? ScreenButton : ScreenQuietButton))
                 BeginAim(Aim.PatrolStart);
+            if (multi && GUI.Button(Row(93, 42, 2 * slot, width), "Mista", aim == Aim.Mixed ? ScreenButton : ScreenQuietButton))
+                BeginAim(Aim.Mixed);
             if (cavalry && GUI.Button(Row(93, 42, 2 * slot, width), "Aggira",
                 aim is Aim.FlankStart or Aim.FlankEnd ? ScreenButton : ScreenQuietButton))
                 BeginAim(Aim.FlankStart);
@@ -304,6 +309,7 @@ namespace Echi.Gameplay
             }
             string hint = aim switch
             {
+                Aim.Mixed => "Fanteria davanti, archi dietro, cavalli ai lati.",
                 Aim.FlankStart => "Indica da dove passare per aggirare il nemico.",
                 Aim.FlankEnd => "Indica la posizione finale da difendere.",
                 Aim.Hold => "Indica dove mantenere la posizione.",

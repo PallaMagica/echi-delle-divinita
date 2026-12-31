@@ -587,6 +587,32 @@ public static class MilitaryPlayValidation
             command.Select(units, units[0], CommandScope.Army);
             var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
             var center = map.WorldToCell(village.VillageCenter);
+            Require(units[1].Specialize(Infantry.Archers) && units[2].Specialize(Infantry.Cavalry) &&
+                units[3].Specialize(Infantry.Cavalry), "mixed roles");
+            command.Select(units, units[0], CommandScope.Regiment);
+            for (int turn = 0; turn < 4; turn++)
+            {
+                bool placed = false;
+                for (int x = -6; x <= 6 && !placed; x++)
+                for (int y = -6; y <= 6 && !placed; y++)
+                {
+                    var anchor = center + new Vector3Int(x, y);
+                    if (!command.PlanMixed(anchor, turn)) continue;
+                    Vector3Int Local(int i)
+                    {
+                        var d = command.Preview[i] - anchor;
+                        for (int n = 0; n < turn; n++) d = new Vector3Int(-d.y, d.x);
+                        return d;
+                    }
+                    Require(Local(0).y > Local(1).y && Local(2).x > 0 && Local(3).x < 0, "oriented wings");
+                    placed = command.Commit();
+                }
+                Require(placed && units[0].Shape == Formation.ShieldWall && units[1].Shape == Formation.Line &&
+                    units[2].Shape == Formation.Wedge && command.Units.SelectMany(u =>
+                    Enumerable.Range(0, u.Count).Select(u.Target)).Distinct().Count() == 32, "mixed formation " + turn);
+                command.Recall();
+            }
+            command.Select(units, units[0], CommandScope.Army);
             Require(command.Plan(center, Formation.ShieldWall, 0), "army space");
             var last = units[16].Member(0).transform;
             var home = last.position;
