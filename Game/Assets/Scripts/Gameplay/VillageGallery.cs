@@ -21,16 +21,23 @@ namespace Echi.Gameplay
         private const string SizeKey = "ConstructionMenu.Size";
         private const float DefaultSize = .76f;
         private float size = PlayerPrefs.GetFloat(SizeKey, DefaultSize);
-        private Vector2 dragStart;
+        private const string PositionXKey = "ConstructionMenu.PositionX";
+        private const string PositionYKey = "ConstructionMenu.PositionY";
+        // Fractions of the available travel keep the whole frame visible at any resolution.
+        private Vector2 position = new Vector2(
+            Mathf.Clamp01(PlayerPrefs.GetFloat(PositionXKey, .5f)),
+            Mathf.Clamp01(PlayerPrefs.GetFloat(PositionYKey, .5f)));
+        private Vector2 dragStart, initialPosition;
+        private bool moving;
         private float initialSize;
         private int dragControl;
 
-        public void FinishResize()
+        public void FinishDrag()
         {
             if (dragControl == 0) return;
             if (GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
             dragControl = 0;
-            SaveSize(size);
+            SaveLayout();
         }
 
         internal sealed class Selection
@@ -244,45 +251,63 @@ namespace Echi.Gameplay
             float fit = Mathf.Max(.01f, Mathf.Min((Screen.width - 24) / 1440f, height / 904f));
             float minimum = Mathf.Clamp(.47f / fit, .55f, .68f);
             scale = fit * Mathf.Clamp(size, minimum, 1f);
-            left = Mathf.Round((Screen.width - 1440 * scale) / 2);
-            top = Mathf.Round(start + (height - 904 * scale) / 2);
+            var travel = new Vector2(Mathf.Max(0, Screen.width - 24 - 1440 * scale),
+                Mathf.Max(0, height - 904 * scale));
+            left = Mathf.Round(12 + travel.x * position.x);
+            top = Mathf.Round(start + travel.y * position.y);
             Patch(0, 0, 1440, 904, 0, 0);
-            Resize(fit, minimum);
+            HandleDrag(fit, minimum, travel);
             Text(title, 520, 66, 400, 64);
             Text("C A T E G O R I E", 66, 145, 300, 22, true, false, VillageUITheme.Gold);
         }
 
-        private void Resize(float fit, float minimum)
+        private void HandleDrag(float fit, float minimum, Vector2 travel)
         {
+            var titleBar = Area(40, 24, 1282, 88);
             var grip = Area(1386, 850, 54, 54);
-            int id = GUIUtility.GetControlID("ConstructionResize".GetHashCode(), FocusType.Passive, grip);
+            int id = GUIUtility.GetControlID("GalleryDrag".GetHashCode(), FocusType.Passive, grip);
             var e = Event.current;
             bool hover = grip.Contains(e.mousePosition);
             switch (e.GetTypeForControl(id))
             {
-                case EventType.MouseDown when hover && e.button == 0:
-                    if (e.clickCount == 2) SaveSize(DefaultSize);
+                case EventType.MouseDown when e.button == 0 && (hover || titleBar.Contains(e.mousePosition)):
+                    moving = !hover;
+                    if (e.clickCount == 2)
+                    {
+                        if (moving) position = new Vector2(.5f, .5f);
+                        else size = DefaultSize;
+                        SaveLayout();
+                    }
                     else
                     {
                         dragControl = GUIUtility.hotControl = id;
                         dragStart = e.mousePosition;
+                        initialPosition = position;
                         initialSize = scale / fit;
                     }
                     e.Use();
                     break;
                 case EventType.MouseDrag when GUIUtility.hotControl == id:
-                    // The centre stays fixed, so the corner moves by half the size delta.
-                    var corner = new Vector2(720, 452) * fit;
-                    float delta = Vector2.Dot(e.mousePosition - dragStart, corner) / corner.sqrMagnitude;
-                    size = Mathf.Clamp(initialSize + delta, minimum, 1f);
+                    var delta = e.mousePosition - dragStart;
+                    if (moving)
+                    {
+                        if (travel.x > 0) position.x = Mathf.Clamp01(initialPosition.x + delta.x / travel.x);
+                        if (travel.y > 0) position.y = Mathf.Clamp01(initialPosition.y + delta.y / travel.y);
+                    }
+                    else
+                    {
+                        var corner = new Vector2(720, 452) * fit;
+                        float change = Vector2.Dot(delta, corner) / corner.sqrMagnitude;
+                        size = Mathf.Clamp(initialSize + change, minimum, 1f);
+                    }
                     e.Use();
                     break;
                 case EventType.MouseUp when GUIUtility.hotControl == id:
-                    FinishResize();
+                    FinishDrag();
                     e.Use();
                     break;
                 case EventType.Repaint:
-                    var tint = hover || GUIUtility.hotControl == id ? Cream : VillageUITheme.Gold;
+                    var tint = hover || (!moving && GUIUtility.hotControl == id) ? Cream : VillageUITheme.Gold;
                     for (int row = 0; row < 3; row++)
                     for (int col = 0; col <= row; col++)
                         VillageUITheme.Fill(Area(1410 - col * 9, 854 + row * 9, 6, 6), tint);
@@ -290,9 +315,10 @@ namespace Echi.Gameplay
             }
         }
 
-        private void SaveSize(float value)
+        private void SaveLayout()
         {
-            size = value;
+            PlayerPrefs.SetFloat(PositionXKey, position.x);
+            PlayerPrefs.SetFloat(PositionYKey, position.y);
             PlayerPrefs.SetFloat(SizeKey, size);
             PlayerPrefs.Save();
         }

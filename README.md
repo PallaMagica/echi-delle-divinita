@@ -826,7 +826,9 @@ pausa e velocità restano a destra. La barra inferiore apre **Lavori**,
 
 **Lavori**, **Costruzioni**, **Scorte**, **Abitanti**, **Governo**, **Sapere** e **Cronaca** condividono una finestra centrale.
 Scegli una categoria a sinistra e una scheda a destra. Per cambiare pagina
-usa le frecce o la rotella. Trascina l’angolo inferiore destro per regolare
+usa le frecce o la rotella. Trascina la barra del titolo per spostare la finestra
+o fai doppio clic sulla barra per ricentrarla. La posizione viene salvata e
+condivisa tra le sette sezioni. Trascina l’angolo inferiore destro per regolare
 la dimensione delle sette finestre. Un doppio clic sullo stesso angolo
 ripristina quella iniziale.
 

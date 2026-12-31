@@ -141,7 +141,7 @@ namespace Echi.Gameplay
         private void OnGUI()
         {
             if (workers == null || ledger == null) return;
-            if (menu != null && !GalleryOpen) menu.FinishResize();
+            if (menu != null && !GalleryOpen) menu.FinishDrag();
             if (Visiting) { DrawVisit(); return; }
             GUI.depth = 0;
             DrawHud();
