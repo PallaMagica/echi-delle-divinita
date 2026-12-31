@@ -197,7 +197,59 @@ public static class MilitaryPlayValidation
                 var soldier = Find(Trade.Guard);
                 if (soldier.TrainingLevel < 2 || soldier.Drilling) return;
                 Require(soldier.Spear == ToolMetal.Copper && soldier.Cuirass == ToolMetal.Iron, "reissued equipment");
-                Debug.Log("MILITARY_PASS barracks, armory, forge, training, discharge, reissue and three reloads");
+                Require(soldier.Company.Specialty == Infantry.Spearmen && soldier.Reach > 2 &&
+                    soldier.Company.Equipped == 1 && soldier.StrikeDamage == 21, "equipped spearman");
+                Require(Resources.Load<Sprite>("Buildings/copper_sword") != null &&
+                    Resources.Load<Sprite>("Buildings/iron_sword") != null, "sword sprites");
+                typeof(ResourceLedger).GetProperty("CopperIngots").SetValue(depot, 1);
+                typeof(ResourceLedger).GetProperty("IronIngots").SetValue(depot, 1);
+                typeof(ResourceLedger).GetProperty("Charcoal").SetValue(depot, 2);
+                Require(soldier.Company.Specialize(Infantry.Swordsmen) &&
+                    production.Smithy.Commission(ForgedTool.Sword, ToolMetal.Copper), "order sword");
+                step++;
+            }
+            else if (step == 10)
+            {
+                var soldier = Find(Trade.Guard);
+                if (soldier.Sword != ToolMetal.Copper) return;
+                Require(soldier.Spear == ToolMetal.None && soldier.Reach < 1.5f && soldier.StrikePeriod == 1.2f &&
+                    soldier.Protection == 12 && soldier.Company.Equipped == 1 &&
+                    production.Smithy.Commission(ForgedTool.Sword, ToolMetal.Iron), "swordsman and upgrade");
+                step++;
+            }
+            else if (step == 11)
+            {
+                var soldier = Find(Trade.Guard);
+                if (soldier.Sword != ToolMetal.Iron) return;
+                Require(depot.Charcoal == 0 && depot.IronIngots == 0 && depot.CopperIngots == 0 &&
+                    soldier.Company.Specialize(Infantry.Heavy) && soldier.HeavyEquipped &&
+                    soldier.MarchFactor < 1 && soldier.StrikePeriod == WorkerController.StrikeInterval &&
+                    soldier.GateDamage == 17 && soldier.Protection == 15, "heavy equipment and stats");
+                original = v.GetInstanceID();
+                Require(save.SaveVillage() && save.LoadVillage(), "reload heavy guard");
+                step++;
+            }
+            else if (step == 12)
+            {
+                var soldier = Find(Trade.Guard);
+                Require(soldier.Company.Specialty == Infantry.Heavy && soldier.Sword == ToolMetal.Iron &&
+                    soldier.HeavyEquipped && soldier.Company.Specialize(Infantry.Spearmen), "restore heavy and change");
+                step++;
+            }
+            else if (step == 13)
+            {
+                var soldier = Find(Trade.Guard);
+                if (soldier.Spear != ToolMetal.Copper) return;
+                Require(soldier.Sword == ToolMetal.None && !soldier.HeavyEquipped &&
+                    soldier.Company.Specialize(Infantry.Swordsmen), "reclaim old spear");
+                step++;
+            }
+            else if (step == 14)
+            {
+                var soldier = Find(Trade.Guard);
+                if (soldier.Sword != ToolMetal.Iron) return;
+                Require(production.Assign(Trade.Guard, false) && soldier.Weapon == ToolMetal.None, "return sword");
+                Debug.Log("MILITARY_PASS barracks, armory, forge, training, infantry, swords, heavy armor and four reloads");
                 EditorApplication.Exit(0);
             }
         }
@@ -226,7 +278,7 @@ public static class MilitaryPlayValidation
                 where Enumerable.Range(0, 5).All(n => squad.CanStand(cell + Vector3Int.up * n, Formation.Line)) &&
                     squad.CanStand(cell + Vector3Int.left, Formation.Line)
                 orderby x*x+y*y select cell).First();
-            Require(squad.Deploy(Formation.Line, a), "hold");
+            Require(squad.Deploy(Formation.Line, a) && !squad.Specialize(Infantry.Heavy), "hold and lock specialty");
             step++;
         }
         else if (step == 1)
@@ -300,7 +352,30 @@ public static class MilitaryPlayValidation
         else if (step == 8)
         {
             if (jobs.Workers.Any(w => w.Vitality != 100)) return;
-            Debug.Log("COMBAT_PASS strikes, combat reload, casualty, memorial, reload, armor, victory, retreat, healing");
+            var group = jobs.Companies.Single();
+            Require(group.Specialize(Infantry.Heavy) && group.Deploy(Formation.ShieldWall, a), "heavy wall");
+            for (int i = 0; i < 2; i++)
+            {
+                typeof(WorkerController).GetProperty("Spear").SetValue(group.Member(i), ToolMetal.None);
+                typeof(WorkerController).GetProperty("Sword").SetValue(group.Member(i), ToolMetal.Iron);
+            }
+            step++;
+        }
+        else if (step == 9)
+        {
+            if (!battle.Intercept(jobs.Companies.Single())) return;
+            health = 100;
+            step++;
+        }
+        else if (step == 10)
+        {
+            if (battle.Company != null)
+            {
+                if (health == 100) health = jobs.Workers.Min(w => w.Vitality);
+                return;
+            }
+            Require(health == 99 && jobs.Companies.Single().Count == 2, "heavy wall absorbs sixteen damage");
+            Debug.Log("COMBAT_PASS strikes, combat reload, casualty, memorial, armor, victory, retreat, healing and heavy wall");
             EditorApplication.Exit(0);
         }
     }

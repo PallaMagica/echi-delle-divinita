@@ -41,8 +41,8 @@ namespace Echi.Gameplay
         private bool facingRight = true;
         private Trade displayedTrade;
         private static Sprite militiaBadge, guardBadge;
-        private static Sprite copperSpear, ironSpear, copperCuirass, ironCuirass;
-        private SpriteRenderer spear, cuirass;
+        private static Sprite copperSpear, ironSpear, copperSword, ironSword, copperCuirass, ironCuirass;
+        private SpriteRenderer weapon, cuirass;
         private bool reactingToBlow;
         private bool working;
         private Gesture gesture;
@@ -255,22 +255,33 @@ namespace Echi.Gameplay
 
         private void RenderEquipment(float height)
         {
-            if (worker.Spear != ToolMetal.None)
+            if (worker.Weapon != ToolMetal.None)
             {
-                if (spear == null) spear = CargoRenderer("Lancia");
-                if (ironSpear == null) ironSpear = Resources.Load<Sprite>("Buildings/iron_spear");
-                if (copperSpear == null) copperSpear = Resources.Load<Sprite>("Buildings/copper_spear");
-                spear.sprite = worker.Spear == ToolMetal.Iron ? ironSpear : copperSpear;
-                spear.sortingOrder = spriteRenderer.sortingOrder + 1;
-                // Rotate around the grip, four pixels below the centre of the shaft.
-                float thrust = worker.Drilling ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.time * 4f)), 4) : worker.Swing;
+                if (weapon == null) weapon = CargoRenderer("Arma");
+                bool blade = worker.Sword != ToolMetal.None;
+                if (blade)
+                {
+                    if (ironSword == null) ironSword = Resources.Load<Sprite>("Buildings/iron_sword");
+                    if (copperSword == null) copperSword = Resources.Load<Sprite>("Buildings/copper_sword");
+                    weapon.sprite = worker.Sword == ToolMetal.Iron ? ironSword : copperSword;
+                }
+                else
+                {
+                    if (ironSpear == null) ironSpear = Resources.Load<Sprite>("Buildings/iron_spear");
+                    if (copperSpear == null) copperSpear = Resources.Load<Sprite>("Buildings/copper_spear");
+                    weapon.sprite = worker.Spear == ToolMetal.Iron ? ironSpear : copperSpear;
+                }
+                weapon.sortingOrder = spriteRenderer.sortingOrder + 1;
+                float swing = worker.Drilling ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.time * 4f)), 4) : worker.Swing;
                 int side = facingRight ? 1 : -1;
-                var rotation = Quaternion.Euler(0, 0, -side * (8 + 65 * thrust));
-                spear.transform.localRotation = rotation;
-                spear.transform.localPosition = (new Vector3(side * (5 + 2 * thrust), height) +
+                float angle = blade ? 22 + 105 * swing : 8 + 65 * swing;
+                var rotation = Quaternion.Euler(0, 0, -side * angle);
+                weapon.transform.localRotation = rotation;
+                weapon.transform.localPosition = (new Vector3(side * (5 + 2 * swing), height) +
                     rotation * Vector3.up * 4) / 16f;
-                spear.enabled = true;
+                weapon.enabled = true;
             }
+            else if (weapon != null) weapon.enabled = false;
             if (worker.Cuirass != ToolMetal.None)
             {
                 if (cuirass == null) cuirass = CargoRenderer("Corazza");
@@ -285,7 +296,7 @@ namespace Echi.Gameplay
 
         private void HideEquipment()
         {
-            if (spear != null) spear.enabled = false;
+            if (weapon != null) weapon.enabled = false;
             if (cuirass != null) cuirass.enabled = false;
         }
 
@@ -323,7 +334,7 @@ namespace Echi.Gameplay
                 load.flipX = !facingRight;
                 float height = Activity == VillagerActivity.Walk && index % 2 == 1 ? 4 : 5;
                 RenderEquipment(height);
-                int side = worker.Spear == ToolMetal.None ? 4 : -4;
+                int side = worker.Weapon == ToolMetal.None ? 4 : -4;
                 load.transform.localPosition = new Vector3(facingRight ? side : -side, height) / 16f;
                 load.enabled = true;
                 return;

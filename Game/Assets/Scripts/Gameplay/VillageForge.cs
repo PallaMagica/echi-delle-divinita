@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
-    public enum ForgedTool { None, Axes, Picks, Sickles, Spear, Cuirass }
+    public enum ForgedTool { None, Axes, Picks, Sickles, Spear, Cuirass, Sword }
     public enum ToolMetal { None, Copper, Iron }
 
     [System.Serializable]
@@ -11,9 +11,9 @@ namespace Echi.Gameplay
         public ToolMetal axes, picks, sickles, metal;
         public ForgedTool order;
         public float work;
-        public int copperSpears, ironSpears, copperCuirasses, ironCuirasses;
+        public int copperSwords, ironSwords, copperSpears, ironSpears, copperCuirasses, ironCuirasses;
 
-        internal bool HasStock => copperSpears != 0 || ironSpears != 0 || copperCuirasses != 0 || ironCuirasses != 0;
+        internal bool HasStock => copperSwords != 0 || ironSwords != 0 || copperSpears != 0 || ironSpears != 0 || copperCuirasses != 0 || ironCuirasses != 0;
 
         internal void Store(ForgedTool piece, ToolMetal material)
         {
@@ -22,7 +22,14 @@ namespace Echi.Gameplay
             {
                 if (material == ToolMetal.Iron) ironSpears++; else copperSpears++;
             }
-            else if (material == ToolMetal.Iron) ironCuirasses++; else copperCuirasses++;
+            else if (piece == ForgedTool.Sword)
+            {
+                if (material == ToolMetal.Iron) ironSwords++; else copperSwords++;
+            }
+            else if (piece == ForgedTool.Cuirass)
+            {
+                if (material == ToolMetal.Iron) ironCuirasses++; else copperCuirasses++;
+            }
         }
 
         // Issue the best available piece and return any replaced copper gear.
@@ -53,7 +60,8 @@ namespace Echi.Gameplay
         internal bool Valid(VillageSnapshot data)
         {
             if ((uint)axes > 2 || (uint)picks > 2 || (uint)sickles > 2 ||
-                (uint)metal > 2 || (uint)order > (uint)ForgedTool.Cuirass ||
+                (uint)metal > 2 || (uint)order > (uint)ForgedTool.Sword ||
+                copperSwords < 0 || ironSwords < 0 ||
                 copperSpears < 0 || ironSpears < 0 || copperCuirasses < 0 || ironCuirasses < 0 || !(work >= 0 && work < VillageForge.Seconds)) return false;
             if (order == ForgedTool.None) return metal == ToolMetal.None && work == 0;
             return data.era >= 2 && metal > Equipped(order) &&
@@ -67,7 +75,7 @@ namespace Echi.Gameplay
         private readonly PrototypeBootstrap village;
         private ResourceLedger Stock => village.Resources;
         private ForgeState State => Stock.Tools;
-        private static readonly string[] Names = { "", "Asce", "Picconi", "Falci", "Lancia", "Corazza" };
+        private static readonly string[] Names = { "", "Asce", "Picconi", "Falci", "Lancia", "Corazza", "Spada" };
         public float Progress => State.work / Seconds;
         public ForgedTool Order => State.order;
         public bool HasMetalTools => State.axes != 0 || State.picks != 0 || State.sickles != 0;
@@ -82,7 +90,7 @@ namespace Echi.Gameplay
             Stock.Charcoal == 0 ? "Attende carbone" : null;
 
         private bool CanOrder(ForgedTool tool, ToolMetal metal) =>
-            Order == ForgedTool.None && tool >= ForgedTool.Axes && tool <= ForgedTool.Cuirass &&
+            Order == ForgedTool.None && tool >= ForgedTool.Axes && tool <= ForgedTool.Sword &&
             (tool <= ForgedTool.Sickles || village.Development.Production.Armory?.IsComplete == true) &&
             metal > State.Equipped(tool) && (metal == ToolMetal.Copper ? Stock.CopperIngots > 0 :
                 metal == ToolMetal.Iron && Stock.IronIngots > 0);
@@ -109,7 +117,7 @@ namespace Echi.Gameplay
             State.work += seconds;
             if (State.work < Seconds || !Stock.ForgeTools()) return;
             var title = Names[(int)Order] + " di " + Material(State.metal);
-            bool military = Order is ForgedTool.Spear or ForgedTool.Cuirass;
+            bool military = Order is ForgedTool.Spear or ForgedTool.Cuirass or ForgedTool.Sword;
             ClearOrder();
             village.GetComponent<VillageMessenger>().Report(title,
                 military ? "Il fabbro ha consegnato il pezzo all’armeria." :
@@ -147,7 +155,7 @@ namespace Echi.Gameplay
         {
             if (village.Development.Production.Armory?.IsComplete != true)
             {
-                GUILayout.Label("Completa l’armeria per ordinare lance e corazze.", VillageUITheme.Muted);
+                GUILayout.Label("Completa l’armeria per ordinare lance, spade e corazze.", VillageUITheme.Muted);
                 return;
             }
             GUILayout.Label("Equipaggiamento · 1 lingotto e 1 carbone per pezzo · 20 s", VillageUITheme.Body);
@@ -158,6 +166,7 @@ namespace Echi.Gameplay
                 return;
             }
             DrawOrder(ForgedTool.Spear);
+            DrawOrder(ForgedTool.Sword);
             DrawOrder(ForgedTool.Cuirass);
         }
 

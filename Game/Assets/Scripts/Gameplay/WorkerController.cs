@@ -181,6 +181,21 @@ namespace Echi.Gameplay
         private float retryPost;
         internal bool PostBlocked => retryPost > Time.time;
         public ToolMetal Spear { get; private set; }
+        public ToolMetal Sword { get; private set; }
+        public ToolMetal Weapon => Sword != ToolMetal.None ? Sword : Spear;
+        public bool HeavyEquipped => Company?.Specialty == Infantry.Heavy && Sword != ToolMetal.None && Cuirass != ToolMetal.None;
+        public bool EquippedForRole => Company != null && Company.Specialty switch
+        {
+            Infantry.Spearmen => Spear != ToolMetal.None,
+            Infantry.Swordsmen => Sword != ToolMetal.None,
+            _ => HeavyEquipped
+        };
+        public float MarchFactor => (1f + .05f * TrainingLevel) * (HeavyEquipped ? .8f : 1f);
+        public float Reach => Spear == ToolMetal.None ? 1.48f : 2.05f;
+        public float StrikePeriod => Sword != ToolMetal.None && Company?.Specialty == Infantry.Swordsmen ? 1.2f : StrikeInterval;
+        public int StrikeDamage => 9 + (int)Weapon * 6 + TrainingLevel * 3;
+        public int GateDamage => 4 + 3 * (int)Weapon + TrainingLevel + (HeavyEquipped ? 5 : 0);
+        public int Protection => (int)Cuirass * 5 + TrainingLevel + (HeavyEquipped ? 3 : 0);
         public ToolMetal Cuirass { get; private set; }
         public float DrillSeconds { get; private set; }
         public const int FullTraining = 60;
@@ -203,7 +218,7 @@ namespace Echi.Gameplay
             if (Company?.Battle == null) melee = 3;
             StrikeRight = dx >= 0;
             attackUntil = Time.time + .35f;
-            AttackDelay = StrikeInterval;
+            AttackDelay = StrikePeriod;
         }
 
         internal bool Wound(int damage)
@@ -218,12 +233,13 @@ namespace Echi.Gameplay
 
         internal void ReturnEquipment()
         {
-            if (Spear != ToolMetal.None || Cuirass != ToolMetal.None)
+            if (Weapon != ToolMetal.None || Cuirass != ToolMetal.None)
             {
                 var store = village.Resources.Tools;
                 store.Store(ForgedTool.Spear, Spear);
+                store.Store(ForgedTool.Sword, Sword);
                 store.Store(ForgedTool.Cuirass, Cuirass);
-                Spear = Cuirass = ToolMetal.None;
+                Sword = Spear = Cuirass = ToolMetal.None;
             }
             Drilling = false;
             ActiveTrade = Trade.None;
@@ -259,7 +275,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot.Resident
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
-                spear = Spear, cuirass = Cuirass, drillSeconds = DrillSeconds,
+                spear = Spear, sword = Sword, cuirass = Cuirass, drillSeconds = DrillSeconds,
                 wounds = this.wounds, attackDelay = AttackDelay, melee = this.melee,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
@@ -276,6 +292,7 @@ namespace Echi.Gameplay
             transform.position = data.position;
             Routine?.Restore(data);
             Spear = data.spear;
+            Sword = data.sword;
             Cuirass = data.cuirass;
             DrillSeconds = data.drillSeconds;
             wounds = data.wounds;
@@ -354,7 +371,7 @@ namespace Echi.Gameplay
                     retryPost = Time.time + 2f;
                     return;
                 }
-                if (movement.MoveTo(destination, Speed * (1f + .05f * TrainingLevel)))
+                if (movement.MoveTo(destination, Speed * MarchFactor))
                 {
                     if (deployed)
                     {
@@ -363,11 +380,19 @@ namespace Echi.Gameplay
                         return;
                     }
                     var store = village.Resources.Tools;
-                    if (store.HasStock)
+                    if (Company.Specialty == Infantry.Spearmen)
                     {
+                        store.Store(ForgedTool.Sword, Sword);
+                        Sword = ToolMetal.None;
                         Spear = ForgeState.Issue(Spear, ref store.copperSpears, ref store.ironSpears);
-                        Cuirass = ForgeState.Issue(Cuirass, ref store.copperCuirasses, ref store.ironCuirasses);
                     }
+                    else
+                    {
+                        store.Store(ForgedTool.Spear, Spear);
+                        Spear = ToolMetal.None;
+                        Sword = ForgeState.Issue(Sword, ref store.copperSwords, ref store.ironSwords);
+                    }
+                    Cuirass = ForgeState.Issue(Cuirass, ref store.copperCuirasses, ref store.ironCuirasses);
                     if (drill)
                     {
                         Drilling = true;

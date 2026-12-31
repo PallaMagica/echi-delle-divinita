@@ -83,6 +83,40 @@ namespace Echi.Gameplay
             return recruited;
         }
 
+        private MilitaryCompany editingInfantry;
+
+        private void DrawInfantry(MilitaryCompany group)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"{group.SpecialtyName} · Equipaggiati {group.Equipped}/{group.Count}", VillageUITheme.Body);
+            if (group.Order == CompanyOrder.Garrison)
+            {
+                if (GUILayout.Button(editingInfantry == group ? "Chiudi" : "Specializza", VillageUITheme.QuietButton))
+                {
+                    editingInfantry = editingInfantry == group ? null : group;
+                    GUIUtility.ExitGUI();
+                }
+            }
+            else GUILayout.Label("Richiama per cambiare", VillageUITheme.Muted);
+            GUILayout.EndHorizontal();
+            if (editingInfantry != group || group.Order != CompanyOrder.Garrison) return;
+
+            void Choice(Infantry type, string label)
+            {
+                if (GUILayout.Button(label, group.Specialty == type ? VillageUITheme.Button : VillageUITheme.QuietButton))
+                {
+                    group.Specialize(type);
+                    editingInfantry = null;
+                    GUIUtility.ExitGUI();
+                }
+            }
+            Choice(Infantry.Spearmen, "Lancieri · Lancia per colpire dalla seconda fila");
+            Choice(Infantry.Swordsmen, "Spadaccini · Colpi più rapidi con la spada");
+            Choice(Infantry.Heavy, "Fanteria pesante · Spada e corazza");
+            GUILayout.Label("La fanteria pesante subisce meno danni e abbatte le porte più in fretta. Marcia più lentamente.", VillageUITheme.Muted);
+            GUILayout.Label("Al presidio o al campo i soldati restituiscono l’arma precedente anche se manca la nuova. Ordina i pezzi in Armeria.", VillageUITheme.Muted);
+        }
+
         internal void DrawMilitary()
         {
             int fit = 0;
@@ -119,6 +153,7 @@ namespace Echi.Gameplay
                         village.GetComponent<PrototypeUI>().SelectCompany(group);
                         GUIUtility.ExitGUI();
                     }
+                    DrawInfantry(group);
                 }
             }
             DrawReadiness();
@@ -135,7 +170,7 @@ namespace Echi.Gameplay
                         worker.PostBlocked ? "Percorso bloccato" : worker.Deployed ? worker.Company.Status : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
                     GUILayout.Label($"{person.Name} · {worker.Company.Name} · {status} · {worker.Vitality} PV", VillageUITheme.Body);
                     string level = worker.TrainingLevel switch { 2 => "Esperto", 1 => "Addestrato", _ => "Recluta" };
-                    GUILayout.Label($"{level} · {worker.DrillSeconds:0}/60 s · Lancia {Metal(worker.Spear)} · Corazza {Metal(worker.Cuirass)}", VillageUITheme.Muted);
+                    GUILayout.Label($"{level} · {worker.DrillSeconds:0}/60 s · {(worker.Sword != ToolMetal.None ? "Spada" : "Lancia")} {Metal(worker.Weapon)} · Corazza {Metal(worker.Cuirass)}", VillageUITheme.Muted);
                 }
             }
         }
@@ -164,6 +199,7 @@ namespace Echi.Gameplay
             }
             var store = Stock.Tools;
             GUILayout.Label($"Lance disponibili · {store.copperSpears} rame · {store.ironSpears} ferro", VillageUITheme.Body);
+            GUILayout.Label($"Spade disponibili · {store.copperSwords} rame · {store.ironSwords} ferro", VillageUITheme.Body);
             GUILayout.Label($"Corazze disponibili · {store.copperCuirasses} rame · {store.ironCuirasses} ferro", VillageUITheme.Body);
             GUILayout.Label("Consegna automatica al presidio o al campo. Il ferro sostituisce il rame. Il congedo restituisce i pezzi.", VillageUITheme.Muted);
             if (Forge?.IsComplete != true)

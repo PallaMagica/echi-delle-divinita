@@ -101,7 +101,7 @@ namespace Echi.Gameplay
                 if (!attack || soldier.AttackDelay > 0) continue;
                 soldier.Strike(delta.x);
                 village.Forts.Bolt(entry.Position + Vector2.up * .5f, gate);
-                if (city.Breach(4 + 3 * (int)soldier.Spear + soldier.TrainingLevel))
+                if (city.Breach(soldier.GateDamage))
                 {
                     city.Record(DiplomaticAction.Peace, 0);
                     city.DisplayGate(contacts[city.Id].site.marker);

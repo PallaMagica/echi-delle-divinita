@@ -115,7 +115,8 @@ namespace Echi.Gameplay
             for (var i = 0; i < data.residents.Length; i++)
             {
                 var person = data.residents[i];
-                if (person == null || (uint)person.spear > 2 || (uint)person.cuirass > 2 ||
+                if (person == null || (uint)person.spear > 2 || (uint)person.sword > 2 ||
+                    person.spear != ToolMetal.None && person.sword != ToolMetal.None || (uint)person.cuirass > 2 ||
                     !(person.melee >= 0 && person.melee <= 3) ||
                     !(person.wounds >= 0 && person.wounds < 100 && person.attackDelay >= 0 && person.attackDelay <= WorkerController.StrikeInterval) ||
                     !(person.drillSeconds >= 0 && person.drillSeconds <= WorkerController.FullTraining) ||
@@ -133,8 +134,8 @@ namespace Echi.Gameplay
                 data.production?.staff?.Contains(Trade.Guard) == true &&
                 !data.sites.Any(s => s.kind == VillageBuilding.Barracks && s.state == ConstructionState.Complete)) throw new InvalidDataException();
             bool Complete(VillageBuilding kind) => data.sites.Any(s => s.kind == kind && s.state == ConstructionState.Complete);
-            if ((data.forge?.HasStock == true || data.forge?.order is ForgedTool.Spear or ForgedTool.Cuirass ||
-                data.residents.Any(r => r.spear != ToolMetal.None || r.cuirass != ToolMetal.None)) &&
+            if ((data.forge?.HasStock == true || data.forge?.order is ForgedTool.Spear or ForgedTool.Cuirass or ForgedTool.Sword ||
+                data.residents.Any(r => r.spear != ToolMetal.None || r.sword != ToolMetal.None || r.cuirass != ToolMetal.None)) &&
                 (!Complete(VillageBuilding.Armory) || !Complete(VillageBuilding.Forge))) throw new InvalidDataException();
             if ((data.production?.drillMilitia == true || data.production?.drillGuards == true ||
                 data.residents.Any(r => r.drillSeconds > 0)) && !Complete(VillageBuilding.TrainingGround))

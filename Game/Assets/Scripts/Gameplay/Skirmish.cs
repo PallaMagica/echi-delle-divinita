@@ -178,20 +178,20 @@ namespace Echi.Gameplay
 
         internal static int Counter(WorkerController soldier, Vector2 delta, WorkerMovement enemy)
         {
-            float range = soldier.Spear == ToolMetal.None ? 1.48f : 2.05f;
+            float range = soldier.Reach;
             if (delta.sqrMagnitude > range * range || soldier.AttackDelay > 0 ||
                 !ClearStrike(enemy, soldier.Company.Target(soldier.CompanySeat), enemy.CurrentGroundCell)) return 0;
             soldier.Strike(delta.x);
-            return 9 + (int)soldier.Spear * 6 + soldier.TrainingLevel * 3;
+            return soldier.StrikeDamage;
         }
 
         internal static bool Hit(WorkerController target, int power)
         {
             var company = target.Company;
-            int damage = power - (int)target.Cuirass * 5 - target.TrainingLevel;
+            int damage = power - target.Protection;
             if (company.Shape == Formation.ShieldWall && Supported(company, company.Target(target.CompanySeat), target))
                 damage -= 3;
-            return target.Wound(damage);
+            return target.Wound(Mathf.Max(1, damage));
         }
 
         private static bool ClearStrike(WorkerMovement enemy, Vector3Int from, Vector3Int to)

@@ -101,7 +101,7 @@ un'armeria e un campo di addestramento. Ognuno costa 6 legni e 4 pietre.
 La milizia può usarli anche prima di costruire la caserma.
 
 Per equipaggiare i soldati completa l'armeria e la fucina. Assegna un
-fabbro in **Lavori → Metallurgia**. Ordina una lancia o una corazza in
+fabbro in **Lavori → Metallurgia**. Ordina una lancia, una spada o una corazza in
 **Lavori → Difesa** oppure dalla fucina. Ogni pezzo richiede un lingotto
 di rame o ferro, un carbone e 20 secondi di lavoro. La fucina accetta
 un solo ordine alla volta, condiviso con gli utensili civili. L'ordine
@@ -109,7 +109,7 @@ riserva il lingotto e consuma i materiali al completamento. Puoi annullarlo
 dalla fucina perdendo il lavoro già svolto.
 
 L'armeria distribuisce i pezzi a chi raggiunge il presidio o il campo.
-Ogni soldato può avere una lancia e una corazza. Il ferro sostituisce il
+Ogni soldato può avere un’arma e una corazza. Il ferro sostituisce il
 rame, che torna disponibile. Anche congedo e pensionamento restituiscono
 l'equipaggiamento. Gli scudi colorati continuano a identificare i corpi.
 
@@ -120,6 +120,28 @@ Dopo 20 secondi di esercizio la velocità di marcia in servizio aumenta
 del 5%. A 60 secondi il bonus raggiunge il 10% e il soldato torna al
 presidio. L'esperienza appartiene alla persona e si conserva al congedo.
 L'organico mostra livello, progressi ed equipaggiamento individuale.
+
+### Specialità della fanteria
+
+In **Lavori → Difesa → Squadre e reparti** premi **Specializza** sotto
+una squadra al presidio. Milizia e guardie possono scegliere tra tre ruoli.
+Per cambiare una squadra in missione usa prima **Rientra**.
+
+- **Lancieri**. Con la lancia colpiscono fino a 2,05 celle di distanza
+  e possono sostenere la prima fila da dietro. È la specialità iniziale
+  anche per le squadre dei salvataggi precedenti.
+- **Spadaccini**. Con la spada attaccano ogni 1,2 secondi anziché ogni
+  1,65. Devono avvicinarsi entro 1,48 celle.
+- **Fanteria pesante**. Con spada e corazza assorbe altri 3 danni per
+  colpo e infligge 5 danni aggiuntivi alle porte. La velocità di marcia
+  in servizio si riduce del 20%. Ogni colpo ricevuto infligge almeno
+  un danno, anche con il muro di scudi.
+
+**Equipaggiati** conta i soldati con la dotazione richiesta. Al presidio
+o al campo ciascuno restituisce l’arma incompatibile anche se la nuova
+manca. In quel caso combatte a mani nude finché riceve l’arma. La corazza
+protegge anche lancieri e spadaccini. I soldati già in missione tengono
+l’equipaggiamento che portano con sé.
 
 ### Squadre, reparti e ordini sulla mappa
 
@@ -189,7 +211,7 @@ portata. Le barre verdi mostrano la salute dei difensori, quella rossa
 i punti vita del predone. **Rientra** interrompe subito lo scontro. Anche
 un nuovo schieramento o una pattuglia confermati ordinano la ritirata.
 
-- Ogni soldato ha 100 punti vita. Un colpo infligge 9 danni senza lancia,
+- Ogni soldato ha 100 punti vita. Un colpo infligge 9 danni senza arma,
   15 con il rame e 21 con il ferro. Ogni livello di addestramento aggiunge
   3 danni. Le lance colpiscono anche oltre la prima fila.
 - Il predone ha 120 punti vita e infligge 17 danni. La corazza di rame

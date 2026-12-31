@@ -325,7 +325,8 @@ namespace Echi.Gameplay
             }
             if (group.Order != CompanyOrder.Hold || aim != Aim.None)
             {
-                GUI.Label(Row(168, 27), "Esc o tasto destro per annullare o chiudere.", Muted);
+                GUI.Label(Row(168, 27), aim == Aim.None ? $"{group.SpecialtyName} · Equipaggiati {group.Equipped}/{group.Count}" :
+                    "Esc o tasto destro per annullare o chiudere.", Muted);
                 return;
             }
             var fight = village.Battle;

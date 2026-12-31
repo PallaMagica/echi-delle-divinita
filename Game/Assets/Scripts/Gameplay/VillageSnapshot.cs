@@ -78,7 +78,7 @@ namespace Echi.Gameplay
             public int parentA, parentB, workOrder;
             public string parents, partner, child;
             public int identity;
-            public ToolMetal spear, cuirass;
+            public ToolMetal spear, sword, cuirass;
             public float drillSeconds, wounds, attackDelay, melee;
             public bool retired;
             public int houseNumber;
