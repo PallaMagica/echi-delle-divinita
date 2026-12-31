@@ -41,7 +41,7 @@ namespace Echi.Gameplay
             return buildings[Id, column];
         }
 
-        private Sprite Person(int column)
+        internal Sprite Person(int column)
         {
             if (residents[Id, column] == null)
             {

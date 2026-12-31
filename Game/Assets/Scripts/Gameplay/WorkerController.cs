@@ -186,7 +186,10 @@ namespace Echi.Gameplay
         public const float StrikeInterval = 1.65f;
         private float wounds;
         public int Vitality => Mathf.CeilToInt(100 - wounds);
-        internal bool Recovering => wounds >= 50 && Company?.Battle == null;
+        private float melee;
+        private bool InCombat => Company?.Battle != null ||
+            melee > 0 && Company?.Order == CompanyOrder.Hold && village.Commerce.Raid != null;
+        internal bool Recovering => wounds >= 50 && !InCombat;
         internal float AttackDelay { get; private set; }
         internal float Swing => Skirmish.Swing(attackUntil);
         internal bool Hit => Time.time < hitUntil;
@@ -195,6 +198,7 @@ namespace Echi.Gameplay
 
         internal void Strike(float dx)
         {
+            if (village.Commerce.Raid != null) melee = 3;
             StrikeRight = dx >= 0;
             attackUntil = Time.time + .35f;
             AttackDelay = StrikeInterval;
@@ -202,6 +206,7 @@ namespace Echi.Gameplay
 
         internal bool Wound(int damage)
         {
+            if (village.Commerce.Raid != null) melee = 3;
             hitUntil = Time.time + .2f;
             wounds += damage;
             return wounds >= 100;
@@ -253,7 +258,7 @@ namespace Echi.Gameplay
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
                 spear = Spear, cuirass = Cuirass, drillSeconds = DrillSeconds,
-                wounds = this.wounds, attackDelay = AttackDelay,
+                wounds = this.wounds, attackDelay = AttackDelay, melee = this.melee,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
             foodGathering.Capture(data);
@@ -273,6 +278,7 @@ namespace Echi.Gameplay
             DrillSeconds = data.drillSeconds;
             wounds = data.wounds;
             AttackDelay = data.attackDelay;
+            melee = data.melee;
             ore = data.ore;
             carried = data.wood;
             Cargo = data.freight;
@@ -455,7 +461,8 @@ namespace Echi.Gameplay
         {
             if (Time.timeScale == 0f) return;
             if (AttackDelay > 0) AttackDelay = Mathf.Max(0, AttackDelay - Time.deltaTime);
-            if (wounds > 0 && Company?.Battle == null)
+            if (melee > 0) melee = Mathf.Max(0, melee - Time.deltaTime);
+            if (wounds > 0 && !InCombat)
                 wounds = Mathf.Max(0, wounds - Time.deltaTime * (Routine.Resting ? 1f : .4f));
             Drilling = false;
             ActiveTrade = Trade.None;

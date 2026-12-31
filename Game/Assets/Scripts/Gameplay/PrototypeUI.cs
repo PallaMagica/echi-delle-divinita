@@ -24,7 +24,7 @@ namespace Echi.Gameplay
         private bool operationOpen;
         public bool ShowTutorialPanel => !GalleryOpen;
         public bool IsOperationOpen => operationOpen;
-        public void CloseOperation() { operationOpen = false; }
+        public void CloseOperation() { operationOpen = false; confirmWar = -1; }
         public bool ShowInspector => !GalleryOpen && !Visiting && !DebugOpen &&
             (!VillageUILayout.Compact || !operationOpen && (tutorial == null || !tutorial.IsExpanded));
         private bool DebugOpen => village != null && village.GetComponent<DebugToolsUI>() is DebugToolsUI debug && debug.IsOpen;

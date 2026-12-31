@@ -26,9 +26,10 @@ namespace Echi.Gameplay
         public string Staples(int id) => contacts[id].city.Staples;
         public TradeCargo Dispatch(int id) => contacts[id].city.Dispatch();
         public void Return(int id, TradeCargo cargo) => contacts[id].city.Return(cargo);
+        bool ITradePort.Known(int id) => Known(id) && !AtWar(id);
         public bool Visit(int id)
         {
-            if (!Known(id) || visiting >= 0) return false;
+            if (!Known(id) || AtWar(id) || visiting >= 0) return false;
             visiting = id;
             contacts[id].city.Advance(village.Life.Elapsed, 0, true);
             return true;
@@ -47,6 +48,13 @@ namespace Echi.Gameplay
             {
                 double step = Math.Min(1, seconds);
                 foreach (var c in contacts) c?.city?.Advance(elapsed, step, c.id == visiting);
+                foreach (var contact in contacts)
+                {
+                    if (contact?.city == null || !Known(contact.id)) continue;
+                    if (contact.city.DeclaresWar) Declare(contact.city, true);
+                    if (contact.city.CanDepart &&
+                        Raid == null && village.Battle.Company == null) Launch(contact);
+                }
                 if (village.Development.Era >= 3) Caravans.Advance(step, this);
                 elapsed += step;
                 seconds -= step;
@@ -182,6 +190,7 @@ namespace Echi.Gameplay
                 saved.Add(new Contact { id = c.id, cell = c.cell, distance = c.distance, lots = c.lots, economy = c.city?.ExportJson() });
             }
             data.contacts = saved.ToArray();
+            data.raid = Raid?.Data;
             if (data.era >= 3) data.caravans = Caravans.ExportJson();
         }
 
@@ -192,6 +201,10 @@ namespace Echi.Gameplay
             var entries = data.contacts ?? Array.Empty<Contact>();
             if (entries.Length > 3 || data.era < 2 && entries.Length > 0 ||
                 data.era < 3 && !string.IsNullOrEmpty(data.caravans)) return false;
+            bool raiding = data.raid?.troops?.Length > 0;
+            if (!raiding && data.raid != null && data.raid.remaining != 0) return false;
+            if (raiding && (data.raid.origin < 0 || data.raid.origin >= 3 ||
+                Array.Exists(data.production?.companies ?? Array.Empty<MilitaryCompany.Record>(), r => r == null || r.engaged))) return false;
             var seen = new HashSet<Vector2Int>();
             var ids = new HashSet<int>();
             var cities = new ExpeditionSite[3];
@@ -212,9 +225,12 @@ namespace Echi.Gameplay
                     continue;
                 }
                 var city = ForeignCity.Restore(c.economy);
-                if (site.cell != c.cell || city == null || city.Id != c.id || city.Seed != data.seed ||
+                if (city == null || city.AtWar && (site.pending || routes.HasRoute(c.id)) ||
+                    site.cell != c.cell || city.Id != c.id || city.Seed != data.seed ||
                     Math.Abs(city.TimeSeconds - data.elapsedDaysSeconds) > .00001) return false;
+                if (raiding && data.raid.origin == c.id && (!city.AtWar || !ForeignRaid.Valid(data.raid, c.id))) return false;
             }
+            if (raiding && cities[data.raid.origin]?.pending != false) return false;
             for (int id = 0; id < cities.Length; id++)
                 if (cities[id] != null && !ids.Contains(id) || routes.HasJourney(id) && cities[id]?.pending != false) return false;
             return true;
@@ -233,6 +249,7 @@ namespace Echi.Gameplay
                 c.site = village.Exploration.Sites.At(c.cell);
                 Settle(c);
             }
+            if (data.raid?.troops?.Length > 0) Raid = new ForeignRaid(village, City(data.raid.origin), data.raid);
         }
     }
 }

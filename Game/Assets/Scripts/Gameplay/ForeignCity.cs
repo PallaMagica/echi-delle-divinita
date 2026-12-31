@@ -21,6 +21,8 @@ namespace Echi.Gameplay
             public int relations;
             public long lastActionDay, lastTradeDay;
             public DiplomaticAction lastAction;
+            public long ultimatumDay;
+            public double nextRaid;
             public double time;
             public long cash, tick;
             public int[] stock, progress;

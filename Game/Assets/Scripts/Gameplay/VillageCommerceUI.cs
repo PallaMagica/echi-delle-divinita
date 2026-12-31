@@ -14,6 +14,7 @@ namespace Echi.Gameplay
         internal void ShowContact(int id)
         {
             if (Visiting) return;
+            confirmWar = -1;
             selectedCity = id;
             marketTab = MarketTab.Routes;
             village.Development.ClearSelection();
@@ -64,9 +65,11 @@ namespace Echi.Gameplay
                 if (!port.Sighted(id)) continue;
                 any = true;
                 string status = !port.Known(id) ? " · attende rapporto" :
+                    port.AtWar(id) ? " · guerra" : port.City(id).Ultimatum > 0 ? " · ultimatum" :
                     port.Caravans.HasRoute(id) ? " · rotta" : $" · {port.Distance(id)} passi";
                 if (GUILayout.Button(port.Name(id) + status, selectedCity == id ? Button : QuietButton))
                 {
+                    confirmWar = -1;
                     selectedCity = id;
                     GUIUtility.ExitGUI();
                 }
@@ -86,6 +89,7 @@ namespace Echi.Gameplay
                 CloseOperation();
                 GUIUtility.ExitGUI();
             }
+            if (port.AtWar(selectedCity)) return;
             if (GUILayout.Button("Visita città", Button) && port.Visit(selectedCity))
             {
                 village.Development.ClearSelection();
@@ -97,6 +101,7 @@ namespace Echi.Gameplay
         }
 
         private bool diplomacyOpen;
+        private int confirmWar = -1;
 
         private void DrawDiplomacy(VillageCommerce port, int id)
         {
@@ -105,11 +110,29 @@ namespace Echi.Gameplay
             if (GUILayout.Button($"Diplomazia · {city.Standing} ({city.Relations:+0;-0;0})",
                 diplomacyOpen ? Button : QuietButton))
             {
+                confirmWar = -1;
                 diplomacyOpen = !diplomacyOpen;
                 GUIUtility.ExitGUI();
             }
             if (!diplomacyOpen) return;
 
+            if (city.AtWar)
+            {
+                GUILayout.Label("Guerra · Visite e scambi interrotti", Title);
+                GUILayout.Label(city.LastDecision, Muted);
+                if (port.Raid?.City == city) DrawIncursion(port.Raid);
+                else
+                {
+                    int seconds = Mathf.Max(0, Mathf.CeilToInt((float)(city.Departure - city.TimeSeconds)));
+                    GUILayout.Label($"{city.Strength} soldati · " + (seconds > 0 ? $"partenza fra {seconds} s" : "pronti a partire"), Body);
+                }
+                GUILayout.Label("Schiera una compagnia lungo il percorso o vicino al deposito. Rischi caduti e furti di legname.", Muted);
+                GUILayout.Label("La pace richiama gli incursori e lascia i rapporti a −25. Le rotte vanno riaperte.", Muted);
+                Choice(DiplomaticAction.Peace, "Concludi la pace");
+                return;
+            }
+            if (city.Ultimatum > 0)
+                GUILayout.Label($"Ultimatum · Supera {city.Threshold} prima del giorno {city.Ultimatum} per evitare la guerra.", Body);
             GUILayout.Label($"Prezzi di acquisto dalla prossima partenza: {city.Markup:+0;-0;0}%. " +
                 $"Il primo scambio del giorno vale +{city.TradeGain} nei rapporti.", Body);
             GUILayout.Label(city.LastDecision + " · " + city.LastTrade, Muted);
@@ -122,8 +145,21 @@ namespace Echi.Gameplay
 
             GUILayout.Label("Una decisione al giorno per città", Muted);
             Choice(DiplomaticAction.Gift, $"Dona {VillageCommerce.GiftWood} legni");
+            if (city.Relations > -40 && city.Relations + city.Change(DiplomaticAction.Tribute) <= city.Threshold)
+                GUILayout.Label("Questo tributo provocherà un ultimatum.", Body);
             Choice(DiplomaticAction.Tribute, $"Esigi {VillageCommerce.TributeWood} legni");
             if (city.Relations < 0) Choice(DiplomaticAction.Talks, "Avvia colloqui di pace");
+
+            if (confirmWar != id)
+            {
+                if (GUILayout.Button("Dichiara guerra…", QuietButton)) { confirmWar = id; GUIUtility.ExitGUI(); }
+            }
+            else
+            {
+                GUILayout.Label($"La rotta e gli ordini saranno revocati. {city.Strength} soldati partiranno tra {city.Mobilization} s. I caduti sono permanenti.", Body);
+                Choice(DiplomaticAction.War, "Conferma guerra a " + city.Name);
+                if (GUILayout.Button("Annulla", QuietButton)) { confirmWar = -1; GUIUtility.ExitGUI(); }
+            }
 
             void Choice(DiplomaticAction action, string label)
             {
@@ -135,8 +171,17 @@ namespace Echi.Gameplay
                 }
                 int delta = city.Change(action);
                 if (GUILayout.Button($"{label} · rapporti {delta:+0;-0;0}", QuietButton) &&
-                    port.Negotiate(id, action)) GUIUtility.ExitGUI();
+                    port.Negotiate(id, action)) { confirmWar = -1; GUIUtility.ExitGUI(); }
             }
+        }
+
+        internal void DrawIncursion(ForeignRaid raid)
+        {
+            GUILayout.Label($"Incursione · {raid.City.PeopleName} · {raid.Count} in campo", Title);
+            if (!GUILayout.Button("Mostra incursori", QuietButton)) return;
+            Camera.main.GetComponent<WorldCameraController>()?.FocusVillage(raid.Position);
+            CloseOperation();
+            GUIUtility.ExitGUI();
         }
 
         private void EndVisit()

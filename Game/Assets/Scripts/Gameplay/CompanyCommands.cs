@@ -106,7 +106,8 @@ namespace Echi.Gameplay
         private void DrawBattle()
         {
             var fight = village?.Battle;
-            if (fight?.Company == null || Event.current.type != EventType.Repaint || operationOpen) return;
+            var raid = village?.Commerce?.Raid;
+            if ((fight?.Company == null && raid == null) || Event.current.type != EventType.Repaint || operationOpen) return;
             var camera = Camera.main;
             if (camera == null || camera.GetComponent<WorldCameraController>()?.IsMapView == true) return;
             float s = VillageUILayout.Scale;
@@ -116,6 +117,21 @@ namespace Echi.Gameplay
                 var rect = new Rect(point.x - 15 * s, Screen.height - point.y, 30 * s, 5 * s);
                 Fill(rect, Color.black);
                 Fill(new Rect(rect.x + s, rect.y + s, 28 * s * fraction, 3 * s), color);
+            }
+            if (raid != null)
+            {
+                foreach (var w in raid.Data.troops)
+                    if (w.health > 0 && w.delay <= 0) Bar(w.position, (float)w.health / raid.Health, new Color(1, .27f, .22f));
+                foreach (var group in coordinator.Companies)
+                {
+                    if (group.Order != CompanyOrder.Hold) continue;
+                    for (int i = 0; i < MilitaryCompany.Capacity; i++)
+                    {
+                        var defender = group.Member(i);
+                        if (Skirmish.Ready(defender)) Bar(defender.transform.position, defender.Vitality / 100f, Success);
+                    }
+                }
+                return;
             }
             Bar(fight.Position, (float)fight.EnemyHealth / Skirmish.MaxHealth, new Color(1, .27f, .22f));
             for (int i = 0; i < MilitaryCompany.Capacity; i++)
@@ -229,6 +245,14 @@ namespace Echi.Gameplay
                 return;
             }
             var fight = village.Battle;
+            var raid = village.Commerce.Raid;
+            if (raid != null)
+            {
+                GUI.Label(Row(168, 27), $"{raid.City.Name} · {raid.Count} incursori verso il deposito", Body);
+                if (GUI.Button(Row(201, 38), "Mostra incursori", ScreenButton))
+                    Camera.main.GetComponent<WorldCameraController>()?.FocusVillage(raid.Position);
+                return;
+            }
             if (fight.Company != null)
             {
                 GUI.Label(Row(168, 27), $"Predone · {fight.EnemyHealth}/{Skirmish.MaxHealth} PV contro {fight.Company.Name}", Body);

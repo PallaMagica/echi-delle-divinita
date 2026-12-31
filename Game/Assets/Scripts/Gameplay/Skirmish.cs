@@ -30,12 +30,12 @@ namespace Echi.Gameplay
 
         internal Skirmish(PrototypeBootstrap village) => this.village = village;
 
-        private static bool Ready(WorkerController w) => w != null && !w.Routine.ShouldRest &&
+        internal static bool Ready(WorkerController w) => w != null && !w.Routine.ShouldRest &&
             !w.Routine.Resting && w.ActiveTrade == w.Company.Role;
 
         public bool Intercept(MilitaryCompany group)
         {
-            if (Company != null || group == null || group.Order != CompanyOrder.Hold || group.NeedsRecovery ||
+            if (Company != null || village.Commerce.Raid != null || group == null || group.Order != CompanyOrder.Hold || group.NeedsRecovery ||
                 village.Jobs.Workers.Count < 2 || !village.Jobs.Companies.Contains(group)) return false;
             for (int i = 0; i < MilitaryCompany.Capacity; i++)
             {
@@ -90,7 +90,7 @@ namespace Echi.Gameplay
             state = null;
         }
 
-        private static bool Adjacent(Vector3Int a, Vector3Int b) =>
+        internal static bool Adjacent(Vector3Int a, Vector3Int b) =>
             Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y) <= 1;
 
         internal void Advance(float dt)
@@ -116,10 +116,9 @@ namespace Echi.Gameplay
                     nearest = distance;
                     target = soldier;
                 }
-                float range = soldier.Spear == ToolMetal.None ? 1.48f : 2.05f;
-                if (distance > range * range || soldier.AttackDelay > 0 || !ClearStrike(Company.Target(i), cell)) continue;
-                soldier.Strike(delta.x);
-                state.health -= 9 + (int)soldier.Spear * 6 + soldier.TrainingLevel * 3;
+                int damage = Counter(soldier, delta, enemy);
+                if (damage == 0) continue;
+                state.health -= damage;
                 hitUntil = Time.time + .18f;
                 if (state.health <= 0)
                 {
@@ -146,9 +145,7 @@ namespace Echi.Gameplay
             {
                 attackUntil = Time.time + .35f;
                 state.cooldown = Interval;
-                int damage = 17 - (int)target.Cuirass * 5 - target.TrainingLevel;
-                if (Company.Shape == Formation.ShieldWall && Supported(goal, target)) damage -= 3;
-                if (target.Wound(damage))
+                if (Hit(target, 17))
                 {
                     state.losses++;
                     village.Life.Fallen(target);
@@ -168,7 +165,25 @@ namespace Echi.Gameplay
             return remaining <= 0 ? 0 : Mathf.Sin(Mathf.PI * remaining / .35f);
         }
 
-        private bool ClearStrike(Vector3Int from, Vector3Int to)
+        internal static int Counter(WorkerController soldier, Vector2 delta, WorkerMovement enemy)
+        {
+            float range = soldier.Spear == ToolMetal.None ? 1.48f : 2.05f;
+            if (delta.sqrMagnitude > range * range || soldier.AttackDelay > 0 ||
+                !ClearStrike(enemy, soldier.Company.Target(soldier.CompanySeat), enemy.CurrentGroundCell)) return 0;
+            soldier.Strike(delta.x);
+            return 9 + (int)soldier.Spear * 6 + soldier.TrainingLevel * 3;
+        }
+
+        internal static bool Hit(WorkerController target, int power)
+        {
+            var company = target.Company;
+            int damage = power - (int)target.Cuirass * 5 - target.TrainingLevel;
+            if (company.Shape == Formation.ShieldWall && Supported(company, company.Target(target.CompanySeat), target))
+                damage -= 3;
+            return target.Wound(damage);
+        }
+
+        private static bool ClearStrike(WorkerMovement enemy, Vector3Int from, Vector3Int to)
         {
             if (Adjacent(from, to)) return true;
             var delta = to - from;
@@ -178,12 +193,12 @@ namespace Echi.Gameplay
             return enemy.CanStand(from + new Vector3Int(delta.x, 0)) && enemy.CanStand(from + new Vector3Int(0, delta.y));
         }
 
-        private bool Supported(Vector3Int goal, WorkerController target)
+        private static bool Supported(MilitaryCompany company, Vector3Int goal, WorkerController target)
         {
             for (int i = 0; i < MilitaryCompany.Capacity; i++)
             {
-                var ally = Company.Member(i);
-                if (ally != target && Ready(ally) && Adjacent(goal, Company.Target(i))) return true;
+                var ally = company.Member(i);
+                if (ally != target && Ready(ally) && Adjacent(goal, company.Target(i))) return true;
             }
             return false;
         }

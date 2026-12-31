@@ -10,6 +10,7 @@ namespace Echi.Gameplay
         public int version = 2;
         public string treasury, caravans;
         public VillageCommerce.Contact[] contacts;
+        public ForeignRaid.Column raid;
         public string households, payroll, market, crafts, shopping, health, hygiene, dispensary;
         public bool wagesActive, marketOpenedToday;
         public int exportedBread, breadReserve, marketReserveSeconds;
@@ -77,7 +78,7 @@ namespace Echi.Gameplay
             public string parents, partner, child;
             public int identity;
             public ToolMetal spear, cuirass;
-            public float drillSeconds, wounds, attackDelay;
+            public float drillSeconds, wounds, attackDelay, melee;
             public bool retired;
             public int houseNumber;
             public bool resting, sleepingInside;

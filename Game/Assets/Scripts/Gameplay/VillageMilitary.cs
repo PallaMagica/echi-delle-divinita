@@ -84,6 +84,11 @@ namespace Echi.Gameplay
             GUILayout.Label("Ogni recluta occupa un adulto libero. Congedalo per riassegnarlo ai lavori civili.", VillageUITheme.Muted);
             if (village.Economy.WagesActive)
                 GUILayout.Label("Le paghe di milizia e guardie si regolano in Stipendi.", VillageUITheme.Muted);
+            if (village.Commerce.Raid != null)
+            {
+                village.GetComponent<PrototypeUI>().DrawIncursion(village.Commerce.Raid);
+                GUILayout.Label("Schiera vicino al deposito. I soldati in posizione combattono automaticamente.", VillageUITheme.Muted);
+            }
             DrawCompany(Trade.Militia, "Milizia · falò", fit > 0);
             GUILayout.Space(8);
             if (Barracks == null)

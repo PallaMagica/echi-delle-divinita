@@ -11,6 +11,152 @@ public static class CityTradePlayValidation
     private static long balance;
     private static string manifest;
 
+    private static bool war, ultimatum;
+    public static void RunUltimatum()
+    {
+        ultimatum = true;
+        Run();
+    }
+
+    private static void CheckUltimatum(PrototypeBootstrap village)
+    {
+        var port = village.Commerce;
+        var store = village.Resources;
+        var save = village.GetComponent<VillageSave>();
+        var advance = typeof(VillageLife).GetMethod("Advance",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        void Day() => advance.Invoke(village.Life, new object[] { (float)VillageLife.DaySeconds });
+        Time.timeScale = 0;
+        village.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
+        if (step == 1)
+        {
+            village.Exploration.Expedition.Assign(false);
+            store.TryConsume(store.StoredWood);
+            Require(port.Negotiate(0, DiplomaticAction.Tribute), "first tribute");
+            Day();
+            Require(port.Negotiate(0, DiplomaticAction.Tribute) && port.Relations(0) == -50 && !port.AtWar(0),
+                "ultimatum before hostilities");
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload ultimatum");
+            step++;
+        }
+        else if (step == 2)
+        {
+            Day();
+            Require(port.Negotiate(0, DiplomaticAction.Talks), "negotiate during grace period");
+            Day();
+            Require(!port.AtWar(0) && port.Relations(0) == -45, "avert war");
+            original = village.GetInstanceID();
+            Require(save.LoadVillage(), "replay ultimatum");
+            step++;
+        }
+        else
+        {
+            Day();
+            Require(!port.AtWar(0), "one full day to respond");
+            Day();
+            Require(port.AtWar(0), "unanswered ultimatum");
+            Day();
+            Require(port.Raid != null && port.Negotiate(0, DiplomaticAction.Peace) && port.Raid == null,
+                "peace recalls active column");
+            Debug.Log("ULTIMATUM_PASS saved deadline, talks, foreign declaration and immediate withdrawal");
+            EditorApplication.Exit(0);
+        }
+    }
+
+    private static Vector2 column, approach;
+    private static int timber, strength;
+
+    public static void RunWar()
+    {
+        war = true;
+        Run();
+    }
+
+    private static void CheckWar(PrototypeBootstrap village)
+    {
+        var port = village.Commerce;
+        var routes = port.Caravans;
+        var store = village.Resources;
+        var save = village.GetComponent<VillageSave>();
+        var depot = (Vector2)village.Jobs.SharedStorage.transform.position;
+        var production = village.Development.Production;
+        village.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
+        if (store.StoredFood < 10) store.DepositFood(10);
+        Time.timeScale = 12;
+        if (step == 3)
+        {
+            if (!port.Open || !routes.Started) return;
+            Require(routes.OpenRoute(0, port) && port.Negotiate(0, DiplomaticAction.War), "declare war");
+            Require(port.AtWar(0) && !port.Visit(0) && !routes.HasRoute(0) && port.Relations(0) == -60 &&
+                !port.Negotiate(0, DiplomaticAction.Peace), "embargo and daily limit");
+            store.TryDeposit(store.FreeWoodSpace);
+            step++;
+        }
+        else if (step == 4)
+        {
+            if (port.Raid == null || Vector2.Distance(port.Raid.Position, port.CityCenter(0)) < 2) return;
+            Require(village.Jobs.TrySetAssignments(0, 0, 0, 0), "stop construction");
+            store.TryDeposit(store.FreeWoodSpace);
+            column = port.Raid.Position;
+            strength = port.Raid.Count;
+            timber = store.StoredWood;
+            Require(strength >= 3, "mobilized column");
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload during raid");
+            step++;
+        }
+        else if (step == 5)
+        {
+            Require(port.AtWar(0) && port.Raid?.Count == strength && Vector2.Distance(port.Raid.Position, column) < .01f,
+                "army resumes at saved location");
+            step++;
+        }
+        else if (step == 6)
+        {
+            if (port.Raid != null)
+            {
+                if (Vector2.Distance(port.Raid.Position, depot) > 5) approach = port.Raid.Position;
+                return;
+            }
+            Require(store.StoredWood == timber - strength, $"wood looted once {timber} to {store.StoredWood}");
+            Require(production.Assign(Trade.Merchant, false) && village.Jobs.TrySetAssignments(0, 0, 0, 0), "release crew");
+            for (int i = 0; i < 3; i++) Require(production.Assign(Trade.Militia, true), "defenders");
+            var squad = village.Jobs.Companies[0];
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var at = map.WorldToCell(approach);
+            bool deployed = false;
+            for (int turns = 0; turns < 2 && !deployed; turns++)
+                for (int x = -1; x <= 1 && !deployed; x++)
+                    for (int y = -1; y <= 1 && !deployed; y++)
+                        deployed = squad.Deploy(Formation.Line, at + new Vector3Int(x, y), turns: turns);
+            Require(deployed, "defensive line");
+            for (int i = 0; i < 3; i++)
+            {
+                typeof(WorkerController).GetProperty("Spear").SetValue(squad.Member(i), ToolMetal.Iron);
+                typeof(WorkerController).GetProperty("Cuirass").SetValue(squad.Member(i), ToolMetal.Iron);
+            }
+            step++;
+        }
+        else if (step == 7)
+        {
+            if (port.Raid == null) return;
+            timber = store.StoredWood;
+            step++;
+        }
+        else if (step == 8)
+        {
+            if (port.Raid != null) return;
+            var messages = village.GetComponent<VillageMessenger>().Messages;
+            Require(store.StoredWood == timber && village.Life.Deaths == 0 &&
+                messages[messages.Count - 1].Title == "Incursione respinta", "repel second raid");
+            Require(port.Negotiate(0, DiplomaticAction.Peace) && port.Relations(0) == -25 &&
+                !port.AtWar(0) && port.Visit(0), "peace and visits");
+            Debug.Log("WAR_PASS declaration, embargo, march, reload, looting, defense and peace");
+            EditorApplication.Exit(0);
+        }
+    }
+
     public static void Run()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Use a batch validation copy.");
@@ -92,6 +238,8 @@ public static class CityTradePlayValidation
             var production = v.Development.Production;
             var port = v.Commerce;
             var routes = port.Caravans;
+            if (ultimatum && step >= 1 && port.Known(0)) { CheckUltimatum(v); return; }
+            if (war && step >= 3) { CheckWar(v); return; }
             if (step == 4)
             {
                 Require(port.Visiting < 0 && port.Known(0) && routes.HasRoute(0), "contact and route");

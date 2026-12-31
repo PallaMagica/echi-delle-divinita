@@ -204,7 +204,12 @@ namespace Echi.Gameplay
         }
 
         // Resolve blows after everyone has moved and before the next simulation tick.
-        private void LateUpdate() => Battle?.Advance(Time.deltaTime);
+        private void LateUpdate()
+        {
+            if (Time.timeScale == 0 || Time.deltaTime <= 0) return;
+            Battle?.Advance(Time.deltaTime);
+            Commerce?.Raid?.Advance(Time.deltaTime);
+        }
 
         private void Update()
         {
