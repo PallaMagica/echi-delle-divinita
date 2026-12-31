@@ -118,8 +118,42 @@ del 5%. A 60 secondi il bonus raggiunge il 10% e il soldato torna al
 presidio. L'esperienza appartiene alla persona e si conserva al congedo.
 L'organico mostra livello, progressi ed equipaggiamento individuale.
 
-Gli ordini tattici, il combattimento e gli effetti delle armi sui danni
-sono sviluppi futuri.
+### Compagnie e ordini sulla mappa
+
+Milizia e guardie si organizzano separatamente in compagnie di massimo
+otto persone. Una recluta entra nella prima compagnia del proprio corpo
+con un posto libero al presidio. Se tutte sono piene o in missione,
+si forma una nuova compagnia. Le compagnie vuote si sciolgono.
+
+Apri **Lavori → Difesa → Compagnie** e seleziona il gruppo oppure fai clic
+su un soldato visibile nella vista locale. Nel pannello in alto a destra
+premi il nome della formazione per scorrere linea, colonna, cuneo, quadrato,
+ordine sparso e muro di scudi. Il pulsante accanto ruota lo schieramento
+di 90°. Le impostazioni si applicano quando confermi la destinazione.
+
+- **Schiera** richiede un clic sul terreno. I soldati raggiungono le celle
+  assegnate e mantengono la posizione.
+- **Pattuglia** richiede due tappe distinte. La compagnia aspetta i membri
+  in servizio prima di invertire la marcia e ripete il percorso.
+- **Rientra** revoca l'ordine. Riprendono il presidio o le esercitazioni
+  già attive per il corpo.
+
+L'anteprima indica in verde le posizioni libere ed esplorate e in arancione
+quelle da correggere. Al clic viene verificato anche il percorso di ciascun
+membro, incluso il rientro. Il limite di ricerca è 96 celle per tragitto.
+Un ordine rifiutato lascia attivo il precedente. **Esc** o clic destro
+annullano la scelta in corso. Se non stai scegliendo una tappa, chiudono
+il pannello senza richiamare la compagnia.
+
+I soldati aggirano individualmente gli ostacoli e ricompongono la formazione
+a destinazione. Chi è malato o deve riposare riprende la missione al ritorno
+in servizio. Durante la missione sono sospesi addestramento e distribuzione
+dei nuovi equipaggiamenti. Il salvataggio conserva composizione, posizioni
+assegnate, orientamento e prossima tappa. Le partite precedenti raggruppano
+automaticamente i soldati al presidio.
+
+Il combattimento e gli effetti di armi e formazioni sui danni sono sviluppi
+futuri.
 
 ## Terza era e tesoreria
 
