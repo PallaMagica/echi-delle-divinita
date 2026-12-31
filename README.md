@@ -91,8 +91,34 @@ in **Stipendi**. Il congedo libera l'ultima persona reclutata nel corpo
 scelto. Puoi quindi assegnarle un nuovo lavoro civile. Un pensionamento
 lascia il posto vacante fino al prossimo reclutamento.
 
-Questa prima fase gestisce il presidio. Gli scudi indicano il corpo di
-appartenenza. Produzione di armi, addestramento, ordini tattici e combattimento
+### Armeria e addestramento
+
+Dalla seconda era, in **Costruzioni → Difesa**, puoi autorizzare anche
+un'armeria e un campo di addestramento. Ognuno costa 6 legni e 4 pietre.
+La milizia può usarli anche prima di costruire la caserma.
+
+Per equipaggiare i soldati completa l'armeria e la fucina. Assegna un
+fabbro in **Lavori → Metallurgia**. Ordina una lancia o una corazza in
+**Lavori → Difesa** oppure dalla fucina. Ogni pezzo richiede un lingotto
+di rame o ferro, un carbone e 20 secondi di lavoro. La fucina accetta
+un solo ordine alla volta, condiviso con gli utensili civili. L'ordine
+riserva il lingotto e consuma i materiali al completamento. Puoi annullarlo
+dalla fucina perdendo il lavoro già svolto.
+
+L'armeria distribuisce i pezzi a chi raggiunge il presidio o il campo.
+Ogni soldato può avere una lancia e una corazza. Il ferro sostituisce il
+rame, che torna disponibile. Anche congedo e pensionamento restituiscono
+l'equipaggiamento. Gli scudi colorati continuano a identificare i corpi.
+
+Con il campo completato, avvia o sospendi le esercitazioni per ciascun
+corpo da **Lavori → Difesa**. Durante le esercitazioni i soldati lasciano
+il presidio. Il tempo di viaggio e il riposo non contano come allenamento.
+Dopo 20 secondi di esercizio la velocità di marcia in servizio aumenta
+del 5%. A 60 secondi il bonus raggiunge il 10% e il soldato torna al
+presidio. L'esperienza appartiene alla persona e si conserva al congedo.
+L'organico mostra livello, progressi ed equipaggiamento individuale.
+
+Gli ordini tattici, il combattimento e gli effetti delle armi sui danni
 sono sviluppi futuri.
 
 ## Terza era e tesoreria
@@ -664,8 +690,7 @@ Una carenza alimentare effettiva genera un avviso urgente e di norma mette
 in pausa il gioco. **Riprendi** ripristina la velocità precedente solo se la
 pausa è scattata per l’avviso. Puoi disattivarla nel menu **☰**.
 
-Gli attacchi, la
-difesa, i messaggeri fisici e l'amministrazione di più territori non sono ancora
+Gli scontri armati, i messaggeri fisici e l'amministrazione di più territori non sono ancora
 implementati. La direzione futura è in [Governo e identità](GOVERNANCE_DESIGN.md).
 
 ## Prototype and development
