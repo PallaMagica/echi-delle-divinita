@@ -228,7 +228,7 @@ namespace Echi.Gameplay
                 if (city == null || city.AtWar && (site.pending || routes.HasRoute(c.id)) ||
                     site.cell != c.cell || city.Id != c.id || city.Seed != data.seed ||
                     Math.Abs(city.TimeSeconds - data.elapsedDaysSeconds) > .00001) return false;
-                if (raiding && data.raid.origin == c.id && (!city.AtWar || !ForeignRaid.Valid(data.raid, c.id))) return false;
+                if (raiding && data.raid.origin == c.id && (!city.AtWar || !ForeignRaid.Valid(data.raid, c.id, city.LevyLimit))) return false;
             }
             if (raiding && cities[data.raid.origin]?.pending != false) return false;
             for (int id = 0; id < cities.Length; id++)

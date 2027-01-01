@@ -133,7 +133,7 @@ namespace Echi.Gameplay
             }
         }
 
-        internal void DisplayDistrict(bool visible)
+        internal void DisplayDistrict(bool visible, int mobilized)
         {
             if (district.gameObject.activeSelf != visible) district.gameObject.SetActive(visible);
             if (!visible) return;
@@ -149,8 +149,9 @@ namespace Echi.Gameplay
                 RefreshDistrict();
                 lastLayout = layout;
             }
+            int present = s.population - mobilized;
             int count = 0;
-            for (int i = 0; i < plots.Length; i++)
+            for (int i = 0; i < plots.Length && count < present; i++)
             {
                 int line = Order[i];
                 if (line >= House || !s.staffed[line] || s.progress[line] == 0) continue;
@@ -164,7 +165,7 @@ namespace Echi.Gameplay
                 var position = path[step] + delta * (distance - step);
                 ShowPerson(count++, position, fraction < 1, (delta.x < 0) != (left < Trip));
             }
-            for (; count < s.population; count++)
+            for (; count < present; count++)
             {
                 int home = (count / 2) * 2;
                 Vector3 pos = home < plots.Length ? plots[home].transform.localPosition : Vector3.zero;

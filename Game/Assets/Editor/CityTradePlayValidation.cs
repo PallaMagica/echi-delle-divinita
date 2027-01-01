@@ -144,6 +144,7 @@ public static partial class CityTradePlayValidation
             {
                 typeof(WorkerController).GetProperty("Spear").SetValue(squad.Member(i), ToolMetal.Iron);
                 typeof(WorkerController).GetProperty("Cuirass").SetValue(squad.Member(i), ToolMetal.Iron);
+                typeof(WorkerController).GetProperty("DrillSeconds").SetValue(squad.Member(i), (float)WorkerController.FullTraining);
             }
             if (archerSupport)
             {
@@ -184,7 +185,7 @@ public static partial class CityTradePlayValidation
             }
             var messages = village.GetComponent<VillageMessenger>().Messages;
             Require(store.StoredWood == timber && village.Life.Deaths == 0 &&
-                messages[messages.Count - 1].Title == "Incursione respinta", "repel second raid");
+                messages[messages.Count - 1].Title == "Incursione respinta", $"repel second raid {timber} to {store.StoredWood}, deaths {village.Life.Deaths}, {messages[messages.Count - 1].Title}");
             Require(port.Negotiate(0, DiplomaticAction.Peace) && port.Relations(0) == -25 &&
                 !port.AtWar(0) && port.Visit(0), "peace and visits");
             if (archerSupport)

@@ -124,7 +124,7 @@ namespace Echi.Gameplay
                 Vector2 delta = point - (Vector2)c.site.marker.position;
                 bool visible = Mathf.Abs(delta.y) <= range &&
                     Mathf.Abs(delta.x) <= camera.orthographicSize * camera.aspect + Radius + 2;
-                c.city.DisplayDistrict(visible);
+                c.city.DisplayDistrict(visible, Raid?.City == c.city ? Raid.Data.troops.Length : 0);
             }
         }
 

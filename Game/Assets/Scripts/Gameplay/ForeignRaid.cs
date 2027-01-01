@@ -37,15 +37,15 @@ namespace Echi.Gameplay
         private const float Duration = 150;
         private float Speed => City.Id == 1 ? 1.15f : City.Id == 2 ? 2.1f : 1.5f;
 
-        internal static bool Valid(Column column, int city)
+        internal static bool Valid(Column column, int city, int limit)
         {
             if (column.origin != city || !(column.remaining > 0 && column.remaining <= Duration) ||
-                column.troops == null || column.troops.Length is < 2 or > 4) return false;
+                column.troops == null || column.troops.Length < 2 || column.troops.Length > limit) return false;
             bool alive = false;
             foreach (var w in column.troops)
             {
                 if (w == null || !w.charge.Valid(w.position) || w.charge.moving && city != 2 || w.volley?.Valid() == false || w.health < 0 || w.health > Vitality(city) ||
-                    !(w.delay >= 0 && w.delay <= 4 && w.cooldown >= 0 && w.cooldown <= 2) ||
+                    !(w.delay >= 0 && w.delay <= 7 && w.cooldown >= 0 && w.cooldown <= 2) ||
                     !float.IsFinite(w.position.x) || !float.IsFinite(w.position.y)) return false;
                 alive |= w.health > 0;
             }
@@ -234,8 +234,7 @@ namespace Echi.Gameplay
         private void Launch(Contact contact)
         {
             var city = contact.city;
-            city.Mobilize();
-            Raid = new ForeignRaid(village, city, ForeignRaid.Muster(city, CityCenter(city.Id)));
+            Raid = new ForeignRaid(village, city, city.Mobilize(CityCenter(city.Id)));
             village.GetComponent<VillageMessenger>()?.Report("Incursione da " + city.Name,
                 $"{Raid.Count} soldati in marcia verso il deposito. Schiera una compagnia lungo il percorso.",
                 Raid.Position, true);

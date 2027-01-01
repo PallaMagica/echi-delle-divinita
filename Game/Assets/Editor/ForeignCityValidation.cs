@@ -33,6 +33,21 @@ public static class ForeignCityValidation
         {
             var far = new ForeignCity(-913, id, 87.5);
             var near = new ForeignCity(-913, id, 87.5);
+            var baseline = far.ExportJson();
+            ForeignCity Force(int population, long money) => ForeignCity.Restore(baseline
+                .Replace("\"population\":8", $"\"population\":{population}").Replace("\"beds\":10", "\"beds\":14")
+                .Replace("\"cash\":12000", $"\"cash\":{money}"));
+            Require(Force(8, 12000).Strength == 4 && Force(14, 12000).Strength == 7 &&
+                Force(14, 0).Strength == 2 && Force(14, 5999).Strength == 3 &&
+                Force(14, 6000).Strength == 4 && Force(14, 12000).ExpeditionCost == 50,
+                "limiti di popolazione e cassa");
+            var funded = Force(14, 12000);
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(ForeignCity).GetMethod("Record", flags).Invoke(funded, new object[] { DiplomaticAction.War, 0 });
+            var column = typeof(ForeignCity).GetMethod("Mobilize", flags).Invoke(funded, new object[] { Vector2.zero });
+            Require(((Array)column.GetType().GetField("troops").GetValue(column)).Length == 7 &&
+                Read(ForeignCity.Restore(funded.ExportJson())).cash == 7000 && funded.Strength == 4,
+                "pagamento unico e risorse della prossima spedizione");
             for (int i = 0; i < 1800; i++)
             {
                 double time = 87.5 + i * .5;

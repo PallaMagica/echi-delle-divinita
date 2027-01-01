@@ -411,11 +411,18 @@ alla soglia o peggiorano, la città dichiara guerra alla scadenza.
 
 | Popolo | Soglia | Preparazione minima | Truppe |
 |---|---:|---:|---|
-| Talassiani | −50 | 45 s | 3–4 lancieri |
-| Petrei | −40 | 30 s | 2–3 ciclopi lenti, resistenti e forti |
-| Eleati | −55 | 60 s | 2–3 centauri rapidi, più vulnerabili |
+| Talassiani | −50 | 45 s | lancieri |
+| Petrei | −40 | 30 s | ciclopi lenti, resistenti e forti |
+| Eleati | −55 | 60 s | centauri rapidi, più vulnerabili |
 
-Il numero di soldati dipende dalla popolazione della città. Le partenze
+Ogni città mantiene due soldati di base e mobilita al massimo metà degli
+abitanti, fino a sette soldati. Tiene da parte 20 dracme e può spendere
+metà del resto per i rinforzi, a 10 dracme ciascuno. La città paga alla
+partenza. In **Diplomazia** trovi la stima aggiornata e il costo per la
+città straniera. Durante la spedizione vedi meno abitanti per le sue strade.
+I caduti stranieri non riducono la popolazione aggregata.
+
+Le partenze
 avvengono fra le 6 e le 18, a distanza di almeno un giorno per città.
 Una sola incursione alla volta può attraversare la mappa. Se è in corso
 uno scontro con il predone, la colonna attende. La cronaca avvisa quando

@@ -115,6 +115,11 @@ namespace Echi.Gameplay
                 GUIUtility.ExitGUI();
             }
             if (!diplomacyOpen) return;
+            if (port.Raid?.City != city)
+            {
+                GUILayout.Label($"Forze mobilitabili · {city.Strength}/{city.LevyLimit} · Costo {city.ExpeditionCost} dracme", Body);
+                GUILayout.Label("La città tiene a casa almeno metà degli abitanti. I rinforzi dipendono dalla cassa.", Muted);
+            }
 
             if (city.AtWar)
             {
@@ -172,7 +177,7 @@ namespace Echi.Gameplay
             }
             else
             {
-                GUILayout.Label($"La rotta e gli ordini saranno revocati. {city.Strength} soldati partiranno tra {city.Mobilization} s. I caduti sono permanenti.", Body);
+                GUILayout.Label($"Rotta e ordini revocati. Stima di {city.Strength} soldati tra {city.Mobilization} s. I caduti sono permanenti.", Body);
                 Choice(DiplomaticAction.War, "Conferma guerra a " + city.Name);
                 if (GUILayout.Button("Annulla", QuietButton)) { confirmWar = -1; GUIUtility.ExitGUI(); }
             }

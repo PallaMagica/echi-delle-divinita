@@ -54,12 +54,21 @@ namespace Echi.Gameplay
             }
         }
         internal bool CanDepart => AtWar && !Besieged && s.nextRaid <= s.time && s.time % Day <= Day / 2;
-        internal int Strength => Math.Min(4, s.population / 4 + (Id == 0 ? 1 : 0));
+        // Two standing defenders. Only half the town and half the unreserved
+        // treasury can be committed to any one expedition. Money is in cents.
+        private const int ReserveCash = 2000, ReinforcementCost = 1000;
+        public int LevyLimit => s.population / 2;
+        public int Strength => 2 + (int)Math.Min(LevyLimit - 2,
+            Math.Max(0, s.cash - ReserveCash) / (2 * ReinforcementCost));
+        public int ExpeditionCost => (Strength - 2) * ReinforcementCost / 100;
         internal double Departure => s.nextRaid;
-        internal void Mobilize()
+        internal ForeignRaid.Column Mobilize(UnityEngine.Vector2 start)
         {
             Flush();
+            var column = ForeignRaid.Muster(this, start);
+            s.cash -= (column.troops.Length - 2) * ReinforcementCost;
             s.nextRaid = s.time + Day;
+            return column;
         }
         internal void ReceiveLoot(int wood)
         {
