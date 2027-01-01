@@ -49,6 +49,27 @@ public static class VillageLayoutValidation
                 "bakery follows the mill to either end of the street");
             fixture.Accept(plan);
         }
+        foreach (var seed in new[] { 0, 1234, 8675309 })
+        using (var fixture = new Fixture(seed))
+        {
+            var housing = new VillagePlanning(VillageBuilding.House);
+            var first = Vector3Int.zero;
+            for (var i = 0; i < 24; i++)
+            {
+                Require(fixture.Plan(out var plan, housing), "three residential clusters remain buildable");
+                var lot = plan.FootprintCells[0];
+                var delta = lot - first;
+                var distance = Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y));
+                if (i % 8 == 0)
+                {
+                    Require(i == 0 || distance > 5, "a full group starts a new residential street");
+                    first = lot;
+                }
+                else Require(distance <= 5, "homes stay near the first house on open land");
+                fixture.Accept(plan);
+                housing.AddSite(VillageBuilding.House, lot, plan.EntranceCell);
+            }
+        }
         var seedLayouts = new HashSet<string>();
         foreach (var seed in new[] { 0, 1234, 8675309 })
         using (var fixture = new Fixture(seed))

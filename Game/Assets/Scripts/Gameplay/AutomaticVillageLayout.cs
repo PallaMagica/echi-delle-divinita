@@ -211,7 +211,7 @@ namespace Echi.Gameplay
                     origin + Vector3Int.right, origin + Vector3Int.up
                 };
                 var interest = SettlementInterest(origin, campfire, reserved, world.Seed) +
-                    decorations * 2f + coveredTrees.Count * 5f;
+                    decorations * 2f + coveredTrees.Count * 5f + (planning?.LotCost(origin) ?? 0f);
                 if (district.HasValue) interest += 16f * Vector3.Distance(baseMap.GetCellCenterWorld(origin), district.Value);
                 foreach (var entrance in entrances)
                 {

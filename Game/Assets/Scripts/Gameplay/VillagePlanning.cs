@@ -7,6 +7,17 @@ namespace Echi.Gameplay
     // One snapshot per order, including pending sites in construction order.
     public sealed class VillagePlanning
     {
+        private const int HomesPerCluster = 8;
+        private const int ClusterRadius = 5;
+
+        private sealed class Cluster
+        {
+            public Vector3Int FirstLot, Entrance;
+            public int Count;
+        }
+
+        private readonly List<Cluster> clusters = new List<Cluster>();
+        private Cluster Active => clusters.Count == 0 ? null : clusters[clusters.Count - 1];
         private readonly VillageBuilding kind;
         private readonly List<Vector3Int> partners = new List<Vector3Int>();
         private readonly List<Vector3Int> homes = new List<Vector3Int>();
@@ -36,7 +47,14 @@ namespace Echi.Gameplay
 
         public void AddSite(VillageBuilding building, Vector3Int lot, Vector3Int entrance)
         {
-            if (building == House) homes.Add(entrance);
+            if (building == House)
+            {
+                homes.Add(entrance);
+                // Replaying the saved site order reconstructs even a cluster cut short by terrain.
+                if (Active == null || Active.Count >= HomesPerCluster || Radius(lot - Active.FirstLot) > ClusterRadius)
+                    clusters.Add(new Cluster { FirstLot = lot, Entrance = entrance });
+                Active.Count++;
+            }
             if (Noisy(building)) industry.Add(entrance);
             foreach (var (a, b) in Links)
                 if ((kind == a && building == b) || (kind == b && building == a))
@@ -56,6 +74,8 @@ namespace Echi.Gameplay
         internal int MinimumRadius(Vector3Int fire)
         {
             // Do not settle for an unrelated inner lot when the whole chain lies outside it.
+            if (kind == House && Active != null)
+                return Radius(Active.FirstLot - fire) + ClusterRadius;
             var nearest = int.MaxValue;
             foreach (var cell in partners) nearest = Mathf.Min(nearest, Radius(cell - fire));
             foreach (var cell in crops) nearest = Mathf.Min(nearest, Radius(cell - fire));
@@ -67,14 +87,31 @@ namespace Echi.Gameplay
         internal void Prepare(Dictionary<Vector3Int, float> reachable, Vector3Int fire)
         {
             costs.Clear();
-            Influence(partners, 14, -2f, reachable);
+            Influence(partners, 14, kind == House ? -.5f : -2f, reachable);
             Influence(crops, 14, kind == Granary ? -2f : -1f, reachable);
-            if (kind == House) Influence(industry, 9, 2f, reachable);
+            if (kind == House)
+            {
+                Influence(industry, 9, 2f, reachable);
+                if (Active != null && Active.Count < HomesPerCluster)
+                    Influence(new List<Vector3Int> { Active.Entrance }, 10, -1.5f, reachable);
+                else
+                    Influence(homes, 6, 2f, reachable);
+            }
             if (Noisy(kind) || kind == Barracks) Influence(homes, 8, 2f, reachable);
             if (kind == Market || kind == Infirmary || kind == Well || kind == Fountain || kind == Latrine)
                 Influence(homes, 12, -1f, reachable);
             if (kind == Market || kind == ResearchHall)
                 Influence(AutomaticVillageLayout.GetCampfireRing(fire), 12, -1f, reachable);
+        }
+
+        internal float LotCost(Vector3Int lot)
+        {
+            if (kind != House || Active == null) return 0f;
+            var distance = Radius(lot - Active.FirstLot);
+            if (Active.Count < HomesPerCluster)
+                return distance <= ClusterRadius ? -6f : 0f;
+            // Start the next street beyond the previous group, without forbidding infill on small islands.
+            return Mathf.Abs(distance - 8) * 1.5f;
         }
 
         internal float EntranceCost(Vector3Int entrance) => costs.TryGetValue(entrance, out var cost) ? cost : 0f;
