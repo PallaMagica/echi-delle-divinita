@@ -110,14 +110,14 @@ public static partial class CityTradePlayValidation
             column = port.Raid.Position;
             strength = port.Raid.Count;
             timber = store.StoredWood;
-            Require(strength >= 3, "mobilized column");
+            Require(strength >= 3 && port.Raid.Specialists == strength / 3, "mobilized column");
             original = village.GetInstanceID();
             Require(save.SaveVillage() && save.LoadVillage(), "reload during raid");
             step++;
         }
         else if (step == 5)
         {
-            Require(port.AtWar(0) && port.Raid?.Count == strength && Vector2.Distance(port.Raid.Position, column) < .01f,
+            Require(port.AtWar(0) && port.Raid?.Count == strength && port.Raid.Specialists == strength / 3 && Vector2.Distance(port.Raid.Position, column) < .01f,
                 "army resumes at saved location");
             step++;
         }

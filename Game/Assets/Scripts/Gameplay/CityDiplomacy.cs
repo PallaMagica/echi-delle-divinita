@@ -34,6 +34,13 @@ namespace Echi.Gameplay
 
         private People Nation => Nations[Id];
         public string PeopleName => Nation.name;
+        internal string SpecialistName => Id == 0 ? "Portascudi" : Id == 1 ? "Demolitori" : "Centauri arcieri";
+        internal string Doctrine => Id switch
+        {
+            0 => "Gli scudi proteggono i compagni vicini. Intercetta la colonna prima che si ricompatti.",
+            1 => "I martelli infliggono danni doppi alle fortificazioni. Presidia le porte con gli arcieri.",
+            _ => "I centauri arcieri hanno quattro frecce. Usa le mura come riparo e prepara le lance per la carica."
+        };
         public string Species => Nation.species;
         public string Culture => Nation.culture;
         public string Character => Nation.character;

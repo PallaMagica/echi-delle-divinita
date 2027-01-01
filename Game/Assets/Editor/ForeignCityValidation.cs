@@ -48,6 +48,26 @@ public static class ForeignCityValidation
             Require(((Array)column.GetType().GetField("troops").GetValue(column)).Length == 7 &&
                 Read(ForeignCity.Restore(funded.ExportJson())).cash == 7000 && funded.Strength == 4,
                 "pagamento unico e risorse della prossima spedizione");
+            var troops = (Array)column.GetType().GetField("troops").GetValue(column);
+            var soldier = troops.GetValue(2);
+            var type = soldier.GetType();
+            var valid = typeof(ForeignRaid).GetMethod("Valid",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            bool Valid() => (bool)valid.Invoke(null, new object[] { column, id, 7 });
+            Require(Valid(), "colonna di sette soldati");
+            for (int index = 0; index < troops.Length; index++)
+                Require(Convert.ToInt32(type.GetField("role").GetValue(troops.GetValue(index))) ==
+                    (index % 3 == 2 ? id + 1 : 0), "specialisti per popolo");
+            if (id == 1)
+            {
+                var breach = type.GetMethod("Breach", flags);
+                Require((int)breach.Invoke(soldier, new object[] { id }) == 40 &&
+                    (int)breach.Invoke(troops.GetValue(0), new object[] { id }) == 20, "danni dei demolitori");
+            }
+            type.GetField("arrows").SetValue(soldier, id == 2 ? 5 : 1);
+            Require(!Valid(), "munizioni illegali");
+            Require(Resources.Load<Sprite>("Buildings/" + new[] { "port_shield", "breach_hammer", "bow" }[id]) != null,
+                "equipaggiamento straniero");
             for (int i = 0; i < 1800; i++)
             {
                 double time = 87.5 + i * .5;

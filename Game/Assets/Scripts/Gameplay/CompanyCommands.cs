@@ -372,7 +372,7 @@ namespace Echi.Gameplay
             }
             if (raid != null)
             {
-                GUI.Label(Row(168, 27), $"{raid.City.Name} · {raid.Count} incursori verso il deposito", Body);
+                GUI.Label(Row(168, 27), $"{raid.City.Name} · {raid.Count} incursori · {raid.City.SpecialistName} {raid.Specialists}", Body);
                 if (GUI.Button(Row(201, 38), "Mostra incursori", ScreenButton))
                     Camera.main.GetComponent<WorldCameraController>()?.FocusVillage(raid.Position);
                 return;

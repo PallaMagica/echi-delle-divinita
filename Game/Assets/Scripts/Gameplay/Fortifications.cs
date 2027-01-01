@@ -190,8 +190,8 @@ namespace Echi.Gameplay
             shot.origin = origin;
             shot.delta = target - origin;
             shot.target = follow;
-            shot.duration = follow == null ? .26f : ArcherVolley.Flight;
-            shot.progress = follow == null ? 0 : 1 - remaining / shot.duration;
+            shot.duration = remaining > 0 ? ArcherVolley.Flight : .26f;
+            shot.progress = remaining > 0 ? 1 - remaining / shot.duration : 0;
             shot.art.transform.position = origin;
             shot.art.transform.up = shot.delta;
             shot.art.enabled = true;

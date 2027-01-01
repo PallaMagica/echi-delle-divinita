@@ -445,7 +445,64 @@ public static class MilitaryPlayValidation
         int hp = (int)leader.GetType().GetField("health").GetValue(leader);
         Require(hp == raid.Health - squad.Member(0).StrikeDamage - (facing ? 12 : 0), "spear counter " + hp);
         Require(before - squad.Member(0).Vitality == (facing ? 0 : 30), "directional protection");
-        typeof(ForeignRaid).GetMethod("Clear", flags).Invoke(raid, null);
+        var clear = typeof(ForeignRaid).GetMethod("Clear", flags);
+        clear.Invoke(raid, null);
+        if (facing) return;
+
+        // Isolate the third centaur and reload between release and impact.
+        var muster = typeof(ForeignRaid).GetMethod("Muster", System.Reflection.BindingFlags.Static |
+            System.Reflection.BindingFlags.NonPublic);
+        column = muster.Invoke(null, new object[] { city, (Vector2)cell });
+        var troops = (Array)column.GetType().GetField("troops").GetValue(column);
+        for (int i = 0; i < troops.Length; i++)
+            leader.GetType().GetField("delay").SetValue(troops.GetValue(i), i == 2 ? 0f : 5f);
+        leader.GetType().GetField("cooldown").SetValue(troops.GetValue(2), 0f);
+        ForeignRaid Spawn() => (ForeignRaid)Activator.CreateInstance(typeof(ForeignRaid), flags, null,
+            new object[] { village, city, column }, null);
+        raid = Spawn();
+        before = squad.Member(0).Vitality;
+        advance.Invoke(raid, new object[] { .05f });
+        Require(raid.Arrows == 3 && before == squad.Member(0).Vitality, "centaur arrow in flight");
+        clear.Invoke(raid, null);
+        column = JsonUtility.FromJson(JsonUtility.ToJson(column), column.GetType());
+        raid = Spawn();
+        advance.Invoke(raid, new object[] { .4f });
+        advance.Invoke(raid, new object[] { .1f });
+        Require(raid.Arrows == 3 && before - squad.Member(0).Vitality == 12 - squad.Member(0).Protection,
+            "centaur arrow hits once after reload");
+        troops = (Array)column.GetType().GetField("troops").GetValue(column);
+        var archer = troops.GetValue(2);
+        for (int arrows = 2; arrows >= 0; arrows--)
+        {
+            leader.GetType().GetField("cooldown").SetValue(archer, 0f);
+            advance.Invoke(raid, new object[] { .05f });
+            Require(raid.Arrows == arrows, "centaur quiver");
+            advance.Invoke(raid, new object[] { .4f });
+        }
+        var run = leader.GetType().GetField("charge").GetValue(archer);
+        Require((bool)run.GetType().GetField("moving").GetValue(run), "empty quiver enables charge");
+        clear.Invoke(raid, null);
+        city = new ForeignCity(1234, 0, 0);
+        column = muster.Invoke(null, new object[] { city, (Vector2)cell });
+        troops = (Array)column.GetType().GetField("troops").GetValue(column);
+        raid = Spawn();
+        leader = troops.GetValue(0);
+        var shield = troops.GetValue(2);
+        var shoot = typeof(ForeignRaid).GetMethod("Shoot", flags);
+        int TowerHit()
+        {
+            var health = leader.GetType().GetField("health");
+            int initial = (int)health.GetValue(leader);
+            shoot.Invoke(raid, new object[] { leader, (Vector2)cell + Vector2.left });
+            return initial - (int)health.GetValue(leader);
+        }
+        Require(TowerHit() == 14, "shield not deployed");
+        shield.GetType().GetField("delay").SetValue(shield, 0f);
+        Require(TowerHit() == 11, "shield protects nearby troops");
+        shield.GetType().GetField("position").SetValue(shield, (Vector2)cell + Vector2.left * 3);
+        Require(TowerHit() == 14, "out of shield range");
+        clear.Invoke(raid, null);
+        Debug.Log("DOCTRINES_PASS shield range, centaur ranged attack and reload");
     }
 
     private static bool cavalry;

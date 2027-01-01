@@ -6,11 +6,26 @@ namespace Echi.Gameplay
     // Foreign towns simulate their population in aggregate. Only mobilized troops need paths.
     public sealed class ForeignRaid
     {
+        internal const int SpecialistInterval = 3;
+        private const int Quiver = 4;
+        internal enum Role { Regular, ShieldBearer, Breaker, CentaurArcher }
+        private static Role Specialist(int city) => city switch
+        {
+            0 => Role.ShieldBearer, 1 => Role.Breaker, _ => Role.CentaurArcher
+        };
+
         [Serializable]
         internal sealed class Soldier
         {
             public Vector2 position;
             public int health;
+            public Role role;
+            public int arrows;
+            public Vector2 aim, launch;
+            public float flight;
+            internal bool Bow => arrows > 0 && !charge.moving;
+            [NonSerialized] internal bool showingBow;
+            internal int Breach(int city) => role == Role.Breaker ? 40 : city == 1 ? 20 : 12;
             public float delay, cooldown;
             public CavalryRun charge;
             public ArcherVolley volley = new();
@@ -31,6 +46,26 @@ namespace Echi.Gameplay
         internal readonly Column Data;
         public ForeignCity City { get; }
         public int Count { get; private set; }
+        public int Specialists
+        {
+            get
+            {
+                int count = 0;
+                foreach (var w in Data.troops) if (w.health > 0 && w.role != Role.Regular) count++;
+                return count;
+            }
+        }
+        internal string Composition => $"{City.SpecialistName} · {Specialists}" +
+            (City.Id == 2 ? $" · Frecce rimaste {Arrows}" : "");
+        public int Arrows
+        {
+            get
+            {
+                int total = 0;
+                foreach (var w in Data.troops) if (w.health > 0) total += w.arrows;
+                return total;
+            }
+        }
         public Vector2 Position => Array.Find(Data.troops, w => w.health > 0).position;
         public int Health => Vitality(City.Id);
         private static int Vitality(int id) => id == 1 ? 90 : id == 2 ? 55 : 65;
@@ -42,9 +77,16 @@ namespace Echi.Gameplay
             if (column.origin != city || !(column.remaining > 0 && column.remaining <= Duration) ||
                 column.troops == null || column.troops.Length < 2 || column.troops.Length > limit) return false;
             bool alive = false;
-            foreach (var w in column.troops)
+            for (int i = 0; i < column.troops.Length; i++)
             {
-                if (w == null || !w.charge.Valid(w.position) || w.charge.moving && city != 2 || w.volley?.Valid() == false || w.health < 0 || w.health > Vitality(city) ||
+                var w = column.troops[i];
+                // Older saves have regular soldiers even in specialist slots.
+                if (w == null || w.role != Role.Regular && (w.role != Specialist(city) || (i + 1) % SpecialistInterval != 0) ||
+                    w.arrows is < 0 or > Quiver || !(w.flight >= 0 && w.flight <= ArcherVolley.Flight) ||
+                    w.role != Role.CentaurArcher && (w.arrows != 0 || w.flight != 0) ||
+                    w.flight > 0 && (w.arrows == Quiver || !float.IsFinite(w.aim.x) || !float.IsFinite(w.aim.y) ||
+                        !float.IsFinite(w.launch.x) || !float.IsFinite(w.launch.y)) ||
+                    !w.charge.Valid(w.position) || w.charge.moving && (city != 2 || w.arrows > 0) || w.volley?.Valid() == false || w.health < 0 || w.health > Vitality(city) ||
                     !(w.delay >= 0 && w.delay <= 7 && w.cooldown >= 0 && w.cooldown <= 2) ||
                     !float.IsFinite(w.position.x) || !float.IsFinite(w.position.y)) return false;
                 alive |= w.health > 0;
@@ -56,7 +98,11 @@ namespace Echi.Gameplay
         {
             var troops = new Soldier[city.Strength];
             for (int i = 0; i < troops.Length; i++)
-                troops[i] = new Soldier { position = start, health = Vitality(city.Id), delay = i * 1.1f, cooldown = 1.5f };
+            {
+                var role = (i + 1) % SpecialistInterval == 0 ? Specialist(city.Id) : Role.Regular;
+                troops[i] = new Soldier { position = start, health = Vitality(city.Id), delay = i * 1.1f,
+                    cooldown = 1.5f, role = role, arrows = role == Role.CentaurArcher ? Quiver : 0 };
+            }
             return new Column { origin = city.Id, remaining = Duration, troops = troops };
         }
 
@@ -67,6 +113,7 @@ namespace Echi.Gameplay
             Data = column;
             foreach (var w in column.troops)
             {
+                if (w.flight > 0) ShowArrow(w);
                 if (w.health == 0) continue;
                 Count++;
                 var actor = new GameObject("Incursore · " + city.PeopleName);
@@ -82,10 +129,24 @@ namespace Echi.Gameplay
                 w.spear = new GameObject("Lancia").AddComponent<SpriteRenderer>();
                 w.spear.transform.SetParent(w.body.transform, false);
                 w.spear.sortingOrder = 37;
-                w.spear.sprite = Resources.Load<Sprite>("Buildings/copper_spear");
+                Equip(w);
                 Pose(w, false);
                 actor.SetActive(w.delay <= 0);
             }
+        }
+
+        private static void Equip(Soldier w, bool melee = false)
+        {
+            w.showingBow = w.Bow && !melee;
+            string item = w.role switch
+            {
+                Role.ShieldBearer => "port_shield",
+                Role.Breaker => "breach_hammer",
+                Role.CentaurArcher when w.showingBow => "bow",
+                _ => "copper_spear"
+            };
+            w.spear.gameObject.name = item;
+            w.spear.sprite = Resources.Load<Sprite>("Buildings/" + item);
         }
 
         private void Pose(Soldier w, bool walking)
@@ -93,6 +154,7 @@ namespace Echi.Gameplay
             w.body.sprite = City.Person((walking ? 4 : 0) + (int)(Time.time * (walking ? 6 : 2)) % 4);
             w.body.color = Time.time < w.hit ? new Color(1, .35f, .3f) : Color.white;
             int side = w.body.flipX ? -1 : 1;
+            w.spear.flipX = w.body.flipX;
             float thrust = w.charge.moving ? .85f : Skirmish.Swing(w.thrust);
             w.spear.transform.localPosition = new Vector3(side * (.31f + thrust * .24f), .48f);
             w.spear.transform.localRotation = Quaternion.Euler(0, 0, -side * (12 + thrust * 68));
@@ -132,16 +194,41 @@ namespace Echi.Gameplay
                     w.charge.Stop();
                     damage += 12;
                 }
-                w.health = Mathf.Max(0, w.health - damage);
+                w.health = Mathf.Max(0, w.health - Mathf.Max(1, damage - Armor(w)));
                 if (w.health == 0) return null;
             }
             return nearest;
         }
 
+        private int Armor(Soldier w)
+        {
+            if (City.Id != 0) return 0;
+            foreach (var ally in Data.troops)
+                if (ally.role == Role.ShieldBearer && ally.health > 0 && ally.delay <= 0 &&
+                    (ally.position - w.position).sqrMagnitude <= 2.25f * 2.25f) return 3;
+            return 0;
+        }
+
+        private void ShowArrow(Soldier w) =>
+            village.Forts.Bolt(w.launch, w.aim + Vector2.up * .45f, remaining: w.flight);
+
+        // A defender who moves away before impact can dodge the arrow.
+        private void ResolveArrow(Soldier w, float dt)
+        {
+            w.flight = Mathf.Max(0, w.flight - dt);
+            if (w.flight > 0 || village.Jobs.Workers.Count < 2) return;
+            foreach (var entry in village.Front.Near(w.aim))
+            {
+                if (entry.Soldier.Company == null || (entry.Position - w.aim).sqrMagnitude > .25f) continue;
+                if (Skirmish.Hit(entry.Soldier, 12)) village.Life.Fallen(entry.Soldier);
+                break;
+            }
+        }
+
         internal void Shoot(Soldier w, Vector2 origin)
         {
             w.hit = Time.time + .2f;
-            w.health = Mathf.Max(0, w.health - 14);
+            w.health = Mathf.Max(0, w.health - 14 + Armor(w));
             village.Forts.Bolt(origin, w.position + Vector2.up * .45f);
             if (w.health > 0) return;
             UnityEngine.Object.Destroy(w.mover.gameObject);
@@ -152,6 +239,9 @@ namespace Echi.Gameplay
         {
             Data.remaining -= dt;
             if (Data.remaining <= 0) { village.Commerce.FinishRaid("Incursori in ritirata"); return; }
+            if (City.Id == 2)
+                foreach (var shooter in Data.troops)
+                    if (shooter.flight > 0) ResolveArrow(shooter, dt);
             village.Forts.Defend(this, dt);
             if (Count == 0) { village.Commerce.FinishRaid("Incursione respinta"); return; }
             Vector2 depot = village.Jobs.SharedStorage.transform.position;
@@ -165,7 +255,7 @@ namespace Echi.Gameplay
                     continue;
                 }
                 if (w.charge.cooldown > 0) w.charge.cooldown = Mathf.Max(0, w.charge.cooldown - dt);
-                int impact = w.volley.Advance(dt);
+                int impact = w.volley.Advance(dt, w.volley.shots.Count == 0 ? 0 : Armor(w));
                 if (impact > 0)
                 {
                     w.hit = Time.time + .18f;
@@ -182,9 +272,26 @@ namespace Echi.Gameplay
                 w.body.flipX = goal.x < w.position.x;
                 bool melee = target != null && (goal - w.position).sqrMagnitude <= 1.1f &&
                     Skirmish.Adjacent(w.mover.CurrentGroundCell, target.CombatCell);
+                if (w.showingBow != (w.Bow && !melee)) Equip(w, melee);
                 if (!melee)
                 {
-                    if (City.Id == 2 && target != null && !w.charge.moving)
+                    if (w.Bow && target != null && (goal - w.position).sqrMagnitude >= 4 &&
+                        ArcherVolley.ClearShot(village, w.mover, w.mover.CurrentGroundCell, target.CombatCell))
+                    {
+                        if ((w.cooldown -= dt) <= 0)
+                        {
+                            w.arrows--;
+                            w.launch = w.position + Vector2.up * .5f;
+                            w.aim = goal;
+                            w.flight = ArcherVolley.Flight;
+                            w.cooldown = 2;
+                            ShowArrow(w);
+                            if (!w.Bow) Equip(w);
+                        }
+                        Pose(w, false);
+                        continue;
+                    }
+                    if (City.Id == 2 && target != null && !w.charge.moving && !w.Bow)
                         w.charge.Start(w.mover, goal - w.position);
                     if (w.charge.moving)
                     {
@@ -204,7 +311,7 @@ namespace Echi.Gameplay
                         {
                             w.cooldown = 2;
                             w.thrust = Time.time + .35f;
-                            village.Forts.Damage(fort, City.Id == 1 ? 20 : 12);
+                            village.Forts.Damage(fort, w.Breach(City.Id));
                         }
                         Pose(w, false);
                         continue;
@@ -236,7 +343,7 @@ namespace Echi.Gameplay
             var city = contact.city;
             Raid = new ForeignRaid(village, city, city.Mobilize(CityCenter(city.Id)));
             village.GetComponent<VillageMessenger>()?.Report("Incursione da " + city.Name,
-                $"{Raid.Count} soldati in marcia verso il deposito. Schiera una compagnia lungo il percorso.",
+                $"{Raid.Count} soldati in marcia verso il deposito. {Raid.Composition}.",
                 Raid.Position, true);
         }
 

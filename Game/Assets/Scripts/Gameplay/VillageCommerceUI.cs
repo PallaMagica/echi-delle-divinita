@@ -115,10 +115,11 @@ namespace Echi.Gameplay
                 GUIUtility.ExitGUI();
             }
             if (!diplomacyOpen) return;
+            GUILayout.Label(city.Doctrine, Muted);
             if (port.Raid?.City != city)
             {
                 GUILayout.Label($"Forze mobilitabili · {city.Strength}/{city.LevyLimit} · Costo {city.ExpeditionCost} dracme", Body);
-                GUILayout.Label("La città tiene a casa almeno metà degli abitanti. I rinforzi dipendono dalla cassa.", Muted);
+                GUILayout.Label($"{city.SpecialistName} · {city.Strength / ForeignRaid.SpecialistInterval} · Almeno metà degli abitanti resta in città.", Muted);
             }
 
             if (city.AtWar)
@@ -198,7 +199,8 @@ namespace Echi.Gameplay
 
         internal void DrawIncursion(ForeignRaid raid)
         {
-            GUILayout.Label($"Incursione · {raid.City.PeopleName} · {raid.Count} in campo", Title);
+            GUILayout.Label($"Incursione · {raid.City.PeopleName} · {raid.Count} superstiti", Title);
+            GUILayout.Label(raid.Composition, Body);
             if (!GUILayout.Button("Mostra incursori", QuietButton)) return;
             Camera.main.GetComponent<WorldCameraController>()?.FocusVillage(raid.Position);
             CloseOperation();

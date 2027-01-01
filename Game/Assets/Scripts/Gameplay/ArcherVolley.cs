@@ -34,7 +34,7 @@ namespace Echi.Gameplay
                 forts.Bolt(shot.origin, target.position, target, shot.remaining);
         }
 
-        internal int Advance(float dt)
+        internal int Advance(float dt, int armor = 0)
         {
             int damage = 0;
             for (int i = shots.Count - 1; i >= 0; i--)
@@ -44,11 +44,23 @@ namespace Echi.Gameplay
                 if (shot.remaining > 0) shots[i] = shot;
                 else
                 {
-                    damage += shot.damage;
+                    damage += Mathf.Max(1, shot.damage - armor);
                     shots.RemoveAt(i);
                 }
             }
             return damage;
+        }
+
+        internal static bool ClearShot(PrototypeBootstrap village, WorkerMovement mover, Vector3Int start, Vector3Int end)
+        {
+            var span = end - start;
+            int steps = Mathf.Max(Mathf.Abs(span.x), Mathf.Abs(span.y));
+            for (int i = 1; i < steps; i++)
+            {
+                var cell = start + Vector3Int.RoundToInt((Vector3)span * ((float)i / steps));
+                if (!mover.CanStand(cell) || village.Forts.Blocks(cell)) return false;
+            }
+            return true;
         }
 
         internal void Fire(PrototypeBootstrap village, WorkerController shooter, WorkerMovement target, Vector2 delta, int health)
@@ -61,13 +73,7 @@ namespace Echi.Gameplay
             // Check intervening terrain, not allied ranks. Hostile movers ignore walls when pathfinding.
             var start = shooter.Company.Target(shooter.CompanySeat);
             var end = target.CurrentGroundCell;
-            var span = end - start;
-            int steps = Mathf.Max(Mathf.Abs(span.x), Mathf.Abs(span.y));
-            for (int i = 1; i < steps; i++)
-            {
-                var cell = start + Vector3Int.RoundToInt((Vector3)span * ((float)i / steps));
-                if (!target.CanStand(cell) || village.Forts.Blocks(cell)) return;
-            }
+            if (!ClearShot(village, target, start, end)) return;
             var origin = (Vector2)shooter.transform.position + Vector2.up * .5f;
             shooter.LooseArrow(delta.x);
             shots.Add(new Arrow { origin = origin, remaining = Flight, damage = 12 + 3 * shooter.TrainingLevel });

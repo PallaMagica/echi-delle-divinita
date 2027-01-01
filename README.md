@@ -398,7 +398,7 @@ a ogni città il suo rapporto iniziale.
 ### Guerra e incursioni
 
 In **Governo → Città scoperte → Diplomazia** puoi scegliere **Dichiara
-guerra** e confermare dopo aver letto quanti soldati partiranno e quando.
+guerra** e confermare dopo aver visto la stima delle forze e dei tempi.
 La guerra porta i rapporti a −60 o peggio, interrompe le visite e revoca
 la rotta e gli ordini. La carovana già in viaggio restituisce il carico
 alla città. Gli altri contatti restano indipendenti.
@@ -422,8 +422,21 @@ partenza. In **Diplomazia** trovi la stima aggiornata e il costo per la
 città straniera. Durante la spedizione vedi meno abitanti per le sue strade.
 I caduti stranieri non riducono la popolazione aggregata.
 
-Le partenze
-avvengono fra le 6 e le 18, a distanza di almeno un giorno per città.
+Un soldato ogni tre è uno specialista. Una colonna di due soldati ha solo
+lancieri, una di sei ne schiera quattro insieme a due specialisti.
+
+- I **portascudi talassiani** proteggono se stessi e i compagni entro 2,25
+  caselle. Riducono di 3 i danni di ogni colpo, incluse le frecce e i dardi
+  delle torri. Due scudi vicini non sommano il bonus.
+- I **demolitori petrei** impugnano un martello. Ogni colpo toglie 40 PV
+  alle fortificazioni, il doppio di un normale ciclope.
+- I **centauri arcieri eleati** si fermano tra 2 e 5 caselle dal difensore
+  più vicino se hanno la linea di tiro libera. Hanno quattro frecce da 12
+  danni prima delle protezioni. Ogni freccia impiega 0,36 secondi per
+  raggiungere il punto mirato e può mancare un bersaglio in movimento.
+  Da vicino usano la lancia. Esaurite le frecce possono caricare.
+
+Le partenze avvengono fra le 6 e le 18, a distanza di almeno un giorno per città.
 Una sola incursione alla volta può attraversare la mappa. Se è in corso
 uno scontro con il predone, la colonna attende. La cronaca avvisa quando
 i soldati partono. **Mostra incursori** in **Lavori → Difesa** o in
@@ -439,8 +452,9 @@ soldato superstite. Il legname riservato alle botteghe resta protetto.
 Dall'alba successiva alla dichiarazione, **Concludi la pace** richiama
 subito gli incursori della città e porta i rapporti a −25. Le rotte vanno
 riaperte manualmente. Il salvataggio conserva gli ultimatum, le partenze
-previste, le posizioni e la salute delle truppe. La simulazione delle città
-straniere mantiene la popolazione aggregata e genera i soldati alla partenza.
+previste, le posizioni, la salute, i ruoli, le munizioni e le frecce in volo.
+La simulazione delle città straniere mantiene la popolazione aggregata e
+genera i soldati alla partenza.
 
 ### Fortificazioni
 
