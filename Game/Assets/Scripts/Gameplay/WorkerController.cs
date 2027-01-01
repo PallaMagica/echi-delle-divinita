@@ -455,7 +455,7 @@ namespace Echi.Gameplay
                     retryPost = Time.time + 2f;
                     return;
                 }
-                if (movement.MoveTo(destination, Speed * MarchFactor))
+                if (movement.MoveTo(destination, Speed * MarchFactor, marching: deployed))
                 {
                     if (deployed)
                     {

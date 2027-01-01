@@ -174,6 +174,7 @@ namespace Echi.Gameplay
         }
         private readonly List<Shot> arrows = new();
         private int flying;
+        private Sprite arrowArt;
 
         internal void Bolt(Vector2 origin, Vector2 target, Transform follow = null, float remaining = 0)
         {
@@ -181,7 +182,8 @@ namespace Echi.Gameplay
             if (flying == arrows.Count)
             {
                 var art = new GameObject("Dardo").AddComponent<SpriteRenderer>();
-                art.sprite = Resources.Load<Sprite>("Buildings/arrow");
+                if (arrowArt == null) arrowArt = Resources.Load<Sprite>("Buildings/arrow");
+                art.sprite = arrowArt;
                 art.sortingOrder = 39;
                 art.transform.localScale = Vector3.one * .85f;
                 arrows.Add(new Shot { art = art });

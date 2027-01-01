@@ -182,7 +182,7 @@ namespace Echi.Gameplay
         internal bool Attacker { get; set; }
         internal Fortifications.Section Barrier { get; private set; }
 
-        public bool MoveTo(Vector2 target, float speed)
+        public bool MoveTo(Vector2 target, float speed, bool marching = false)
         {
             Barrier = null;
             if (world == null) world = FindFirstObjectByType<InfiniteBiomeWorld>();
@@ -198,12 +198,20 @@ namespace Echi.Gameplay
             if (!hasRoute || cell != targetCell || (target - destination).sqrMagnitude > .01f ||
                 (routeIndex < route.Count && !IsPassable(route[routeIndex], cell)))
             {
+                var start = ground.WorldToCell(transform.position);
+                if (marching && start != cell && jobs != null && !jobs.TryPlanMarch())
+                {
+                    // A deferred route is still pending. Never report a failed path
+                    // or continue along a route belonging to the previous order.
+                    ClearRoute();
+                    return false;
+                }
                 destination = target;
                 targetCell = cell;
                 hasRoute = true;
                 RefreshStructures();
                 RoutesPlanned++;
-                Unreachable = !TryFindRoute(ground.WorldToCell(transform.position), cell);
+                Unreachable = !TryFindRoute(start, cell);
             }
             if (Unreachable) return false;
             if (routeIndex < route.Count)

@@ -40,6 +40,21 @@ namespace Echi.Gameplay
         }
 
         internal Fortifications Forts { get; set; }
+        // Spread new routes after a mass deployment. Moving units keep following
+        // their paths each frame, and small orders fit in a single batch.
+        private int marchFrame = -1, marches;
+        internal bool TryPlanMarch()
+        {
+            if (marchFrame != Time.frameCount)
+            {
+                marchFrame = Time.frameCount;
+                marches = 0;
+            }
+            if (marches >= 24) return false;
+            marches++;
+            return true;
+        }
+
         internal WorkerMovement.GroupRoute LastRoute { get; } = new();
         internal VillageRoads Roads { get; set; }
         private Storage storage;
