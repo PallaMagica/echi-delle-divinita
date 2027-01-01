@@ -104,7 +104,7 @@ namespace Echi.Gameplay
         {
             distant = Array.Empty<ForeignCity>();
             int seconds = Option("SECONDS", 5);
-            foreach (int count in new[] { 64, 256, 512 })
+            foreach (var (count, enemies) in new[] { (64, 4), (256, 64), (512, 128), (500, 500) })
             {
                 if (count != 64) SceneManager.LoadScene(0);
                 yield return null;
@@ -115,7 +115,6 @@ namespace Echi.Gameplay
                 v.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
                 int forts = Fortify(v, count == 64 ? 40 : 200);
                 var posts = Deploy(v, count);
-                int enemies = count == 64 ? 4 : count / 4;
                 var troops = v.Commerce.BenchmarkFront(posts, enemies);
                 Time.timeScale = 1;
                 yield return new WaitForSeconds(1);
@@ -144,8 +143,11 @@ namespace Echi.Gameplay
                     gateDamage += damage;
                 }
                 Time.timeScale = 0;
+                // With one opponent per post, soldiers spend their attacks in melee before
+                // the siege tick. Only the outnumbered raids leave attackers free for the gate.
+                bool expectedSiege = enemies == count ? gateDamage == 0 : gateDamage > 0;
                 if (v.Commerce.Raid?.Count != enemies || !v.Commerce.Besieged(0) || hits <= 0 ||
-                    gateDamage <= 0 || v.Life.Deaths != 0 || v.Life.Elapsed - start < seconds * .95)
+                    !expectedSiege || v.Life.Deaths != 0 || v.Life.Elapsed - start < seconds * .95)
                     throw new InvalidOperationException($"Incomplete combat sample {count} raid={v.Commerce.Raid?.Count} damage={hits} gate={gateDamage} deaths={v.Life.Deaths}");
                 samples.Sort();
                 combat.Sort();
