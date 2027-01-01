@@ -123,6 +123,11 @@ namespace Echi.Gameplay
             if (Relief == null)
             {
                 if (village.Life.Elapsed < retryAt) return;
+                if (!village.Jobs.TryPlanRelief())
+                {
+                    Status = "Cambio in preparazione";
+                    return;
+                }
                 if (!next.CanDeploy(Duty.Shape, Duty.First, null, Duty.Turns))
                 {
                     retryAt = village.Life.Elapsed + 2;

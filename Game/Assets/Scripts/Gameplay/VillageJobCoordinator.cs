@@ -55,6 +55,16 @@ namespace Echi.Gameplay
             return true;
         }
 
+        // Each relief validates up to eight outward and return routes. Keep
+        // the outgoing company in place while other posts await their turn.
+        private int reliefFrame = -1;
+        internal bool TryPlanRelief()
+        {
+            if (reliefFrame == Time.frameCount) return false;
+            reliefFrame = Time.frameCount;
+            return true;
+        }
+
         internal WorkerMovement.GroupRoute LastRoute { get; } = new();
         internal VillageRoads Roads { get; set; }
         private Storage storage;

@@ -492,7 +492,7 @@ namespace Echi.Gameplay
                 }
                 walking = true;
             }
-            if (!movement.MoveTo(destination, 2.2f))
+            if (!movement.MoveTo(destination, 2.2f, marching: worker.Company != null))
             {
                 if (!movement.Unreachable) return;
                 indoors = false;

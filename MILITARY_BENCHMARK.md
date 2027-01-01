@@ -1,5 +1,71 @@
 # Prestazioni militari
 
+## Servizio continuativo con 1.000 soldati
+
+Prova del 1° gennaio 2027 sul Mac M2 a batteria, Metal a 1280 × 720,
+scena Era3_Mercato, simulazione civile attiva. Il test `-service`
+misura cinque intervalli di 30 secondi reali a velocità ×4. In totale
+sono circa 40 ore del villaggio. Ogni intervallo copre un cambio di turno.
+
+Il test prepara 1.000 miliziani in 146 compagnie. Seleziona 17 postazioni
+raggiungibili per tre squadre da otto, con 136 soldati di guardia e
+272 di riserva. Gli altri 592 mantengono lo schieramento senza turni.
+Il deposito riceve 16.000 razioni iniziali per isolare il costo delle
+consegne dalla produzione alimentare. La simulazione gestisce energia,
+sonno, morale e rifornimenti senza ripristini forzati. Le misure iniziano
+dopo il reclutamento, la scelta delle celle e due secondi simulati.
+
+Il controllo dei percorsi di un cambio verifica fino a otto tragitti di
+andata e ritorno. Ora il villaggio avvia la verifica di una postazione per
+fotogramma. Finché il cambio arriva, la compagnia uscente conserva il
+posto. I tragitti dei soldati verso il presidio o il riposo condividono
+con le marce il limite di 24 nuovi percorsi per fotogramma. Gli spostamenti
+già in corso proseguono normalmente.
+
+Nei [campioni del servizio](MILITARY_SERVICE.csv) `base` precede queste
+modifiche e `final` le include. `military99` e `militaryMax` misurano
+in millisecondi il blocco militare di LateUpdate, inclusi i controlli
+per gli avvicendamenti. I tempi dell'intero fotogramma, che comprendono
+anche movimento, simulazione civile e grafica, sono in `p99` e `max`.
+I conteggi di cambi, razioni spedite, episodi di sfinimento e recuperi
+sono cumulativi. Il recupero termina alla fine del riposo obbligatorio,
+prima della marcia di ritorno. Le carenze sono rilevate a fine intervallo.
+I risultati descrivono una singola esecuzione per versione.
+
+| Misura sui cinque turni | Prima | Dopo |
+|---|---:|---:|
+| Picco aggiornamento militare | 13,071 ms | 1,665 ms |
+| FPS medi | 211,0 | 212,0 |
+| Peggior p99 del fotogramma | 6,754 ms | 6,774 ms |
+| Fotogramma più lento | 21,061 ms | 24,228 ms |
+| Fotogrammi oltre 16,67 ms | 17 su 31.650 | 15 su 31.806 |
+| Cambi completati | 85 | 85 |
+| Razioni da campo spedite | 2.674 | 2.677 |
+
+Il picco della parte militare è sceso dell'87%. Il tempo tipico del
+fotogramma è rimasto simile e il peggior fotogramma complessivo è stato
+più lento. La simulazione ha mantenuto la velocità ×4 in ogni intervallo.
+La build ha segnalato un `ComputeBuffer` liberato dal garbage collector
+in chiusura, avviso presente anche nelle prove precedenti.
+
+Nella prova finale, tutti i 592 soldati fuori dai turni hanno raggiunto
+lo sfinimento almeno una volta. Nessuno dei 408 assegnati alla rotazione
+lo ha raggiunto. Dei 595 episodi di sfinimento, 592 si sono conclusi e
+tre erano ancora in corso alla fine della prova. Al quarto rilevamento
+rimanevano solo 67 soldati in servizio oltre dieci caselle dal falò,
+contro 456 al terzo e al quinto. È una conseguenza della partenza
+simultanea con energia piena. Per mantenere coperte le postazioni più
+importanti conviene predisporre riserve prima della partenza.
+
+La prova di combattimento è separata. Dopo l'introduzione della logistica,
+in 120 secondi a velocità ×1 la mischia fra 500 miliziani e 500 incursori
+ha prodotto 16.156 fotogrammi (134,6 FPS). Il p99 peggiore fra i quattro
+intervalli è stato 8,86 ms. Dodici fotogrammi hanno superato 16,67 ms.
+Alla fine erano pronti 500 difensori e attivi 500 incursori. Il controllo
+dei bersagli ha superato 2.000 confronti. Questa prova ripristina la salute
+e la resistenza della porta per mantenere la mischia a carico costante.
+I dati sono nelle righe `logistics` dei [campioni sul campo](MILITARY_FIELD.csv).
+
 ## Marce, volée e tenuta nel tempo
 
 Prove del 1° gennaio 2027 su Mac M2 a batteria, con Metal,
@@ -83,19 +149,20 @@ alla prova di carico.
 ### Ripetere le prove
 
 Dopo la compilazione descritta nella sezione [Riproduzione](#riproduzione),
-esegui dalla radice del progetto i tre scenari in sequenza.
+esegui dalla radice del progetto i quattro scenari in sequenza.
 
 ```sh
-for mode in march volleys endurance; do
+for mode in march volleys endurance service; do
   log="/tmp/echi-$mode.log"
   open -gnW "$PWD/Game/TempBench/Population.app" --args -militaryBench "-$mode" \
     -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile "$log"
-  grep -E 'BENCH_DEVICE|FIELD_RESULT|MIL_INDEX_PASS|Exception' "$log"
+  grep -E 'BENCH_DEVICE|FIELD_RESULT|MIL_INDEX_PASS|SERVICE_START|SERVICE_PASS|Exception' "$log"
 done
 ```
 
 Verifica una riga `FIELD_RESULT` per la marcia e una per il tiro, quattro
-per la mischia e una riga `MIL_INDEX_PASS` alla fine. Un'eccezione invalida
+per la mischia con `MIL_INDEX_PASS` e cinque per il servizio con
+`SERVICE_PASS` alla fine. Un'eccezione invalida
 la prova, anche quando il programma ha già stampato le misure.
 
 ## Fase 7 · Battaglie fino a 1.000 unità
