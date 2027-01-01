@@ -232,6 +232,14 @@ namespace Echi.Gameplay
         public const int FullTraining = 60;
         public int TrainingLevel => DrillSeconds >= FullTraining ? 2 : DrillSeconds >= 20 ? 1 : 0;
         public const float StrikeInterval = 1.65f;
+#if ECHI_BENCHMARK
+        internal void BenchmarkHeal() => wounds = 0;
+        internal void BenchmarkBow()
+        {
+            Bow = true;
+            Arrows = QuiverSize;
+        }
+#endif
         private float wounds;
         public int Vitality => Mathf.CeilToInt(100 - wounds);
         private float melee;

@@ -13,7 +13,7 @@ namespace Echi.Gameplay
     // Disposable load fixture. The shipping game keeps the normal raid and save limits.
     public sealed partial class PopulationBenchmark
     {
-        private static Vector2[] Deploy(PrototypeBootstrap village, int count)
+        private static Vector2[] Deploy(PrototypeBootstrap village, int count, bool march = false, bool bows = false)
         {
             var jobs = village.Jobs;
             var map = village.Terrain.GroundTilemap;
@@ -32,12 +32,15 @@ namespace Echi.Gameplay
             foreach (var center in centers)
             {
                 var r = new MilitaryCompany.Record { role = Trade.Militia, number = records.Count + 1,
-                    first = center, second = center, order = CompanyOrder.Hold, formation = Formation.ShieldWall };
+                    first = center, second = center, order = CompanyOrder.Hold, formation = Formation.ShieldWall,
+                    infantry = bows ? Infantry.Archers : Infantry.Spearmen };
                 int before = positions.Count;
                 for (int i = 0; i < MilitaryCompany.Capacity && positions.Count < count; i++)
                 {
                     var cell = center + MilitaryCompany.Offset(r.formation, i);
                     if (!mover.CanStand(cell) || village.Forts.At(cell) != null) continue;
+                    if (march && positions.Count > 0 && !mover.CanMarch(map.WorldToCell(positions[0]), cell)) continue;
+                    if (bows && !Lane(mover, cell, out _)) continue;
                     positions.Add(map.GetCellCenterWorld(cell));
                     r.seats[i] = staff + positions.Count;
                 }
@@ -49,7 +52,7 @@ namespace Echi.Gameplay
             int n = 0;
             foreach (var group in jobs.Companies)
                 for (int i = 0; i < MilitaryCompany.Capacity; i++)
-                    if (group.Member(i) is WorkerController soldier) soldier.transform.position = positions[n++];
+                    if (group.Member(i) is WorkerController soldier) soldier.transform.position = positions[march ? 0 : n++];
             return positions.ToArray();
         }
 
@@ -103,6 +106,13 @@ namespace Echi.Gameplay
         private IEnumerator MilitaryLoad()
         {
             distant = Array.Empty<ForeignCity>();
+            var args = Environment.GetCommandLineArgs();
+            if (args.Contains("-march") || args.Contains("-volleys") || args.Contains("-endurance"))
+            {
+                yield return FieldLoad(args);
+                Application.Quit();
+                yield break;
+            }
             int seconds = Option("SECONDS", 5);
             foreach (var (count, enemies) in new[] { (64, 4), (256, 64), (512, 128), (500, 500) })
             {

@@ -1,5 +1,96 @@
 # Prestazioni militari
 
+## Marce, volée e tenuta nel tempo
+
+Prove del 1° gennaio 2027 su Mac M2 a batteria, con Metal,
+interfaccia attiva a 1280 × 720, frequenza libera e velocità ×1. Ogni
+scenario usa un nuovo processo con la scena Era3_Mercato. I risultati
+includono la simulazione civile. La preparazione della scena, il
+reclutamento e la scelta delle celle avvengono prima della misura.
+
+| Scenario | FPS medi | p99 (ms) | Picco (ms) | Rallentamenti / fotogrammi |
+|---|---:|---:|---:|---:|
+| Marcia prima | 206,1 | 6,331 | 78,961 | 4 / 6184 |
+| Marcia dopo | 201,4 | 6,560 | 36,481 | 4 / 6042 |
+| Volée | 285,4 | 4,896 | 18,721 | 2 / 5290 |
+| Mischia 0–30 s | 135,6 | 8,829 | 23,031 | 3 / 4068 |
+| Mischia 30–60 s | 135,6 | 8,742 | 23,127 | 3 / 4067 |
+| Mischia 60–90 s | 132,8 | 8,951 | 23,713 | 3 / 3986 |
+| Mischia 90–120 s | 133,1 | 8,855 | 23,187 | 3 / 3993 |
+
+[Campioni delle prove sul campo](MILITARY_FIELD.csv)
+
+Il p99 è il tempo entro cui si completa il 99% dei fotogrammi. La colonna
+dei rallentamenti conta i fotogrammi oltre 16,67 ms, il budget per 60 FPS.
+Sono misure di singole esecuzioni. Il picco dipende anche dalle attività
+del Mac durante la prova.
+
+### Marcia di mille miliziani
+
+I miliziani partono insieme da una cella di raduno e raggiungono posti
+distinti in formazione. Il test seleziona celle raggiungibili. Il cronometro
+parte a ordini assegnati e comprende la ricerca dei percorsi effettivi,
+i movimenti e gli eventuali ricalcoli. Restano fuori la convalida dell'ordine
+nell'interfaccia e la scelta della formazione. Gli abitanti possono
+condividere una cella durante la marcia.
+
+Il villaggio avvia al massimo 24 nuovi percorsi militari per fotogramma.
+Le unità in attesa rimangono ferme e riprovano al fotogramma successivo.
+Gli spostamenti già avviati e i tragitti dei civili proseguono regolarmente.
+In entrambe le prove 999 soldati risultavano in posizione dopo 30 secondi,
+con 1.029 percorsi calcolati e nessun percorso bloccato. Dopo la modifica
+il 99% era in posizione dopo 15,5 secondi. Il conteggio richiede che gli
+abitanti siano anche disponibili al servizio.
+
+### Dodici volée
+
+Ogni arciere ha un bersaglio fermo a tre caselle. A ogni scarica il test
+seleziona 500 arcieri pronti tra 512, controllando la linea di tiro. Usa le
+munizioni, i tempi di recupero, i proiettili e il calcolo degli impatti del
+gioco. I bersagli restano al loro posto e il test somma i danni senza
+rimuoverli. La prova isola il tiro con bersagli assegnati ed esclude il
+costo della scelta autonoma del nemico. Le frecce riutilizzano gli oggetti
+grafici e condividono lo sprite caricato alla prima richiesta.
+
+In 18,533 secondi sono partite 6.000 frecce e sono stati registrati
+72.000 danni, pari a 12 per freccia. La prima scarica ha richiesto 3,873 ms
+per il lancio, inclusa la creazione degli oggetti grafici. La più lenta delle
+successive ha richiesto 0,787 ms. Questi tempi escludono la selezione
+dei tiratori e il volo, inclusi invece nei tempi del fotogramma.
+
+### Due minuti di mischia
+
+Le 84 compagnie schierano 500 miliziani contro 500 incursori petrei,
+con 200 fortificazioni. Il test ripristina la salute dei due schieramenti e
+la resistenza della porta a ogni fotogramma. Mantiene attive le regole
+di combattimento e l'orologio. Nella prima prova, con le routine normali,
+al calare della notte restavano 82 miliziani in servizio e l'incursione
+era terminata. L'ultimo intervallo di quella prova è escluso dai risultati.
+
+Per mantenere il carico per tutti i 120 secondi, solo in questo scenario
+di prova i miliziani sono di guardia anche dopo le 21. Le assenze per
+malattia rimangono possibili. Il risultato misura la stabilità a carico
+costante per due minuti. Le partite lunghe e il bilanciamento delle
+perdite richiedono verifiche separate.
+
+### Ripetere le prove
+
+Dopo la compilazione descritta nella sezione [Riproduzione](#riproduzione),
+esegui dalla radice del progetto i tre scenari in sequenza.
+
+```sh
+for mode in march volleys endurance; do
+  log="/tmp/echi-$mode.log"
+  open -gnW "$PWD/Game/TempBench/Population.app" --args -militaryBench "-$mode" \
+    -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile "$log"
+  grep -E 'BENCH_DEVICE|FIELD_RESULT|MIL_INDEX_PASS|Exception' "$log"
+done
+```
+
+Verifica una riga `FIELD_RESULT` per la marcia e una per il tiro, quattro
+per la mischia e una riga `MIL_INDEX_PASS` alla fine. Un'eccezione invalida
+la prova, anche quando il programma ha già stampato le misure.
+
 ## Fase 7 · Battaglie fino a 1.000 unità
 
 Prove del 1° gennaio 2027 su Apple M2 a batteria, Unity 6000.3.28f1,
