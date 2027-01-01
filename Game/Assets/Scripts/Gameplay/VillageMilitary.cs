@@ -213,6 +213,7 @@ namespace Echi.Gameplay
                 GUILayout.Space(8);
                 GUILayout.Label("Squadre e reparti", VillageUITheme.Title);
                 GUILayout.Label("Seleziona una squadra per comandare anche il reparto, il battaglione o tutto l’esercito. I caduti sono permanenti.", VillageUITheme.Muted);
+                GUILayout.Label("Gli ordini sul campo restano attivi anche di notte. Usa Rientra per consentire il riposo.", VillageUITheme.Muted);
                 foreach (var group in Jobs.Companies)
                 {
                     if (GUILayout.Button($"Batt. {group.Battalion} · Rep. {group.Regiment} · {group.Name} · {group.Count}/8 · {group.Status}   ›", VillageUITheme.QuietButton))

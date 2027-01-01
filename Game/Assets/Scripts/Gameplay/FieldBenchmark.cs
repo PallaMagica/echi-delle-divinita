@@ -169,8 +169,6 @@ namespace Echi.Gameplay
 
         private static IEnumerator EnduranceLoad(PrototypeBootstrap v, WorkerController[] army, Vector2[] posts)
         {
-            // The market scenario reaches night before the last 30-second window.
-            foreach (var w in army) w.Routine.BenchmarkNightWatch = true;
             var troops = v.Commerce.BenchmarkFront(posts, army.Length);
             Time.timeScale = 1;
             yield return new WaitForSeconds(1);

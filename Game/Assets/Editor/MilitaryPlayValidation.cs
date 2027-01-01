@@ -12,6 +12,13 @@ public static class MilitaryPlayValidation
     private static int guard, militia;
     private static float training;
 
+    private static bool nightWatch;
+    public static void RunNightWatch()
+    {
+        nightWatch = true;
+        Run();
+    }
+
     private static bool companies, army;
     public static void RunArmy()
     {
@@ -67,6 +74,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (nightWatch) { CheckNightWatch(v); return; }
             if (charge) { CheckCharge(v); return; }
             if (cavalry) { CheckCavalry(v); return; }
             if (combat) { CheckCombat(v); return; }
@@ -622,6 +630,92 @@ public static class MilitaryPlayValidation
             Require(production.Assign(Trade.Militia, false) && production.Assign(Trade.Militia, false) &&
                 production.Horses == 1 && jobs.Companies.Count == 0, "discharge returns mount once");
             Debug.Log("CAVALRY_PASS stable construction, grain, preparation, partial issue, flanking, two reloads, recall and reuse");
+            EditorApplication.Exit(0);
+        }
+    }
+
+    private static void CheckNightWatch(PrototypeBootstrap village)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var jobs = village.Jobs;
+        var production = village.Development.Production;
+        village.Population.SetArrivalsAllowed(false);
+        village.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
+        Time.timeScale = 4;
+        if (village.Resources.StoredFood < 10) village.Resources.DepositFood(10);
+        if (step == 0)
+        {
+            Require(jobs.TrySetAssignments(0, 0, 0, 0) && production.Assign(Trade.Militia, true), "recruit sentry");
+            var first = jobs.Companies.Single();
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var center = map.WorldToCell(village.VillageCenter);
+            a = (from x in Enumerable.Range(-6, 13) from y in Enumerable.Range(-6, 13)
+                 let cell = center + new Vector3Int(x, y)
+                 where Enumerable.Range(0, 5).All(n => first.CanStand(cell + Vector3Int.up * n, Formation.Line))
+                 orderby x*x+y*y select cell).First();
+            b = a + Vector3Int.up * 3;
+            Require(first.Deploy(Formation.Line, a) && production.Assign(Trade.Militia, true) &&
+                jobs.Companies.Count == 2, "one sentry and one reserve");
+            step++;
+            return;
+        }
+        var group = jobs.Companies[0];
+        var guard = group.Member(0);
+        var reserve = jobs.Companies[1].Member(0);
+        if (step == 1)
+        {
+            if (!village.Battle.Intercept(group)) return;
+            typeof(VillageLife).GetMethod("Advance", flags).Invoke(village.Life,
+                new object[] { (23 - village.Life.Hour) * VillageLife.DaySeconds / 24 });
+            Require(!guard.Routine.ShouldRest && reserve.Routine.ShouldRest, "night begins during combat");
+            step++;
+        }
+        else if (step == 2)
+        {
+            if (guard.Vitality == 100) return;
+            Require(village.Battle.Company == group && !guard.Routine.Returning, "sentry still engaged");
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload during night watch");
+            step++;
+        }
+        else if (step == 3)
+        {
+            Require(village.Battle.Company == group && !guard.Routine.ShouldRest && reserve.Routine.ShouldRest,
+                "night orders restored");
+            group.Recall();
+            Require(guard.Routine.ShouldRest && village.Battle.Company == null, "recall restores rest");
+            step++;
+        }
+        else if (step == 4)
+        {
+            if (!guard.Routine.Resting || !reserve.Routine.Resting) return;
+            Require(group.Deploy(Formation.Line, a, b), "wake for patrol");
+            step++;
+        }
+        else if (step == 5)
+        {
+            if (group.Destination != b) return;
+            Require(!guard.Routine.Resting && !guard.Routine.Returning && reserve.Routine.Resting,
+                "only recalled sentry wakes and reaches first patrol point");
+            Require(group.Deploy(Formation.Line, a), "hold after patrol");
+            var lethal = (bool)typeof(WorkerController).GetMethod("Wound", flags).Invoke(guard, new object[] { 55 });
+            Require(!lethal && guard.Vitality <= 50, "severe wound on duty");
+            step++;
+        }
+        else if (step == 6)
+        {
+            if (!guard.Routine.Resting) return;
+            Require(group.Order == CompanyOrder.Hold && guard.Routine.ShouldRest && guard.Vitality <= 50,
+                "convalescence overrides watch");
+            step++;
+        }
+        else if (step == 7)
+        {
+            if (guard.Routine.ShouldRest || guard.Routine.Resting || !village.Battle.Intercept(group)) return;
+            Require(guard.Vitality > 50 && reserve.Routine.Resting && (village.Life.Hour >= 22 || village.Life.Hour < 4),
+                "recovered sentry resumes duty at night");
+            Debug.Log("NIGHT_PASS combat, reload, recall, reserve, patrol, recovery and return");
             EditorApplication.Exit(0);
         }
     }

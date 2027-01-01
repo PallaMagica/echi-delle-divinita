@@ -67,11 +67,18 @@ di combattimento e l'orologio. Nella prima prova, con le routine normali,
 al calare della notte restavano 82 miliziani in servizio e l'incursione
 era terminata. L'ultimo intervallo di quella prova è escluso dai risultati.
 
-Per mantenere il carico per tutti i 120 secondi, solo in questo scenario
-di prova i miliziani sono di guardia anche dopo le 21. Le assenze per
-malattia rimangono possibili. Il risultato misura la stabilità a carico
+La tabella riporta la prova storica con la guardia notturna forzata dal
+banco di prova. Da quando gli ordini sul campo restano attivi anche di
+notte, il test usa le normali regole di servizio. Le assenze per malattia
+rimangono possibili. Il risultato misura la stabilità a carico
 costante per due minuti. Le partite lunghe e il bilanciamento delle
 perdite richiedono verifiche separate.
+
+Nella verifica del servizio continuativo (righe `continuous` del CSV),
+all'ultima rilevazione erano in servizio 500 miliziani su 500, con
+500 incursori ancora attivi. La simulazione ha attraversato le 21
+senza sospendere gli ordini. Il ripristino della salute resta limitato
+alla prova di carico.
 
 ### Ripetere le prove
 

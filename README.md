@@ -248,8 +248,8 @@ di 90°. Le impostazioni si applicano quando confermi la destinazione.
   assegnate e mantengono la posizione.
 - **Pattuglia** richiede due tappe distinte. La compagnia aspetta i membri
   in servizio prima di invertire la marcia e ripete il percorso.
-- **Rientra** revoca l'ordine. Riprendono il presidio o le esercitazioni
-  già attive per il corpo.
+- **Rientra** revoca l'ordine. I soldati riprendono il normale orario di
+  riposo, presidio e addestramento.
 
 Con **Schiera** e **Pattuglia** ogni squadra usa la formazione scelta.
 Le squadre si dispongono attorno al punto indicato, ciascuna con celle
@@ -265,11 +265,25 @@ annullano la scelta in corso. Se non stai scegliendo una tappa, chiudono
 il pannello senza richiamare la compagnia.
 
 I soldati aggirano individualmente gli ostacoli e ricompongono la formazione
-a destinazione. Chi è malato o deve riposare riprende la missione al ritorno
-in servizio. Durante la missione sono sospesi addestramento e distribuzione
+a destinazione. Durante la missione sono sospesi addestramento e distribuzione
 dei nuovi equipaggiamenti. Il salvataggio conserva composizione, posizioni
 assegnate, orientamento e prossima tappa. Le partite precedenti raggruppano
 automaticamente i soldati al presidio.
+
+### Servizio militare continuativo
+
+Le guardie e i miliziani in missione restano in servizio anche di notte.
+**Schiera**, **Pattuglia** e **Aggira** svegliano i soldati a riposo e
+interrompono il rientro a casa. La compagnia continua la marcia, mantiene
+la posizione e combatte anche dopo il tramonto. La regola vale anche
+per gli ordini impartiti a reparti, battaglioni e all’intero esercito.
+
+Per far riposare la compagnia usa **Rientra**. I soldati al presidio senza
+un ordine sul campo seguono il normale orario del villaggio. I malati e
+i feriti in convalescenza hanno priorità di cura. Quando si riprendono
+raggiungono la compagnia se l’ordine è ancora attivo. Il servizio dipende
+dall’ordine salvato e riprende anche caricando una partita di notte.
+I cambi della guardia automatici e la stanchezza non sono ancora simulati.
 
 ### Combattimento contro un predone
 
@@ -751,7 +765,9 @@ Gli abitanti iniziano a rientrare fra le 21 e le 22 e si svegliano fra le
 4 e le 5. Chi è senza casa cerca posto vicino al falò. Le consegne in corso
 hanno precedenza sul riposo. Se il deposito è pieno, il carico rimane
 all'abitante. Con scorte basse o razioni in attesa, contadini e raccoglitori
-possono lavorare anche di notte. Consumi e crescita dei campi continuano.
+possono lavorare anche di notte. I soldati in missione seguono le regole del
+[servizio militare continuativo](#servizio-militare-continuativo).
+Consumi e crescita dei campi continuano.
 
 Il salvataggio conserva l'orario, i nomi, le dimore e il riposo. Caricando
 una partita precedente, il primo giorno parte alle 06:00 e vengono assegnati

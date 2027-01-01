@@ -301,17 +301,13 @@ namespace Echi.Gameplay
         internal bool Sheltered => Resting || worker.UnderRoof;
         internal bool Sick => worker.Recovering || life.Village?.Health?.Resting(EconomyId) == true;
         internal float OutdoorRate => life.Village?.Health?.OutdoorRate(EconomyId) ?? 1f;
-#if ECHI_BENCHMARK
-        internal bool BenchmarkNightWatch { get; set; }
-#endif
         public bool ShouldRest
         {
             get
             {
                 if (Sick) return true;
-#if ECHI_BENCHMARK
-                if (BenchmarkNightWatch) return false;
-#endif
+                // Field orders continue overnight. Recall restores the normal sleep schedule.
+                if (worker.Deployed) return false;
                 var hour = life.Hour - index % 6 * .2f;
                 if (hour < 21 && hour >= 4) return false;
                 // Keep emergency food supply running through the night.
