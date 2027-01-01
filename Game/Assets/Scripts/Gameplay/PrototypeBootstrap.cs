@@ -388,6 +388,8 @@ namespace Echi.Gameplay
             Economy.Restore(data);
             if (!Health.TryRestore(data.health) || !Hygiene.TryRestore(data.hygiene) || !Dispensary.TryRestore(data.dispensary))
                 throw new System.IO.InvalidDataException();
+            foreach (var group in coordinator.Companies) group.MeasureDeployment(this);
+            coordinator.UpdateFieldDemand(this);
             // Paused loads need the roster, workshop deliveries and medical supplies before painting residents.
             foreach (var worker in workers) worker.GetComponent<VillagerVisual>()?.RefreshAppearance();
             GetComponent<VillageCelebrations>().ResetProgress();

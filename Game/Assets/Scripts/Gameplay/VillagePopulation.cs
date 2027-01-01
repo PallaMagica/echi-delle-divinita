@@ -67,7 +67,7 @@ namespace Echi.Gameplay
         public bool ArrivalsAllowed { get; private set; } = true;
         public bool RequireArrivalReserve { get; internal set; }
         public int ArrivalReserve => food == null ? 1 :
-            Mathf.Clamp(Mathf.CeilToInt(RequiredFoodPerMinute * .5f), 1, food.CurrentFoodCapacity);
+            Mathf.Clamp(Mathf.CeilToInt(MealsPerMinute * .5f), 1, food.CurrentFoodCapacity);
         private int RequiredForArrival => RequireArrivalReserve ? ArrivalReserve : 1;
         public void SetArrivalsAllowed(bool allowed) { ArrivalsAllowed = allowed; }
         public bool Hungry => PendingRations > 0;
@@ -75,7 +75,9 @@ namespace Echi.Gameplay
         public int UnhousedResidents => Mathf.Max(0, Current - Capacity);
         public float ArrivalProgressSeconds => (float)arrivalTimer;
         public float RecoverySecondsRemaining => (float)recoveryRemaining;
-        public float RequiredFoodPerMinute => Current * 60f / FoodConsumptionIntervalSeconds;
+        private float MealsPerMinute => Current * 60f / FoodConsumptionIntervalSeconds;
+        public float FieldFoodPerMinute { get; internal set; }
+        public float RequiredFoodPerMinute => MealsPerMinute + FieldFoodPerMinute;
         public float DeliveredFoodPerMinute => history.DeliveredPerMinute;
         public float SpoiledFoodPerMinute => history.SpoiledPerMinute;
         public float FoodBalancePerMinute => DeliveredFoodPerMinute - SpoiledFoodPerMinute - RequiredFoodPerMinute;
@@ -83,7 +85,7 @@ namespace Echi.Gameplay
         public long MissedRationsRecently => history.Missed;
         public float StatisticsDurationSeconds => (float)Math.Min(history.Elapsed, FoodStatisticsWindowSeconds);
         public float FoodAutonomySeconds => Current <= 0 ? 0f :
-            (food == null ? 0f : Mathf.Max(0, food.StoredFood - PendingRations)) * FoodConsumptionIntervalSeconds / Current;
+            (food == null ? 0f : Mathf.Max(0, food.StoredFood - PendingRations)) * 60f / RequiredFoodPerMinute;
         public FoodSupplyState FoodState => Hungry ? FoodSupplyState.Shortage :
             Current > 0 && FoodAutonomySeconds < lowStockAutonomySeconds ? FoodSupplyState.LowStocks : FoodSupplyState.Regular;
         public bool CanWelcomeResident => ArrivalsAllowed && AvailableHousing > 0 && food != null && food.StoredFood >= RequiredForArrival &&
@@ -148,6 +150,7 @@ namespace Echi.Gameplay
 
         public void Initialize(int initialResidents, int initialCapacity)
         {
+            FieldFoodPerMinute = 0;
             civilianPolicy = FoodPolicy.Ordinary;
             Alert = MilitaryAlert.Peace;
             Array.Clear(recentMeals, 0, recentMeals.Length);
@@ -249,6 +252,15 @@ namespace Echi.Gameplay
             arrivalTimer = 0;
             Current++;
             ResidentArrived?.Invoke();
+        }
+
+        public int AvailableForArmy => food == null || Hungry ? 0 : Mathf.Max(0, food.StoredFood - ArrivalReserve);
+
+        internal bool SendProvisions(int amount)
+        {
+            if (amount <= 0 || amount > AvailableForArmy || !food.ConsumeFood(amount, null, "field_rations")) return false;
+            history.Record(0, amount, 0, 0);
+            return true;
         }
 
         private int PayRations(int requested)

@@ -117,6 +117,9 @@ namespace Echi.Gameplay
             {
                 var person = data.residents[i];
                 if (person == null || !person.charge.Valid(person.position) ||
+                    person.inBarracks && (!person.resting || !person.sleepingInside ||
+                        data.production?.staff?.ElementAtOrDefault(person.workOrder - data.lumberjacks - data.builders -
+                            data.gatherers - data.miners - data.farmers - data.researchers) != Trade.Guard) ||
                     (person.charge.moving || person.regrouping) && (!person.horse || person.spear == ToolMetal.None) ||
                     (uint)person.spear > 2 || (uint)person.sword > 2 ||
                     person.spear != ToolMetal.None && person.sword != ToolMetal.None ||

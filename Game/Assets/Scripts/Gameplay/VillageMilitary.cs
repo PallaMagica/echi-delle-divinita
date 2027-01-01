@@ -243,8 +243,7 @@ namespace Echi.Gameplay
                 if (!Jobs.Workers[i].Routine.Sick) fit++;
             GUILayout.Label($"Difesa del villaggio · {fit} reclutabili", VillageUITheme.Title);
             GUILayout.Label("Ogni recluta occupa un adulto libero. Congedalo per riassegnarlo ai lavori civili.", VillageUITheme.Muted);
-            if (village.Economy.WagesActive)
-                GUILayout.Label("Le paghe di milizia e guardie si regolano in Stipendi.", VillageUITheme.Muted);
+            DrawLogistics();
             if (village.Commerce.Raid != null)
             {
                 village.GetComponent<PrototypeUI>().DrawIncursion(village.Commerce.Raid);
@@ -277,11 +276,12 @@ namespace Echi.Gameplay
                     }
                     GUILayout.Label($"Morale {group.Morale}/100 · {group.MoraleState}", VillageUITheme.Body);
                     VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale, GUILayout.ExpandWidth(true)), group.Morale / 100f);
-                    GUILayout.Label($"Esiti {group.BattleRecord:+0;-0;0} · Equipaggiamento +{group.EquipmentBonus} · Fatica −{group.FatiguePenalty} · Fame e arretrati −{group.SupplyPenalty}", VillageUITheme.Muted);
+                    GUILayout.Label($"Esiti {group.BattleRecord:+0;-0;0} · Equipaggiamento +{group.EquipmentBonus} · Fatica −{group.FatiguePenalty} · Razioni e arretrati −{group.SupplyPenalty}", VillageUITheme.Muted);
                     if (group.Rallying)
                         GUILayout.Label("La squadra torna disponibile a 40 di morale.", VillageUITheme.Muted);
                     else if (group.Pressure > 0)
                         GUILayout.Label($"In inferiorità numerica · −{group.Pressure} morale al secondo", VillageUITheme.Muted);
+                    DrawSupply(group);
                     DrawInfantry(group);
                     DrawWatch(group);
                 }
@@ -298,7 +298,7 @@ namespace Echi.Gameplay
                     var role = Jobs.TradeOf(worker);
                     if (!Military(role)) continue;
                     var person = worker.Routine;
-                    string status = worker.Recovering ? "Convalescenza" : person.Sick ? "Malattia" : worker.NeedsSleep ? "Riposo obbligatorio" : person.ShouldRest || person.Resting ? "Riposo" :
+                    string status = worker.Recovering ? "Convalescenza" : person.Sick ? "Malattia" : worker.NeedsSleep ? "Riposo obbligatorio" : person.InBarracks ? "In caserma" : person.ShouldRest || person.Resting ? "Riposo" :
                         worker.PostBlocked ? "Percorso bloccato" : worker.Deployed ? worker.Company.Status : worker.TendingHorse ? "In scuderia" : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
                     GUILayout.Label($"{person.Name} · {worker.Company.Name} · {status} · {worker.Vitality} PV", VillageUITheme.Body);
                     GUILayout.Label($"Energia {worker.Energy}/100 · {worker.EnergyState}", VillageUITheme.Muted);

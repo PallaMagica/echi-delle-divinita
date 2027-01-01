@@ -265,7 +265,7 @@ namespace Echi.Gameplay
             if (Routine == null || (Company == null && fatigue == 0)) return;
             if (Routine.Resting)
             {
-                fatigue = Mathf.Max(0, fatigue - seconds * 1.25f);
+                fatigue = Mathf.Max(0, fatigue - seconds * (Routine.InBarracks ? 1.75f : 1.25f));
                 if (fatigue <= 40) NeedsSleep = false;
                 return;
             }
@@ -279,6 +279,7 @@ namespace Echi.Gameplay
                 return;
             }
             float rate = fighting ? .55f : Drilling ? .15f : moving ? .35f : .2f;
+            if (Company.OutOfSupply) rate *= 1.25f;
             if (HeavyEquipped) rate *= 1.25f;
             if (village.Life.Hour is >= 21 or < 5) rate *= 1.25f;
             fatigue = Mathf.Min(100, fatigue + seconds * rate);

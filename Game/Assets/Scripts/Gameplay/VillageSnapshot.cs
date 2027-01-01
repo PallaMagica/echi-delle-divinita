@@ -87,7 +87,7 @@ namespace Echi.Gameplay
             public bool needsSleep;
             public bool retired;
             public int houseNumber;
-            public bool resting, sleepingInside;
+            public bool resting, sleepingInside, inBarracks;
             public Vector2 position;
             public int wood, food, stone, grain;
             public Freight freight;

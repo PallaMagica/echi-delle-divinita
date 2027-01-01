@@ -237,6 +237,8 @@ namespace Echi.Gameplay
                 GUILayout.Label("Alimentazione: " + population.FoodStatus, VillageUITheme.Body);
                 GUILayout.Label("Fabbisogno " + population.RequiredFoodPerMinute.ToString("0.#") +
                     " /min di gioco", VillageUITheme.Muted);
+                if (population.FieldFoodPerMinute > 0)
+                    GUILayout.Label($"Di cui razioni da campo · {population.FieldFoodPerMinute:0.#} /min", VillageUITheme.Muted);
                 GUILayout.Label("Produzione netta " + population.DeliveredFoodPerMinute.ToString("0.#") +
                     " /min  ·  Consumo " + population.ConsumedFoodPerMinute.ToString("0.#") + " /min", VillageUITheme.Muted);
                 if (population.StatisticsDurationSeconds >= 30)

@@ -17,6 +17,8 @@ namespace Echi.Gameplay
             public int number, turns, armySlot;
             public int afternoon, night, duty;
             public int moraleDelta;
+            public int provisions, inTransit, deliverySeconds, rationWork;
+            public bool manualSupply;
             public bool rallying, defendedRaid, conscripted;
             public Formation formation;
             public Infantry infantry;
@@ -168,7 +170,7 @@ namespace Echi.Gameplay
             var names = new HashSet<(Trade, int)>();
             foreach (var r in records)
             {
-                if (r == null || !VillageProduction.Military(r.role) || r.number < 1 || r.conscripted && r.role != Trade.Militia ||
+                if (r == null || !ValidSupply(r) || !VillageProduction.Military(r.role) || r.number < 1 || r.conscripted && r.role != Trade.Militia ||
                     r.moraleDelta is < -Baseline or > 100 - Baseline || r.rallying && r.order != CompanyOrder.Garrison ||
                     (uint)r.infantry > (uint)Infantry.Cavalry || r.armySlot < 0 || r.armySlot > 0 && !slots.Add(r.armySlot) ||
                     !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||
@@ -270,6 +272,7 @@ namespace Echi.Gameplay
 
         internal void ReturnToGarrison()
         {
+            FieldStrength = FieldDistance = 0;
             Pressure = 0;
             data.order = CompanyOrder.Garrison;
             data.returning = false;

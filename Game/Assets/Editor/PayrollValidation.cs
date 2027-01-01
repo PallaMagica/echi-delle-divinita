@@ -17,6 +17,12 @@ public static class PayrollValidation
         defence[6 + (int)Trade.Militia] = 2;
         defence[6 + (int)Trade.Guard] = 1;
         Require(payroll.DailyNetCents(defence) == 900, "Military rates and headcount");
+        var army = new VillagePayroll();
+        Require(army.TryScheduleRate(6 + (int)Trade.Guard, 500) && army.TryScheduleTax(Tax.Flat) &&
+            army.MilitaryPay(2, 1, true) == 900, "military forecast uses active rates");
+        army.CloseDay();
+        Require(army.MilitaryPay(2, 1, false) == 1100 && army.MilitaryPay(2, 1, true) == 990 &&
+            army.DailyNetCents(defence) == 990 && army.ReservedCents == 0, "military forecast after tax without accrual");
         var treasury = new VillageTreasury();
         long[] received = new long[8];
         Action<int, long> pay = (id, amount) => received[id] += amount;

@@ -83,6 +83,16 @@ namespace Echi.Gameplay
         private long accrued, overdue;
         public long ArrearsCents => overdue;
 
+        public long MilitaryPay(int militia, int guards, bool net)
+        {
+            long Rate(Trade role)
+            {
+                int gross = state.current.rates[6 + (int)role];
+                return net ? gross - Withholding(gross, state.current.tax) : gross;
+            }
+            return militia * Rate(Trade.Militia) + guards * Rate(Trade.Guard);
+        }
+
         public long DailyNetCents(int[] counts)
         {
             if (counts == null) return 0;

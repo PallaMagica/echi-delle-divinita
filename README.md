@@ -316,6 +316,43 @@ al presidio**. Il congedo lascia in servizio le altre compagnie. I civili
 tornano disponibili in **Lavori**, dove puoi riassegnarli secondo le nuove
 priorità del villaggio.
 
+### Logistica militare e caserma
+
+In **Lavori → Difesa → Logistica** trovi il costo giornaliero previsto
+per l'organico attuale. Quando attivi le paghe, il lordo comprende
+milizia, leva e guardie. Il netto tiene conto delle imposte. La sezione
+indica anche quanti soldati aspettano pagamenti arretrati. Per cambiare
+le tariffe usa **Stipendi**. Il conteggio effettivo segue le ore di servizio
+e le tariffe in vigore, come per gli altri lavoratori.
+
+La caserma completa offre otto letti alle prime otto guardie in organico.
+Quando vanno a dormire in caserma recuperano 1,75 punti di energia al
+secondo invece di 1,25. Conservano la propria casa e i legami familiari.
+Le altre guardie seguono le normali abitudini di riposo.
+
+I soldati partecipano ai pasti ordinari del villaggio. Ogni soldato in
+servizio a più di **10 caselle dal falò** richiede anche **una razione da
+campo ogni 120 secondi**. La compagnia condivide le scorte. Per esempio,
+otto soldati lontani consumano insieme una razione ogni 15 secondi.
+Il fabbisogno alimentare del villaggio include questa spesa aggiuntiva.
+
+1. Al presidio premi **Prepara razioni** per caricare fino a una razione
+   per soldato. Per ritirarle deve essere arrivato almeno un membro della
+   compagnia.
+2. In missione il rifornimento automatico reintegra le scorte. Puoi passare
+   al rifornimento manuale per decidere a chi destinare il cibo e usare
+   **Invia razioni** quando hai scorte disponibili.
+3. Le razioni escono dal deposito alla partenza. Ogni consegna richiede
+   un secondo per casella di distanza dal soldato più lontano, fino a
+   120 secondi. Il viaggio è simulato con un conto alla rovescia.
+   Se richiami la compagnia, le razioni in viaggio restano destinate a lei.
+
+Il deposito protegge 30 secondi di pasti ordinari e sospende le spedizioni
+in caso di fame. Quando la compagnia salta una razione da campo ricevi un
+avviso. Finché resta lontana e senza rifornimenti perde 10 punti di morale
+e consuma il 25% di energia in più. Il salvataggio conserva le scorte,
+il consumo parziale, le consegne in corso e la modalità di rifornimento.
+
 ### Turni di guardia
 
 In **Lavori → Difesa → Squadre e reparti** puoi affidare una postazione

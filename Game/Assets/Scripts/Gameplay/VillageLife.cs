@@ -273,7 +273,13 @@ namespace Echi.Gameplay
         public int EconomyId => index + 1;
         private readonly SpriteRenderer sprite;
         private Vector2 destination;
-        private bool walking, indoors;
+        private bool walking, indoors, barracks;
+        public bool InBarracks => SleepingInside && barracks;
+        private ConstructionSite Quarters => life.Village.Development.Production.Barracks;
+        internal void LeaveBarracks()
+        {
+            if (barracks) Wake();
+        }
         public string Name { get; private set; }
         private double birthTime;
         private int parentA, parentB;
@@ -399,6 +405,7 @@ namespace Echi.Gameplay
             data.houseNumber = HouseNumber;
             data.resting = Resting;
             data.sleepingInside = Resting && indoors;
+            data.inBarracks = InBarracks;
         }
 
         internal void Restore(VillageSnapshot.Resident data)
@@ -416,6 +423,7 @@ namespace Echi.Gameplay
             HouseNumber = data.houseNumber;
             Resting = data.resting;
             indoors = data.sleepingInside;
+            barracks = data.inBarracks;
         }
 
         private void LinkFamily(ResidentRoutine a, ResidentRoutine b)
@@ -434,7 +442,7 @@ namespace Echi.Gameplay
                 birthTime = life.Elapsed - 20 * VillageLife.DaySeconds;
             Grow();
             if (!Resting) return;
-            indoors = indoors && Home != null;
+            indoors = indoors && (barracks ? Quarters?.IsComplete == true : Home != null);
             sprite.enabled = !indoors;
         }
 
@@ -463,7 +471,7 @@ namespace Echi.Gameplay
         internal void Wake()
         {
             if (indoors) sprite.enabled = true;
-            indoors = walking = Resting = false;
+            barracks = indoors = walking = Resting = false;
         }
 
         internal void ReturnHome(WorkerMovement movement)
@@ -472,7 +480,9 @@ namespace Echi.Gameplay
             if (!walking)
             {
                 Jobs.CancelWaiting(worker);
-                var home = Home;
+                barracks = worker.Company?.Role == Trade.Guard && worker.PostIndex < MilitaryCompany.Capacity &&
+                    Quarters?.IsComplete == true && !Sick;
+                var home = barracks ? Quarters : Home;
                 indoors = home != null && (movement.TryGetSouthEntranceApproach(home.transform.position, out destination)
                     || movement.TryGetConstructionApproach(home.transform.position, out destination));
                 if (!indoors)
@@ -504,7 +514,9 @@ namespace Echi.Gameplay
         {
             if (worker.Recovering) return "In convalescenza";
             if (worker.NeedsSleep) return Resting ? "Recupera energie" : "Rientra per sfinimento";
+            if (InBarracks) return "Riposa in caserma";
             if (Resting) return compact ? "Riposa" : indoors ? "Dorme in casa" : "Riposa all’aperto";
+            if (walking && barracks && indoors) return "Rientra in caserma";
             if (walking) return indoors ? "Rientra a casa" : "Va al falò";
             if (ShouldRest) return "Conclude il turno";
             if (worker.State == WorkerState.ImproveRoad) return "Migliora il sentiero";
@@ -534,7 +546,7 @@ namespace Echi.Gameplay
         internal void Focus()
         {
             if (Camera.main != null && Camera.main.TryGetComponent<WorldCameraController>(out var camera))
-                camera.FocusVillage(SleepingInside && Home != null ? Home.transform.position : worker.transform.position);
+                camera.FocusVillage(InBarracks ? Quarters.transform.position : SleepingInside && Home != null ? Home.transform.position : worker.transform.position);
         }
 
         internal void Draw()

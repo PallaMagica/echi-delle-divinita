@@ -181,10 +181,22 @@ namespace Echi.Gameplay
         {
             int now = (int)village.Life.Elapsed;
             bool second = moraleSecond >= 0 && now > moraleSecond;
-            foreach (var group in companies) group.AdvanceMorale(village, second);
+            foreach (var group in companies)
+            {
+                if (second) group.AdvanceSupply(village);
+                group.AdvanceMorale(village, second);
+            }
+            if (second) UpdateFieldDemand(village);
             moraleSecond = now;
             foreach (var group in companies)
                 if (group.Watch?.Morning == group) group.Watch.Advance(village);
+        }
+
+        internal void UpdateFieldDemand(PrototypeBootstrap village)
+        {
+            int abroad = 0;
+            foreach (var group in companies) abroad += group.FieldStrength;
+            village.Population.FieldFoodPerMinute = abroad * 60f / MilitaryCompany.SecondsPerRation;
         }
 
         internal int RosterVersion { get; private set; }
@@ -222,6 +234,7 @@ namespace Echi.Gameplay
                     $"È cambiato l’organico di {company.Name}. Controlla la postazione e riorganizza i turni in Difesa.",
                     village.Terrain.GroundTilemap.GetCellCenterWorld(watch.Duty.First), false);
             }
+            person.Routine.LeaveBarracks();
             company.Leave(person);
             if (company.Count == 0) companies.Remove(company);
         }

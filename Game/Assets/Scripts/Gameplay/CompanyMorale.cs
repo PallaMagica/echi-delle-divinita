@@ -29,7 +29,7 @@ namespace Echi.Gameplay
                 int penalty = 0;
                 foreach (var member in members)
                     if (member != null) penalty += (member.Routine.Hungry ? 5 : 0) + (member.Unpaid ? 10 : 0);
-                return Mathf.RoundToInt((float)penalty / Count);
+                return Mathf.RoundToInt((float)penalty / Count) + (OutOfSupply ? 10 : 0);
             }
         }
         public int Morale => Mathf.Clamp(Baseline + data.moraleDelta + EquipmentBonus - FatiguePenalty - SupplyPenalty, 0, 100);

@@ -19,6 +19,82 @@ public static class MilitaryPlayValidation
         Run();
     }
 
+    private static bool logistics;
+    public static void RunLogistics()
+    {
+        logistics = true;
+        Run();
+    }
+
+    private static void CheckLogistics(PrototypeBootstrap village, WorkerController sentry, MilitaryCompany group)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var food = village.Resources;
+        var pop = village.Population;
+        var supply = typeof(MilitaryCompany).GetMethod("AdvanceSupply", flags);
+        void TickSupply() => supply.Invoke(group, new object[] { village });
+        if (step == 3)
+        {
+            if (sentry.Routine.ShouldRest || !group.CanPack) return;
+            Require(group.DispatchSupplies(village) == 1 && group.Provisions == 1 && group.InTransit == 0 &&
+                group.DispatchSupplies(village) == 0, "pack at garrison");
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var center = map.WorldToCell(village.VillageCenter);
+            var survey = typeof(VillageExploration).GetMethod("Survey", flags);
+            foreach (var direction in new[] { Vector3Int.up, Vector3Int.down, Vector3Int.right, Vector3Int.left })
+                survey.Invoke(village.Exploration, new object[] { center + direction * 11 });
+            group.AutomaticSupply = false;
+            Require((from x in Enumerable.Range(-14, 29) from y in Enumerable.Range(-14, 29)
+                where x*x+y*y >= 144 && x*x+y*y <= 196 select center + new Vector3Int(x, y))
+                .Any(cell => group.Deploy(Formation.Line, cell)), "distant post");
+            typeof(VillageLife).GetMethod("Advance", flags).Invoke(village.Life,
+                new object[] { (23 - village.Life.Hour) * VillageLife.DaySeconds / 24 });
+            step++;
+        }
+        else if (step == 4)
+        {
+            if (!sentry.Routine.InBarracks || group.FieldStrength == 0) return;
+            Require(pop.FieldFoodPerMinute == .5f, "field maintenance forecast");
+            var fatigue = typeof(WorkerController).GetField("fatigue", flags);
+            fatigue.SetValue(sentry, 60f);
+            typeof(WorkerController).GetMethod("AdvanceEnergy", flags).Invoke(sentry, new object[] { 4f });
+            Require(sentry.Energy == 47, "barracks recovery");
+            int initial = group.Morale;
+            for (int i = 0; i < 2 * MilitaryCompany.SecondsPerRation; i++) TickSupply();
+            Require(group.OutOfSupply && group.Morale == initial - 10, "field shortage");
+            Require(food.ConsumeFood(food.StoredFood - pop.ArrivalReserve) && group.DispatchSupplies(village) == 0,
+                "civilian reserve protected");
+            food.DepositFood(10);
+            int before = food.StoredFood;
+            Require(group.DispatchSupplies(village) == 1 && group.DispatchSupplies(village) == 0 &&
+                food.StoredFood == before - 1 && group.DeliverySeconds == group.FieldDistance, "charge dispatch once");
+            TickSupply();
+            health = group.DeliverySeconds;
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload during delivery");
+            step++;
+        }
+        else if (step == 5)
+        {
+            Require(sentry.Routine.InBarracks && !group.AutomaticSupply && group.InTransit == 1 &&
+                group.DeliverySeconds == health, "saved quarters and shipment");
+            int before = food.StoredFood;
+            for (int i = 0; i < health; i++) TickSupply();
+            Require(!group.OutOfSupply && group.InTransit == 0 && group.Provisions == 0 &&
+                food.StoredFood == before, "delivery pays overdue ration once");
+            group.AutomaticSupply = true;
+            TickSupply();
+            Require(group.InTransit == 1 && food.StoredFood == before - 1, "automatic replenishment");
+            group.Recall();
+            for (int i = 0; i < 130; i++) TickSupply();
+            Require(group.FieldStrength == 0 && group.Provisions == 1 && food.StoredFood == before - 1,
+                "recall preserves dispatched provisions and ends field cost");
+            Debug.Log("LOGISTICS_PASS barracks sleep, recovery, field supply, reserve, reload, automatic dispatch and recall");
+            EditorApplication.Exit(0);
+        }
+    }
+
     private static bool alert;
     public static void RunAlert()
     {
@@ -127,6 +203,11 @@ public static class MilitaryPlayValidation
             if (depot.StoredFood < 10) depot.DepositFood(10);
             Time.timeScale = 8;
             WorkerController Find(Trade role) => jobs.Workers.First(w => jobs.TradeOf(w) == role);
+            if (logistics && step >= 3)
+            {
+                CheckLogistics(v, Find(Trade.Guard), Find(Trade.Militia).Company);
+                return;
+            }
             if (step == 0)
             {
                 Require(!v.Development.Build(VillageBuilding.Barracks) && !production.Assign(Trade.Guard, true), "era gates");
