@@ -35,6 +35,20 @@ public static class VillageLayoutValidation
             Require(new HashSet<Vector3Int>(hall.PathCells).Contains(hall.EntranceCell),
                 "the entrance remains on the reserved road network");
         }
+        foreach (var side in new[] { -1, 1 })
+        using (var fixture = new Fixture())
+        {
+            var mill = new Vector3Int(0, side * 9, 0);
+            var door = mill - Vector3Int.up * side;
+            fixture.Houses.Add(mill);
+            for (var y = -8; y <= 8; y++) fixture.Paths.Add(new Vector3Int(1, y, 0));
+            fixture.Paths.Add(door);
+            var bakery = new VillagePlanning(VillageBuilding.Bakery);
+            bakery.AddSite(VillageBuilding.Mill, mill, door);
+            Require(fixture.Plan(out var plan, bakery) && Vector3Int.Distance(plan.EntranceCell, door) <= 2,
+                "bakery follows the mill to either end of the street");
+            fixture.Accept(plan);
+        }
         var seedLayouts = new HashSet<string>();
         foreach (var seed in new[] { 0, 1234, 8675309 })
         using (var fixture = new Fixture(seed))
@@ -155,9 +169,9 @@ public static class VillageLayoutValidation
             for (var x = -40; x <= 40; x++) Ground.SetTile(new Vector3Int(x, y, 0), tile);
         }
 
-        public bool Plan(out AutomaticVillageLayout.Plan plan) => AutomaticVillageLayout.TryPlanHouse(
+        public bool Plan(out AutomaticVillageLayout.Plan plan, VillagePlanning planning = null) => AutomaticVillageLayout.TryPlanHouse(
             new Vector3(.5f, .5f), new Vector3(10.5f, .5f), world, Ground, decorations,
-            RoadMap, Array.Empty<TreeResource>(), Houses, Paths, out plan);
+            RoadMap, Array.Empty<TreeResource>(), Houses, Paths, out plan, planning: planning);
 
         public bool PlanSouth(out AutomaticVillageLayout.Plan plan) => AutomaticVillageLayout.TryPlanHouse(
             new Vector3(.5f, .5f), new Vector3(10.5f, .5f), world, Ground, decorations,

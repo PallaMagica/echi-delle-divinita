@@ -128,13 +128,16 @@ namespace Echi.Gameplay
         public static bool TryPlanHouse(Vector3 campfireWorld, Vector3 storageWorld,
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
-            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan, bool southEntranceOnly = false, bool residential = true, Vector3? district = null)
+            IReadOnlyCollection<Vector3Int> reservedPathCells, out Plan plan, bool southEntranceOnly = false, bool residential = true, Vector3? district = null,
+            VillagePlanning planning = null)
         {
             var terrainCache = new Dictionary<Vector3Int, bool>();
+            var minimum = district.HasValue ? int.MaxValue :
+                planning != null && baseMap != null ? planning.MinimumRadius(baseMap.WorldToCell(campfireWorld)) : 0;
             foreach (var radius in SearchRadii)
-                if ((!district.HasValue || radius == SearchRadii[SearchRadii.Length - 1]) &&
+                if ((radius >= minimum || radius == SearchRadii[SearchRadii.Length - 1]) &&
                     TryPlanHouseInRadius(campfireWorld, storageWorld, world, baseMap, decorMap, pathMap,
-                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan, southEntranceOnly, residential, district)) return true;
+                        trees, reservedFootprintCells, reservedPathCells, radius, terrainCache, out plan, southEntranceOnly, residential, district, planning)) return true;
             plan = null;
             return false;
         }
@@ -143,7 +146,8 @@ namespace Echi.Gameplay
             InfiniteBiomeWorld world, Tilemap baseMap, Tilemap decorMap, Tilemap pathMap,
             IReadOnlyList<TreeResource> trees, IReadOnlyCollection<Vector3Int> reservedFootprintCells,
             IReadOnlyCollection<Vector3Int> reservedPathCells, int searchRadius,
-            Dictionary<Vector3Int, bool> terrainCache, out Plan plan, bool southEntranceOnly, bool residential, Vector3? district)
+            Dictionary<Vector3Int, bool> terrainCache, out Plan plan, bool southEntranceOnly, bool residential, Vector3? district,
+            VillagePlanning planning)
         {
             plan = null;
             if (world == null || baseMap == null || pathMap == null) return false;
@@ -170,6 +174,7 @@ namespace Echi.Gameplay
             if (!TryFindStorageAccess(network, storage, fieldCosts, nextToTrailhead, out var serviceRoute))
                 return false;
             var protectedAccess = new HashSet<Vector3Int>(serviceRoute);
+            planning?.Prepare(fieldCosts, campfire);
             var candidates = new List<Candidate>();
 
             for (var radius = 1; radius <= searchRadius; radius++)
@@ -218,7 +223,7 @@ namespace Echi.Gameplay
                     candidates.Add(new Candidate
                     {
                         Origin = origin, Footprint = footprint, Entrance = entrance,
-                        PreliminaryScore = interest
+                        PreliminaryScore = interest + (planning?.EntranceCost(entrance) ?? 0f)
                     });
                 }
             }

@@ -489,6 +489,21 @@ namespace Echi.Gameplay
             return true;
         }
 
+        private VillagePlanning PlanningFor(VillageBuilding kind)
+        {
+            if (Development == null || Development.Era < 2) return null;
+            var planning = new VillagePlanning(kind);
+            foreach (var site in coordinator.Constructions)
+            {
+                var lot = biomeWorld.GroundTilemap.WorldToCell(site.transform.position);
+                var roads = site.Plan?.PathCells;
+                planning.AddSite(site.Kind, lot, roads != null && roads.Count > 0 ? roads[0] : lot + Vector3Int.down);
+            }
+            foreach (var field in Development.Fields)
+                if (!field.Removed) planning.AddField(field.Footprint);
+            return planning;
+        }
+
         internal bool PlanBuilding(VillageBuilding kind, Vector3? district, out AutomaticVillageLayout.Plan plan,
             out Vector3 housePosition)
         {
@@ -501,7 +516,8 @@ namespace Echi.Gameplay
                     !AutomaticVillageLayout.TryPlanHouse(villageCenter, storage.transform.position, biomeWorld,
                         biomeWorld.GroundTilemap, biomeWorld.DecorationTilemap, villagePathMap,
                         biomeWorld.HarvestableTrees, reservedHouseCells, reservedPathCells, out plan,
-                        southEntranceOnly: kind == VillageBuilding.ResearchHall, residential: kind == VillageBuilding.House, district: district)) return false;
+                        southEntranceOnly: kind == VillageBuilding.ResearchHall, residential: kind == VillageBuilding.House,
+                        district: district, planning: PlanningFor(kind))) return false;
                 housePosition = plan.HouseWorldPosition;
             }
             else if (!TryFindFallbackHousePosition(out housePosition)) return false;
