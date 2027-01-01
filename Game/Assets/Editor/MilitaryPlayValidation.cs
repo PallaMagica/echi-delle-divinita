@@ -466,12 +466,16 @@ public static class MilitaryPlayValidation
         clear.Invoke(raid, null);
         column = JsonUtility.FromJson(JsonUtility.ToJson(column), column.GetType());
         raid = Spawn();
+        troops = (Array)column.GetType().GetField("troops").GetValue(column);
+        var archer = troops.GetValue(2);
+        var body = (SpriteRenderer)archer.GetType().GetField("body", flags).GetValue(archer);
+        var weapon = (SpriteRenderer)archer.GetType().GetField("spear", flags).GetValue(archer);
+        Require(body.sprite != null && weapon.sprite == Resources.Load<Sprite>("Buildings/bow") &&
+            weapon.transform.localPosition.x != 0, "pose initialized on reload");
         advance.Invoke(raid, new object[] { .4f });
         advance.Invoke(raid, new object[] { .1f });
         Require(raid.Arrows == 3 && before - squad.Member(0).Vitality == 12 - squad.Member(0).Protection,
             "centaur arrow hits once after reload");
-        troops = (Array)column.GetType().GetField("troops").GetValue(column);
-        var archer = troops.GetValue(2);
         for (int arrows = 2; arrows >= 0; arrows--)
         {
             leader.GetType().GetField("cooldown").SetValue(archer, 0f);
@@ -480,7 +484,10 @@ public static class MilitaryPlayValidation
             advance.Invoke(raid, new object[] { .4f });
         }
         var run = leader.GetType().GetField("charge").GetValue(archer);
-        Require((bool)run.GetType().GetField("moving").GetValue(run), "empty quiver enables charge");
+        Require((bool)run.GetType().GetField("moving").GetValue(run) &&
+            weapon.sprite == Resources.Load<Sprite>("Buildings/copper_spear") &&
+            Mathf.Abs(weapon.transform.localPosition.x) > .5f && body.flipX == weapon.flipX,
+            "empty quiver enables charge and switches to raised spear");
         clear.Invoke(raid, null);
         city = new ForeignCity(1234, 0, 0);
         column = muster.Invoke(null, new object[] { city, (Vector2)cell });

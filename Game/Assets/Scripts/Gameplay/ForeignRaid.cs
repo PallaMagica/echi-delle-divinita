@@ -32,6 +32,9 @@ namespace Echi.Gameplay
             [NonSerialized] internal WorkerMovement mover;
             [NonSerialized] internal SpriteRenderer body, spear;
             [NonSerialized] internal float hit, thrust;
+            [NonSerialized] internal int frame, facing;
+            [NonSerialized] internal bool wounded, left;
+            [NonSerialized] internal float swing;
         }
 
         [Serializable]
@@ -151,11 +154,28 @@ namespace Echi.Gameplay
 
         private void Pose(Soldier w, bool walking)
         {
-            w.body.sprite = City.Person((walking ? 4 : 0) + (int)(Time.time * (walking ? 6 : 2)) % 4);
-            w.body.color = Time.time < w.hit ? new Color(1, .35f, .3f) : Color.white;
-            int side = w.body.flipX ? -1 : 1;
-            w.spear.flipX = w.body.flipX;
+            // Keep the animation clock continuous without rewriting unchanged renderers.
+            int frame = (walking ? 4 : 0) + (int)(Time.time * (walking ? 6 : 2)) % 4;
+            if (w.facing == 0 || frame != w.frame)
+            {
+                w.body.sprite = City.Person(frame);
+                w.frame = frame;
+            }
+            bool wounded = Time.time < w.hit;
+            if (wounded != w.wounded)
+            {
+                w.body.color = wounded ? new Color(1, .35f, .3f) : Color.white;
+                w.wounded = wounded;
+            }
+            int side = w.left ? -1 : 1;
             float thrust = w.charge.moving ? .85f : Skirmish.Swing(w.thrust);
+            if (side == w.facing && thrust == w.swing) return;
+            if (side != w.facing)
+            {
+                w.body.flipX = w.spear.flipX = w.left;
+                w.facing = side;
+            }
+            w.swing = thrust;
             w.spear.transform.localPosition = new Vector3(side * (.31f + thrust * .24f), .48f);
             w.spear.transform.localRotation = Quaternion.Euler(0, 0, -side * (12 + thrust * 68));
         }
@@ -185,7 +205,10 @@ namespace Echi.Gameplay
                     nearest = defender;
                     best = distance;
                 }
-                w.volley.Fire(village, defender, w.mover, delta, w.health);
+                // Recovering soldiers remain targets, but cannot strike, fire or start a charge.
+                if (defender.AttackDelay > 0) continue;
+                if (defender.Bow) w.volley.Fire(village, defender, w.mover, delta, w.health);
+                if (!defender.Company.ChargeEnabled && distance > defender.Reach * defender.Reach) continue;
                 int damage = Skirmish.Counter(defender, delta, w.mover);
                 if (damage == 0) continue;
                 w.hit = Time.time + .18f;
@@ -269,7 +292,7 @@ namespace Echi.Gameplay
                     continue;
                 }
                 Vector2 goal = target == null ? depot : target.transform.position;
-                w.body.flipX = goal.x < w.position.x;
+                w.left = goal.x < w.position.x;
                 bool melee = target != null && (goal - w.position).sqrMagnitude <= 1.1f &&
                     Skirmish.Adjacent(w.mover.CurrentGroundCell, target.CombatCell);
                 if (w.showingBow != (w.Bow && !melee)) Equip(w, melee);
