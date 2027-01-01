@@ -176,8 +176,13 @@ namespace Echi.Gameplay
             companies.Contains(post) && companies.Contains(next) && companies.Contains(last) &&
             GuardWatch.Start(post, next, last, GetComponent<PrototypeBootstrap>().Life.Hour) != null;
 
-        internal void AdvanceWatches(PrototypeBootstrap village)
+        private int moraleSecond = -1;
+        internal void AdvanceCompanies(PrototypeBootstrap village)
         {
+            int now = (int)village.Life.Elapsed;
+            bool second = moraleSecond >= 0 && now > moraleSecond;
+            foreach (var group in companies) group.AdvanceMorale(village, second);
+            moraleSecond = now;
             foreach (var group in companies)
                 if (group.Watch?.Morning == group) group.Watch.Advance(village);
         }

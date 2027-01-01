@@ -264,6 +264,7 @@ namespace Echi.Gameplay
             {
                 GUILayout.Space(8);
                 GUILayout.Label("Squadre e reparti", VillageUITheme.Title);
+                GUILayout.Label("A 15 di morale la squadra si ritira. Al presidio recupera un punto al secondo fino alla base di 70.", VillageUITheme.Muted);
                 GUILayout.Label("Seleziona una squadra per comandare anche il reparto, il battaglione o tutto l’esercito. I caduti sono permanenti.", VillageUITheme.Muted);
                 GUILayout.Label("Schiera una squadra e scegli due riserve per coprire lo stesso posto giorno e notte. Un nuovo ordine o una perdita interrompe i turni.", VillageUITheme.Muted);
                 foreach (var group in Jobs.Companies)
@@ -273,6 +274,13 @@ namespace Echi.Gameplay
                         village.GetComponent<PrototypeUI>().SelectCompany(group);
                         GUIUtility.ExitGUI();
                     }
+                    GUILayout.Label($"Morale {group.Morale}/100 · {group.MoraleState}", VillageUITheme.Body);
+                    VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale, GUILayout.ExpandWidth(true)), group.Morale / 100f);
+                    GUILayout.Label($"Esiti {group.BattleRecord:+0;-0;0} · Equipaggiamento +{group.EquipmentBonus} · Fatica −{group.FatiguePenalty} · Fame e arretrati −{group.SupplyPenalty}", VillageUITheme.Muted);
+                    if (group.Rallying)
+                        GUILayout.Label("La squadra torna disponibile a 40 di morale.", VillageUITheme.Muted);
+                    else if (group.Pressure > 0)
+                        GUILayout.Label($"In inferiorità numerica · −{group.Pressure} morale al secondo", VillageUITheme.Muted);
                     DrawInfantry(group);
                     DrawWatch(group);
                 }

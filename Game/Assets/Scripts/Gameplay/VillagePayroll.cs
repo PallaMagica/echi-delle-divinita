@@ -235,6 +235,25 @@ namespace Echi.Gameplay
             return true;
         }
 
+        internal bool HasArrears(int id)
+        {
+            if (overdue == 0) return false;
+            // CloseDay and save validation guarantee ascending resident IDs.
+            foreach (var day in state.days)
+            {
+                int lo = 0, hi = day.claims.Count - 1;
+                while (lo <= hi)
+                {
+                    int mid = lo + (hi - lo) / 2;
+                    var claim = day.claims[mid];
+                    if (claim.id == id) return true;
+                    if (claim.id < id) lo = mid + 1;
+                    else hi = mid - 1;
+                }
+            }
+            return false;
+        }
+
         public string Describe(int id)
         {
             int gross = workers.TryGetValue(id, out var entry) ? entry.Gross : 0;

@@ -83,7 +83,8 @@ namespace Echi.Gameplay
                 data.expedition != null && !data.expedition.Valid(data.residents.Length))
                 throw new InvalidDataException();
             if (!Fortifications.Valid(data)) throw new InvalidDataException("Fortificazioni non valide");
-            if (!MilitaryCompany.Valid(data.production?.companies, data.production?.staff))
+            if (!MilitaryCompany.Valid(data.production?.companies, data.production?.staff) ||
+                data.raid?.troops?.Length is not > 0 && data.production?.companies?.Any(c => c.defendedRaid) == true)
                 throw new InvalidDataException("Compagnie non valide");
             if (data.forge != null && !data.forge.Valid(data)) throw new InvalidDataException();
             if (data.charcoal < 0 || data.charcoal > ResourceLedger.CharcoalLimit ||

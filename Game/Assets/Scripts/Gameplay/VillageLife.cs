@@ -122,6 +122,7 @@ namespace Echi.Gameplay
 
         internal void Fallen(WorkerController resident)
         {
+            resident.Company?.LostSoldier();
             Village.Jobs.Retire(resident, Village.Development);
             Remember(resident.Routine, " · In battaglia");
             Announce(resident, "Caduti in battaglia", resident.Routine.Name + " ha perso la vita difendendo il villaggio.");

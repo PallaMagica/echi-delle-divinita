@@ -213,6 +213,8 @@ namespace Echi.Gameplay
         public ToolMetal Sword { get; private set; }
         public ToolMetal Weapon => Sword != ToolMetal.None ? Sword : Spear;
         public bool HeavyEquipped => Company?.Specialty == Infantry.Heavy && Sword != ToolMetal.None && Cuirass != ToolMetal.None;
+        internal bool Unpaid => village.Economy?.WagesActive == true &&
+            village.Economy.Payroll.HasArrears(Routine.EconomyId);
         public bool EquippedForRole => Company != null && Company.Specialty switch
         {
             Infantry.Cavalry => Mounted && Spear != ToolMetal.None,

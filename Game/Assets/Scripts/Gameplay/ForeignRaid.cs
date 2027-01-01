@@ -200,6 +200,7 @@ namespace Echi.Gameplay
                 // A previous attacker can have killed this soldier during the same tick.
                 var defender = entry.Soldier;
                 if (defender.Company == null) continue;
+                defender.Company.DefendingRaid();
                 if (distance < best)
                 {
                     nearest = defender;
@@ -381,6 +382,8 @@ namespace Echi.Gameplay
             string result = loot ? $"Legname perso · {amount}." : $"Incursori sconfitti · {Raid.Data.troops.Length - Raid.Count}.";
             village.GetComponent<VillageMessenger>()?.Report(reason,
                 $"{Raid.City.Name} · {result}", village.Jobs.SharedStorage.transform.position, false);
+            foreach (var group in village.Jobs.Companies)
+                group.RaidEnded(Raid.Count == 0, amount > 0);
             Raid.Clear();
             Raid = null;
         }

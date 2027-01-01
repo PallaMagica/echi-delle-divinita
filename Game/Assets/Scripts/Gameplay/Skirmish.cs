@@ -84,10 +84,18 @@ namespace Echi.Gameplay
 
         internal Encounter Capture() => state;
 
+        private void Victory()
+        {
+            Company.WonBattle();
+            End("Predone sconfitto");
+        }
+
         internal void End(string result)
         {
-            village.GetComponent<VillageMessenger>()?.Report(result,
-                $"{Company.Name} · Caduti {state.losses}.", state.position, false);
+            // The automatic retreat has its own urgent report.
+            if (!Company.Rallying)
+                village.GetComponent<VillageMessenger>()?.Report(result,
+                    $"{Company.Name} · Caduti {state.losses}.", state.position, false);
             Object.Destroy(enemy.gameObject);
             Company.Battle = null;
             Company = null;
@@ -111,7 +119,7 @@ namespace Echi.Gameplay
             {
                 state.health -= impact;
                 hitUntil = Time.time + .18f;
-                if (state.health <= 0) { End("Predone sconfitto"); return; }
+                if (state.health <= 0) { Victory(); return; }
             }
             WorkerController target = null;
             float nearest = float.MaxValue;
@@ -134,7 +142,7 @@ namespace Echi.Gameplay
                 hitUntil = Time.time + .18f;
                 if (state.health <= 0)
                 {
-                    End("Predone sconfitto");
+                    Victory();
                     return;
                 }
             }

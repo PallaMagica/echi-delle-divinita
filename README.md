@@ -353,6 +353,32 @@ Il salvataggio conserva la stanchezza individuale e il riposo obbligatorio,
 anche dopo un congedo. Gli abitanti delle vecchie partite partono con
 energia piena.
 
+### Morale e ritirata delle compagnie
+
+In **Lavori → Difesa → Squadre e reparti** trovi il morale di ogni compagnia e
+i fattori che lo modificano. La base è 70 su 100, anche nelle vecchie
+partite. L'equipaggiamento adatto al ruolo aggiunge fino a 5 punti.
+La stanchezza sotto i 60 punti di energia costa fino a 20 punti di morale,
+la fame fino a 5 e le paghe arretrate fino a 10. Questi effetti dipendono
+dalle condizioni attuali dei soldati.
+
+Ogni caduto costa 15 punti alla sua compagnia. Sconfiggere un predone,
+respingere un'incursione o ottenere la resa di una città vale 10 punti
+per ciascuna compagnia coinvolta. Se gli incursori portano via legname,
+le compagnie che li hanno affrontati perdono 10 punti.
+
+Durante un'incursione, ogni secondo il gioco conta i combattenti entro
+cinque caselle dal primo soldato pronto di ogni compagnia in posizione.
+Con almeno tre nemici ogni due difensori, la compagnia perde un punto
+per ogni nemico in più, fino a tre al secondo. Puoi inviare rinforzi
+vicino ai soldati in difficoltà per ridurre la pressione.
+
+A 15 punti o meno la compagnia si ritira al presidio. I turni di guardia
+si interrompono, ma il cambio già in marcia prosegue verso il posto.
+Al presidio la compagnia recupera un punto al secondo fino ad annullare
+il saldo negativo degli scontri. A 40 punti ricevi un avviso e puoi
+impartire nuovi ordini. Il salvataggio conserva il saldo e il riordino.
+
 ### Combattimento contro un predone
 
 Seleziona una compagnia, usa **Schiera** su un tratto di terreno aperto

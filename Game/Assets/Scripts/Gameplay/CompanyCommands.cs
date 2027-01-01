@@ -108,7 +108,12 @@ namespace Echi.Gameplay
                 else if (aim == Aim.PatrolStart) BeginAim(Aim.PatrolEnd);
                 else if (aim == Aim.FlankStart) BeginAim(Aim.FlankEnd);
                 else if (command.Commit(aim == Aim.FlankEnd)) BeginAim(Aim.None);
-                else commandError = "Percorso bloccato o troppo lungo. Riprova.";
+                else
+                {
+                    commandError = "Percorso bloccato o troppo lungo. Riprova.";
+                    foreach (var unit in command.Units)
+                        if (unit.Rallying) { commandError = $"{unit.Name} in riordino fino a 40 di morale."; break; }
+                }
                 return true;
             }
             if (!mouse.leftButton.wasPressedThisFrame) return false;
@@ -260,7 +265,7 @@ namespace Echi.Gameplay
                 CommandScope.Regiment => $"Reparto {group.Regiment}",
                 _ => group.Name
             };
-            GUI.Label(Row(10, 32, 0, .9f), SquadOnly ? $"{title} · {total} · {group.Status}" :
+            GUI.Label(Row(10, 32, 0, .9f), SquadOnly ? $"{title} · {group.Status} · Morale {group.Morale}" :
                 $"{title} · {total} soldati", Title);
             void ScopeButton(int index, string label)
             {
@@ -322,7 +327,8 @@ namespace Echi.Gameplay
                 Aim.Hold => "Indica dove mantenere la posizione.",
                 Aim.PatrolStart => "Indica la prima tappa della pattuglia.",
                 Aim.PatrolEnd => "Indica la seconda tappa della pattuglia.",
-                _ => "Scegli la formazione e impartisci un ordine."
+                _ => SquadOnly && group.Rallying ? "Riordino in corso · Servono 40 punti di morale." :
+                    "Scegli la formazione e impartisci un ordine."
             };
             if (aim == Aim.None && deployed > 0)
             {

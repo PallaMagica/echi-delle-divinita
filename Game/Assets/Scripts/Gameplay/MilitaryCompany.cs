@@ -7,7 +7,7 @@ namespace Echi.Gameplay
     public enum Formation { Line, Column, Wedge, Square, Open, ShieldWall }
     public enum CompanyOrder { Garrison, Hold, Patrol, Flank }
 
-    public sealed class MilitaryCompany
+    public sealed partial class MilitaryCompany
     {
         public const int Capacity = 8;
         [System.Serializable]
@@ -16,6 +16,8 @@ namespace Echi.Gameplay
             public Trade role;
             public int number, turns, armySlot;
             public int afternoon, night, duty;
+            public int moraleDelta;
+            public bool rallying, defendedRaid;
             public Formation formation;
             public Infantry infantry;
             public CompanyOrder order;
@@ -166,6 +168,7 @@ namespace Echi.Gameplay
             foreach (var r in records)
             {
                 if (r == null || !VillageProduction.Military(r.role) || r.number < 1 ||
+                    r.moraleDelta is < -Baseline or > 100 - Baseline || r.rallying && r.order != CompanyOrder.Garrison ||
                     (uint)r.infantry > (uint)Infantry.Cavalry || r.armySlot < 0 || r.armySlot > 0 && !slots.Add(r.armySlot) ||
                     !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||
                     (uint)r.order > (uint)CompanyOrder.Flank || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
@@ -229,7 +232,7 @@ namespace Echi.Gameplay
 
         internal bool CanDeploy(Formation shape, Vector3Int first, Vector3Int? second, int turns)
         {
-            if (!CanStand(first, shape, turns) ||
+            if (Rallying || !CanStand(first, shape, turns) ||
                 second.HasValue && (first == second.Value || !CanStand(second.Value, shape, turns))) return false;
             for (int i = 0; i < Capacity; i++)
             {
@@ -266,6 +269,7 @@ namespace Echi.Gameplay
 
         internal void ReturnToGarrison()
         {
+            Pressure = 0;
             data.order = CompanyOrder.Garrison;
             data.returning = false;
             ResumeMarch();

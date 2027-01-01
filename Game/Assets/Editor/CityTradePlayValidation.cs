@@ -138,7 +138,7 @@ public static partial class CityTradePlayValidation
             for (int turns = 0; turns < 2 && !deployed; turns++)
                 for (int x = -1; x <= 1 && !deployed; x++)
                     for (int y = -1; y <= 1 && !deployed; y++)
-                        deployed = squad.Deploy(Formation.Line, at + new Vector3Int(x, y), turns: turns);
+                        deployed = squad.Deploy(Formation.ShieldWall, at + new Vector3Int(x, y), turns: turns);
             Require(deployed, "defensive line");
             for (int i = 0; i < 3; i++)
             {
@@ -186,6 +186,7 @@ public static partial class CityTradePlayValidation
             var messages = village.GetComponent<VillageMessenger>().Messages;
             Require(store.StoredWood == timber && village.Life.Deaths == 0 &&
                 messages[messages.Count - 1].Title == "Incursione respinta", $"repel second raid {timber} to {store.StoredWood}, deaths {village.Life.Deaths}, {messages[messages.Count - 1].Title}");
+            Require(village.Jobs.Companies[0].BattleRecord > 0, "repelled raid raises morale");
             Require(port.Negotiate(0, DiplomaticAction.Peace) && port.Relations(0) == -25 &&
                 !port.AtWar(0) && port.Visit(0), "peace and visits");
             if (archerSupport)

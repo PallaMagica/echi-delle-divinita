@@ -19,6 +19,13 @@ public static class MilitaryPlayValidation
         Run();
     }
 
+    private static bool morale;
+    public static void RunMorale()
+    {
+        morale = true;
+        Run();
+    }
+
     private static bool energy;
     public static void RunEnergy()
     {
@@ -95,6 +102,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (morale) { CheckMorale(v); return; }
             if (energy) { CheckEnergy(v); return; }
             if (rotation) { CheckRotation(v); return; }
             if (nightWatch) { CheckNightWatch(v); return; }
@@ -668,6 +676,123 @@ public static class MilitaryPlayValidation
         }
     }
 
+    private static void CheckMorale(PrototypeBootstrap village)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var jobs = village.Jobs;
+        village.Population.SetArrivalsAllowed(false);
+        village.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
+        Time.timeScale = 5;
+        if (village.Resources.StoredFood < 10) village.Resources.DepositFood(10);
+        if (step == 0)
+        {
+            Require(jobs.TrySetAssignments(0, 0, 0, 0), "release workers");
+            for (int i = 0; i < 3; i++) Require(village.DebugSpawnResident(village.VillageCenter), "residents");
+            Require(village.Development.Production.RecruitBatch(Trade.Militia, 5) == 5, "five defenders");
+            var first = jobs.Companies.Single();
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var center = map.WorldToCell(village.VillageCenter);
+            a = (from x in Enumerable.Range(-7, 15) from y in Enumerable.Range(-7, 15)
+                 let cell = center + new Vector3Int(x, y)
+                 where first.CanStand(cell, Formation.Line) && Enumerable.Range(1, 4)
+                     .All(n => first.Member(0).GetComponent<WorkerMovement>().CanReachFieldCell(cell + Vector3Int.up * n))
+                 orderby x*x+y*y select cell).First();
+            Require(first.Morale == 70 && first.Deploy(Formation.Line, a), "fresh company");
+            step++;
+            return;
+        }
+        var group = jobs.Companies.Single();
+        void Fallen(int seat) => typeof(VillageLife).GetMethod("Fallen", flags).Invoke(village.Life, new object[] { group.Member(seat) });
+        if (step == 1)
+        {
+            var active = typeof(WorkerController).GetProperty("ActiveTrade", flags);
+            if (Enumerable.Range(0, 5).Any(i => (Trade)active.GetValue(group.Member(i)) != group.Role)) return;
+            var fatigue = typeof(WorkerController).GetField("fatigue", flags);
+            for (int i = 0; i < 5; i++) fatigue.SetValue(group.Member(i), 70f);
+            Require(group.FatiguePenalty == 10 && group.Morale == 60, "mean fatigue");
+            for (int i = 0; i < 5; i++) fatigue.SetValue(group.Member(i), 0f);
+            var spear = typeof(WorkerController).GetProperty("Spear");
+            spear.SetValue(group.Member(0), ToolMetal.Iron);
+            Require(group.Morale == 71, "equipment proportional to equipped soldiers");
+            spear.SetValue(group.Member(0), ToolMetal.None);
+            var pending = typeof(VillagePopulation).GetProperty("PendingRations");
+            pending.SetValue(village.Population, 1);
+            Require(group.Morale == 65, "food shortage");
+            pending.SetValue(village.Population, 0);
+            var payroll = village.Economy.Payroll;
+            string initialPay = payroll.ExportJson();
+            var wages = typeof(VillageEconomy).GetProperty("WagesActive");
+            wages.SetValue(village.Economy, true);
+            for (int i = 0; i < 3; i++)
+                payroll.Accrue(group.Member(i).Routine.EconomyId, 6 + (int)Trade.Militia, VillageLife.DaySeconds);
+            payroll.CloseDay();
+            Require(group.Morale == 64, "arrears affect only unpaid soldiers");
+            Require(payroll.TryRestore(initialPay) && group.Morale == 70, "clear arrears");
+            wages.SetValue(village.Economy, false);
+            Fallen(4);
+            Fallen(3);
+            Fallen(2);
+            Require(group.Morale == 25 && group.Count == 2, "three losses");
+            var city = new ForeignCity(1234, 1, 0);
+            var position = (Vector2)group.Member(0).transform.position;
+            var column = typeof(ForeignRaid).GetMethod("Muster", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic).Invoke(null, new object[] { city, position });
+            var troops = (Array)column.GetType().GetField("troops").GetValue(column);
+            foreach (var t in troops) t.GetType().GetField("delay").SetValue(t, 0f);
+            var raid = (ForeignRaid)Activator.CreateInstance(typeof(ForeignRaid), flags, null, new object[] { village, city, column }, null);
+            var front = typeof(PrototypeBootstrap).GetProperty("Front", flags).GetValue(village);
+            front.GetType().GetMethod("Refresh", flags).Invoke(front, new object[] { jobs.Companies });
+            var current = typeof(VillageCommerce).GetProperty("Raid");
+            current.SetValue(village.Commerce, raid);
+            var tick = typeof(MilitaryCompany).GetMethod("AdvanceMorale", flags);
+            tick.Invoke(group, new object[] { village, true });
+            Require(group.Pressure == 2 && group.Morale == 23, "local pressure of four against two");
+            foreach (var t in troops) t.GetType().GetField("position").SetValue(t, position + Vector2.left * 10);
+            tick.Invoke(group, new object[] { village, true });
+            Require(group.Pressure == 0 && group.Morale == 23, "distant enemies excluded");
+            typeof(ForeignRaid).GetMethod("Clear", flags).Invoke(raid, null);
+            current.SetValue(village.Commerce, null);
+            Require(village.Battle.Intercept(group), "engage before collapse");
+            Fallen(1);
+            step++;
+        }
+        else if (step == 2)
+        {
+            if (!group.Rallying) return;
+            Require(group.Morale <= 15 && group.Order == CompanyOrder.Garrison && village.Battle.Company == null &&
+                !group.Deploy(Formation.Line, a) && village.GetComponent<VillageMessenger>().Messages
+                    .Count(m => m.Title == "Ritirata per morale basso") == 1, "one retreat and order lock");
+            var order = new ArmyCommand();
+            order.Select(jobs.Companies, group, CommandScope.Army);
+            Require(!order.Plan(a, Formation.Line, 0) || !order.Commit(), "no mass redeployment during rally");
+            health = group.BattleRecord;
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload during rally");
+            step++;
+        }
+        else if (step == 3)
+        {
+            Require(group.Rallying && group.BattleRecord == health && !group.Deploy(Formation.Line, a), "saved rally");
+            step++;
+        }
+        else if (step == 4)
+        {
+            if (group.Rallying) return;
+            Require(group.Morale >= MilitaryCompany.RallyAt && group.Deploy(Formation.Line, a), "deploy after rally");
+            int beforeLoot = group.BattleRecord;
+            var raidEnded = typeof(MilitaryCompany).GetMethod("RaidEnded", flags);
+            raidEnded.Invoke(group, new object[] { true, false });
+            Require(group.BattleRecord == beforeLoot, "no victory for absent companies");
+            typeof(MilitaryCompany).GetMethod("DefendingRaid", flags).Invoke(group, null);
+            raidEnded.Invoke(group, new object[] { false, true });
+            raidEnded.Invoke(group, new object[] { false, true });
+            Require(group.BattleRecord == beforeLoot - 10, "one penalty for looting");
+            Debug.Log("MORALE_PASS equipment, food, pay, fatigue, pressure, losses, retreat, reload, recovery and looting");
+            EditorApplication.Exit(0);
+        }
+    }
+
     private static void CheckEnergy(PrototypeBootstrap village)
     {
         const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -860,6 +985,17 @@ public static class MilitaryPlayValidation
             Require(jobs.StartWatch(units[0], units[1], units[2]), "restart");
             units[0].Recall();
             Require(units.All(c => c.Watch == null && c.Order == CompanyOrder.Garrison), "recall clears rotation");
+            Require(units[0].Deploy(Formation.Line, a) && jobs.StartWatch(units[0], units[1], units[2]), "morning watch");
+            AtHour(14);
+            typeof(GuardWatch).GetMethod("Advance", flags).Invoke(units[0].Watch, new object[] { village });
+            Require(units[0].Watch.Relief == units[1], "relief en route");
+            var morale = typeof(MilitaryCompany).GetMethod("AdvanceMorale", flags);
+            typeof(MilitaryCompany).GetMethod("AdjustMorale", flags).Invoke(units[0], new object[] { -70 });
+            morale.Invoke(units[0], new object[] { village, false });
+            Require(units[0].Rallying && units[0].Order == CompanyOrder.Garrison &&
+                units[1].Order == CompanyOrder.Hold && units.All(c => c.Watch == null), "retreat preserves relief");
+            units[1].Recall();
+            for (int i = 0; i < 70; i++) morale.Invoke(units[0], new object[] { village, true });
             AtHour(15);
             Require(units[0].Deploy(Formation.Line, a) && jobs.StartWatch(units[0], units[1], units[2]) &&
                 units[0].Watch.Morning == units[2] && units[0].Watch.Afternoon == units[0], "start in afternoon");
@@ -1056,6 +1192,7 @@ public static class MilitaryPlayValidation
             Require(group.Count == 2 && village.Life.Deaths == 1 &&
                 Enumerable.Range(0, 2).Any(i => group.Member(i).Vitality < 100 && group.Member(i).Vitality >= 84),
                 "armored wall survives");
+            Require(group.BattleRecord == 10, "victory bonus after defeating raider");
             Require(battle.Intercept(group), "second interception");
             group.Recall();
             Require(battle.Company == null, "recall stops combat");

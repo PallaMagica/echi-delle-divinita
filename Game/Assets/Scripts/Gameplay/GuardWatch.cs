@@ -23,7 +23,7 @@ namespace Echi.Gameplay
         internal static bool Compatible(MilitaryCompany post, MilitaryCompany reserve)
         {
             if (post == null || reserve == null || post.Order != CompanyOrder.Hold || post.Watch != null ||
-                reserve.Order != CompanyOrder.Garrison || reserve.Watch != null || post.Count != reserve.Count) return false;
+                reserve.Order != CompanyOrder.Garrison || reserve.Rallying || reserve.Watch != null || post.Count != reserve.Count) return false;
             for (int i = 0; i < MilitaryCompany.Capacity; i++)
                 if ((post.Member(i) == null) != (reserve.Member(i) == null)) return false;
             return true;
@@ -102,6 +102,7 @@ namespace Echi.Gameplay
                 Relief = null;
                 if (due == duty) { Status = "In servizio"; return; }
             }
+            if (next.Rallying) { Status = "Riserva in riordino"; return; }
             for (int i = 0; i < MilitaryCompany.Capacity; i++)
             {
                 var member = next.Member(i);

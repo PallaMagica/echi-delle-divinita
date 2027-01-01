@@ -75,6 +75,9 @@ public static partial class CityTradePlayValidation
         else if (step == 6 && !port.AtWar(0))
         {
             Require(!port.Besieged(0) && port.Raid == null && port.Relations(0) == -25 && port.Visit(0), "surrender");
+            var winners = v.Jobs.Companies.Single();
+            Debug.Log($"SIEGE_MORALE survivors={winners.Count} record={winners.BattleRecord}");
+            Require(winners.BattleRecord == 10 - (3 - winners.Count) * 15, "one victory bonus net of casualties");
             Debug.Log("SIEGE_PASS range, assault, retaliation, reload, withdrawal, surrender");
             EditorApplication.Exit(0);
         }

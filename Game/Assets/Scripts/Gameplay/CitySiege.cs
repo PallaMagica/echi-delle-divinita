@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Echi.Gameplay
@@ -85,6 +86,10 @@ namespace Echi.Gameplay
             return true;
         }
 
+        private static bool CanAssault(WorkerController soldier) =>
+            soldier.Company != null && soldier.Company.Battle == null &&
+            soldier.Company.Specialty != Infantry.Archers && !soldier.Bow;
+
         private WorkerController Assault(ForeignCity city, bool attack)
         {
             Vector2 gate = CityCenter(city.Id);
@@ -97,13 +102,17 @@ namespace Echi.Gameplay
                 Vector2 delta = gate - entry.Position;
                 if (delta.sqrMagnitude > 16.01f) continue;
                 var soldier = entry.Soldier;
-                if (soldier.Company == null || soldier.Company.Battle != null || soldier.Company.Specialty == Infantry.Archers || soldier.Bow) continue;
+                if (!CanAssault(soldier)) continue;
                 if (delta.sqrMagnitude < best) { best = delta.sqrMagnitude; first = soldier; }
                 if (!attack || soldier.AttackDelay > 0) continue;
                 soldier.Strike(delta.x);
                 village.Forts.Bolt(entry.Position + Vector2.up * .5f, gate);
                 if (city.Breach(soldier.GateDamage))
                 {
+                    var winners = new HashSet<MilitaryCompany>();
+                    foreach (var ally in village.Front.Near(gate))
+                        if ((ally.Position - gate).sqrMagnitude <= 16.01f && CanAssault(ally.Soldier) &&
+                            winners.Add(ally.Soldier.Company)) ally.Soldier.Company.WonBattle();
                     city.Record(DiplomaticAction.Peace, 0);
                     city.DisplayGate(contacts[city.Id].site.marker);
                     if (Raid?.City == city) FinishRaid("Ritiro delle truppe");
