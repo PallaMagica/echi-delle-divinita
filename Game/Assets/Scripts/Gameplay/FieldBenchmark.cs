@@ -49,13 +49,13 @@ namespace Echi.Gameplay
                 return previous = now;
             }
 
-            internal void Report(string mode, double simulation, string details)
+            internal void Report(string mode, double simulation, string details, int speed = 1)
             {
                 frames.Sort();
                 double p99 = frames[(int)Math.Ceiling(frames.Count * .99) - 1];
                 double sim = (simulation - start) / previous;
                 Debug.Log(FormattableString.Invariant($"FIELD_RESULT mode={mode} seconds={previous:F3} fps={frames.Count/previous:F1} p99={p99:F3} max={frames.Last():F3} slow={frames.Count(t => t > 1000d/60)} frames={frames.Count} sim={sim:F3} gc={GC.CollectionCount(0)-gc} {details}"));
-                if (sim < .95 || sim > 1.05) throw new InvalidOperationException("Simulation clock drift");
+                if (sim < speed * .95 || sim > speed * 1.05) throw new InvalidOperationException("Simulation clock drift");
             }
         }
 
@@ -67,18 +67,96 @@ namespace Echi.Gameplay
             var v = FindFirstObjectByType<PrototypeBootstrap>();
             v.Population.SetArrivalsAllowed(false);
             v.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
-            bool march = args.Contains("-march"), bows = args.Contains("-volleys");
-            if (!march && !bows) Fortify(v, 200);
-            var posts = Deploy(v, march ? 1000 : bows ? 512 : 500, march, bows);
+            bool march = args.Contains("-march"), bows = args.Contains("-volleys"), service = args.Contains("-service");
+            if (!march && !bows && !service) Fortify(v, 200);
+            var posts = Deploy(v, march || service ? 1000 : bows ? 512 : 500, march, bows);
             var army = v.Jobs.Companies.SelectMany(c => Enumerable.Range(0, MilitaryCompany.Capacity)
                 .Select(c.Member)).Where(w => w != null).ToArray();
             if (army.Length != posts.Length) throw new InvalidOperationException("Missing soldiers");
             // Keep scene creation and recruitment outside the measured frames.
             yield return null;
             yield return null;
-            if (march) yield return MarchLoad(v, army);
+            if (service) yield return ServiceLoad(v, army);
+            else if (march) yield return MarchLoad(v, army);
             else if (bows) yield return VolleyLoad(v, army);
             else yield return EnduranceLoad(v, army, posts);
+        }
+
+        // Five eight-hour shifts at x4. The village has stock for the whole run,
+        // but no provisions are added to companies and no energy is restored by the fixture.
+        private static IEnumerator ServiceLoad(PrototypeBootstrap v, WorkerController[] army)
+        {
+            var units = v.Jobs.Companies;
+            var watches = new List<GuardWatch>();
+            var origin = v.Terrain.GroundTilemap.WorldToCell(v.VillageCenter);
+            v.Exploration.RevealDistrict((Vector2Int)origin, 48);
+            v.Resources.AddFoodCapacity(16000);
+            v.Resources.DepositFood(16000);
+            foreach (var post in units)
+            {
+                if (watches.Count == 20) break;
+                if (post.Watch != null || post.Count != MilitaryCompany.Capacity ||
+                    !post.CanDeploy(post.Shape, post.First, null, post.Turns)) continue;
+                var reserves = units.Reverse().Where(c => c != post && c.Watch == null &&
+                    c.Count == post.Count && c.CanDeploy(post.Shape, post.First, null, post.Turns)).Take(2).ToArray();
+                if (reserves.Length != 2) continue;
+                foreach (var reserve in reserves) reserve.Recall();
+                if (!v.Jobs.StartWatch(post, reserves[0], reserves[1])) throw new InvalidOperationException("Cannot schedule watch");
+                watches.Add(post.Watch);
+            }
+            if (watches.Count < 8) throw new InvalidOperationException($"Insufficient watches: {watches.Count}");
+            var duty = watches.Select(w => w.Duty).ToArray();
+            int provisions = 0, handovers = 0, depleted = 0, recovered = 0;
+            var exhausted = new HashSet<WorkerController>();
+            var exhaustedOnce = new HashSet<WorkerController>();
+            void CountFood(string item, int delta, int stock, string cause)
+            {
+                if (cause == "field_rations") provisions -= delta;
+            }
+            v.Resources.Flow += CountFood;
+            Time.timeScale = 4;
+            yield return new WaitForSeconds(2);
+            Debug.Log($"SERVICE_START soldiers={army.Length} companies={units.Count} watches={watches.Count} hour={v.Life.Hour:F2}");
+            var window = new Window();
+            int last = -1;
+            var updates = new List<double>(8192);
+            for (int part = 1; part <= 5; part++)
+            {
+                updates.Clear();
+                window.Begin(v.Life.Elapsed);
+                double seconds;
+                do
+                {
+                    yield return null;
+                    seconds = window.Sample();
+                    updates.Add(v.CombatMilliseconds);
+                    if (last == (int)v.Life.Elapsed) continue;
+                    last = (int)v.Life.Elapsed;
+                    for (int i = 0; i < duty.Length; i++)
+                    {
+                        if (watches[i].Duty == duty[i]) continue;
+                        duty[i] = watches[i].Duty;
+                        handovers++;
+                    }
+                    foreach (var soldier in army)
+                    {
+                        if (soldier.NeedsSleep)
+                        {
+                            if (exhausted.Add(soldier)) depleted++;
+                            exhaustedOnce.Add(soldier);
+                        }
+                        else if (exhausted.Remove(soldier)) recovered++;
+                    }
+                } while (seconds < 30);
+                updates.Sort();
+                window.Report("service", v.Life.Elapsed, FormattableString.Invariant($"part={part} hour={v.Life.Hour:F1} handovers={handovers} watches={watches.Count} field={units.Sum(c => c.FieldStrength)} supplies={provisions} shortages={units.Count(c => c.OutOfSupply)} energy={army.Average(s => s.Energy):F1} morale={units.Average(c => c.Morale):F1} exhausted={depleted} recovered={recovered} military99={updates[(int)(updates.Count*.99)]:F3} militaryMax={updates.Last():F3} deaths={v.Life.Deaths}"), 4);
+                if (army.Any(s => s.Company == null) || watches.Any(w => w.Duty.Watch != w) || v.Population.Hungry)
+                    throw new InvalidOperationException("Service cohort disrupted");
+            }
+            v.Resources.Flow -= CountFood;
+            if (handovers < 4 * watches.Count || provisions == 0 || depleted == 0 || recovered == 0)
+                throw new InvalidOperationException("Incomplete service cycle");
+            Debug.Log($"SERVICE_PASS unique={exhaustedOnce.Count} onWatch={exhaustedOnce.Count(s => s.Company.Watch != null)} resting={exhausted.Count}");
         }
 
         private static IEnumerator MarchLoad(PrototypeBootstrap v, WorkerController[] army)

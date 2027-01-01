@@ -107,7 +107,7 @@ namespace Echi.Gameplay
         {
             distant = Array.Empty<ForeignCity>();
             var args = Environment.GetCommandLineArgs();
-            if (args.Contains("-march") || args.Contains("-volleys") || args.Contains("-endurance"))
+            if (args.Contains("-march") || args.Contains("-volleys") || args.Contains("-endurance") || args.Contains("-service"))
             {
                 yield return FieldLoad(args);
                 Application.Quit();
