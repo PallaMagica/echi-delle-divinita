@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Echi.Gameplay
 {
+    public enum MilitaryAlert { Peace, Vigilance, Mobilization, War, Siege }
     public enum FoodPolicy { Ordinary, Rationing, Feast }
     public enum FoodSupplyState { Regular, LowStocks, Shortage }
 
@@ -24,10 +25,17 @@ namespace Echi.Gameplay
 
         internal const int FoodKinds = 5;
         private readonly double[] recentMeals = new double[FoodKinds];
-        public FoodPolicy Policy { get; private set; }
+        public MilitaryAlert Alert { get; private set; }
+        public void SetAlert(MilitaryAlert level)
+        {
+            if ((uint)level <= (uint)MilitaryAlert.Siege) Alert = level;
+        }
+
+        private FoodPolicy civilianPolicy;
+        public FoodPolicy Policy => Alert == MilitaryAlert.Siege ? FoodPolicy.Rationing : civilianPolicy;
         public void SetFoodPolicy(FoodPolicy policy)
         {
-            if (Morale.Active && (uint)policy <= (uint)FoodPolicy.Feast) Policy = policy;
+            if (Alert != MilitaryAlert.Siege && Morale.Active && (uint)policy <= (uint)FoodPolicy.Feast) civilianPolicy = policy;
         }
         public int Variety
         {
@@ -104,7 +112,8 @@ namespace Echi.Gameplay
 
         internal void Capture(VillageSnapshot data)
         {
-            data.foodPolicy = Policy;
+            data.alert = Alert;
+            data.foodPolicy = civilianPolicy;
             data.recentMeals = (double[])recentMeals.Clone();
             data.capacity = Capacity;
             data.pending = PendingRations;
@@ -127,6 +136,7 @@ namespace Echi.Gameplay
             RequireArrivalReserve = data.requireArrivalReserve;
             Morale.Restore(data);
             SetFoodPolicy(data.foodPolicy);
+            SetAlert(data.alert);
             if (data.recentMeals != null) data.recentMeals.CopyTo(recentMeals, 0);
         }
 
@@ -138,7 +148,8 @@ namespace Echi.Gameplay
 
         public void Initialize(int initialResidents, int initialCapacity)
         {
-            Policy = FoodPolicy.Ordinary;
+            civilianPolicy = FoodPolicy.Ordinary;
+            Alert = MilitaryAlert.Peace;
             Array.Clear(recentMeals, 0, recentMeals.Length);
             Morale = new VillageMorale(this);
             ArrivalsAllowed = true;

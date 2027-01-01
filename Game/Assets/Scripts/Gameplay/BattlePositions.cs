@@ -43,11 +43,11 @@ namespace Echi.Gameplay
             for (int j = 0; j < companies.Count; j++)
             {
                 var group = companies[j];
-                if (group.Order != CompanyOrder.Hold) continue;
+                if (group.Order is not (CompanyOrder.Hold or CompanyOrder.Garrison)) continue;
                 for (int i = 0; i < MilitaryCompany.Capacity; i++)
                 {
                     var soldier = group.Member(i);
-                    if (!Skirmish.Ready(soldier)) continue;
+                    if (!Skirmish.Ready(soldier) || group.Order == CompanyOrder.Garrison && !soldier.HomeDefense) continue;
                     var entry = new Entry(soldier);
                     var p = entry.Position;
                     int right = Sector(p.x + Radius), top = Sector(p.y + Radius);

@@ -82,7 +82,7 @@ namespace Echi.Gameplay
             GUILayout.EndHorizontal();
         }
 
-        public bool TrainingEnabled(Trade role) => TrainingGround?.IsComplete == true &&
+        public bool TrainingEnabled(Trade role) => village.Population.Alert < MilitaryAlert.Mobilization && TrainingGround?.IsComplete == true &&
             (role == Trade.Militia ? state.drillMilitia : role == Trade.Guard && state.drillGuards);
 
         public bool SetTraining(Trade role, bool enabled)
@@ -250,6 +250,7 @@ namespace Echi.Gameplay
                 village.GetComponent<PrototypeUI>().DrawIncursion(village.Commerce.Raid);
                 GUILayout.Label("Schiera vicino al deposito. I soldati in posizione combattono automaticamente.", VillageUITheme.Muted);
             }
+            DrawAlert();
             DrawCompany(Trade.Militia, "Milizia · falò", fit > 0);
             GUILayout.Space(8);
             if (Barracks == null)
@@ -318,7 +319,9 @@ namespace Echi.Gameplay
         {
             GUILayout.Space(8);
             GUILayout.Label("Addestramento", VillageUITheme.Title);
-            if (TrainingGround?.IsComplete != true)
+            if (village.Population.Alert >= MilitaryAlert.Mobilization)
+                GUILayout.Label("Esercitazioni sospese fino al ritorno a Pace o Vigilanza.", VillageUITheme.Muted);
+            else if (TrainingGround?.IsComplete != true)
                 GUILayout.Label("Completa il campo di addestramento in Costruzioni → Difesa.", VillageUITheme.Muted);
             else
             {
@@ -362,7 +365,7 @@ namespace Echi.Gameplay
         {
             int total = 0, present = 0;
             foreach (var worker in Jobs.Workers)
-                if (Jobs.TradeOf(worker) == role)
+                if (Jobs.TradeOf(worker) == role && !worker.Company.Conscripted)
                 {
                     total++;
                     if (!worker.Deployed && worker.ActiveTrade == role && !worker.Routine.ShouldRest) present++;

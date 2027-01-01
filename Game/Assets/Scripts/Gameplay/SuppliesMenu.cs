@@ -256,7 +256,9 @@ namespace Echi.Gameplay
                 if (ledger.FreeFoodSpace == 0)
                     GUILayout.Label("Deposito pieno: le consegne non indicano la capacità massima di raccolta.", VillageUITheme.Muted);
                 GUILayout.Label(population.ArrivalStatus, VillageUITheme.Muted);
-                if (population.Morale.Active)
+                if (population.Alert == MilitaryAlert.Siege)
+                    GUILayout.Label("Assedio · Razionamento obbligatorio (−25% consumo). Modifica l’allerta in Difesa.", VillageUITheme.Muted);
+                else if (population.Morale.Active)
                 {
                     GUILayout.Space(8f);
                     GUILayout.Label("Politiche alimentari", VillageUITheme.Title);

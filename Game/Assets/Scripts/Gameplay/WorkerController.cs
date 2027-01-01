@@ -159,6 +159,10 @@ namespace Echi.Gameplay
         }
         public MilitaryCompany Company { get; internal set; }
         internal int CompanySeat { get; set; }
+        internal bool AlertDuty => Company != null && !Company.Rallying && Company.Watch == null &&
+            (village.Population.Alert >= MilitaryAlert.Mobilization ||
+                village.Population.Alert == MilitaryAlert.Vigilance && Company.Role == Trade.Guard);
+        internal bool HomeDefense => AlertDuty && village.Population.Alert >= MilitaryAlert.War;
         internal bool Deployed => Company != null && Company.Order != CompanyOrder.Garrison;
         internal bool CanStand(Vector3Int cell) => cell.z == 0 && village.Exploration.Known(cell) && movement.CanStand(cell);
         internal bool CanMarch(Vector3Int first, Vector3Int? second)
@@ -174,7 +178,7 @@ namespace Echi.Gameplay
         private CavalryRun charge;
         private bool regrouping;
         public bool Charging => charge.moving;
-        internal Vector3Int CombatCell => charge.moving || regrouping ? movement.CurrentGroundCell : Company.Target(CompanySeat);
+        internal Vector3Int CombatCell => !Deployed || charge.moving || regrouping ? movement.CurrentGroundCell : Company.Target(CompanySeat);
 
         internal void TryCharge(Vector2 delta)
         {
@@ -269,7 +273,7 @@ namespace Echi.Gameplay
             if (fatigue >= 100 && !fighting) NeedsSleep = true;
             if (NeedsSleep || Routine.Returning || Routine.Sick || Company == null) return;
             bool moving = ActiveTrade != Company.Role && !Drilling;
-            if (!Deployed && !Drilling && !moving)
+            if (!Deployed && !Drilling && !moving && !AlertDuty && !fighting)
             {
                 fatigue = Mathf.Max(0, fatigue - seconds * .25f);
                 return;
@@ -288,7 +292,7 @@ namespace Echi.Gameplay
         internal bool AtWatchPost => ((Vector2)transform.position -
             movement.FieldCellCenter(Company.Target(CompanySeat))).sqrMagnitude <= .05f * .05f;
         internal bool InCombat => Company?.Battle != null ||
-            melee > 0 && Company?.Order == CompanyOrder.Hold;
+            melee > 0 && (Company?.Order == CompanyOrder.Hold || HomeDefense);
         internal bool Recovering => wounds >= 50 && !InCombat;
         internal float AttackDelay { get; private set; }
         internal float Swing => Skirmish.Swing(attackUntil);

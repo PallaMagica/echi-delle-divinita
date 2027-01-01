@@ -19,6 +19,13 @@ public static class MilitaryPlayValidation
         Run();
     }
 
+    private static bool alert;
+    public static void RunAlert()
+    {
+        alert = true;
+        Run();
+    }
+
     private static bool morale;
     public static void RunMorale()
     {
@@ -102,6 +109,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (alert) { CheckAlert(v); return; }
             if (morale) { CheckMorale(v); return; }
             if (energy) { CheckEnergy(v); return; }
             if (rotation) { CheckRotation(v); return; }
@@ -672,6 +680,91 @@ public static class MilitaryPlayValidation
             Require(production.Assign(Trade.Militia, false) && production.Assign(Trade.Militia, false) &&
                 production.Horses == 1 && jobs.Companies.Count == 0, "discharge returns mount once");
             Debug.Log("CAVALRY_PASS stable construction, grain, preparation, partial issue, flanking, two reloads, recall and reuse");
+            EditorApplication.Exit(0);
+        }
+    }
+
+    private static void CheckAlert(PrototypeBootstrap village)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var jobs = village.Jobs;
+        var pop = village.Population;
+        var production = village.Development.Production;
+        pop.SetArrivalsAllowed(false);
+        village.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
+        Time.timeScale = 4;
+        if (village.Resources.StoredFood < 10) village.Resources.DepositFood(10);
+        if (step == 0)
+        {
+            for (int i = 0; i < 4; i++) Require(village.DebugSpawnResident(village.VillageCenter), "civilian crew");
+            Require(jobs.TrySetAssignments(1, 1, 1, 1) && production.Assign(Trade.Militia, true), "regular militia");
+            Require(pop.Alert == MilitaryAlert.Peace && jobs.Mobilize(true) == 0, "peace");
+            var soldier = jobs.Companies.Single().Member(0);
+            typeof(VillageLife).GetMethod("Advance", flags).Invoke(village.Life,
+                new object[] { (23 - village.Life.Hour) * VillageLife.DaySeconds / 24 });
+            pop.SetAlert(MilitaryAlert.Vigilance);
+            Require(soldier.Routine.ShouldRest && jobs.Mobilize(true) == 0, "vigilance leaves militia off duty");
+            pop.SetAlert(MilitaryAlert.Mobilization);
+            Require(!soldier.Routine.ShouldRest && jobs.AvailableForLevy(false) == 2 &&
+                jobs.AvailableForLevy(true) == 6, "night alert and preview");
+            Require(jobs.Mobilize(false) == 2 && jobs.Builders == 1 && jobs.Gatherers == 1, "free adults only");
+            Require(jobs.Mobilize(true) == 4 && jobs.Mobilize(true) == 0 && jobs.Unassigned == 0 &&
+                jobs.Companies.Count == 2 && jobs.Companies[1].Conscripted && jobs.Companies[1].Count == 6 &&
+                jobs.TradeOf(soldier) == Trade.Militia && soldier.Company == jobs.Companies[0], "general levy preserves regulars");
+            step++;
+            return;
+        }
+        var regular = jobs.Companies[0].Member(0);
+        if (step == 1)
+        {
+            var active = typeof(WorkerController).GetProperty("ActiveTrade", flags);
+            if ((Trade)active.GetValue(regular) != Trade.Militia) return;
+            var front = typeof(PrototypeBootstrap).GetProperty("Front", flags).GetValue(village);
+            int Nearby()
+            {
+                front.GetType().GetMethod("Refresh", flags).Invoke(front, new object[] { jobs.Companies });
+                var near = front.GetType().GetMethod("Near", flags).Invoke(front, new object[] { (Vector2)regular.transform.position });
+                return ((System.Collections.ICollection)near).Count;
+            }
+            Require(Nearby() == 0, "reserve before war");
+            pop.SetAlert(MilitaryAlert.War);
+            Require(Nearby() > 0, "home defenders in combat index");
+            var city = new ForeignCity(1234, 1, 0);
+            var column = typeof(ForeignRaid).GetMethod("Muster", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic).Invoke(null, new object[] { city, (Vector2)regular.transform.position });
+            var enemies = (Array)column.GetType().GetField("troops").GetValue(column);
+            var enemy = enemies.GetValue(0);
+            var hp = enemy.GetType().GetField("health");
+            int before = (int)hp.GetValue(enemy);
+            var raid = (ForeignRaid)Activator.CreateInstance(typeof(ForeignRaid), flags, null, new object[] { village, city, column }, null);
+            typeof(ForeignRaid).GetMethod("Defend", flags).Invoke(raid, new object[] { enemy });
+            Require((int)hp.GetValue(enemy) < before, "garrison strikes at actual cell");
+            typeof(ForeignRaid).GetMethod("Clear", flags).Invoke(raid, null);
+            foreach (var group in jobs.Companies)
+                typeof(MilitaryCompany).GetMethod("RaidEnded", flags).Invoke(group, new object[] { false, false });
+            float ordinary = pop.RequiredFoodPerMinute;
+            pop.SetAlert(MilitaryAlert.Siege);
+            Require(Mathf.Approximately(pop.RequiredFoodPerMinute, ordinary * .75f), "siege rationing");
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload siege");
+            step++;
+        }
+        else if (step == 2)
+        {
+            var unit = jobs.Companies.Single(c => c.Conscripted);
+            Require(pop.Alert == MilitaryAlert.Siege && pop.Policy == FoodPolicy.Rationing && unit.Count == 6, "saved levy");
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var center = map.WorldToCell(village.VillageCenter);
+            Require((from x in Enumerable.Range(-7, 15) from y in Enumerable.Range(-7, 15)
+                     select center + new Vector3Int(x,y)).Any(cell => unit.Deploy(Formation.Line, cell)), "deploy levy");
+            pop.SetAlert(MilitaryAlert.Peace);
+            Require(pop.Policy == FoodPolicy.Ordinary && jobs.Demobilize() == 0 && unit.Order == CompanyOrder.Hold,
+                "peace preserves field orders and restores food");
+            unit.Recall();
+            Require(jobs.Demobilize() == 6 && jobs.Unassigned == 6 && jobs.Companies.Single().Member(0) == regular &&
+                jobs.TradeOf(regular) == Trade.Militia && jobs.Demobilize() == 0, "selective release");
+            Debug.Log("ALERT_PASS five levels, levy, crew release, home defense, rationing, save and demobilization");
             EditorApplication.Exit(0);
         }
     }

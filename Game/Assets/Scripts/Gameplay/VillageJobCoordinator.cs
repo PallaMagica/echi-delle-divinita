@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Echi.Gameplay
 {
     /// <summary>Assigns gathering jobs and independent construction sites.</summary>
-    public sealed class VillageJobCoordinator : MonoBehaviour
+    public sealed partial class VillageJobCoordinator : MonoBehaviour
     {
         private readonly List<WorkerController> workers = new List<WorkerController>();
         private IList<WorkerController> roster;
@@ -189,12 +189,12 @@ namespace Echi.Gameplay
 
         internal int RosterVersion { get; private set; }
 
-        private void Enlist(WorkerController worker, Trade role)
+        private void Enlist(WorkerController worker, Trade role, bool conscripted = false)
         {
             RosterVersion++;
             foreach (var group in companies)
             {
-                if (group.Watch != null || group.Role != role || group.Order != CompanyOrder.Garrison || group.Count == MilitaryCompany.Capacity) continue;
+                if (group.Conscripted != conscripted || group.Rallying || group.Watch != null || group.Role != role || group.Order != CompanyOrder.Garrison || group.Count == MilitaryCompany.Capacity) continue;
                 for (int i = 0; i < MilitaryCompany.Capacity; i++)
                     if (group.Member(i) == null) { group.Join(worker, i); return; }
             }
@@ -205,7 +205,7 @@ namespace Echi.Gameplay
             var occupied = new HashSet<int>();
             foreach (var existing in companies) occupied.Add(existing.ArmySlot);
             while (occupied.Contains(slot)) slot++;
-            var company = new MilitaryCompany(new MilitaryCompany.Record { role = role, number = number, armySlot = slot });
+            var company = new MilitaryCompany(new MilitaryCompany.Record { role = role, conscripted = conscripted, number = number, armySlot = slot });
             companies.Add(company);
             company.Join(worker, 0);
         }
@@ -289,6 +289,10 @@ namespace Echi.Gameplay
             {
                 // Remove the matching resident and role together, including repeated caretaker slots.
                 int index = trades.LastIndexOf(trade);
+                // General levies have their own selective discharge command.
+                while (index >= 0 && trade == Trade.Militia && workers[RegularJobs + index].Company.Conscripted)
+                    index = index == 0 ? -1 : trades.LastIndexOf(trade, index - 1);
+                if (index < 0) return false;
                 int slot = RegularJobs + index;
                 var released = workers[slot];
                 if (VillageProduction.Military(trade))

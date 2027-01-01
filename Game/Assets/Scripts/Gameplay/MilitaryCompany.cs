@@ -17,7 +17,7 @@ namespace Echi.Gameplay
             public int number, turns, armySlot;
             public int afternoon, night, duty;
             public int moraleDelta;
-            public bool rallying, defendedRaid;
+            public bool rallying, defendedRaid, conscripted;
             public Formation formation;
             public Infantry infantry;
             public CompanyOrder order;
@@ -37,6 +37,7 @@ namespace Echi.Gameplay
         private readonly WorkerController[] members = new WorkerController[Capacity];
         public GuardWatch Watch { get; internal set; }
         public Trade Role => data.role;
+        public bool Conscripted => data.conscripted;
         public int Number => data.number;
         public int ArmySlot => data.armySlot;
         public int Regiment => (ArmySlot - 1) / 4 + 1;
@@ -113,7 +114,7 @@ namespace Echi.Gameplay
         public Vector3Int First => data.first;
         public Vector3Int Second => data.second;
         public Vector3Int Destination => data.returning ? First : Order == CompanyOrder.Patrol ? Second : First;
-        public string Name => (Role == Trade.Militia ? "Milizia " : "Guardie ") + Number;
+        public string Name => (Conscripted ? "Leva " : Role == Trade.Militia ? "Milizia " : "Guardie ") + Number;
         public string Status => Battle != null ? "In battaglia" : Order == CompanyOrder.Patrol ? "Pattuglia" :
             Order == CompanyOrder.Flank ? "Aggiramento" : Order == CompanyOrder.Hold ? "Schieramento" : "Presidio";
         internal bool NeedsRecovery
@@ -167,7 +168,7 @@ namespace Echi.Gameplay
             var names = new HashSet<(Trade, int)>();
             foreach (var r in records)
             {
-                if (r == null || !VillageProduction.Military(r.role) || r.number < 1 ||
+                if (r == null || !VillageProduction.Military(r.role) || r.number < 1 || r.conscripted && r.role != Trade.Militia ||
                     r.moraleDelta is < -Baseline or > 100 - Baseline || r.rallying && r.order != CompanyOrder.Garrison ||
                     (uint)r.infantry > (uint)Infantry.Cavalry || r.armySlot < 0 || r.armySlot > 0 && !slots.Add(r.armySlot) ||
                     !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||

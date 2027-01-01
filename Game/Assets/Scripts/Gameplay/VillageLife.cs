@@ -308,7 +308,7 @@ namespace Echi.Gameplay
             {
                 if (Sick || worker.NeedsSleep) return true;
                 // Field orders continue overnight. Recall restores the normal sleep schedule.
-                if (worker.Deployed) return false;
+                if (worker.Deployed || worker.AlertDuty) return false;
                 var hour = life.Hour - index % 6 * .2f;
                 if (hour < 21 && hour >= 4) return false;
                 // Keep emergency food supply running through the night.

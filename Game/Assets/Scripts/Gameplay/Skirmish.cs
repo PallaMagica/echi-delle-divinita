@@ -208,7 +208,7 @@ namespace Echi.Gameplay
         internal static bool Braced(WorkerController target, Vector2 attacker)
         {
             var group = target.Company;
-            if (group.Specialty != Infantry.Spearmen || target.Spear == ToolMetal.None ||
+            if (!target.Deployed || group.Specialty != Infantry.Spearmen || target.Spear == ToolMetal.None ||
                 group.Shape is not (Formation.Line or Formation.ShieldWall)) return false;
             var incoming = attacker - (Vector2)target.transform.position;
             return Vector2.Dot(incoming.normalized, (Vector2)(Vector3)Directions[group.Turns]) >= .707f;
@@ -218,7 +218,7 @@ namespace Echi.Gameplay
         {
             var company = target.Company;
             int damage = power - target.Protection;
-            if (company.Shape == Formation.ShieldWall && Supported(company, company.Target(target.CompanySeat), target))
+            if (target.Deployed && company.Shape == Formation.ShieldWall && Supported(company, company.Target(target.CompanySeat), target))
                 damage -= 3;
             return target.Wound(Mathf.Max(1, damage));
         }

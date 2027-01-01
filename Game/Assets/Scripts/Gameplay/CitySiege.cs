@@ -87,7 +87,7 @@ namespace Echi.Gameplay
         }
 
         private static bool CanAssault(WorkerController soldier) =>
-            soldier.Company != null && soldier.Company.Battle == null &&
+            soldier.Company?.Order == CompanyOrder.Hold && soldier.Company.Battle == null &&
             soldier.Company.Specialty != Infantry.Archers && !soldier.Bow;
 
         private WorkerController Assault(ForeignCity city, bool attack)

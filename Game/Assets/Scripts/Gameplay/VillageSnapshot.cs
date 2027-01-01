@@ -40,6 +40,7 @@ namespace Echi.Gameplay
         public bool tracksBreadProduction, breadProduced;
         public int capacity, pending;
         public FoodPolicy foodPolicy;
+        public MilitaryAlert alert;
         public double[] recentMeals;
         public int nextFood;
         public double foodProgress, arrivals, recovery;

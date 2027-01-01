@@ -278,11 +278,43 @@ interrompono il rientro a casa. La compagnia continua la marcia, mantiene
 la posizione e combatte anche dopo il tramonto. La regola vale anche
 per gli ordini impartiti a reparti, battaglioni e all’intero esercito.
 
-Per far riposare la compagnia usa **Rientra**. I soldati al presidio senza
-un ordine sul campo seguono il normale orario del villaggio. I malati e
+In tempo di pace, per far riposare la compagnia usa **Rientra**. I soldati
+al presidio seguono il normale orario del villaggio. I malati e
 i feriti in convalescenza hanno priorità di cura. Quando si riprendono
 raggiungono la compagnia se l’ordine è ancora attivo. Il servizio dipende
 dall’ordine salvato e riprende anche caricando una partita di notte.
+
+### Allerta e mobilitazione generale
+
+Apri **Lavori → Difesa → Allerta**. Il livello scelto vale per tutto il
+villaggio e resta salvato. Cambiarlo lascia intatti gli ordini sul campo
+e i rapporti diplomatici. Le vecchie partite iniziano in **Pace**.
+
+| Livello | Effetto |
+|---|---|
+| Pace | Riposo ordinario al presidio e addestramento secondo le impostazioni. |
+| Vigilanza | Le guardie al presidio restano in servizio anche di notte. |
+| Mobilitazione | Anche la milizia resta in servizio, si sospendono le esercitazioni e puoi ordinare la leva. |
+| Guerra | I soldati pronti al presidio combattono gli incursori vicini anche senza un ordine **Schiera**. |
+| Assedio | Alla difesa di guerra si aggiunge il razionamento obbligatorio per tutto il villaggio, con un consumo inferiore del 25% rispetto alla razione ordinaria. |
+
+Il servizio prolungato consuma energia. Le riserve dei turni conservano
+il riposo programmato. Restano prioritari le cure, il riposo obbligatorio
+e il riordino per morale basso. Uscendo da **Assedio** torna la politica
+alimentare precedente. Tornando a **Vigilanza** o **Pace** riprendono
+le esercitazioni già autorizzate.
+
+Da **Mobilitazione** in su scegli se chiamare solo gli adulti liberi o
+includere anche boschi, cantieri, raccolta, pietra e campi. Controlla
+il numero di lavoratori coinvolti prima di premere **Mobilita**.
+Specialisti, ricercatori, malati e adulti in riposo obbligatorio sono
+esclusi. Una leva generale può interrompere il raccolto.
+
+Le compagnie **Leva** ricevono ordini come la milizia ordinaria. Per
+scioglierle, interrompi i turni, richiamale e usa **Congeda la leva libera
+al presidio**. Il congedo lascia in servizio le altre compagnie. I civili
+tornano disponibili in **Lavori**, dove puoi riassegnarli secondo le nuove
+priorità del villaggio.
 
 ### Turni di guardia
 

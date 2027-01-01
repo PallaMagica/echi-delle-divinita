@@ -67,7 +67,7 @@ namespace Echi.Gameplay
                 data.fields == null || data.mandate == null || (uint)data.mandate.profile > (uint)StewardProfile.Mirto || data.campaign == null ||
                 data.trees == null || data.cleared == null || data.felled == null ||
                 data.stones == null || data.plants == null) throw new InvalidDataException();
-            if ((uint)data.foodPolicy > (uint)FoodPolicy.Feast || (uint)data.nextFood >= 4 ||
+            if ((uint)data.alert > (uint)MilitaryAlert.Siege || (uint)data.foodPolicy > (uint)FoodPolicy.Feast || (uint)data.nextFood >= 4 ||
                 data.foodLimits != null && data.foodLimits.Length > 0 &&
                 (data.foodLimits.Length != VillagePopulation.FoodKinds || data.foodLimits.Any(limit => limit < -1 || limit > data.foodCapacity)) ||
                 data.recentMeals != null && data.recentMeals.Length > 0 && (data.recentMeals.Length != VillagePopulation.FoodKinds ||
