@@ -121,6 +121,7 @@ namespace Echi.Gameplay
                     person.spear != ToolMetal.None && person.sword != ToolMetal.None ||
                     (uint)person.arrows > WorkerController.QuiverSize || !person.bow && person.arrows != 0 ||
                     person.bow && (person.sword != ToolMetal.None || person.spear != ToolMetal.None) || (uint)person.cuirass > 2 ||
+                    !(person.fatigue >= 0 && person.fatigue <= 100) || person.needsSleep && person.fatigue <= 40 ||
                     !(person.melee >= 0 && person.melee <= 3) ||
                     !(person.wounds >= 0 && person.wounds < 100 && person.attackDelay >= 0 && person.attackDelay <= WorkerController.StrikeInterval) ||
                     !(person.drillSeconds >= 0 && person.drillSeconds <= WorkerController.FullTraining) ||

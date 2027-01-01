@@ -82,7 +82,8 @@ namespace Echi.Gameplay
             public bool bow, horse, regrouping;
             public CavalryRun charge;
             public int arrows;
-            public float drillSeconds, wounds, attackDelay, melee;
+            public float drillSeconds, wounds, attackDelay, melee, fatigue;
+            public bool needsSleep;
             public bool retired;
             public int houseNumber;
             public bool resting, sleepingInside;

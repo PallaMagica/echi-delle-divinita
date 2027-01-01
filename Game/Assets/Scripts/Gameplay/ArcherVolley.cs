@@ -22,7 +22,7 @@ namespace Echi.Gameplay
         {
             if (shots == null) return true;
             foreach (var shot in shots)
-                if (!(shot.remaining > 0 && shot.remaining <= Flight) || shot.damage is < 12 or > 18 ||
+                if (!(shot.remaining > 0 && shot.remaining <= Flight) || shot.damage is < 7 or > 18 ||
                     !float.IsFinite(shot.origin.x) || !float.IsFinite(shot.origin.y)) return false;
             return true;
         }
@@ -76,7 +76,7 @@ namespace Echi.Gameplay
             if (!ClearShot(village, target, start, end)) return;
             var origin = (Vector2)shooter.transform.position + Vector2.up * .5f;
             shooter.LooseArrow(delta.x);
-            shots.Add(new Arrow { origin = origin, remaining = Flight, damage = 12 + 3 * shooter.TrainingLevel });
+            shots.Add(new Arrow { origin = origin, remaining = Flight, damage = shooter.EffectiveDamage(12 + 3 * shooter.TrainingLevel) });
             village.Forts.Bolt(origin, target.transform.position, target.transform, Flight);
         }
     }

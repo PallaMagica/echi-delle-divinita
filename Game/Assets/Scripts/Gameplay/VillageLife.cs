@@ -305,7 +305,7 @@ namespace Echi.Gameplay
         {
             get
             {
-                if (Sick) return true;
+                if (Sick || worker.NeedsSleep) return true;
                 // Field orders continue overnight. Recall restores the normal sleep schedule.
                 if (worker.Deployed) return false;
                 var hour = life.Hour - index % 6 * .2f;
@@ -502,6 +502,7 @@ namespace Echi.Gameplay
         internal string Activity(bool compact)
         {
             if (worker.Recovering) return "In convalescenza";
+            if (worker.NeedsSleep) return Resting ? "Recupera energie" : "Rientra per sfinimento";
             if (Resting) return compact ? "Riposa" : indoors ? "Dorme in casa" : "Riposa all’aperto";
             if (walking) return indoors ? "Rientra a casa" : "Va al falò";
             if (ShouldRest) return "Conclude il turno";

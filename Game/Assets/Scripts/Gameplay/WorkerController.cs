@@ -188,7 +188,7 @@ namespace Echi.Gameplay
             bool impact = charge.Impact(transform.position, delta);
             charge.Stop();
             regrouping = true;
-            return impact ? 18 : 0;
+            return impact ? EffectiveDamage(18) : 0;
         }
 
         internal void ResumeMarch()
@@ -221,11 +221,11 @@ namespace Echi.Gameplay
             Infantry.Archers => Bow && Arrows > 0,
             _ => HeavyEquipped
         };
-        public float MarchFactor => (1f + .05f * TrainingLevel) * (Mounted ? 1.6f : HeavyEquipped ? .8f : 1f);
+        public float MarchFactor => Pace * (1f + .05f * TrainingLevel) * (Mounted ? 1.6f : HeavyEquipped ? .8f : 1f);
         public float Reach => Spear == ToolMetal.None ? 1.48f : 2.05f;
         public float StrikePeriod => Sword != ToolMetal.None && Company?.Specialty == Infantry.Swordsmen ? 1.2f : StrikeInterval;
-        public int StrikeDamage => 9 + (int)Weapon * 6 + TrainingLevel * 3;
-        public int GateDamage => 4 + 3 * (int)Weapon + TrainingLevel + (HeavyEquipped ? 5 : 0);
+        public int StrikeDamage => EffectiveDamage(9 + (int)Weapon * 6 + TrainingLevel * 3);
+        public int GateDamage => EffectiveDamage(4 + 3 * (int)Weapon + TrainingLevel + (HeavyEquipped ? 5 : 0));
         public int Protection => (int)Cuirass * 5 + TrainingLevel + (HeavyEquipped ? 3 : 0);
         public ToolMetal Cuirass { get; private set; }
         public float DrillSeconds { get; private set; }
@@ -240,6 +240,46 @@ namespace Echi.Gameplay
             Arrows = QuiverSize;
         }
 #endif
+        // Store spent energy so residents from older saves start fully rested.
+        private float fatigue;
+        public int Energy => fatigue >= 100 ? 0 : Mathf.Max(1, Mathf.FloorToInt(100 - fatigue));
+        public bool NeedsSleep { get; private set; }
+        public string EnergyState => Energy switch
+        {
+            0 => "Sfinito", < 20 => "Esausto", < 40 => "Stanco", < 60 => "Affaticato",
+            < 80 => "Operativo", _ => "Riposato"
+        };
+        private float Pace => fatigue > 40 ? .9f : 1f;
+        internal int EffectiveDamage(int power) =>
+            Mathf.RoundToInt(power * (fatigue > 80 ? .6f : fatigue > 60 ? .8f : 1f));
+
+        // Use the previous frame's assignment before Update clears ActiveTrade.
+        private void AdvanceEnergy(float seconds)
+        {
+            if (Routine == null || (Company == null && fatigue == 0)) return;
+            if (Routine.Resting)
+            {
+                fatigue = Mathf.Max(0, fatigue - seconds * 1.25f);
+                if (fatigue <= 40) NeedsSleep = false;
+                return;
+            }
+            bool fighting = InCombat || Charging;
+            if (fatigue >= 100 && !fighting) NeedsSleep = true;
+            if (NeedsSleep || Routine.Returning || Routine.Sick || Company == null) return;
+            bool moving = ActiveTrade != Company.Role && !Drilling;
+            if (!Deployed && !Drilling && !moving)
+            {
+                fatigue = Mathf.Max(0, fatigue - seconds * .25f);
+                return;
+            }
+            float rate = fighting ? .55f : Drilling ? .15f : moving ? .35f : .2f;
+            if (HeavyEquipped) rate *= 1.25f;
+            if (village.Life.Hour is >= 21 or < 5) rate *= 1.25f;
+            fatigue = Mathf.Min(100, fatigue + seconds * rate);
+            // Finish contact before leaving the line, even at zero energy.
+            if (fatigue >= 100 && !fighting) NeedsSleep = true;
+        }
+
         private float wounds;
         public int Vitality => Mathf.CeilToInt(100 - wounds);
         private float melee;
@@ -344,6 +384,7 @@ namespace Echi.Gameplay
                 charge = this.charge, regrouping = this.regrouping,
                 horse = this.horse, bow = Bow, arrows = Arrows, spear = Spear, sword = Sword, cuirass = Cuirass, drillSeconds = DrillSeconds,
                 wounds = this.wounds, attackDelay = AttackDelay, melee = this.melee,
+                fatigue = this.fatigue, needsSleep = NeedsSleep,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
             };
             foodGathering.Capture(data);
@@ -367,6 +408,8 @@ namespace Echi.Gameplay
             Sword = data.sword;
             Cuirass = data.cuirass;
             DrillSeconds = data.drillSeconds;
+            fatigue = data.fatigue;
+            NeedsSleep = data.needsSleep;
             wounds = data.wounds;
             AttackDelay = data.attackDelay;
             melee = data.melee;
@@ -438,7 +481,7 @@ namespace Echi.Gameplay
                 if (charge.moving)
                 {
                     if (Company.ChargeEnabled && Mounted && (Company.Battle != null || village.Commerce.Raid != null) &&
-                        charge.Advance(movement, 5f * Time.deltaTime))
+                        charge.Advance(movement, 5f * Pace * Time.deltaTime))
                     {
                         ActiveTrade = job;
                         return;
@@ -605,6 +648,7 @@ namespace Echi.Gameplay
             if (melee > 0) melee = Mathf.Max(0, melee - Time.deltaTime);
             if (wounds > 0 && !InCombat)
                 wounds = Mathf.Max(0, wounds - Time.deltaTime * (Routine.Resting ? 1f : .4f));
+            AdvanceEnergy(Time.deltaTime);
             TendingHorse = false;
             Drilling = false;
             ActiveTrade = Trade.None;
@@ -627,7 +671,7 @@ namespace Echi.Gameplay
                 charge.Stop();
                 regrouping = false;
             }
-            if (rest && !Routine.Sick && coordinator.TradeOf(this) == Trade.Doctor &&
+            if (rest && !NeedsSleep && !Routine.Sick && coordinator.TradeOf(this) == Trade.Doctor &&
                 village.Health.Destination.HasValue) rest = false;
             if (road != null && (rest || !coordinator.IsBuilder(this)))
                 StopRoadWork();
@@ -694,7 +738,7 @@ namespace Echi.Gameplay
                 specialWork = gameObject.AddComponent<VillageSpecialWork>();
                 specialWork.Initialize(development, movement, storage);
             }
-            if (rest && Routine.Sick && !Routine.Returning && !Routine.Resting)
+            if (rest && (Routine.Sick || NeedsSleep) && !Routine.Returning && !Routine.Resting)
             {
                 if (State == WorkerState.MoveToClearance || State == WorkerState.Clearing) AbandonPreparationJob();
                 if (State == WorkerState.MoveToConstruction || State == WorkerState.Building) ReleaseConstructionClaim();

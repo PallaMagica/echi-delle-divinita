@@ -283,7 +283,42 @@ un ordine sul campo seguono il normale orario del villaggio. I malati e
 i feriti in convalescenza hanno priorità di cura. Quando si riprendono
 raggiungono la compagnia se l’ordine è ancora attivo. Il servizio dipende
 dall’ordine salvato e riprende anche caricando una partita di notte.
-I cambi della guardia automatici e la stanchezza non sono ancora simulati.
+I cambi della guardia automatici non sono ancora simulati.
+
+### Energia e stanchezza dei soldati
+
+In **Lavori → Difesa → Organico** la barra di ogni soldato mostra
+l’energia residua su 100. I punti vita misurano separatamente le ferite.
+
+| Energia | Condizione | Marcia e carica | Danni inflitti |
+|---|---|---:|---:|
+| 80–100 | Riposato | normali | normali |
+| 60–79 | Operativo | normali | normali |
+| 40–59 | Affaticato | −10% | normali |
+| 20–39 | Stanco | −10% | −20% |
+| 1–19 | Esausto | −10% | −40% |
+| 0 | Sfinito | −10% | −40% |
+
+Le penalità ai danni riguardano mischia, frecce, cariche, risposta dei
+lancieri e assalti alle porte. Il gioco arrotonda i danni a punti interi.
+La freccia conserva la potenza calcolata al lancio. Corazze e scudi
+continuano a proteggere allo stesso modo.
+
+Ogni secondo di simulazione costa 0,15 punti di energia in esercitazione,
+0,20 in posizione, 0,35 in marcia e 0,55 in combattimento o in carica.
+Il servizio dalle 21 alle 5 e l’equipaggiamento completo della fanteria
+pesante aumentano ciascuno il consumo del 25%. I due fattori si moltiplicano.
+
+Usa **Rientra** prima dello sfinimento. Al presidio, fuori dalle esercitazioni,
+il soldato recupera 0,25 punti al secondo. Dormendo ne recupera 1,25.
+A zero energia continua a combattere fino alla fine del contatto, poi
+rientra per dormire. Dopo 48 secondi di sonno raggiunge 60 punti e può
+ripartire se è in salute. L’ordine della compagnia resta valido e il
+viaggio di ritorno alla postazione consuma di nuovo energia.
+
+Il salvataggio conserva la stanchezza individuale e il riposo obbligatorio,
+anche dopo un congedo. Gli abitanti delle vecchie partite partono con
+energia piena.
 
 ### Combattimento contro un predone
 

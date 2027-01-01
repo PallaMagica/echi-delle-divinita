@@ -215,7 +215,7 @@ namespace Echi.Gameplay
                 if (w.charge.moving && Skirmish.Braced(defender, w.position))
                 {
                     w.charge.Stop();
-                    damage += 12;
+                    damage += defender.EffectiveDamage(12);
                 }
                 w.health = Mathf.Max(0, w.health - Mathf.Max(1, damage - Armor(w)));
                 if (w.health == 0) return null;

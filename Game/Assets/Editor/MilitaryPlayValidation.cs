@@ -12,6 +12,20 @@ public static class MilitaryPlayValidation
     private static int guard, militia;
     private static float training;
 
+    private static bool tiredArcher;
+    public static void RunTiredArcher()
+    {
+        tiredArcher = true;
+        Run();
+    }
+
+    private static bool energy;
+    public static void RunEnergy()
+    {
+        energy = true;
+        Run();
+    }
+
     private static bool nightWatch;
     public static void RunNightWatch()
     {
@@ -74,6 +88,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (energy) { CheckEnergy(v); return; }
             if (nightWatch) { CheckNightWatch(v); return; }
             if (charge) { CheckCharge(v); return; }
             if (cavalry) { CheckCavalry(v); return; }
@@ -297,7 +312,11 @@ public static class MilitaryPlayValidation
             else if (step == 17)
             {
                 Time.timeScale = 1;
-                if (!v.Battle.Intercept(Find(Trade.Guard).Company)) return;
+                var archer = Find(Trade.Guard);
+                if (!v.Battle.Intercept(archer.Company)) return;
+                if (tiredArcher)
+                    typeof(WorkerController).GetField("fatigue", System.Reflection.BindingFlags.Instance |
+                        System.Reflection.BindingFlags.NonPublic).SetValue(archer, 85f);
                 step++;
             }
             else if (step == 18)
@@ -317,8 +336,15 @@ public static class MilitaryPlayValidation
                 var archer = Find(Trade.Guard);
                 Require(archer.Bow && archer.Arrows == 11 && archer.Company.Specialty == Infantry.Archers, "saved ammunition");
                 if (v.Battle.EnemyHealth == Skirmish.MaxHealth) return;
-                Require(v.Battle.EnemyHealth == Skirmish.MaxHealth - 12 - 3 * archer.TrainingLevel &&
-                    archer.Vitality == 100, "delayed impact once after reload");
+                int power = 12 + 3 * archer.TrainingLevel;
+                if (tiredArcher)
+                {
+                    Require(archer.Energy < 20, "archer exhaustion restored");
+                    power = Mathf.RoundToInt(power * .6f);
+                    Debug.Log($"TIRED_ARCHER impact={Skirmish.MaxHealth - v.Battle.EnemyHealth} expected={power}");
+                }
+                Require(v.Battle.EnemyHealth == Skirmish.MaxHealth - power && archer.Vitality == 100,
+                    "delayed impact once after reload");
                 archer.Company.Recall();
                 step++;
             }
@@ -630,6 +656,90 @@ public static class MilitaryPlayValidation
             Require(production.Assign(Trade.Militia, false) && production.Assign(Trade.Militia, false) &&
                 production.Horses == 1 && jobs.Companies.Count == 0, "discharge returns mount once");
             Debug.Log("CAVALRY_PASS stable construction, grain, preparation, partial issue, flanking, two reloads, recall and reuse");
+            EditorApplication.Exit(0);
+        }
+    }
+
+    private static void CheckEnergy(PrototypeBootstrap village)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var jobs = village.Jobs;
+        village.Population.SetArrivalsAllowed(false);
+        village.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
+        Time.timeScale = 6;
+        if (village.Resources.StoredFood < 10) village.Resources.DepositFood(10);
+        if (step == 0)
+        {
+            Require(jobs.TrySetAssignments(0, 0, 0, 0) && village.Development.Production.Assign(Trade.Militia, true),
+                "mobilize for endurance");
+            var first = jobs.Companies.Single();
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var center = map.WorldToCell(village.VillageCenter);
+            a = (from x in Enumerable.Range(-6, 13) from y in Enumerable.Range(-6, 13)
+                 let cell = center + new Vector3Int(x, y)
+                 where Enumerable.Range(0, 5).All(n => first.CanStand(cell + Vector3Int.up * n, Formation.Line))
+                 orderby x*x+y*y select cell).First();
+            Require(first.Member(0).Energy == 100 && first.Deploy(Formation.Line, a), "fresh soldier");
+            step++;
+            return;
+        }
+
+        var group = jobs.Companies.Single();
+        var soldier = group.Member(0);
+        void Spend(float seconds) => typeof(WorkerController).GetMethod("AdvanceEnergy", flags)
+            .Invoke(soldier, new object[] { seconds });
+        if (step == 1)
+        {
+            if ((Trade)typeof(WorkerController).GetProperty("ActiveTrade", flags).GetValue(soldier) != group.Role) return;
+            Require(soldier.Energy < 100 && soldier.StrikeDamage == 9, "march costs energy");
+            Spend(220);
+            Require(soldier.Energy is >= 40 and < 60 && Mathf.Approximately(soldier.MarchFactor, .9f) &&
+                soldier.StrikeDamage == 9, "slower march");
+            Spend(100);
+            Require(soldier.Energy is >= 20 and < 40 && soldier.StrikeDamage == 7 && soldier.GateDamage == 3,
+                "tired melee and gate damage");
+            Spend(100);
+            Require(soldier.Energy is > 0 and < 20 && soldier.StrikeDamage == 5 && soldier.GateDamage == 2,
+                "exhausted soldier");
+            Require(village.Battle.Intercept(group), "contact before exhaustion");
+            Spend(60);
+            Require(soldier.Energy == 0 && !soldier.Routine.ShouldRest && village.Battle.Company == group,
+                "do not abandon combat");
+            Require(group.Deploy(Formation.Line, a), "break contact");
+            step++;
+        }
+        else if (step == 2)
+        {
+            if (!soldier.Routine.Resting || soldier.Energy < 10) return;
+            Require(soldier.NeedsSleep && !village.Battle.Intercept(group), "mandatory recovery");
+            health = soldier.Energy;
+            var save = village.GetComponent<VillageSave>();
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload during mandatory rest");
+            step++;
+        }
+        else if (step == 3)
+        {
+            Require(soldier.Energy == health && soldier.NeedsSleep && soldier.Routine.Resting &&
+                group.Order == CompanyOrder.Hold, "preserve fatigue and order");
+            step++;
+        }
+        else if (step == 4)
+        {
+            if (soldier.NeedsSleep)
+            {
+                Require(soldier.Energy < 60 && soldier.Routine.ShouldRest, "mandatory rest until 60");
+                return;
+            }
+            Require(soldier.Energy >= 60 && soldier.MarchFactor == 1, $"wake at 60, energy {soldier.Energy}");
+            step++;
+        }
+        else if (step == 5)
+        {
+            // The walk back to the post consumes energy again.
+            if (!village.Battle.Intercept(group)) return;
+            Require(!soldier.NeedsSleep && soldier.StrikeDamage == 9, "resume duty after recovery");
+            Debug.Log("ENERGY_PASS march, damage, fight to exhaustion, rest, reload and return");
             EditorApplication.Exit(0);
         }
     }

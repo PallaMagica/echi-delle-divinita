@@ -230,14 +230,17 @@ namespace Echi.Gameplay
             {
                 GUILayout.Space(8);
                 GUILayout.Label("Organico", VillageUITheme.Title);
+                GUILayout.Label("Con meno di 60 punti di energia la marcia rallenta del 10%. I danni calano del 20% sotto i 40 punti e del 40% sotto i 20. A zero il soldato finisce lo scontro e riposa fino a 60.", VillageUITheme.Muted);
                 foreach (var worker in Jobs.Workers)
                 {
                     var role = Jobs.TradeOf(worker);
                     if (!Military(role)) continue;
                     var person = worker.Routine;
-                    string status = worker.Recovering ? "Convalescenza" : person.Sick ? "Malattia" : person.ShouldRest || person.Resting ? "Riposo" :
+                    string status = worker.Recovering ? "Convalescenza" : person.Sick ? "Malattia" : worker.NeedsSleep ? "Riposo obbligatorio" : person.ShouldRest || person.Resting ? "Riposo" :
                         worker.PostBlocked ? "Percorso bloccato" : worker.Deployed ? worker.Company.Status : worker.TendingHorse ? "In scuderia" : worker.Drilling ? "In addestramento" : worker.ActiveTrade == role ? "In posizione" : "In trasferimento";
                     GUILayout.Label($"{person.Name} · {worker.Company.Name} · {status} · {worker.Vitality} PV", VillageUITheme.Body);
+                    GUILayout.Label($"Energia {worker.Energy}/100 · {worker.EnergyState}", VillageUITheme.Muted);
+                    VillageUITheme.Meter(GUILayoutUtility.GetRect(1, 16 * VillageUILayout.Scale, GUILayout.ExpandWidth(true)), worker.Energy / 100f);
                     string level = worker.TrainingLevel switch { 2 => "Esperto", 1 => "Addestrato", _ => "Recluta" };
                     string weapon = worker.Bow ? $"Arco · {worker.Arrows}/{WorkerController.QuiverSize} frecce" :
                         worker.Weapon == ToolMetal.None ? "Disarmato" :
