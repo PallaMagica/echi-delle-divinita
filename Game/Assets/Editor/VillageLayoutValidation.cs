@@ -26,6 +26,14 @@ public static class VillageLayoutValidation
     public static void Check()
     {
         CheckAccessAndOffsets();
+        var trunk = Vector3Int.right * 2;
+        var branch = trunk + Vector3Int.right;
+        var end = branch + Vector3Int.up;
+        var traffic = AutomaticVillageLayout.RoadDemand(Vector3Int.zero,
+            new[] { Vector3Int.right, trunk, branch, end, branch + Vector3Int.right },
+            new[] { trunk, branch, branch, end, branch + Vector3Int.right, branch + Vector3Int.right });
+        Require(traffic[trunk] == 6 && traffic[branch] == 5 && traffic[end] == 1,
+            "shared routes count all entrances including opposite doors");
         using (var fixture = new Fixture()) fixture.CheckFieldSpacing();
         using (var fixture = new Fixture())
         {
@@ -69,6 +77,27 @@ public static class VillageLayoutValidation
                 fixture.Accept(plan);
                 housing.AddSite(VillageBuilding.House, lot, plan.EntranceCell);
             }
+        }
+        using (var fixture = new Fixture())
+        {
+            var housing = new VillagePlanning(VillageBuilding.House);
+            var well = new VillagePlanning(VillageBuilding.Well);
+            for (var x = -10; x <= -1; x++) fixture.Paths.Add(new Vector3Int(x, 0, 0));
+            for (var x = -5; x >= -9; x -= 2)
+            {
+                var lot = new Vector3Int(x, 1, 0);
+                fixture.Houses.Add(lot);
+                housing.AddSite(VillageBuilding.House, lot, lot + Vector3Int.down);
+                well.AddSite(VillageBuilding.House, lot, lot + Vector3Int.down);
+            }
+            var reserved = new Vector3Int(-7, -1, 0);
+            Require(fixture.Plan(out var service, well) && service.FootprintCells[0] == reserved,
+                "a well takes the first free frontage opposite the houses");
+            Require(fixture.Plan(out var home, housing) && fixture.Paths.Contains(home.EntranceCell),
+                "housing reuses the established street");
+            fixture.Accept(home);
+            Require(!fixture.Paths.Contains(reserved) && AutomaticVillageLayout.HasHouseSpacing(reserved, fixture.Houses),
+                "housing and roads leave room for the future well");
         }
         var seedLayouts = new HashSet<string>();
         foreach (var seed in new[] { 0, 1234, 8675309 })
@@ -154,7 +183,7 @@ public static class VillageLayoutValidation
             fixture.Ground.ClearAllTiles();
             Require(!fixture.Plan(out _), "unavailable terrain is still rejected");
         }
-        Debug.Log("Village layout PASS: four sides, compact fire, extended search, forty connected homes and read-only planning.");
+        Debug.Log("Village layout PASS: production chains, residential clusters, service frontage, extended search and connected roads.");
     }
 
     private sealed class Fixture : IDisposable

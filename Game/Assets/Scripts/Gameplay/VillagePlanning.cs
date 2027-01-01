@@ -18,7 +18,12 @@ namespace Echi.Gameplay
 
         private readonly List<Cluster> clusters = new List<Cluster>();
         private Cluster Active => clusters.Count == 0 ? null : clusters[clusters.Count - 1];
+        private readonly List<Vector3Int> services = new List<Vector3Int>();
+        private readonly HashSet<Vector3Int> serviceLots = new HashSet<Vector3Int>();
         private readonly VillageBuilding kind;
+        private static bool Service(VillageBuilding building) =>
+            building == Well || building == Fountain || building == Latrine || building == Infirmary;
+
         private readonly List<Vector3Int> partners = new List<Vector3Int>();
         private readonly List<Vector3Int> homes = new List<Vector3Int>();
         private readonly List<Vector3Int> industry = new List<Vector3Int>();
@@ -55,6 +60,7 @@ namespace Echi.Gameplay
                     clusters.Add(new Cluster { FirstLot = lot, Entrance = entrance });
                 Active.Count++;
             }
+            if (Service(building)) services.Add(lot);
             if (Noisy(building)) industry.Add(entrance);
             foreach (var (a, b) in Links)
                 if ((kind == a && building == b) || (kind == b && building == a))
@@ -98,11 +104,56 @@ namespace Echi.Gameplay
                     Influence(homes, 6, 2f, reachable);
             }
             if (Noisy(kind) || kind == Barracks) Influence(homes, 8, 2f, reachable);
-            if (kind == Market || kind == Infirmary || kind == Well || kind == Fountain || kind == Latrine)
+            if (kind == Market || Service(kind))
                 Influence(homes, 12, -1f, reachable);
             if (kind == Market || kind == ResearchHall)
                 Influence(AutomaticVillageLayout.GetCampfireRing(fire), 12, -1f, reachable);
         }
+
+        // Find an accessible frontage for each unserved group. The shortlist comes from
+        // the actual eligible lots, so a saved road, field or protected depot gate always wins.
+        internal void ReserveServices(HashSet<Vector3Int> frontage, Dictionary<Vector3Int, float> reachable)
+        {
+            serviceLots.Clear();
+            foreach (var cluster in clusters)
+            {
+                if (cluster.Count < 3 || services.Exists(lot => Radius(lot - cluster.FirstLot) <= ClusterRadius))
+                    continue;
+                ReserveFrontage(cluster.FirstLot, frontage, reachable);
+            }
+        }
+
+        private void ReserveFrontage(Vector3Int center, HashSet<Vector3Int> frontage,
+            Dictionary<Vector3Int, float> reachable)
+        {
+            for (var r = 2; r <= ClusterRadius; r++)
+            for (var y = -r; y <= r; y++)
+            for (var x = -r; x <= r; x++)
+            {
+                if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != r) continue;
+                var lot = center + new Vector3Int(x, y, 0);
+                if (!frontage.Contains(lot) || !AutomaticVillageLayout.HasHouseSpacing(lot, serviceLots) ||
+                    !AutomaticVillageLayout.PreservesAccess(lot, reachable)) continue;
+                serviceLots.Add(lot);
+                return;
+            }
+        }
+
+        internal float StreetCost(Vector3Int lot, Vector3Int door, HashSet<Vector3Int> roads)
+        {
+            var cost = Service(kind) ? (serviceLots.Contains(lot) ? -12f : 0f) :
+                AutomaticVillageLayout.HasHouseSpacing(lot, serviceLots) ? 0f : 32f;
+            // Keep the end of a straight street open. Prefer doors on its flanks.
+            var outward = lot - door;
+            if (roads.Contains(door) && roads.Contains(door - outward)) cost += 4f;
+            var along = new Vector3Int(-outward.y, outward.x, 0);
+            if (roads.Contains(door)) return cost - 2f;
+            if ((roads.Contains(door + along) && roads.Contains(door + along * 2)) ||
+                (roads.Contains(door - along) && roads.Contains(door - along * 2))) return cost - 1.5f;
+            return cost;
+        }
+
+        internal bool CrossesServiceLot(List<Vector3Int> route) => serviceLots.Overlaps(route);
 
         internal float LotCost(Vector3Int lot)
         {

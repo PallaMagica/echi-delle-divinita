@@ -36,6 +36,33 @@ namespace Echi.Gameplay
             };
         }
 
+        // A deterministic shortest-path tree gives each entrance one route to the square.
+        // Sum from the leaves so a shared segment counts all the buildings beyond it.
+        public static Dictionary<Vector3Int, int> RoadDemand(Vector3Int center,
+            IEnumerable<Vector3Int> streets, IEnumerable<Vector3Int> entrances)
+        {
+            var unseen = new HashSet<Vector3Int>(streets);
+            var order = new List<Vector3Int>();
+            var parent = new Dictionary<Vector3Int, Vector3Int>();
+            foreach (var cell in GetCampfireRing(center))
+                if (unseen.Remove(cell)) order.Add(cell);
+            for (int i = 0; i < order.Count; i++)
+            foreach (var step in Directions)
+            {
+                var next = order[i] + step;
+                if (!unseen.Remove(next)) continue;
+                parent.Add(next, order[i]);
+                order.Add(next);
+            }
+            var demand = new Dictionary<Vector3Int, int>();
+            foreach (var cell in order) demand.Add(cell, 0);
+            foreach (var door in entrances)
+                if (demand.ContainsKey(door)) demand[door]++;
+            for (int i = order.Count - 1; i >= 0; i--)
+                if (parent.TryGetValue(order[i], out var previous)) demand[previous] += demand[order[i]];
+            return demand;
+        }
+
         public static bool HasHouseSpacing(Vector3Int cell, IReadOnlyCollection<Vector3Int> houses,
             InfiniteBiomeWorld fieldWorld = null)
         {
@@ -231,6 +258,15 @@ namespace Echi.Gameplay
             // The terrain and path costs are shared by every lot. Solve the
             // route network once instead of running A* for every entrance.
             candidates.RemoveAll(candidate => !fieldCosts.TryGetValue(candidate.Entrance, out _));
+            if (planning != null)
+            {
+                var frontage = new HashSet<Vector3Int>();
+                foreach (var candidate in candidates)
+                    if (network.Contains(candidate.Entrance)) frontage.Add(candidate.Origin);
+                planning.ReserveServices(frontage, fieldCosts);
+                foreach (var candidate in candidates)
+                    candidate.PreliminaryScore += planning.StreetCost(candidate.Origin, candidate.Entrance, network);
+            }
             foreach (var candidate in candidates)
                 candidate.LowerBound = candidate.PreliminaryScore + fieldCosts[candidate.Entrance];
             candidates.Sort((a, b) =>
@@ -270,6 +306,7 @@ namespace Echi.Gameplay
                     CollectObstacles(cell, decorMap, treeCells, footprintTrees, decorationCells);
                 var totalScore = candidate.PreliminaryScore + routeCost +
                     footprintTrees.Count * 2f + decorationCells.Count * 1.5f;
+                if (planning?.CrossesServiceLot(route) == true) totalScore += 32f;
                 if (totalScore >= bestScore) continue;
 
                 bestScore = totalScore;

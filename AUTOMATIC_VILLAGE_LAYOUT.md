@@ -28,8 +28,9 @@ seed. Il punteggio valuta un intorno fisso di nove celle per lato, senza scorrer
 tutte le abitazioni del regno. La distanza preferita varia fra circa 2.5 e 3.5
 celle in diverse zone; questi sono valori iniziali di taratura.
 
-La prima ricerca usa un raggio di 12 celle. Soltanto se non trova un lotto valido
-riprova con 24 e poi 32 celle; richiede sempre terreno caricato, adatto e collegabile.
+I raggi disponibili sono 12, 24 e 32 celle. Dalla seconda era la ricerca può
+partire da un raggio maggiore per includere il nucleo attivo o la filiera più
+vicina. La scelta esplicita di zona usa sempre il raggio massimo. Il sistema richiede sempre terreno caricato, adatto e collegabile.
 La ricerca dei percorsi ha un margine di otto celle oltre il raggio dei lotti.
 La rete connessa all'anello alimenta una mappa dei costi condivisa: ogni nuovo
 sentiero si aggancia alla rete esistente. Solo gli ingressi migliori passano a
@@ -42,6 +43,35 @@ approvare un lotto, un controllo topologico verifica che tutti i suoi vicini
 precedentemente raggiungibili restino collegati senza attraversare la casa.
 Questo impedisce di chiudere strettoie naturali e mantiene accessibile il terreno
 per le espansioni future. Il collegamento al deposito viene protetto separatamente.
+
+## Pianificazione dalla seconda era
+
+Per ogni ordine, `VillagePlanning` ricostruisce i nuclei dall’ordine dei
+cantieri salvati. Una casa oltre cinque celle su uno degli assi rispetto alla
+prima del gruppo apre un nuovo nucleo, così come la nona casa. La posizione
+preferita del nucleo successivo è a otto celle dal precedente. Non serve
+salvare confini e le strutture esistenti conservano la propria posizione.
+
+Una visita in ampiezza a partire dagli ingressi o dai bordi dei campi
+stima la distanza in passi sulle celle collegabili prima della costruzione.
+Considera anche i tratti sgomberabili. Per ogni gruppo di sorgenti conta
+solo la più vicina. L’ingresso della prima casa attira le successive,
+mentre fonderie, carbonaie, forge e cave di argilla le allontanano.
+
+I lotti affacciati sulla rete e quelli che ne prolungano i lati hanno
+precedenza. Dai tre edifici residenziali si cerca un lotto accessibile
+vicino alla prima casa se manca un servizio nel raggio del nucleo. Il
+punteggio scoraggia la sua occupazione, la costruzione immediatamente
+adiacente e gli attraversamenti. La riserva si ricalcola a ogni ordine e
+non impedisce di tracciare un campo o di usare l’ultimo lotto disponibile.
+
+Per gli interventi sulle strade, una visita dall’anello assegna a ciascun
+ingresso un percorso minimo sulla rete preparata. Sommando gli ingressi
+dalle estremità verso la piazza si stimano le vie più utilizzate.
+`VillageRoads` aggiorna la stima alla prima richiesta di lavori dopo una
+nuova posa. Le priorità sono indipendenti dal materiale della strada.
+
+## Preparazione del cantiere
 
 La percorribilita viene memorizzata per il singolo ordine, anche fra i raggi
 successivi. L'idoneita dei biomi resta in una cache della sessione con chiave debole

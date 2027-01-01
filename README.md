@@ -58,11 +58,28 @@ partenza provengono dalla simulazione integrata con seme 1234. Per verificare
 avvio, ripristino e isolamento dei salvataggi su una copia di prova, eseguire
 `PlaytestSceneValidation.Run` in Unity batch senza `-quit`.
 
+## Crescita del villaggio
+
+Nella prima era le case crescono attorno al falò. Dalla seconda era i
+costruttori cercano di avvicinare le attività che lavorano insieme. Il
+granaio preferisce i campi, il forno cerca il mulino e le case evitano
+le fonderie. Il terreno e gli accessi possono cambiare la disposizione.
+
+Le case tendono a formare gruppi di otto lungo le strade. Da tre case in
+poi il villaggio cerca di tenere libero un lotto sulla strada per un pozzo,
+una fontana, una latrina o un’infermeria. Puoi ancora scegliere la zona
+dei servizi di quartiere. Se lo spazio scarseggia, i costruttori possono
+usare il lotto per altri edifici. Le nuove regole lasciano al loro posto
+gli edifici già costruiti.
+
 ## Sentieri del villaggio
 
 Quando un cantiere viene sgomberato, il collegamento al villaggio nasce in
 terra battuta. Dalla seconda era i costruttori liberi migliorano i sentieri
-con terra ocra e pietre chiare, a partire dai tratti più vicini al falò.
+con terra ocra e pietre chiare. Iniziano dall’anello del falò, poi danno
+priorità alle vie principali che collegano almeno sei ingressi alla piazza,
+alle vie di quartiere che ne collegano da due a cinque e infine ai sentieri.
+A parità di priorità partono dai tratti più vicini al falò.
 Ogni cella richiede due secondi di lavoro sul posto, senza prelievi dal deposito.
 Tra un tratto e il successivo i costruttori danno precedenza ai cantieri.
 Il riposo o un cambio di incarico interrompono il lavoro senza azzerarlo.

@@ -22,6 +22,8 @@ namespace Echi.Gameplay
         private static readonly Vector3Int[] Directions =
             { Vector3Int.up, Vector3Int.right, Vector3Int.down, Vector3Int.left };
         private readonly Dictionary<Vector3Int, Segment> segments = new Dictionary<Vector3Int, Segment>();
+        private readonly List<Vector3Int> entrances = new List<Vector3Int>();
+        private Dictionary<Vector3Int, int> demand;
         private readonly Tile[] tiles = new Tile[3 * 3 * 16];
         private readonly Texture2D sheet = Resources.Load<Texture2D>("village_roads");
         private readonly Tilemap map;
@@ -40,6 +42,9 @@ namespace Echi.Gameplay
 
         internal void Lay(IReadOnlyList<Vector3Int> route)
         {
+            if (route.Count == 0) return;
+            entrances.Add(route[0]);
+            demand = null;
             foreach (var cell in route)
             {
                 if (segments.ContainsKey(cell)) continue;
@@ -74,13 +79,19 @@ namespace Echi.Gameplay
         {
             int target = Mathf.Min(3, development.Era);
             if (target <= 1) return null;
+            demand ??= AutomaticVillageLayout.RoadDemand(center, segments.Keys, entrances);
             Segment best = null;
+            int bestRank = -1;
             int nearest = int.MaxValue;
             foreach (var road in segments.Values)
             {
                 if (road.level >= target || road.owner != 0 || road.retryAt > Time.time) continue;
                 int distance = (road.cell - center).sqrMagnitude;
-                if (distance >= nearest) continue;
+                demand.TryGetValue(road.cell, out var served);
+                // Finish the square first, then trunks, neighbourhood streets and individual paths.
+                int rank = distance <= 2 ? 3 : served >= 6 ? 2 : served >= 2 ? 1 : 0;
+                if (rank < bestRank || (rank == bestRank && distance >= nearest)) continue;
+                bestRank = rank;
                 best = road;
                 nearest = distance;
             }
