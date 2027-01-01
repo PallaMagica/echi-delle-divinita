@@ -283,7 +283,40 @@ un ordine sul campo seguono il normale orario del villaggio. I malati e
 i feriti in convalescenza hanno priorità di cura. Quando si riprendono
 raggiungono la compagnia se l’ordine è ancora attivo. Il servizio dipende
 dall’ordine salvato e riprende anche caricando una partita di notte.
-I cambi della guardia automatici non sono ancora simulati.
+
+### Turni di guardia
+
+In **Lavori → Difesa → Squadre e reparti** puoi affidare una postazione
+fissa a tre squadre. I turni iniziano alle **06**, alle **14** e alle **22**.
+Per esempio, con 24 soldati puoi tenere otto persone di guardia per turno.
+
+1. Usa **Schiera** per assegnare la postazione alla prima squadra.
+2. Sotto il suo nome premi **Organizza turni di guardia**. La squadra
+   schierata copre il turno in corso.
+3. Scegli una riserva per il turno successivo e conferma con **Avvia turni
+   con** sulla terza squadra. Le riserve devono essere libere al presidio e
+   occupare gli stessi posti nella formazione della prima squadra. Possono
+   avere specialità diverse. Una squadra partecipa a una sola rotazione.
+
+All’ora del cambio la riserva raggiunge le stesse celle, con la stessa
+formazione e lo stesso orientamento. La squadra uscente torna al presidio
+solo quando tutti i sostituti sono in posizione. Di notte può andare a
+dormire. Il pannello mostra la squadra in servizio, gli orari e gli
+eventuali motivi di attesa. Il salvataggio conserva anche un cambio in corso.
+
+Se la riserva è malata, deve recuperare energia o trova il percorso
+bloccato, il cambio attende. Gli scontri e gli incursori vicini alla
+postazione sospendono l’avvicendamento. Se nel frattempo è trascorso
+un intero turno, riparte la squadra prevista per l’ora corrente.
+Anche chi è di guardia può dover lasciare il posto per malattia, ferite
+o sfinimento. Controlla l’organico se un cambio tarda.
+
+**Interrompi turni** mantiene la squadra di guardia sul posto. Un nuovo
+ordine confermato a una delle tre squadre interrompe la rotazione.
+**Rientra** richiama la squadra selezionata. Se la composizione cambia
+per congedo, pensionamento o morte, la cronaca avvisa il sovrano e le
+squadre già sul campo mantengono gli ordini. Per le pattuglie mobili
+resta disponibile il comando **Pattuglia**.
 
 ### Energia e stanchezza dei soldati
 

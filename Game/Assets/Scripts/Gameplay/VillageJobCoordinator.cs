@@ -172,6 +172,16 @@ namespace Echi.Gameplay
 
         private readonly List<MilitaryCompany> companies = new();
         public IReadOnlyList<MilitaryCompany> Companies => companies;
+        public bool StartWatch(MilitaryCompany post, MilitaryCompany next, MilitaryCompany last) =>
+            companies.Contains(post) && companies.Contains(next) && companies.Contains(last) &&
+            GuardWatch.Start(post, next, last, GetComponent<PrototypeBootstrap>().Life.Hour) != null;
+
+        internal void AdvanceWatches(PrototypeBootstrap village)
+        {
+            foreach (var group in companies)
+                if (group.Watch?.Morning == group) group.Watch.Advance(village);
+        }
+
         internal int RosterVersion { get; private set; }
 
         private void Enlist(WorkerController worker, Trade role)
@@ -179,7 +189,7 @@ namespace Echi.Gameplay
             RosterVersion++;
             foreach (var group in companies)
             {
-                if (group.Role != role || group.Order != CompanyOrder.Garrison || group.Count == MilitaryCompany.Capacity) continue;
+                if (group.Watch != null || group.Role != role || group.Order != CompanyOrder.Garrison || group.Count == MilitaryCompany.Capacity) continue;
                 for (int i = 0; i < MilitaryCompany.Capacity; i++)
                     if (group.Member(i) == null) { group.Join(worker, i); return; }
             }
@@ -200,6 +210,13 @@ namespace Echi.Gameplay
             var company = person.Company;
             if (company == null) return;
             RosterVersion++;
+            if (company.Watch is { } watch)
+            {
+                var village = GetComponent<PrototypeBootstrap>();
+                GetComponent<VillageMessenger>()?.Report("Turni di guardia interrotti",
+                    $"È cambiato l’organico di {company.Name}. Controlla la postazione e riorganizza i turni in Difesa.",
+                    village.Terrain.GroundTilemap.GetCellCenterWorld(watch.Duty.First), false);
+            }
             company.Leave(person);
             if (company.Count == 0) companies.Remove(company);
         }
@@ -226,6 +243,7 @@ namespace Echi.Gameplay
                 }
                 group.RestoreBattle(GetComponent<PrototypeBootstrap>().Battle);
             }
+            GuardWatch.Restore(saved, companies);
         }
 
         private void UpdatePosts()

@@ -15,6 +15,7 @@ namespace Echi.Gameplay
         {
             public Trade role;
             public int number, turns, armySlot;
+            public int afternoon, night, duty;
             public Formation formation;
             public Infantry infantry;
             public CompanyOrder order;
@@ -32,6 +33,7 @@ namespace Echi.Gameplay
             if (data.engaged) battle.Begin(this, data.encounter);
         }
         private readonly WorkerController[] members = new WorkerController[Capacity];
+        public GuardWatch Watch { get; internal set; }
         public Trade Role => data.role;
         public int Number => data.number;
         public int ArmySlot => data.armySlot;
@@ -136,6 +138,7 @@ namespace Echi.Gameplay
 
         internal void Leave(WorkerController person)
         {
+            Watch?.Unlink();
             members[person.CompanySeat] = null;
             person.Company = null;
             if (--Count == 0) Battle?.End("Compagnia dispersa");
@@ -145,6 +148,8 @@ namespace Echi.Gameplay
         {
             for (int i = 0; i < Capacity; i++)
                 data.seats[i] = members[i] == null ? 0 : members[i].WorkforceSlot - regularJobs + 1;
+            data.afternoon = data.night = data.duty = 0;
+            if (Watch?.Morning == this) Watch.Capture(data);
             data.engaged = Battle != null;
             data.encounter = Battle?.Capture();
             return data;
@@ -178,7 +183,7 @@ namespace Echi.Gameplay
                     if (slot != 0 && (slot < 1 || slot > staff.Length || staff[slot - 1] != r.role || !used.Add(slot))) return false;
                 if (used.Count == before) return false;
             }
-            return (slots.Count == 0 || slots.Count == records.Length) &&
+            return (slots.Count == 0 || slots.Count == records.Length) && GuardWatch.Valid(records) &&
                 used.Count == System.Array.FindAll(staff, VillageProduction.Military).Length;
         }
 
@@ -238,6 +243,12 @@ namespace Echi.Gameplay
 
         internal void ApplyOrder(Formation shape, Vector3Int first, Vector3Int? second, int turns, bool flank = false)
         {
+            Watch?.Stop();
+            TakePost(shape, first, second, turns, flank);
+        }
+
+        internal void TakePost(Formation shape, Vector3Int first, Vector3Int? second, int turns, bool flank)
+        {
             data.formation = shape;
             data.turns = turns;
             data.order = flank ? CompanyOrder.Flank : second.HasValue ? CompanyOrder.Patrol : CompanyOrder.Hold;
@@ -248,6 +259,12 @@ namespace Echi.Gameplay
         }
 
         public void Recall()
+        {
+            Watch?.Stop();
+            ReturnToGarrison();
+        }
+
+        internal void ReturnToGarrison()
         {
             data.order = CompanyOrder.Garrison;
             data.returning = false;

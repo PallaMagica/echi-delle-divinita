@@ -26,6 +26,13 @@ public static class MilitaryPlayValidation
         Run();
     }
 
+    private static bool rotation;
+    public static void RunRotation()
+    {
+        rotation = true;
+        Run();
+    }
+
     private static bool nightWatch;
     public static void RunNightWatch()
     {
@@ -89,6 +96,7 @@ public static class MilitaryPlayValidation
                 return;
             }
             if (energy) { CheckEnergy(v); return; }
+            if (rotation) { CheckRotation(v); return; }
             if (nightWatch) { CheckNightWatch(v); return; }
             if (charge) { CheckCharge(v); return; }
             if (cavalry) { CheckCavalry(v); return; }
@@ -740,6 +748,136 @@ public static class MilitaryPlayValidation
             if (!village.Battle.Intercept(group)) return;
             Require(!soldier.NeedsSleep && soldier.StrikeDamage == 9, "resume duty after recovery");
             Debug.Log("ENERGY_PASS march, damage, fight to exhaustion, rest, reload and return");
+            EditorApplication.Exit(0);
+        }
+    }
+
+    private static void CheckRotation(PrototypeBootstrap village)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var jobs = village.Jobs;
+        var units = jobs.Companies;
+        var production = village.Development.Production;
+        village.Population.SetArrivalsAllowed(false);
+        village.GetComponent<VillageMessenger>().AutoPauseUrgent = false;
+        if (village.Resources.StoredFood < 10) village.Resources.DepositFood(10);
+        Time.timeScale = 4;
+        void AtHour(float hour)
+        {
+            float hours = (hour - village.Life.Hour + 24) % 24;
+            typeof(VillageLife).GetMethod("Advance", flags).Invoke(village.Life,
+                new object[] { hours * VillageLife.DaySeconds / 24 + .1f });
+        }
+        var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+        if (step == 0)
+        {
+            Require(jobs.TrySetAssignments(0, 0, 0, 0), "release crew");
+            for (int i = 0; i < 3; i++) Require(village.DebugSpawnResident(village.VillageCenter), "reserves");
+            Require(production.RecruitBatch(Trade.Militia, 2) == 2, "morning crew");
+            var center = map.WorldToCell(village.VillageCenter);
+            a = (from x in Enumerable.Range(-8, 17) from y in Enumerable.Range(-8, 17)
+                 let cell = center + new Vector3Int(x, y)
+                 where Enumerable.Range(0, 5).All(n => units[0].CanStand(cell + Vector3Int.up * n, Formation.Line))
+                 orderby x*x+y*y descending select cell).First();
+            Require(units[0].Deploy(Formation.Line, a) && production.RecruitBatch(Trade.Militia, 2) == 2 &&
+                units[1].Deploy(Formation.Line, a) && production.RecruitBatch(Trade.Militia, 2) == 2, "three crews");
+            units[1].Recall();
+            Require(!jobs.StartWatch(units[0], units[1], units[1]) && jobs.StartWatch(units[0], units[1], units[2]) &&
+                !jobs.StartWatch(units[0], units[2], units[1]), "unique watch members");
+            step++;
+            return;
+        }
+
+        var watch = units[0].Watch;
+        Require(watch != null && watch.Morning == units[0] && watch.Afternoon == units[1] && watch.Night == units[2],
+            "stable rotation");
+        bool Arrived(MilitaryCompany unit) => Enumerable.Range(0, 2).All(i =>
+            map.WorldToCell(unit.Member(i).transform.position) == unit.Target(i) && !unit.Member(i).Routine.Resting);
+        if (step == 1)
+        {
+            if (!Arrived(units[0]) || !village.Battle.Intercept(units[0])) return;
+            AtHour(14);
+            step++;
+        }
+        else if (step == 2)
+        {
+            if (watch.Status != "Cambio sospeso per combattimento") return;
+            Require(watch.Duty == units[0] && watch.Relief == null && units[1].Order == CompanyOrder.Garrison,
+                "do not withdraw defenders in combat");
+            typeof(Skirmish).GetMethod("End", flags).Invoke(village.Battle, new object[] { "Fine prova" });
+            step++;
+        }
+        else if (step == 3)
+        {
+            if (watch.Relief == null) return;
+            Require(watch.Relief == units[1] && !Arrived(units[1]) && units[0].Order == CompanyOrder.Hold,
+                "outgoing crew holds during march");
+            original = village.GetInstanceID();
+            var save = village.GetComponent<VillageSave>();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload during handover");
+            step++;
+        }
+        else if (step == 4)
+        {
+            Require(watch.Duty == units[0] && watch.Relief == units[1], "restore both marching and holding orders");
+            step++;
+        }
+        else if (step == 5)
+        {
+            if (watch.Duty == units[0])
+            {
+                Require(units[0].Order == CompanyOrder.Hold, "keep first crew");
+                return;
+            }
+            Require(watch.Duty == units[1] && Arrived(units[1]) && units[0].Order == CompanyOrder.Garrison,
+                "handover after full arrival");
+            var tired = units[2].Member(1);
+            typeof(WorkerController).GetField("fatigue", flags).SetValue(tired, 100f);
+            typeof(WorkerController).GetProperty("NeedsSleep").SetValue(tired, true);
+            AtHour(22);
+            step++;
+        }
+        else if (step == 6)
+        {
+            if (watch.Status != "Cambio in attesa di recupero") return;
+            Require(watch.Duty == units[1] && watch.Relief == null, "wait for exhausted replacement");
+            step++;
+        }
+        else if (step == 7)
+        {
+            if (watch.Duty == units[1]) return;
+            Require(watch.Duty == units[2] && Arrived(units[2]) && units[1].Order == CompanyOrder.Garrison,
+                "night crew after mandatory rest");
+            AtHour(6);
+            step++;
+        }
+        else if (step == 8)
+        {
+            if (watch.Duty != units[0]) return;
+            Require(Arrived(units[0]) && units[2].Order == CompanyOrder.Garrison, "next morning");
+            watch.Stop();
+            Require(units.All(c => c.Watch == null) && units[0].Order == CompanyOrder.Hold, "stop keeps post");
+            Require(jobs.StartWatch(units[0], units[1], units[2]), "restart");
+            units[0].Recall();
+            Require(units.All(c => c.Watch == null && c.Order == CompanyOrder.Garrison), "recall clears rotation");
+            AtHour(15);
+            Require(units[0].Deploy(Formation.Line, a) && jobs.StartWatch(units[0], units[1], units[2]) &&
+                units[0].Watch.Morning == units[2] && units[0].Watch.Afternoon == units[0], "start in afternoon");
+            Require(!units[2].Deploy(Formation.Line, a + Vector3Int.up * 200) && units[0].Watch != null,
+                "failed orders preserve rotation");
+            var records = (Array)jobs.GetType().GetMethod("CaptureCompanies", flags).Invoke(jobs, null);
+            var valid = typeof(GuardWatch).GetMethod("Valid", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic);
+            var owner = records.GetValue(2);
+            var night = owner.GetType().GetField("night");
+            Require((bool)valid.Invoke(null, new object[] { records }), "valid afternoon schedule");
+            night.SetValue(owner, units[0].ArmySlot);
+            Require(!(bool)valid.Invoke(null, new object[] { records }), "reject duplicate shifts");
+            night.SetValue(owner, units[1].ArmySlot);
+            Require(production.Assign(Trade.Militia, false) && units.All(c => c.Watch == null) &&
+                units[0].Order == CompanyOrder.Hold && village.GetComponent<VillageMessenger>().Messages
+                    .Any(m => m.Title == "Turni di guardia interrotti"), "discharge cancels with notice");
+            Debug.Log("ROTATION_PASS combat, relief, reload, exhaustion, night, next morning, recall, validation and discharge");
             EditorApplication.Exit(0);
         }
     }

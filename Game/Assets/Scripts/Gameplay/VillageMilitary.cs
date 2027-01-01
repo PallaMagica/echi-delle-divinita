@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Echi.Gameplay
@@ -184,6 +185,57 @@ namespace Echi.Gameplay
             GUILayout.Label("Al presidio o al campo i soldati restituiscono l’arma precedente anche se manca la nuova. Ordina i pezzi in Armeria.", VillageUITheme.Muted);
         }
 
+        private MilitaryCompany watchPost, watchNext;
+
+        private void DrawWatch(MilitaryCompany group)
+        {
+            if (group.Watch is { } watch)
+            {
+                if (group != watch.Duty)
+                {
+                    int slot = group == watch.Morning ? 0 : group == watch.Afternoon ? 1 : 2;
+                    GUILayout.Label($"Turno {GuardWatch.Hours(slot)} · In servizio {watch.Duty.Name}", VillageUITheme.Muted);
+                    return;
+                }
+                GUILayout.Label($"Turni · {watch.Status}", VillageUITheme.Body);
+                GUILayout.Label($"06–14 {watch.Morning.Name} · 14–22 {watch.Afternoon.Name} · 22–06 {watch.Night.Name}", VillageUITheme.Muted);
+                if (GUILayout.Button("Interrompi turni · mantieni la postazione", VillageUITheme.QuietButton))
+                {
+                    watch.Stop();
+                    GUIUtility.ExitGUI();
+                }
+                return;
+            }
+            if (group.Order != CompanyOrder.Hold) return;
+            if (GUILayout.Button(group == watchPost ? "Annulla scelta" : "Organizza turni di guardia", VillageUITheme.QuietButton))
+            {
+                watchPost = group == watchPost ? null : group;
+                watchNext = null;
+                GUIUtility.ExitGUI();
+            }
+            if (watchPost != group) return;
+            if (!GuardWatch.Compatible(group, watchNext) || !Jobs.Companies.Contains(watchNext)) watchNext = null;
+            int shift = GuardWatch.Shift(village.Life.Hour);
+            GUILayout.Label($"{GuardWatch.Hours(shift)} · {group.Name} in servizio", VillageUITheme.Body);
+            if (watchNext != null)
+                GUILayout.Label($"{GuardWatch.Hours((shift + 1) % 3)} · {watchNext.Name}", VillageUITheme.Body);
+            string hours = GuardWatch.Hours((shift + (watchNext == null ? 1 : 2)) % 3);
+            GUILayout.Label($"Scegli la riserva per il turno {hours}. Il cambio attende l’arrivo di tutti e la fine degli scontri.", VillageUITheme.Muted);
+            int options = 0;
+            foreach (var reserve in Jobs.Companies)
+            {
+                if (reserve == watchNext || !GuardWatch.Compatible(group, reserve)) continue;
+                options++;
+                var action = watchNext == null ? "Scegli" : "Avvia turni con";
+                if (!GUILayout.Button($"{action} {reserve.Name} · {reserve.SpecialtyName}", VillageUITheme.QuietButton)) continue;
+                if (watchNext == null) watchNext = reserve;
+                else if (Jobs.StartWatch(group, watchNext, reserve)) watchPost = watchNext = null;
+                GUIUtility.ExitGUI();
+            }
+            if (options == 0)
+                GUILayout.Label("Servono due squadre libere al presidio con gli stessi posti occupati in formazione.", VillageUITheme.Muted);
+        }
+
         internal void DrawMilitary()
         {
             int fit = 0;
@@ -213,7 +265,7 @@ namespace Echi.Gameplay
                 GUILayout.Space(8);
                 GUILayout.Label("Squadre e reparti", VillageUITheme.Title);
                 GUILayout.Label("Seleziona una squadra per comandare anche il reparto, il battaglione o tutto l’esercito. I caduti sono permanenti.", VillageUITheme.Muted);
-                GUILayout.Label("Gli ordini sul campo restano attivi anche di notte. Usa Rientra per consentire il riposo.", VillageUITheme.Muted);
+                GUILayout.Label("Schiera una squadra e scegli due riserve per coprire lo stesso posto giorno e notte. Un nuovo ordine o una perdita interrompe i turni.", VillageUITheme.Muted);
                 foreach (var group in Jobs.Companies)
                 {
                     if (GUILayout.Button($"Batt. {group.Battalion} · Rep. {group.Regiment} · {group.Name} · {group.Count}/8 · {group.Status}   ›", VillageUITheme.QuietButton))
@@ -222,6 +274,7 @@ namespace Echi.Gameplay
                         GUIUtility.ExitGUI();
                     }
                     DrawInfantry(group);
+                    DrawWatch(group);
                 }
             }
             DrawStable();

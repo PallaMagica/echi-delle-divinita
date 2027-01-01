@@ -283,7 +283,9 @@ namespace Echi.Gameplay
         private float wounds;
         public int Vitality => Mathf.CeilToInt(100 - wounds);
         private float melee;
-        private bool InCombat => Company?.Battle != null ||
+        internal bool AtWatchPost => ((Vector2)transform.position -
+            movement.FieldCellCenter(Company.Target(CompanySeat))).sqrMagnitude <= .05f * .05f;
+        internal bool InCombat => Company?.Battle != null ||
             melee > 0 && Company?.Order == CompanyOrder.Hold;
         internal bool Recovering => wounds >= 50 && !InCombat;
         internal float AttackDelay { get; private set; }

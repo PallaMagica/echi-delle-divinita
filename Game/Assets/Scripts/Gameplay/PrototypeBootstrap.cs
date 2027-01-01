@@ -220,6 +220,7 @@ namespace Echi.Gameplay
             Front.Refresh(Commerce != null && (Commerce.Raid != null || Commerce.SiegeActive) ? Jobs.Companies : null);
             Commerce?.Raid?.Advance(Time.deltaTime);
             Commerce?.AdvanceSieges(Time.deltaTime);
+            if (villageStarted) Jobs.AdvanceWatches(this);
 #if ECHI_BENCHMARK
             CombatMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - combatStart) *
                 1000d / System.Diagnostics.Stopwatch.Frequency;
