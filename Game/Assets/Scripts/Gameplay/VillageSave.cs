@@ -115,7 +115,9 @@ namespace Echi.Gameplay
             for (var i = 0; i < data.residents.Length; i++)
             {
                 var person = data.residents[i];
-                if (person == null || (uint)person.spear > 2 || (uint)person.sword > 2 ||
+                if (person == null || !person.charge.Valid(person.position) ||
+                    (person.charge.moving || person.regrouping) && (!person.horse || person.spear == ToolMetal.None) ||
+                    (uint)person.spear > 2 || (uint)person.sword > 2 ||
                     person.spear != ToolMetal.None && person.sword != ToolMetal.None ||
                     (uint)person.arrows > WorkerController.QuiverSize || !person.bow && person.arrows != 0 ||
                     person.bow && (person.sword != ToolMetal.None || person.spear != ToolMetal.None) || (uint)person.cuirass > 2 ||

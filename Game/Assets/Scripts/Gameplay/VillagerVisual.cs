@@ -291,7 +291,7 @@ namespace Echi.Gameplay
                 weapon.sortingOrder = spriteRenderer.sortingOrder + 1;
                 float swing = worker.Drilling ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.time * 4f)), 4) : worker.Swing;
                 int side = facingRight ? 1 : -1;
-                float angle = worker.Bow ? 12 - 24 * swing : blade ? 22 + 105 * swing : 8 + 65 * swing;
+                float angle = worker.Charging ? 76 : worker.Bow ? 12 - 24 * swing : blade ? 22 + 105 * swing : 8 + 65 * swing;
                 var rotation = Quaternion.Euler(0, 0, -side * angle);
                 weapon.transform.localRotation = rotation;
                 weapon.transform.localPosition = (new Vector3(side * (5 + 2 * swing), height) +

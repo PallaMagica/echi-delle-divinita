@@ -12,6 +12,7 @@ namespace Echi.Gameplay
             public Vector2 position;
             public int health;
             public float delay, cooldown;
+            public CavalryRun charge;
             public ArcherVolley volley = new();
             [NonSerialized] internal WorkerMovement mover;
             [NonSerialized] internal SpriteRenderer body, spear;
@@ -43,7 +44,7 @@ namespace Echi.Gameplay
             bool alive = false;
             foreach (var w in column.troops)
             {
-                if (w == null || w.volley?.Valid() == false || w.health < 0 || w.health > Vitality(city) ||
+                if (w == null || !w.charge.Valid(w.position) || w.charge.moving && city != 2 || w.volley?.Valid() == false || w.health < 0 || w.health > Vitality(city) ||
                     !(w.delay >= 0 && w.delay <= 4 && w.cooldown >= 0 && w.cooldown <= 2) ||
                     !float.IsFinite(w.position.x) || !float.IsFinite(w.position.y)) return false;
                 alive |= w.health > 0;
@@ -92,7 +93,7 @@ namespace Echi.Gameplay
             w.body.sprite = City.Person((walking ? 4 : 0) + (int)(Time.time * (walking ? 6 : 2)) % 4);
             w.body.color = Time.time < w.hit ? new Color(1, .35f, .3f) : Color.white;
             int side = w.body.flipX ? -1 : 1;
-            float thrust = Skirmish.Swing(w.thrust);
+            float thrust = w.charge.moving ? .85f : Skirmish.Swing(w.thrust);
             w.spear.transform.localPosition = new Vector3(side * (.31f + thrust * .24f), .48f);
             w.spear.transform.localRotation = Quaternion.Euler(0, 0, -side * (12 + thrust * 68));
         }
@@ -126,6 +127,11 @@ namespace Echi.Gameplay
                 int damage = Skirmish.Counter(defender, delta, w.mover);
                 if (damage == 0) continue;
                 w.hit = Time.time + .18f;
+                if (w.charge.moving && Skirmish.Braced(defender, w.position))
+                {
+                    w.charge.Stop();
+                    damage += 12;
+                }
                 w.health = Mathf.Max(0, w.health - damage);
                 if (w.health == 0) return null;
             }
@@ -158,6 +164,7 @@ namespace Echi.Gameplay
                     if (w.delay == 0) w.mover.gameObject.SetActive(true);
                     continue;
                 }
+                if (w.charge.cooldown > 0) w.charge.cooldown = Mathf.Max(0, w.charge.cooldown - dt);
                 int impact = w.volley.Advance(dt);
                 if (impact > 0)
                 {
@@ -174,9 +181,21 @@ namespace Echi.Gameplay
                 Vector2 goal = target == null ? depot : target.transform.position;
                 w.body.flipX = goal.x < w.position.x;
                 bool melee = target != null && (goal - w.position).sqrMagnitude <= 1.1f &&
-                    Skirmish.Adjacent(w.mover.CurrentGroundCell, target.Company.Target(target.CompanySeat));
+                    Skirmish.Adjacent(w.mover.CurrentGroundCell, target.CombatCell);
                 if (!melee)
                 {
+                    if (City.Id == 2 && target != null && !w.charge.moving)
+                        w.charge.Start(w.mover, goal - w.position);
+                    if (w.charge.moving)
+                    {
+                        if (target != null && w.charge.Advance(w.mover, 4.2f * dt))
+                        {
+                            w.position = w.mover.transform.position;
+                            Pose(w, true);
+                            continue;
+                        }
+                        w.charge.Stop();
+                    }
                     bool arrived = w.mover.MoveTo(goal, Speed);
                     w.position = w.mover.transform.position;
                     if (w.mover.Barrier is { } fort)
@@ -193,11 +212,15 @@ namespace Echi.Gameplay
                     if (target == null && arrived) { village.Commerce.FinishRaid("Deposito raggiunto", true); return; }
                     if (w.mover.Unreachable) { village.Commerce.FinishRaid("Passaggio bloccato"); return; }
                 }
-                else if ((w.cooldown -= dt) <= 0)
+                else if (w.charge.moving || (w.cooldown -= dt) <= 0)
                 {
                     w.thrust = Time.time + .35f;
                     w.cooldown = 2;
-                    if (Skirmish.Hit(target, City.Id == 1 ? 20 : 16)) village.Life.Fallen(target);
+                    int power = City.Id == 1 ? 20 : 16;
+                    if (w.charge.Impact(w.position, goal - w.position) && !Skirmish.Braced(target, w.position))
+                        power += 14;
+                    w.charge.Stop();
+                    if (Skirmish.Hit(target, power)) village.Life.Fallen(target);
                 }
                 Pose(w, !melee);
             }

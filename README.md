@@ -189,7 +189,28 @@ Seleziona una singola squadra di cavalleria con almeno un soldato in
 sella e premi **Aggira**. Indica prima il passaggio sul fianco, poi la
 posizione da difendere. La squadra attende i compagni in servizio alla
 prima tappa, prosegue verso la seconda e vi rimane schierata. La scelta
-del fianco spetta a te. La manovra non assegna danni da carica.
+del fianco spetta a te. L’aggiramento da solo non assegna danni da carica.
+
+### Cariche e difesa con le lance
+
+Dopo **Schiera**, seleziona la singola squadra di cavalleria e premi
+**Carica**. I cavalieri in posizione con una lancia partono quando
+un predone o un incursore si trova tra 3 e 5 celle e la corsia è libera.
+Puntano alla posizione del nemico al momento della partenza. Un avversario
+che si sposta può evitare l’impatto. Dopo almeno 1,5 celle di rincorsa,
+il primo colpo in avanti infligge 18 danni aggiuntivi. La squadra mantiene
+il posto assegnato come punto di rientro.
+
+Ogni cavaliere deve rientrare e attendere almeno 6 secondi dalla fine
+della corsa per caricare ancora. **Frena** disattiva le cariche e fa
+tornare i cavalieri. Un nuovo ordine disattiva le cariche. La corsa
+e il tempo di recupero vengono salvati. Le cariche non danneggiano le porte.
+
+I centauri eleati possono caricare per 14 danni aggiuntivi. Schiera i
+lancieri in **Linea** o **Muro di scudi** con il fronte verso l’arrivo
+dei centauri. Una lancia rivolta verso il nemico entro 45° dal fronte
+annulla il bonus. Se il lanciere colpisce durante la rincorsa, la ferma
+e infligge 12 danni aggiuntivi. Fianchi e retro restano scoperti.
 
 ### Squadre, reparti e ordini sulla mappa
 
@@ -217,6 +238,12 @@ Premi il nome della formazione per scorrere linea, colonna, cuneo, quadrato,
 ordine sparso e muro di scudi. Il pulsante accanto ruota lo schieramento
 di 90°. Le impostazioni si applicano quando confermi la destinazione.
 
+- **Mista** è disponibile selezionando almeno due squadre in un reparto,
+  battaglione o esercito. Scegli la direzione e indica il centro dello
+  schieramento. La fanteria forma un muro di scudi davanti, gli arcieri
+  si allineano dietro e le squadre di cavalleria si dispongono a cuneo,
+  alternando fianco destro e sinistro. Controlla l’anteprima sul terreno.
+  Le squadre mantengono le rispettive posizioni e formazioni al caricamento.
 - **Schiera** richiede un clic sul terreno. I soldati raggiungono le celle
   assegnate e mantengono la posizione.
 - **Pattuglia** richiede due tappe distinte. La compagnia aspetta i membri
@@ -224,7 +251,7 @@ di 90°. Le impostazioni si applicano quando confermi la destinazione.
 - **Rientra** revoca l'ordine. Riprendono il presidio o le esercitazioni
   già attive per il corpo.
 
-Per gli ordini di gruppo ogni squadra mantiene la formazione scelta.
+Con **Schiera** e **Pattuglia** ogni squadra usa la formazione scelta.
 Le squadre si dispongono attorno al punto indicato, ciascuna con celle
 riservate. Le pattuglie invertono la marcia indipendentemente per squadra.
 Se manca spazio o un percorso è impraticabile, tutte conservano gli

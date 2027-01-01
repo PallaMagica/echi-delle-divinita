@@ -99,6 +99,24 @@ namespace Echi.Gameplay
         internal bool CanStand(Vector3Int cell) => world != null && world.IsWalkableCell(cell) &&
             (world.DecorationTilemap == null || !world.DecorationTilemap.HasTile(cell)) && !Blocked(cell);
 
+        internal bool ClearLane(Vector2 end)
+        {
+            Vector2 start = transform.position;
+            var previous = CurrentGroundCell;
+            int samples = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(start, end) * 5));
+            bool Open(Vector3Int cell) => CanStand(cell) && jobs?.Forts?.At(cell) is not { health: > 0 };
+            for (int i = 1; i <= samples; i++)
+            {
+                var cell = ground.WorldToCell(Vector2.Lerp(start, end, (float)i / samples));
+                if (cell == previous) continue;
+                if (!Open(cell)) return false;
+                if (cell.x != previous.x && cell.y != previous.y &&
+                    (!Open(new Vector3Int(previous.x, cell.y)) || !Open(new Vector3Int(cell.x, previous.y)))) return false;
+                previous = cell;
+            }
+            return true;
+        }
+
         internal bool CanMarch(Vector3Int start, Vector3Int end)
         {
             using var lease = ListPool<Vector3Int>.Get(out var path);

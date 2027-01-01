@@ -173,10 +173,11 @@ namespace Echi.Gameplay
                 }
             }
             Choice(Infantry.Spearmen, "Lancieri · Lancia per colpire dalla seconda fila");
+            GUILayout.Label("In linea o muro di scudi, orienta le lance verso i centauri per fermarne la carica.", VillageUITheme.Muted);
             Choice(Infantry.Swordsmen, "Spadaccini · Colpi più rapidi con la spada");
             Choice(Infantry.Heavy, "Fanteria pesante · Spada e corazza");
             Choice(Infantry.Cavalry, "Cavalleria · Cavallo e lancia");
-            GUILayout.Label("A cavallo la marcia è più veloce del 60%. Ordina i cavalli in Scuderia. Chi aspetta combatte a piedi.", VillageUITheme.Muted);
+            GUILayout.Label("A cavallo la marcia è più veloce del 60%. Ordina i cavalli in Scuderia. Chi aspetta combatte a piedi. Dopo lo schieramento, attiva Carica per attaccare da 3 a 5 celle.", VillageUITheme.Muted);
             Choice(Infantry.Archers, "Arcieri · Arco e 12 frecce per soldato");
             GUILayout.Label("Gli arcieri tirano fino a 5 celle. Richiamali per rifornirli. Contro le porte serve la fanteria.", VillageUITheme.Muted);
             GUILayout.Label("La fanteria pesante subisce meno danni e abbatte le porte più in fretta. Marcia più lentamente.", VillageUITheme.Muted);

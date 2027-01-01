@@ -171,8 +171,30 @@ namespace Echi.Gameplay
                 (!second.HasValue || movement.CanMarch(first, second.Value) && movement.CanMarch(second.Value, home));
         }
 
+        private CavalryRun charge;
+        private bool regrouping;
+        public bool Charging => charge.moving;
+        internal Vector3Int CombatCell => charge.moving || regrouping ? movement.CurrentGroundCell : Company.Target(CompanySeat);
+
+        internal void TryCharge(Vector2 delta)
+        {
+            if (Company.ChargeEnabled && Mounted && Spear != ToolMetal.None && !regrouping && AttackDelay <= 0)
+                charge.Start(movement, delta);
+        }
+
+        internal int ResolveCharge(Vector2 delta)
+        {
+            if (!charge.moving) return 0;
+            bool impact = charge.Impact(transform.position, delta);
+            charge.Stop();
+            regrouping = true;
+            return impact ? 18 : 0;
+        }
+
         internal void ResumeMarch()
         {
+            charge.Stop();
+            regrouping = false;
             retryPost = 0;
             ActiveTrade = Trade.None;
             TendingHorse = false;
@@ -264,6 +286,8 @@ namespace Echi.Gameplay
 
         internal void ReturnEquipment()
         {
+            charge = default;
+            regrouping = false;
             Dismount();
             if (Bow || Weapon != ToolMetal.None || Cuirass != ToolMetal.None)
             {
@@ -309,6 +333,7 @@ namespace Echi.Gameplay
             var data = new VillageSnapshot.Resident
             {
                 position = specialWork == null ? (Vector2)transform.position : specialWork.ResumePosition,
+                charge = this.charge, regrouping = this.regrouping,
                 horse = this.horse, bow = Bow, arrows = Arrows, spear = Spear, sword = Sword, cuirass = Cuirass, drillSeconds = DrillSeconds,
                 wounds = this.wounds, attackDelay = AttackDelay, melee = this.melee,
                 ore = ore, wood = carried, grain = specialWork == null ? 0 : specialWork.CropCargo
@@ -325,6 +350,8 @@ namespace Echi.Gameplay
         {
             transform.position = data.position;
             Routine?.Restore(data);
+            charge = data.charge;
+            regrouping = data.regrouping;
             horse = data.horse;
             Bow = data.bow;
             Arrows = data.arrows;
@@ -400,6 +427,19 @@ namespace Echi.Gameplay
                 if (PostBlocked) return;
                 var command = village.Development.Production;
                 bool deployed = Deployed;
+                if (charge.moving)
+                {
+                    if (Company.ChargeEnabled && Mounted && (Company.Battle != null || village.Commerce.Raid != null) &&
+                        charge.Advance(movement, 5f * Time.deltaTime))
+                    {
+                        ActiveTrade = job;
+                        return;
+                    }
+                    charge.Stop();
+                    regrouping = true;
+                }
+                // A returning rider remains exposed until back in formation.
+                if (regrouping) ActiveTrade = job;
                 if (!deployed && Company.Specialty == Infantry.Cavalry && !horse &&
                     command.Stable?.IsComplete == true && (command.Horses > 0 || command.HorseOrders > 0))
                 {
@@ -420,6 +460,7 @@ namespace Echi.Gameplay
                     if (deployed)
                     {
                         ActiveTrade = job;
+                        regrouping = false;
                         Company.Arrived();
                         return;
                     }
@@ -551,6 +592,7 @@ namespace Echi.Gameplay
         {
             if (Time.timeScale == 0f) return;
             FortWork = null;
+            if (charge.cooldown > 0) charge.cooldown = Mathf.Max(0, charge.cooldown - Time.deltaTime);
             if (AttackDelay > 0) AttackDelay = Mathf.Max(0, AttackDelay - Time.deltaTime);
             if (melee > 0) melee = Mathf.Max(0, melee - Time.deltaTime);
             if (wounds > 0 && !InCombat)
@@ -572,6 +614,11 @@ namespace Echi.Gameplay
                 return;
             }
             var rest = Routine != null && Routine.ShouldRest;
+            if (rest && (charge.moving || regrouping))
+            {
+                charge.Stop();
+                regrouping = false;
+            }
             if (rest && !Routine.Sick && coordinator.TradeOf(this) == Trade.Doctor &&
                 village.Health.Destination.HasValue) rest = false;
             if (road != null && (rest || !coordinator.IsBuilder(this)))

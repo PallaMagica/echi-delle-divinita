@@ -79,7 +79,8 @@ namespace Echi.Gameplay
             public string parents, partner, child;
             public int identity;
             public ToolMetal spear, sword, cuirass;
-            public bool bow, horse;
+            public bool bow, horse, regrouping;
+            public CavalryRun charge;
             public int arrows;
             public float drillSeconds, wounds, attackDelay, melee;
             public bool retired;

@@ -278,13 +278,20 @@ namespace Echi.Gameplay
                 BeginAim(Aim.None);
                 return;
             }
-            if (GUI.Button(Row(47, 39, 0, .66f), aim == Aim.Mixed ? "Formazione mista" : Formations[(int)formation] + "   ›", ScreenQuietButton))
+            bool chargeControl = SquadOnly && group.Specialty == Infantry.Cavalry && group.Order == CompanyOrder.Hold;
+            if (chargeControl && GUI.Button(Row(47, 39, .46f, .25f), group.ChargeEnabled ? "Frena" : "Carica",
+                group.ChargeEnabled ? ScreenButton : ScreenQuietButton))
+            {
+                BeginAim(Aim.None);
+                if (!group.SetCharge(!group.ChargeEnabled)) commandError = "Serve un cavaliere con lancia.";
+            }
+            if (GUI.Button(Row(47, 39, 0, chargeControl ? .44f : .66f), aim == Aim.Mixed ? "Formazione mista" : Formations[(int)formation] + "   ›", ScreenQuietButton))
             {
                 if (aim == Aim.Mixed) { BeginAim(Aim.Hold); return; }
                 formation = (Formation)(((int)formation + 1) % Formations.Length);
                 BeginAim(aim == Aim.PatrolEnd ? Aim.PatrolStart : aim == Aim.FlankEnd ? Aim.FlankStart : aim);
             }
-            if (GUI.Button(Row(47, 39, .68f, .32f), Facing[turns] + "   ›", ScreenQuietButton))
+            if (GUI.Button(Row(47, 39, chargeControl ? .73f : .68f, chargeControl ? .27f : .32f), Facing[turns] + "   ›", ScreenQuietButton))
             {
                 turns = (turns + 1) % 4;
                 BeginAim(aim == Aim.PatrolEnd ? Aim.PatrolStart : aim == Aim.FlankEnd ? Aim.FlankStart : aim);
@@ -332,7 +339,8 @@ namespace Echi.Gameplay
                 }
                 hint = $"Arrivati {present}/{assigned} · A riposo {resting} · Bloccati {blocked}";
                 if (SquadOnly && group.Specialty == Infantry.Cavalry && group.Order == CompanyOrder.Hold)
-                    hint = $"Arrivati {present}/{assigned} · In sella {group.Mounted} · Bloccati {blocked}";
+                    hint = group.ChargeEnabled ? $"Carica attiva · {group.Equipped} lancieri a cavallo" :
+                        $"Arrivati {present}/{assigned} · In sella {group.Mounted} · Bloccati {blocked}";
                 if (SquadOnly && group.Specialty == Infantry.Archers && group.Order == CompanyOrder.Hold)
                     hint = $"Arrivati {present}/{assigned} · {group.Arrows} frecce · Pronti {group.Equipped}/{group.Count}";
             }

@@ -144,7 +144,7 @@ namespace Echi.Gameplay
                 return;
             }
 
-            var goal = Company.Target(target.CompanySeat);
+            var goal = target.CombatCell;
             sprite.flipX = target.transform.position.x < state.position.x;
             bool walking = nearest > 1.1f || !Adjacent(cell, goal);
             if (walking)
@@ -189,11 +189,21 @@ namespace Echi.Gameplay
 
         internal static int Counter(WorkerController soldier, Vector2 delta, WorkerMovement enemy)
         {
-            float range = soldier.Reach;
+            soldier.TryCharge(delta);
+            float range = soldier.Charging ? 1.25f : soldier.Reach;
             if (delta.sqrMagnitude > range * range || soldier.AttackDelay > 0 ||
-                !ClearStrike(enemy, soldier.Company.Target(soldier.CompanySeat), enemy.CurrentGroundCell)) return 0;
+                !ClearStrike(enemy, soldier.CombatCell, enemy.CurrentGroundCell)) return 0;
             soldier.Strike(delta.x);
-            return soldier.StrikeDamage;
+            return soldier.StrikeDamage + soldier.ResolveCharge(delta);
+        }
+
+        internal static bool Braced(WorkerController target, Vector2 attacker)
+        {
+            var group = target.Company;
+            if (group.Specialty != Infantry.Spearmen || target.Spear == ToolMetal.None ||
+                group.Shape is not (Formation.Line or Formation.ShieldWall)) return false;
+            var incoming = attacker - (Vector2)target.transform.position;
+            return Vector2.Dot(incoming.normalized, (Vector2)(Vector3)Directions[group.Turns]) >= .707f;
         }
 
         internal static bool Hit(WorkerController target, int power)

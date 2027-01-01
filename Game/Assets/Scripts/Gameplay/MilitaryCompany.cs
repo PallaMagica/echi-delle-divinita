@@ -19,7 +19,7 @@ namespace Echi.Gameplay
             public Infantry infantry;
             public CompanyOrder order;
             public Vector3Int first, second;
-            public bool returning, engaged;
+            public bool returning, engaged, charge;
             public Skirmish.Encounter encounter;
             // One-based specialist positions. Zero is a vacancy, including after retirement.
             public int[] seats = new int[Capacity];
@@ -53,6 +53,15 @@ namespace Echi.Gameplay
             ? $"Arcieri · Pronti {Equipped}/{Count} · {Arrows} frecce"
             : Specialty == Infantry.Cavalry ? $"In sella {Mounted}/{Count} · Con lancia {Equipped}"
             : $"{SpecialtyName} · Equipaggiati {Equipped}/{Count}";
+
+        public bool ChargeEnabled => data.charge;
+
+        public bool SetCharge(bool enabled)
+        {
+            if (enabled && (Order != CompanyOrder.Hold || Specialty != Infantry.Cavalry || Equipped == 0)) return false;
+            data.charge = enabled;
+            return true;
+        }
 
         public int Mounted
         {
@@ -156,6 +165,7 @@ namespace Echi.Gameplay
                     !names.Add((r.role, r.number)) || r.seats?.Length != Capacity ||
                     (uint)r.order > (uint)CompanyOrder.Flank || (uint)r.formation > (uint)Formation.ShieldWall || (uint)r.turns > 3 ||
                     r.first.z != 0 || r.second.z != 0 || r.returning && r.order != CompanyOrder.Patrol ||
+                    r.charge && (r.order != CompanyOrder.Hold || r.infantry != Infantry.Cavalry) ||
                     r.order == CompanyOrder.Flank && r.infantry != Infantry.Cavalry ||
                     (r.order is CompanyOrder.Patrol or CompanyOrder.Flank) && r.first == r.second) return false;
                 if (r.engaged)
@@ -246,6 +256,7 @@ namespace Echi.Gameplay
 
         private void ResumeMarch()
         {
+            data.charge = false;
             Battle?.End("Ritirata");
             foreach (var member in members) if (member != null) member.ResumeMarch();
         }

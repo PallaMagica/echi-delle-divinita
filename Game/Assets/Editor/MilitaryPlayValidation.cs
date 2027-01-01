@@ -67,6 +67,7 @@ public static class MilitaryPlayValidation
                 if (original == 0) DevelopmentPlayValidation.TryLanding(v, Camera.main.transform.position, ref attempts);
                 return;
             }
+            if (charge) { CheckCharge(v); return; }
             if (cavalry) { CheckCavalry(v); return; }
             if (combat) { CheckCombat(v); return; }
             if (army) { CheckArmy(v); return; }
@@ -330,6 +331,121 @@ public static class MilitaryPlayValidation
             }
         }
         catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+    }
+
+    private static bool charge;
+    public static void RunCharge()
+    {
+        charge = true;
+        Run();
+    }
+
+    private static void CheckCharge(PrototypeBootstrap village)
+    {
+        var jobs = village.Jobs;
+        var dev = village.Development;
+        var stock = village.Resources;
+        var production = dev.Production;
+        village.Population.SetArrivalsAllowed(false);
+        if (stock.StoredFood < 10) stock.DepositFood(10);
+        Time.timeScale = step < 3 ? 8 : 1;
+        if (step == 0)
+        {
+            typeof(VillageDevelopment).GetProperty("Era").SetValue(dev, 2);
+            typeof(ResourceLedger).GetProperty("CopperIngots").SetValue(stock, 1);
+            typeof(ResourceLedger).GetProperty("Charcoal").SetValue(stock, 1);
+            Require(jobs.TrySetAssignments(0, 1, 0, 0), "builder");
+            step++;
+        }
+        if (step == 1)
+        {
+            stock.TryDeposit(stock.FreeWoodSpace);
+            stock.DepositStone(10);
+            foreach (var kind in new[] { VillageBuilding.Stable, VillageBuilding.Forge, VillageBuilding.Armory })
+            {
+                var site = jobs.Constructions.FirstOrDefault(c => c.Kind == kind);
+                if (site == null) { Require(dev.Build(kind), "build " + kind); return; }
+                if (!site.IsComplete) return;
+            }
+            Require(jobs.TrySetAssignments(0, 0, 0, 0) && production.Assign(Trade.Smith, true) &&
+                production.Assign(Trade.Militia, true) && production.Smithy.Commission(ForgedTool.Spear, ToolMetal.Copper) &&
+                stock.DepositFood(2, "agriculture") == 2 && production.PrepareHorses(1) &&
+                jobs.Companies.Single().Specialize(Infantry.Cavalry), "equip rider");
+            step++;
+        }
+        var squad = jobs.Companies.Single();
+        var rider = squad.Member(0);
+        if (step == 2)
+        {
+            if (squad.Equipped != 1) return;
+            var map = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap;
+            var center = map.WorldToCell(village.VillageCenter);
+            a = (from x in Enumerable.Range(-9, 19) from y in Enumerable.Range(-9, 19)
+                 let cell = center + new Vector3Int(x, y)
+                 where Enumerable.Range(0, 5).All(i => squad.CanStand(cell + Vector3Int.up * i, Formation.Line))
+                 orderby x*x+y*y select cell).First();
+            Require(!squad.SetCharge(true) && squad.Deploy(Formation.Line, a) && squad.SetCharge(true), "arm at post");
+            step++;
+        }
+        else if (step == 3)
+        {
+            if (village.Battle.Intercept(squad)) step++;
+        }
+        else if (step == 4)
+        {
+            if (!rider.Charging) return;
+            Require(village.Battle.EnemyHealth == Skirmish.MaxHealth, "wind-up precedes impact");
+            var save = village.GetComponent<VillageSave>();
+            original = village.GetInstanceID();
+            Require(save.SaveVillage() && save.LoadVillage(), "reload during run");
+            step++;
+        }
+        else if (step == 5)
+        {
+            Require(squad.ChargeEnabled && village.Battle.Company == squad, "charge restored");
+            if (village.Battle.EnemyHealth == Skirmish.MaxHealth) return;
+            Require(village.Battle.EnemyHealth == Skirmish.MaxHealth - rider.StrikeDamage - 18 &&
+                !rider.Charging, "single mounted impact");
+            squad.Recall();
+            Require(!squad.ChargeEnabled && squad.Specialize(Infantry.Spearmen) && !squad.SetCharge(true) &&
+                squad.Deploy(Formation.Line, a), "recall clears stance");
+            step++;
+        }
+        else if (step is 6 or 7)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            if ((float)typeof(WorkerController).GetProperty("AttackDelay", flags).GetValue(rider) > 0 ||
+                (Trade)typeof(WorkerController).GetProperty("ActiveTrade", flags).GetValue(rider) != squad.Role) return;
+            TestCentaur(village, squad, step == 6);
+            if (step == 6)
+            {
+                Require(squad.Deploy(Formation.Line, a, turns: 2), "turn backs to charging centaur");
+                step++;
+                return;
+            }
+            Debug.Log("CHARGE_PASS mounted impact, reload, recall, frontal spear defense and exposed rear");
+            EditorApplication.Exit(0);
+        }
+    }
+
+    private static void TestCentaur(PrototypeBootstrap village, MilitaryCompany squad, bool facing)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var front = typeof(PrototypeBootstrap).GetProperty("Front", flags).GetValue(village);
+        front.GetType().GetMethod("Refresh", flags).Invoke(front, new object[] { village.Jobs.Companies });
+        var city = new ForeignCity(1234, 2, 0);
+        var cell = UnityEngine.Object.FindFirstObjectByType<InfiniteBiomeWorld>().GroundTilemap.GetCellCenterWorld(a + Vector3Int.up * 4);
+        var column = typeof(ForeignRaid).GetMethod("Muster", System.Reflection.BindingFlags.Static |
+            System.Reflection.BindingFlags.NonPublic).Invoke(null, new object[] { city, (Vector2)cell });
+        var raid = (ForeignRaid)Activator.CreateInstance(typeof(ForeignRaid), flags, null, new object[] { village, city, column }, null);
+        var advance = typeof(ForeignRaid).GetMethod("Advance", flags);
+        var leader = ((Array)column.GetType().GetField("troops").GetValue(column)).GetValue(0);
+        int before = squad.Member(0).Vitality;
+        for (int i = 0; i < 18; i++) advance.Invoke(raid, new object[] { .05f });
+        int hp = (int)leader.GetType().GetField("health").GetValue(leader);
+        Require(hp == raid.Health - squad.Member(0).StrikeDamage - (facing ? 12 : 0), "spear counter " + hp);
+        Require(before - squad.Member(0).Vitality == (facing ? 0 : 30), "directional protection");
+        typeof(ForeignRaid).GetMethod("Clear", flags).Invoke(raid, null);
     }
 
     private static bool cavalry;
